@@ -22,7 +22,8 @@ for l in open(R + '/share/show/skits.txt'):
         w = words(p)
         if not w: continue
         if w[0] == '*': a = '*'; w = w[1:]
-        elif w[0].split('#')[0] in have and not (a == '*' and w[0] == 'card') or a is None: a = w[0]; w = w[1:]
+        elif (w[0].split('#')[0] in have if have else w[0].split('#')[0] not in VERBS | STAGE) and not (a == '*' and w[0] == 'card') or a is None:      # (with no cast baked, whoever is no word of the stage's is somebody)
+            a = w[0]; w = w[1:]
         if a != '*' and have and a.split('#')[0] not in have: fault(act, f'{t:.1f}', 'nobody is called', a); break
         if not w: continue
         v, q = w[0], w[1:]; mine = have.get(a.split('#')[0], set())
