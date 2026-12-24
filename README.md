@@ -1,2 +1,62 @@
-# velscour-vesper
-VELSCOUR-VESPER MICRO GAMING CONSOLE
+# Velscour Vesper
+
+**VV** is a games console made of a Raspberry Pi. It switches on into its own screens, is driven with a controller from the
+first moment, plays games straight out of their GitHub repositories, and gets out of the way while they run.
+
+Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 B, 400, 5, 500** and the matching compute modules.
+
+## Putting it on a card
+
+1. Get `vesper-<version>.img.xz`: from the [releases](../../releases), or from the newest green run under
+   [Actions](../../actions) (the artifact `vesper-card`, a zip with the image in it).
+2. Write it to a microSD card of 8 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS*, *Use custom*.
+   When Imager asks about customisation settings, say no: they are for Raspberry Pi OS.
+3. No cable for the network? Open the card on the computer (the small part named `VESPER`) and fill in `vesper.txt`, or do it later on
+   the console with a controller.
+4. Card in, screen and controller on, power last. The first start takes a little longer: it makes room for games out of the rest of the card.
+
+Writing a newer image over an old card keeps games, saves, Wi-Fi and paired controllers, as long as the card is not erased first.
+
+## Controllers
+
+| Controller | How |
+| --- | --- |
+| Xbox 360, Xbox One, Xbox Series, by USB cable | Plug it in |
+| Xbox One S / Series, by Bluetooth | Settings, Controllers, *Add a controller*, then hold the small pairing button until the X flashes fast |
+| PlayStation 4 and 5, Switch Pro, 8BitDo and most others | Cable or Bluetooth |
+| Anything else with buttons | Plug it in; *Set up a controller's buttons* teaches it to the console |
+| Xbox Wireless **USB adapter** (the dongle for One/Series) | Not supported: it needs firmware that may not be handed out. Use Bluetooth or a cable |
+
+The **guide button** (the Xbox or PS button) holds the game and brings up the menu; Back and Start held together do the same on a pad
+that has none. Up to four can play. A keyboard works everywhere too: arrows, Enter, Escape, and the Windows key for the menu.
+
+## The Web Player
+
+Vesperwrithe is there from the start. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*
+takes `owner/repository` or any web address. A game is
+
+- **pinned** to one commit while it is played, and looks for a newer one each time it starts;
+- **fetched once**: what it has loaded stays on the card and starts from there, even with no network. *Keep on this console* fetches the rest ahead of time;
+- **checked**: every file against git's own hash of it.
+
+Saves belong to the game's place on the console and stay through updates. To make a game feel at home here, see [docs/GAMES.md](docs/GAMES.md).
+
+## What it costs
+
+The point of the console is that games get the machine. While one runs, what is left of the console is the supervisor (`vesperd`, about 1 MB),
+the compositor and the file server; the screens are gone from memory until the guide button is pressed, and a held game uses no processor time at all.
+There is no desktop, no login, no sound server and nothing that wakes up by itself. On machines with 1 GB the unused part of a game's memory is
+squeezed (zram), games that know how are asked to be lean, and the picture is 1280 x 720, which the television makes large again for nothing.
+
+## When something is wrong
+
+*Settings, System, Write a report to the card* leaves `vesper-report.txt` on the part of the card any computer can read. If the screens cannot start at
+all, the console writes it by itself. It holds no passwords, network names or hardware addresses.
+
+## Working on it
+
+`make` builds the three programs, `tools/desk.sh start` runs the whole console on a virtual screen on any Linux machine,
+`image/build.sh` makes the card. [CLAUDE.md](CLAUDE.md) says how the parts fit together.
+
+Fonts: Marcellus and Barlow (SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
+Chromium packages under their own licences.

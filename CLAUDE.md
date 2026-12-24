@@ -1,0 +1,31 @@
+# Velscour Vesper — notes for Claude
+
+A games console for 64-bit Raspberry Pis (3 and later, one card for all). `README.md` is for its owner, `docs/GAMES.md` for games.
+**The rule everything answers to: a game gets the machine.** Nothing of ours may run, wake or stay in memory while a game is played unless it must.
+
+## The parts
+- `src/vesperd.c` (root, never stops): starts `cage`, the screens and the game; reads the controllers (`src/pads.c`) and gives games virtual Xbox 360
+  pads; holds the game in its own cgroup under the menu. Its header lists the socket's words. Keep it about a megabyte.
+- `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
+  must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
+  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds, made of sines.
+- `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop <id>`, `add <where>`, `scan <name>`.
+- `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
+- `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
+- `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.
+- Art is painted by `tools/make_art.py [<a vesperwrithe checkout>]`, never by hand. Near-black, wine, ember, gold and ivory; slopes are the V's own;
+  the mark's left stroke is the lit one.
+
+## Rules
+- GLES 2.0 only (Pi 3): no VAOs, no instancing, no `texelFetch`. A frame is drawn only when something moves (`moving`), else the screen rests.
+- `vesper-ui` and games run as `vesper`, not in the `input` group. Only `vesperd` opens real controllers.
+- Settings are `key=value` files (`Kv` in `common.h`), written whole and renamed. A pointer from `kv_get` dies at the next `kv_set`.
+- Nothing personal in the repository or in a report. No keys or passwords anywhere.
+- The version is `VV_VERSION` in `src/common.h`. Raise `share/os` when the programs need something a card written before does not have.
+
+## Trying it
+- `make && python3 tests/web_test.py && sudo tests/system_test.sh` must report 0 faults.
+- `tools/desk.sh start 1280x720`, `tools/press.sh right a =1 +/tmp/x.png`, `tools/film.sh out.png 16 .5`, `tools/desk.sh stop`: the whole console on a virtual
+  screen (needs cage 0.2 or later, grim, wlr-randr, a Chromium in `$BROWSER`). `SANE=1` builds it with the sanitizers. Look at what you changed.
+- Every push builds the card and starts it in an emulated Raspberry Pi 3 (`tests/pi_boot.py`); its pictures and serial log are the artifact `seen-on-the-pi`.
+  It has no graphics chip, Wi-Fi, Bluetooth or sound: those are only proven on a real one. Say so.

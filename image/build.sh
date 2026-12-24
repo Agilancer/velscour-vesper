@@ -4,7 +4,7 @@
 #   docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie image/build.sh).
 # No loop devices: every file system is made from a folder. What comes out:
 #   vesper-<version>.img.xz        to be written to a card      vesper-system-arm64.tar.xz   what vesper-update fetches
-set -euo pipefail
+set -Eeuo pipefail; trap 'echo "build.sh stopped at line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")/.."; SRC=$PWD OUT=$(mkdir -p "${1:-out}" && cd "${1:-out}" && pwd) W=${WORK:-/tmp/vesper-image}; R=$W/root SUITE=trixie ID=56564341
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}
 step() { echo; echo "==== $* ($(date +%T))"; }
@@ -37,11 +37,11 @@ in_root() { chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_AL
 step "kernels (kept out of the package system: the firmware loads them itself, and there is no initramfs to build)"
 mkdir -p "$W/debs" "$W/k" "$R/boot/firmware"; for m in linux-image-rpi-v8 linux-image-rpi-2712; do apt-cache depends $m | sed -n 's/.*Depends: \(linux-image-[0-9][^ ]*\)/\1/p' | head -1; done >"$W/kernels"; cat "$W/kernels"
 ( cd "$W/debs"; chown _apt . 2>/dev/null || true; xargs apt-get download -qq raspi-firmware rpi-splash-screen-support <"$W/kernels" ); for d in "$W"/debs/*.deb; do dpkg-deb -x "$d" "$W/k"; done
-mods=$(ls -d "$W"/k/usr/lib/modules "$W"/k/lib/modules 2>/dev/null | head -1); mkdir -p "$R/usr/lib/modules"; cp -a "$mods"/* "$R/usr/lib/modules/"; for k in "$R"/usr/lib/modules/*; do rm -f "$k/build" "$k/source"; depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
+mods=$(find "$W/k" -type d -path "*lib/modules" | head -1); mkdir -p "$R/usr/lib/modules"; cp -a "$mods"/* "$R/usr/lib/modules/"; for k in "$R"/usr/lib/modules/*; do rm -f "$k/build" "$k/source"; depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
 B=$W/boot; mkdir -p "$B/overlays"; v8=$(sed -n 1p "$W/kernels" | sed 's/^linux-image-//') v5=$(sed -n 2p "$W/kernels" | sed 's/^linux-image-//')
 cp "$W/k/boot/vmlinuz-$v8" "$B/kernel8.img"; cp "$W/k/boot/vmlinuz-$v5" "$B/kernel_2712.img"; dt=$W/k/usr/lib/linux-image-$v8; cp "$dt"/broadcom/bcm27*.dtb "$B/"; cp "$dt"/overlays/* "$B/overlays/"; cp -n "$W/k/usr/lib/linux-image-$v5"/broadcom/bcm27*.dtb "$B/" || true
 fw=$(dirname "$(find "$W/k" -name start4.elf | head -1)"); cp "$fw"/{bootcode.bin,start.elf,start4.elf,start_cd.elf,start4cd.elf,fixup.dat,fixup4.dat,fixup_cd.dat,fixup4cd.dat} "$B/"; cp "$fw"/LICENCE* "$B/" 2>/dev/null || true
-grep -hE '^CONFIG_(LOGO|FRAMEBUFFER_CONSOLE|EXT4_FS|INPUT_UINPUT|UHID|INPUT_JOYDEV|JOYSTICK_XPAD|JOYSTICK_XPAD_FF|HID_MICROSOFT|HID_PLAYSTATION|HID_SONY|HID_NINTENDO|HID_STEAM|ZRAM|LRU_GEN|LRU_GEN_ENABLED|MMC_BCM2835|MMC_SDHCI_IPROC|MMC_SDHCI_BRCMSTB|BLK_DEV_NVME|USB_STORAGE|DRM_VC4|DRM_V3D|CGROUP_FREEZER|MAC80211_HWSIM|BT_HCIVHCI|USER_NS)=' "$W/k/boot/config-$v8" | tr '\n' ' '; echo; ls "$W/k/usr/share/rpi-splash-screen-support" "$W/k/usr/bin" 2>/dev/null; find "$W/k" -name 'configure-splash' -exec cat {} \; | head -80 || true
+grep -hE '^CONFIG_(LOGO|FRAMEBUFFER_CONSOLE|EXT4_FS|INPUT_UINPUT|UHID|INPUT_JOYDEV|JOYSTICK_XPAD|JOYSTICK_XPAD_FF|HID_MICROSOFT|HID_PLAYSTATION|HID_SONY|HID_NINTENDO|HID_STEAM|ZRAM|LRU_GEN|LRU_GEN_ENABLED|MMC_BCM2835|MMC_SDHCI_IPROC|MMC_SDHCI_BRCMSTB|BLK_DEV_NVME|USB_STORAGE|DRM_VC4|DRM_V3D|CGROUP_FREEZER|MAC80211_HWSIM|BT_HCIVHCI|USER_NS)=' "$W/k/boot/config-$v8" | tr '\n' ' '; echo; ls "$W/k/usr/share/rpi-splash-screen-support" "$W/k/usr/bin" 2>/dev/null || true; find "$W/k" -name 'configure-splash' -exec cat {} \; | head -80 || true
 
 step "our own on top"
 make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; sed -i "s/@DISK@/$ID/" "$R/etc/fstab"
@@ -56,9 +56,9 @@ step "what a console has no use for"
 rm -rf "$R"/var/lib/apt/* "$R"/var/cache/* "$R"/var/log/* "$R"/usr/share/{doc,man,info,locale,lintian,bug,pixmaps,gtk-doc,applications,bash-completion,zoneinfo/right,zoneinfo/posix} "$R"/usr/lib/apt "$R"/etc/apt "$R"/usr/bin/apt* "$R"/boot/{vmlinuz,initrd,config,System}* "$R"/usr/lib/python3* "$R"/usr/share/python3 "$R"/etc/chromium/master_preferences
 find "$R/usr/lib/chromium/locales" -type f ! -name 'en-US*' -delete 2>/dev/null || true; find "$R/usr/share/X11/locale" -mindepth 1 -maxdepth 1 -type d ! -name 'en_US*' ! -name C -exec rm -rf {} + 2>/dev/null || true
 for k in "$R"/usr/lib/modules/*/kernel; do rm -rf "$k"/drivers/{media,iio,staging/media,net/wireless/{ath,intel,marvell,ti},infiniband,hwmon/pmbus} "$k"/fs/{ocfs2,gfs2,ceph,afs,nfsd,jfs,reiserfs,dlm,smb,xfs,btrfs}; done; for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
-in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60
-du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24
-in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd | grep 'not found' && exit 1
+in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
+du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
+if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd | grep 'not found'; then exit 1; fi
 
 step "the card"
 python3 - "$SRC/share/art/splash.png" "$W/logo.tga" <<'P'

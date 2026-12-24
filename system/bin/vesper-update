@@ -16,4 +16,4 @@ get -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" && get -o "$t/$f.sha256" "$
 tar -xJf "$t/$f" -C "$t/x" --no-same-owner && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; exit 5; }
 [ "$(cat "$t/x/needs_os" 2>/dev/null || echo 0)" -le "$os" ] || { rm -rf "$t"; say "$new needs a newer card"; exit 11; }
 [ -n "$new" ] && rm -rf "${S:?}/$new"; mv "$t/x" "$S/$new" && sync && ln -sfn "$new" "$S/current" && rm -rf "$t" "$S/tries" || exit 4
-for d in "$S"/*/; do d=${d%/}; [ "${d##*/}" = "$new" ] || rm -rf "$d"; done; sync; say "$new lies ready"; exit 0
+for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || rm -rf "$d"; done; sync; say "$new lies ready"; exit 0
