@@ -5,7 +5,7 @@ W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -W
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
 UI = main scene boot pages widgets gfx window sound net
-all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game
+all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game
 $(B):
 	mkdir -p $(B)
 $(B)/xdg-shell.h: protocol/xdg-shell.xml | $(B)
@@ -30,13 +30,22 @@ $(B)/aces-%.o: games/aces/%.c games/aces/aces.h games/aces/rules.h games/aces/da
 	$(CC) $(CFLAGS) $(W) -c $< -o $@
 $(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
-# Jump World Jamie, the browser game itself, in a small player of its own (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
-$(B)/browser.c: games/jwj/browser.js | $(B)
-	{ echo 'const char browser_js[] = {'; od -An -v -tu1 $< | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; } > $@
-$(B)/jwj-%.o: games/jwj/%.c games/jwj/jwj.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
+# Browser games as they are, in a player of the console's own (games/page/): Jump World Jamie (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
+# and Vesperwrithe (system/bin/vesperwrithe-build, laid into /usr/share/vesperwrithe)
+PAGE = page canvas load synth music
+TEXT = { echo 'const char $(1)[] = {'; od -An -v -tu1 $(2) | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; }
+$(B)/page.js.c: games/page/page.js | $(B)
+	$(call TEXT,page_js,$<) > $@
+$(B)/%-own.js.c: games/%/own.js | $(B)
+	$(call TEXT,game_js,$<) > $@
+$(B)/page-%.o: games/page/%.c games/page/page.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
 	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $< -o $@
-$(B)/jwj-game: $(B)/jwj-main.o $(B)/jwj-canvas.o $(B)/jwj-synth.o $(B)/browser.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
-	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa) -lm -lpthread
+PLAYER = $(PAGE:%=$(B)/page-%.o) $(B)/page.js.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
+PLAY = $(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 libdeflate wayland-client wayland-egl egl glesv2 alsa) -lm -lpthread
+$(B)/jwj-game: games/jwj/jwj.c $(B)/jwj-own.js.c $(PLAYER) games/page/page.h
+	$(PLAY)
+$(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLAYER) games/page/page.h
+	$(PLAY)
 L = $(DESTDIR)/usr/lib/vesper
 S = $(DESTDIR)/usr/share/vesper
 install: all
@@ -44,6 +53,7 @@ install: all
 	install -m755 $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
 	install -m755 $(B)/aces-game $(L)/aces
 	install -m755 $(B)/jwj-game $(L)/jwj
+	install -m755 $(B)/vesperwrithe-game $(L)/vesperwrithe
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/sounds/* $(S)/sounds/
 	install -m644 share/backgrounds/*.png $(S)/backgrounds/

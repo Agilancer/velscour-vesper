@@ -12,7 +12,7 @@ step() { echo; echo "==== $* ($(date +%T))"; }
 rm -rf "$W"; mkdir -p "$W" "$R"; VERSION=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)
 
 step "tools"
-apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
+apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev libdeflate-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
 
 step "Raspberry Pi's packages, and the key they are signed with"
 RPI=https://archive.raspberrypi.com/debian KEY=CF8A1AF502A2AA2D763BAE7E82B129927FA3303E
@@ -31,7 +31,7 @@ tools/game_fetch.sh jwj "$W/jwj-src"; python3 tools/jwj_pack.py "$W/jwj-src" bui
 
 step "the system"
 P=systemd,systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,libnss-resolve,kmod,util-linux,mount,fdisk,e2fsprogs,procps,iwd,bluez,seatd,cage,wlr-randr
-P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,libjavascriptcoregtk-4.1-0,firmware-brcm80211,wireless-regdb,bluez-firmware
+P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,libjavascriptcoregtk-4.1-0,libdeflate0,firmware-brcm80211,wireless-regdb,bluez-firmware
 mmdebstrap --mode=root --variant=essential --architectures=arm64 --components="main contrib non-free non-free-firmware" --include="$P" \
   --aptopt='APT::Install-Recommends "false"' --aptopt='Acquire::Languages "none"' --dpkgopt='path-exclude=/usr/share/man/*' --dpkgopt='path-exclude=/usr/share/doc/*' --dpkgopt='path-exclude=/usr/share/locale/*' --dpkgopt='path-exclude=/usr/share/info/*' --dpkgopt='path-exclude=/usr/share/lintian/*' --dpkgopt='path-exclude=/usr/share/bash-completion/*' \
   --setup-hook='mkdir -p "$1/etc/apt/preferences.d" "$1/usr/share/keyrings"; cp /etc/apt/preferences.d/rpi "$1/etc/apt/preferences.d/"; cp /usr/share/keyrings/raspberrypi.pgp "$1/usr/share/keyrings/"' \

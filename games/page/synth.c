@@ -1,7 +1,7 @@
 // The Web Audio the game plays on: oscillators, noise, envelopes, filters, an echo, panners and the compressor over them all, worked out as Chromium does
-// (same tables, same curves), 64 samples at a time on a thread of its own. Nothing is recorded: the songs and sounds are the game's own code.
+// (same tables, same curves), 64 samples at a time on a thread of its own. What a game has as a recording comes from music.c.
 #define _GNU_SOURCE
-#include "jwj.h"
+#include "page.h"
 #include <alsa/asoundlib.h>
 #include <math.h>
 #include <pthread.h>
@@ -12,13 +12,13 @@
 #define FRAG 512
 #define DT (1. / SY_RATE)
 #define PI 3.14159265358979323846
-enum { GAIN, OSC, BIQUAD, DELAY, COMP, BUF, PAN, OUT };                                                        // (the order of the kinds in browser.js)
-enum { W_NEW = 1, W_JOIN, W_JOINP, W_PART, W_VALUE, W_EVENT, W_START, W_STOP, W_SHAPE, W_TYPE, W_BUFFER, W_LOOP, W_SLEEP, W_CANCEL };
+enum { GAIN, OSC, BIQUAD, DELAY, COMP, BUF, PAN, OUT, SONG };                                                        // (the order of the kinds in page.js)
+enum { W_NEW = 1, W_JOIN, W_JOINP, W_PART, W_VALUE, W_EVENT, W_START, W_STOP, W_SHAPE, W_TYPE, W_BUFFER, W_LOOP, W_SLEEP, W_CANCEL, W_SONG, W_LOOSE };
 enum { SET, LIN, EXP, TOWARD };
 typedef struct { double t; float v, tc; int kind; } Ev;
 typedef struct Node Node;
 typedef struct { float base, v, from; Ev *e; int n, cap, at; Node *in[3]; int nin; } Par;
-struct Node { int id, kind, shape; bool started, stopped, ended, brief, once; double t0, t1, off, ph; Par p[5]; Node **in; int nin, cin; Node *to[4]; int to_p[4], nto; float o[2][Q]; int ch; double stamp; float *line; int nline, at; float z[2][4]; double c[5]; float cf, cq; struct { const float *d; int n; bool loop; } b; Node *next, *all; };
+struct Node { int id, kind, shape; bool started, stopped, ended, brief, once, stays, held; double t0, t1, off, ph; Par p[5]; Node **in; int nin, cin; Node *to[4]; int to_p[4], nto; float o[2][Q]; int ch; double stamp; float *line; int nline, at; float z[2][4]; double c[5]; float cf, cq; struct { const float *d; int n; bool loop; } b; int song; Node *next, *all; };
 static Node *tab[1024], *all, *out_; static double now_; static bool asleep; static struct { float *d; int n; } bufs[32];
 
 // ---- waves: each as a set of tables with ever fewer overtones, three to the octave, made when first heard ----
@@ -85,6 +85,7 @@ static void pull(Node *n) {
     case OSC: { n->ch = 0; memset(n->o[0], 0, sizeof n->o[0]); if (!span(n, &a, &b)) break; n->ch = 1; float f0 = par(&n->p[0], v), de = n->p[1].base ? exp2f(n->p[1].base / 1200) : 1, top = fmaxf(fabsf(f0), fabsf(v[Q - 1])) * de; double cents = 1200 * log2(fmax(top, 1) / (SY_RATE / 2. / 2048)); int r = (int)(cents / 400 + 1), len; r = r < 0 ? 0 : r > 33 ? 33 : r;
       const float *t = table(n->shape, r, &len); double ph = n->ph, k = de * DT; if (!n->once) { n->once = true; ph = 0; } float *o = n->o[0]; for (int i = a; i < b; i++) { float x = (float)(ph * len); int j = (int)x; float g = x - (float)j; o[i] = t[j] + (t[j + 1] - t[j]) * g; ph += v[i] * k; ph -= floor(ph); if (ph >= 1) ph = 0; } n->ph = ph; break; }
     case BUF: { n->ch = 0; memset(n->o[0], 0, sizeof n->o[0]); if (!n->b.d || !span(n, &a, &b)) break; n->ch = 1; if (!n->once) { n->once = true; n->at = (int)(n->off * SY_RATE); } for (int i = a; i < b; i++) { if (n->at >= n->b.n) { if (n->b.loop) n->at = 0; else { n->ended = true; break; } } n->o[0][i] = n->b.d[n->at++]; } break; }
+    case SONG: { n->ch = 0; memset(n->o, 0, sizeof n->o); if (!n->song || n->held || !span(n, &a, &b)) break; int k = mu_take(n->song, n->o[0] + a, n->o[1] + a, b - a); if (k < 0) n->ended = true; else if (k) n->ch = 2; break; }      // (one that is not there yet is waited for)
     case GAIN: mix(n); if (still(&n->p[0]) && n->p[0].n == 0) { float g = n->p[0].base; for (int c = 0; c < n->ch; c++) for (int i = 0; i < Q; i++) n->o[c][i] *= g; } else { par(&n->p[0], v); for (int c = 0; c < n->ch; c++) for (int i = 0; i < Q; i++) n->o[c][i] *= v[i]; } break;
     case BIQUAD: { mix(n); float f = par(&n->p[0], v), q = n->p[1].base; bool slides = !still(&n->p[0]); for (int s = 0; s < Q; s += 16) { f = v[s]; if (f != n->cf || q != n->cq) { n->cf = f; n->cq = q; double w = 2 * PI * fmin(fmax(f, 1), SY_RATE / 2. - 1) / SY_RATE, c = cos(w), al = n->shape == 2 ? sin(w) / (2 * fmax(q, 1e-4)) : sin(w) / (2 * pow(10, q / 20)), a0 = 1 + al; if (n->shape == 0) { n->c[0] = (1 - c) / 2 / a0; n->c[1] = (1 - c) / a0; n->c[2] = n->c[0]; } else if (n->shape == 1) { n->c[0] = (1 + c) / 2 / a0; n->c[1] = -(1 + c) / a0; n->c[2] = n->c[0]; } else { n->c[0] = al / a0; n->c[1] = 0; n->c[2] = -al / a0; } n->c[3] = -2 * c / a0; n->c[4] = (1 - al) / a0; }
         float b0 = (float)n->c[0], b1 = (float)n->c[1], b2 = (float)n->c[2]; double a1 = n->c[3], a2 = n->c[4]; int e = slides ? s + 16 : Q; for (int ch = 0; ch < n->ch; ch++) { float *z = n->z[ch], *o = n->o[ch]; for (int i = s; i < e; i++) { float x = o[i]; double y = b0 * x + b1 * z[0] + b2 * z[1] - a1 * z[2] - a2 * z[3]; if (fabs(y) < 1e-15) y = 0; z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = (float)y; o[i] = (float)y; } } if (!slides) break; } break; }
@@ -97,21 +98,23 @@ static void cut(Node *n, Node *from, int p) { if (p < 0) { for (int i = 0; i < n
 static void away(Node *n) {      // it, and what stood only for it
   for (Node **p = &tab[n->id & 1023]; *p; p = &(*p)->next) if (*p == n) { *p = n->next; break; } for (Node **p = &all; *p; p = &(*p)->all) if (*p == n) { *p = n->all; break; }
   for (int i = 0; i < n->nin; i++) for (int j = 0; j < n->in[i]->nto; j++) if (n->in[i]->to[j] == n) { n->in[i]->nto--; n->in[i]->to[j] = n->in[i]->to[n->in[i]->nto]; n->in[i]->to_p[j] = n->in[i]->to_p[n->in[i]->nto]; j--; } for (int k = 0; k < 5; k++) for (int i = 0; i < n->p[k].nin; i++) { Node *m = n->p[k].in[i]; for (int j = 0; j < m->nto; j++) if (m->to[j] == n) { m->nto--; m->to[j] = m->to[m->nto]; m->to_p[j] = m->to_p[m->nto]; j--; } }
-  int c = n->nto; Node *to[4]; memcpy(to, n->to, sizeof to); for (int i = 0; i < c; i++) cut(to[i], n, n->to_p[i]); n->nto = 0; for (int i = 0; i < c; i++) if (node(to[i]->id) == to[i] && to[i]->brief && !to[i]->nin) away(to[i]); for (int i = 0; i < 5; i++) free(n->p[i].e); free(n->in); free(n->line); free(n);
+  if (n->song) mu_drop(n->song); int c = n->nto; Node *to[4]; memcpy(to, n->to, sizeof to); for (int i = 0; i < c; i++) cut(to[i], n, n->to_p[i]); n->nto = 0; for (int i = 0; i < c; i++) if (node(to[i]->id) == to[i] && to[i]->brief && !to[i]->nin) away(to[i]); for (int i = 0; i < 5; i++) free(n->p[i].e); free(n->in); free(n->line); free(n);
 }
 static void quantum(float *o) {      // Q frames, left and right
   if (!out_) { memset(o, 0, Q * 2 * sizeof *o); now_ += Q * DT; return; } pull(out_); for (Node *n = all; n; n = n->all) if (n->kind == DELAY && n->line) { float s[Q]; for (int i = 0; i < Q; i++) s[i] = 0; for (int i = 0; i < n->nin; i++) { Node *m = n->in[i]; pull(m); if (!m->ch) continue; for (int j = 0; j < Q; j++) s[j] += m->ch == 2 ? (m->o[0][j] + m->o[1][j]) / 2 : m->o[0][j]; } for (int i = 0; i < Q; i++) { n->line[n->at] = s[i]; if (++n->at >= n->nline) n->at = 0; } }
   for (int i = 0; i < Q; i++) { o[i * 2] = out_->ch ? out_->o[0][i] : 0; o[i * 2 + 1] = out_->ch == 2 ? out_->o[1][i] : o[i * 2]; } now_ += Q * DT;
-  for (Node *n = all, *x; n; n = x) { x = n->all; if ((n->kind == OSC || n->kind == BUF) && (n->ended || (n->stopped && n->t1 < now_))) { away(n); x = all; } }
+  for (Node *n = all, *x; n; n = x) { x = n->all; if ((n->kind == OSC || n->kind == BUF || n->kind == SONG) && !n->stays && (n->ended || (n->stopped && n->t1 < now_))) { away(n); x = all; } }
 }
 static void plan(Par *p, Ev e) { if (!p->n && e.kind != SET) { Ev f = {now_, p->base, 0, SET}; plan(p, f); } if (p->n == p->cap) { p->cap = p->cap ? p->cap * 2 : 4; p->e = realloc(p->e, (size_t)p->cap * sizeof *p->e); if (!p->e) abort(); } int i = p->n++; while (i > p->at + 1 && i > 0 && p->e[i - 1].t > e.t) { p->e[i] = p->e[i - 1]; i--; } p->e[i] = e; if (p->n == 1) { p->at = -1; p->v = p->base; } }
 static void order(const double *w, int n) {
-  for (const double *p = w, *end = w + n; p < end;) { int op = (int)*p++; static const uint8_t len[] = {0, 2, 2, 3, 1, 4, 6, 3, 2, 2, 2, 2, 2, 1, 3}; if (op < 1 || op > W_CANCEL) return; Node *a = op == W_SLEEP ? NULL : node((int)p[0]);
-    if (op == W_NEW) { a = calloc(1, sizeof *a); if (!a) abort(); a->id = (int)p[0]; a->kind = (int)p[1]; a->stamp = -1; a->next = tab[a->id & 1023]; tab[a->id & 1023] = a; a->all = all; all = a; for (int i = 0; i < 5; i++) a->p[i].at = -1; static const float D[8][5] = {{1}, {440, 0}, {350, 1}, {0}, {-24, 30, 12, .003f, .25f}, {1}, {0}, {0}}; for (int i = 0; i < 5; i++) a->p[i].base = D[a->kind & 7][i]; if (a->kind == OUT) out_ = a; }
+  for (const double *p = w, *end = w + n; p < end;) { int op = (int)*p++; static const uint8_t len[] = {0, 2, 2, 3, 1, 4, 6, 3, 2, 2, 2, 2, 2, 1, 3, 4, 1}; if (op < 1 || op > W_LOOSE) return; Node *a = op == W_SLEEP ? NULL : node((int)p[0]);
+    if (op == W_NEW) { a = calloc(1, sizeof *a); if (!a) abort(); a->id = (int)p[0]; a->kind = (int)p[1]; a->stamp = -1; a->next = tab[a->id & 1023]; tab[a->id & 1023] = a; a->all = all; all = a; for (int i = 0; i < 5; i++) a->p[i].at = -1; static const float D[9][5] = {{1}, {440, 0}, {350, 1}, {0}, {-24, 30, 12, .003f, .25f}, {1}, {0}, {0}, {0}}; for (int i = 0; i < 5; i++) a->p[i].base = D[a->kind % 9][i]; if (a->kind == OUT) out_ = a; }
     else if (op == W_SLEEP) asleep = p[0] != 0; else if (a) switch (op) {
       case W_JOIN: case W_JOINP: { Node *b = node((int)p[1]); int k = op == W_JOINP ? (int)p[2] : -1; if (!b || a->nto == 4) break; if (k < 0) { if (b->nin == b->cin) { b->cin = b->cin ? b->cin * 2 : 2; b->in = realloc(b->in, (size_t)b->cin * sizeof *b->in); if (!b->in) abort(); } if (!b->nin && !b->nto && b->kind != OUT) b->brief = true; b->in[b->nin++] = a; } else { if (b->p[k].nin == 3) break; b->p[k].in[b->p[k].nin++] = a; } a->to[a->nto] = b; a->to_p[a->nto++] = k; break; }      // (one that is wired up behind a source, before it leads anywhere, is that one note's: it goes with it)
       case W_PART: away(a); break; case W_VALUE: { Par *q = &a->p[(int)p[1]]; if (q->n) plan(q, (Ev){fmax(p[3], now_), (float)p[2], 0, SET}); else q->base = q->v = (float)p[2]; break; } case W_EVENT: plan(&a->p[(int)p[1]], (Ev){p[4], (float)p[3], (float)p[5], (int)p[2]}); break;
       case W_START: a->started = true; a->t0 = p[1]; a->off = p[2]; break; case W_STOP: a->stopped = true; a->t1 = p[1]; break; case W_SHAPE: case W_TYPE: a->shape = (int)p[1]; break; case W_BUFFER: a->b.d = bufs[(int)p[1] & 31].d; a->b.n = bufs[(int)p[1] & 31].n; break; case W_LOOP: a->b.loop = p[1] != 0; break;
+      case W_SONG: if (a->song && a->song != (int)p[1]) mu_drop(a->song); a->song = (int)p[1]; a->held = p[2] == 0; a->stays = p[3] != 0; if (a->stays) a->started = true; a->ended = false; break;      // which, whether it plays, and whether it is an <audio>, which another song may be put into
+      case W_LOOSE: { int k = a->nto; Node *to[4]; memcpy(to, a->to, sizeof to); for (int i = 0; i < k; i++) cut(to[i], a, a->to_p[i]); a->nto = 0; for (int i = 0; i < k; i++) if (to[i]->brief && !to[i]->nin) away(to[i]); break; }
       case W_CANCEL: { Par *q = &a->p[(int)p[1]]; while (q->n && q->e[q->n - 1].t >= p[2]) q->n--; if (q->at >= q->n) q->at = q->n - 1; if (!q->n) q->base = q->v; break; } }
     p += len[op]; }
 }
