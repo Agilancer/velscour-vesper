@@ -6,6 +6,7 @@
 #include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <string.h>
 #define RATE 48000
 #define FRAG 960
@@ -25,12 +26,16 @@ static void mixer_volume(int p) {   // the card's own playback control: the head
     long lo, hi; snd_mixer_selem_get_playback_volume_range(e, &lo, &hi); long a, z; double v = p <= 0 ? 0 : (double)p / 100; if (!snd_mixer_selem_get_playback_dB_range(e, &a, &z) && z > a) { if (v <= 0) snd_mixer_selem_set_playback_volume_all(e, lo); else snd_mixer_selem_set_playback_dB_all(e, (long)(z + 4000 * log10(v) * 1.25), 0); } else snd_mixer_selem_set_playback_volume_all(e, lo + (long)((double)(hi - lo) * v)); if (snd_mixer_selem_has_playback_switch(e)) snd_mixer_selem_set_playback_switch_all(e, p > 0); break; } snd_mixer_close(m);
 }
 static void *run(void *u) {
-  (void)u; snd_pcm_t *p = NULL; if (snd_pcm_open(&p, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0 || snd_pcm_set_params(p, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 70000) < 0) { if (p) snd_pcm_close(p); { static bool said; if (!said) { said = true; vlog("no sound device"); } } up = false; return NULL; } mixer_volume(vol); static int16_t o[FRAG * 2]; static float f[FRAG * 2]; up_ms = now_ms();
-  while (on) { blend_(f, FRAG); for (int j = 0; j < FRAG * 2; j++) o[j] = loud(f[j]); snd_pcm_sframes_t r = snd_pcm_writei(p, o, FRAG), late = 0; if (r < 0 && snd_pcm_recover(p, (int)r, 1) < 0) break; if (snd_pcm_delay(p, &late) < 0) late = 0; pthread_mutex_lock(&mu); heard_ms = 0; for (int i = 0; i < 8; i++) if (play[i].s == S_BOOT + 1) { heard_at = play[i].at - (int)late; heard_ms = now_ms(); } pthread_mutex_unlock(&mu); }
+  (void)u; snd_pcm_t *p = NULL; int e = snd_pcm_open(&p, "default", SND_PCM_STREAM_PLAYBACK, 0); const char *at_ = "opening it"; if (e >= 0) { e = snd_pcm_set_params(p, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 70000); at_ = "setting it up"; } static int said = 1; if (e < 0) { if (p) snd_pcm_close(p); if (said != e) { said = e; vlog("no sound device: %s, %s", at_, snd_strerror(e)); } up = false; return NULL; }
+  { snd_pcm_info_t *i; snd_pcm_info_alloca(&i); if (said != 0 && snd_pcm_info(p, i) >= 0) { said = 0; vlog("sound on card %d, %s", snd_pcm_info_get_card(i), snd_pcm_info_get_name(i)); } } mixer_volume(vol); static int16_t o[FRAG * 2]; static float f[FRAG * 2]; up_ms = now_ms();
+  while (on) { blend_(f, FRAG); for (int j = 0; j < FRAG * 2; j++) o[j] = loud(f[j]); snd_pcm_sframes_t r = snd_pcm_writei(p, o, FRAG), late = 0; if (r < 0 && snd_pcm_recover(p, (int)r, 1) < 0) { vlog("the sound broke off: %s", snd_strerror((int)r)); break; } if (snd_pcm_delay(p, &late) < 0) late = 0; pthread_mutex_lock(&mu); heard_ms = 0; for (int i = 0; i < 8; i++) if (play[i].s == S_BOOT + 1) { heard_at = play[i].at - (int)late; heard_ms = now_ms(); } pthread_mutex_unlock(&mu); }
   for (int i = 0; up_ms && i < 6; i++) { blend_(f, FRAG); for (int j = 0; j < FRAG * 2; j++) o[j] = loud(f[j] * (1 - ((float)i + (float)j / (FRAG * 2)) / 6)); if (snd_pcm_writei(p, o, FRAG) < 0) break; } snd_pcm_drain(p); snd_pcm_close(p); up = false; up_ms = 0; return NULL;   // (what is sounding dies away, it is not cut)
 }
 static void quiet(const char *f, int l, const char *fn, int e, const char *fmt, ...) { (void)f; (void)l; (void)fn; (void)e; (void)fmt; }
 void sound_open(void) { if (up || filming()) return; if (on) { on = false; pthread_join(th, NULL); } snd_lib_error_set_handler(quiet); vol = kv_int(&set, "volume", 70); on = up = true; if (pthread_create(&th, NULL, run, NULL)) on = up = false; }
+void sound_follow(void) {                                // which card it is may be settled anew while we play (a screen was found, or plugged in)
+  static time_t was; static ino_t node; struct stat s; if (filming() || stat("/etc/asound.conf", &s)) return; bool other = node && (s.st_mtime != was || s.st_ino != node); was = s.st_mtime; node = s.st_ino; if (other) { sound_close(); snd_config_update_free_global(); }
+}
 void sound_close(void) { if (!on) return; on = false; pthread_join(th, NULL); }
 bool sound_awake(void) { return filming() || (up && up_ms && now_ms() - up_ms > 900); }              // (a television swallows the first moment after its sound comes on)
 void sound_ready(int s) { pthread_mutex_lock(&mu); fetch(s); pthread_mutex_unlock(&mu); }

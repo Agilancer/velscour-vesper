@@ -26,7 +26,7 @@ enum { I_WIFI0, I_WIFI1, I_WIFI2, I_WIFI3, I_CABLE, I_PAD, I_BLUE, I_LOCK, I_SOU
 
 // ---- sound.c ----
 enum { S_MOVE, S_OK, S_BACK, S_NO, S_OPEN, S_LAUNCH, S_OFF, S_BOOT, S_N };
-void sound_open(void); void sound_close(void); void sound(int which); void volume_set(int percent);
+void sound_open(void); void sound_follow(void); void sound_close(void); void sound(int which); void volume_set(int percent);
 void sound_ready(int s); bool sound_awake(void); float sound_heard(void); void sound_shape(int s, float low[], float high[], int n); void sound_film(int16_t *o, int n); bool filming(void);
 
 // ---- net.c: Wi-Fi (iwd) and Bluetooth (BlueZ), over the system bus; nothing here ever waits ----

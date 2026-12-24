@@ -5,3 +5,4 @@ SUBSYSTEM=="input", KERNEL=="event*|js*", ATTRS{name}=="Velscour Vesper Pad*", G
 KERNEL=="uinput", MODE="0600"
 # which way the sound goes is settled whenever a sound card turns up
 SUBSYSTEM=="sound", KERNEL=="controlC*", ACTION=="add", RUN+="/usr/lib/vesper/vesper-sound"
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ACTION=="add|change", RUN+="/usr/lib/vesper/vesper-sound"

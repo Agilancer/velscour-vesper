@@ -9,4 +9,5 @@ if [ -n "$new" ] && [ -x "$S/$new/lib/vesperd" ] && [ "$new" != "$has" ] && [ "$
 fi
 export VV_LIB=$at VV_SHARE=$share; [ -r /run/vesper-etc/env ] && . /run/vesper-etc/env
 ( sleep 25; case $("$at/vesperd" ctl state) in *ui=0\ game=0*|"") ;; *) rm -f "$S/tries" ;; esac ) 2>/dev/null &
+[ -n "$VV_DEV" ] || "$at/vesper-sound"      # (by now the card's settings can be read, and the screen has been found)
 exec "$at/vesperd"
