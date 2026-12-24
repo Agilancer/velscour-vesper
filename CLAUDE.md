@@ -1,6 +1,9 @@
 # Velscour Vesper — notes for Claude
 
-A games console for 64-bit Raspberry Pis (3 and later, one card for all). `README.md` is for its owner, `docs/GAMES.md` for games.
+A games console for 64-bit Raspberry Pis (3 and later, one card for all). **New here? Read `docs/HANDOFF.md` first**: what stands, what is unproven, what comes next, the
+owner's wishes. Then as needed: `docs/ARCHITECTURE.md` (how it works), `docs/DEVELOPING.md` (set up with `tools/setup.sh games`, desk, tests, tools), `docs/RELEASING.md` (the card,
+versions, updater), `docs/NATIVE_GAMES.md`, `docs/GAMES.md` (web games), `docs/LESSONS.md` (faults and their causes: before removing what looks odd). `README.md` is for its owner.
+Keep them true: a change that makes a line of them wrong changes that line in the same commit, and what a real Pi has shown goes into HANDOFF and LESSONS.
 **The rule everything answers to: a game gets the machine.** Nothing of ours may run, wake or stay in memory while a game is played unless it must.
 
 ## The parts
@@ -8,7 +11,7 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
   pads; holds the game in its own cgroup under the menu. Its header lists the socket's words. Keep it about a megabyte.
 - `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
-  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds, made of sines.
+  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files).
 - `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop <id>`, `add <where>`, `scan <name>`.
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
@@ -37,18 +40,18 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
   `note()` in vesperd, `stage` in `boot.c`, `step()` in `web.c`. A start that shows no picture is counted however long it took; four, or 75 seconds of nothing, leave a report.
 - **What a Pi 3 can draw**: a batch gets a new buffer (`flush`; writing over one makes the chip finish all it has first), a program is made when first used, and a full-screen effect
   has about 100 instructions at 1280x720 before it eats half a frame: count them with Mesa's vc4 driver on its `drm-shim` (`VC4_DEBUG=qpu`).
-- **Film the screens**: with the desk running, `VV_FILM=<file> VV_FOR=<seconds> VV_KEYS="2:right 3:a" build/vesper-ui home|boot` draws sixty pictures to the second however long they
-  take, into `<file>.mp4`, with the sound beside it in `<file>.raw` (s16le, 48000, stereo).
+- **Film the screens**: with the desk running, `tools/movie.sh out.mp4 home 8 "2:right 3:a"` (or `boot`) draws sixty pictures to the second however long they take, with the sound.
 - Other pictures: `tools/make_art.py [<a vesperwrithe checkout>]`. Never by hand.
 - `share/boot.html` must stay the same picture as `load_draw` in `src/ui/pages.c`: the browser takes over from the one with the other, unseen.
 - GLES 2.0 only (Pi 3): no VAOs, no instancing, no `texelFetch`. A frame is drawn only when something moves (`moving`), else the screen rests.
 - `vesper-ui` and games run as `vesper`, not in the `input` group. Only `vesperd` opens real controllers.
 - Settings are `key=value` files (`Kv` in `common.h`), written whole and renamed. A pointer from `kv_get` dies at the next `kv_set`.
 - Nothing personal in the repository or in a report. No keys or passwords anywhere.
-- The version is `VV_VERSION` in `src/common.h`. Raise `share/os` when the programs need something a card written before does not have.
+- The version is `VV_VERSION` in `src/common.h`: a merge into `main` with a new one puts it out under Releases (`docs/RELEASING.md`), so write `docs/RELEASE_NOTES.md` with it. Raise `share/os` when the programs need something a card written before does not have.
 
 ## Trying it
-- `make && python3 tests/web_test.py && sudo tests/system_test.sh` must report 0 faults.
+- `make CFLAGS="-O2 -Werror" && python3 tests/web_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
+- **A `//` comment goes at the END of its line**: in the middle it takes the code after it along (home forgot what was last played that way, from the first commit on).
 - Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
   (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with
   `tools/aces_desk.sh 1920x1080 "run 3 7 0 0 200" 1 a 3 shot:/tmp/x.png`. A `Ramp` or other thing an effect keeps must outlive the call (no compound literals).

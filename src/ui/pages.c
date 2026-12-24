@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <time.h>
 #include <unistd.h>
 static pid_t adding, scanning; static char launched[104]; static float launch_t, from_[5]; static Game *cur; static bool grown;
 static float seg(float a, float b, float t) { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
@@ -121,8 +122,11 @@ static void load_draw(void) {
   float a = seg(.40f, .95f, w); box2(0, 470, SW, 610, 0, 0x00000000, alpha(0x05030aff, .92f * a)); box2(0, 0, SW, 1080, 0, alpha(0x05030aff, .18f * a), alpha(0x05030aff, .18f * a)); push(); fade(a); move(-(1 - a) * 50, 0); name(F_TITLE, 104, 92, 908, 1500, LEFT, IVORY, cur->title); pop(); float p = fmodf(w, 2.3f) / 2.3f, bx = -.32f + 1.32f * p, l = bx < 0 ? 0 : bx, m = bx + .32f > 1 ? 1 : bx + .32f; push(); fade(a); box(96, 962, 520, 4, 2, 0xffffff26); box(96 + 520 * l, 962, 520 * (m - l), 4, 2, GOLD); pop();
   push(); fade(a); text(F_TEXT, 28, 96, 1010, LEFT, alpha(0xe9e0efff, .69f), step_); if (w > 2) { static const char *const h[] = {"B", "Cancel", NULL}; push(); fade(fminf(1, w - 2)); hints(h); pop(); } pop(); moving = true;
 }
+void been_played(void) {                                 // its picture is up: from now on it stands first on home. (A console that has never seen a network has a clock that stands still, or goes back: later than all the others, whatever it says)
+  if (page != &LOADING || !cur) return; long long at = (long long)time(NULL); for (int i = 0; i < ngames; i++) if (games[i].played >= at) at = games[i].played + 1; Kv o = {0}; char p[400], b[30]; kv_load(&o, game_path(p, sizeof p, cur->id)); kv_set(&o, "played", fmts(b, sizeof b, "%lld", at)); kv_save(&o, p); kv_free(&o); cur = NULL;
+}
 static float out_at; static void load_tick(void) {   // the browser stands ready with the same picture: go, and leave the memory to the game
-  static float looked; if (send_at) { if (T < send_at) return; send_at = 0; ask("launch %s", launched); } if (out_at) { if (T > out_at) { ask("shown"); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; bool st = cur->web && web_status(cur->id, &s); if (st && *kv_get(&s, "step", "")) snprintf(step_, sizeof step_, "%s", kv_get(&s, "step", "")); if (st && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = fmaxf(T + .12f, launch_t + 1.05f); } else if ((T - launch_t > 3 && win_waiting() > 1500) || (!cur->web && T - launch_t > 10)) out_at = T; kv_free(&s);   // (a native game says "shown" itself; one that does not has covered us, or has had its ten seconds)
+  static float looked; if (send_at) { if (T < send_at) return; send_at = 0; ask("launch %s", launched); } if (out_at) { if (T > out_at) { ask("shown"); been_played(); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; bool st = cur->web && web_status(cur->id, &s); if (st && *kv_get(&s, "step", "")) snprintf(step_, sizeof step_, "%s", kv_get(&s, "step", "")); if (st && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = fmaxf(T + .12f, launch_t + 1.05f); } else if ((T - launch_t > 3 && win_waiting() > 1500) || (!cur->web && T - launch_t > 10)) out_at = T; kv_free(&s);   // (a native game says "shown" itself; one that does not has covered us, or has had its ten seconds)
 }
 static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUIDE)) { sound(S_BACK); if (send_at) send_at = 0; else ask("quit"); go(&HOME); } }
 const Page LOADING = {load_open, load_draw, load_key, load_tick, -1, .5f, .5f, .2f, .3f, false, true};

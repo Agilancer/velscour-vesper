@@ -1,0 +1,134 @@
+# Handoff: start here
+
+This is for whoever works on the Velscour Vesper next, person or Claude, with nothing but this repository. It says what
+the console is, where everything stands, what is proven and what is not, and what to do next. The other notes go deep:
+
+| Read | When |
+| --- | --- |
+| [CLAUDE.md](../CLAUDE.md) | Always. The short rules; a Claude session loads it by itself |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Before changing how anything starts, runs or talks: processes, files, the socket's words, the start step by step |
+| [DEVELOPING.md](DEVELOPING.md) | To get a working copy in one command, try the console with no Pi, and run every test |
+| [RELEASING.md](RELEASING.md) | To make a card, put out a version, or understand the build on GitHub and the console's updater |
+| [NATIVE_GAMES.md](NATIVE_GAMES.md) | For Aces of the Hollow and Jump World Jamie, taking over their newer versions, or porting another game |
+| [GAMES.md](GAMES.md) | For making a web game feel at home on the console |
+| [LESSONS.md](LESSONS.md) | When something is wrong, or before "simplifying" something that looks odd: every fault so far, its cause, and the measurements |
+
+## In one minute
+
+- A games console made of a Raspberry Pi 3 or later (64-bit). One card image fits all of them.
+- It starts into its own screens (C and OpenGL ES 2, no desktop, no toolkit), is driven by a controller, and plays:
+  - **web games** out of GitHub repositories, full screen in Chromium (the *Web Player*; Vesperwrithe is there from the start);
+  - **Aces of the Hollow**, remade in C at 1920 x 1080;
+  - **Jump World Jamie**, the browser game's own scripts in a small player with no browser.
+- The rule everything answers to: **a game gets the machine.** The screens leave memory while a game is played.
+- Everything is made on GitHub: each push builds the card, tests it, and starts it in an emulated Raspberry Pi 3. A merge to
+  `main` that carries a new version number puts it out under Releases.
+
+## Continue in ten minutes
+
+```sh
+git clone https://github.com/Agilancer/velscour-vesper && cd velscour-vesper
+tools/setup.sh games                              # packages, the programs, both native games. Debian 13 or Ubuntu 24.04
+tools/desk.sh start 1280x720                      # the whole console on a virtual screen
+tools/press.sh =14 +build/home.png right a =5 +build/game.png     # wait, look, press, look
+tools/desk.sh stop
+python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
+```
+
+Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
+twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
+
+## Where it stands (version 0.1.0, December 2026)
+
+Everything the owner has asked for is built and on the card:
+
+| Asked for | State |
+| --- | --- |
+| A light console system that starts into its own screens | Done |
+| Web Player: games from GitHub, full screen, controllers, offline after the first time | Done |
+| Pi 3 Model B V1.2 (the owner's own) and all later 64-bit models | Done; only the Pi 3 has been tried for real |
+| Aces of the Hollow, native, 1080p landscape, on the card | Done |
+| Jump World Jamie on the card | Done |
+| A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
+| A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
+| Words on the screen that say what is happening while it starts or loads | Done |
+| Every performance improvement that could be found | Done for now; what is left is listed below |
+
+### What is proven, and how
+
+| | On a real Pi 3 | In the emulated Pi 3 | On the desk or in tests |
+| --- | --- | --- | --- |
+| Starts, makes `/data` out of the rest of the card | yes | yes, every push | |
+| Turns off, starts again, has kept everything | | yes, every push | |
+| Screens drawn by the graphics chip | **yes** ("It worked!") | no such chip there | by Mesa's software driver |
+| Xbox Series controller by cable | seen and taken up (from its report) | a made-up controller, down to the game | |
+| Start-up time | 21 s before the changes; **not measured since** | not comparable (an emulated processor) | |
+| Sound | **not confirmed**: there was none; a fix has been on the card since | no sound there | logic only (`tests/system_test.sh`) |
+| Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
+| Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
+| Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
+| Pi 4, 5, 400, 500, Zero 2 W | **never tried** | no | |
+
+Say so plainly when something has only been worked out or emulated. The one time that was forgotten (the graphics
+driver, see LESSONS) the owner flashed a card that could not show a picture.
+
+### Waiting for the owner's word
+
+1. Is there sound now, over HDMI and from the headphone socket?
+2. Is the start-up film smooth or choppy? Does Jump World Jamie run smoothly in its busy levels?
+3. How long does it take from power to the home screen?
+4. Do Wi-Fi and a Bluetooth controller work from Settings?
+
+If anything is off, ask for `vesper-report.txt`: *Settings, System, Write a report to the card*, then the small drive
+named `VESPER` on any computer. If the screens never come up, the console writes it by itself after 75 seconds. How to
+read one is in [LESSONS.md](LESSONS.md#reading-a-report).
+
+## What to do next, in this order
+
+1. **Act on the answers above.** Sound first.
+2. **Measure the start on the real Pi** from a new report: `systemd-analyze` and the monotonic times in its log. The two
+   seconds of kernel tracing and the 6.4 second stall while `/data` was mounted should both be gone. The first was seen to
+   go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
+3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
+4. **Give Vesperwrithe a look on the Pi 3**: it runs in Chromium at 1280 x 720 with `lean=1`. Its speed there is unknown.
+
+Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.
+
+## The owner's taste and standing wishes
+
+Kept from what they have said while this was made; they outrank anybody's own idea of nice.
+
+- **Look**: modern and sleek, *like the Xbox Series X more than the PlayStation 5*, with Vesperwrithe's and Velscour's gothic,
+  slightly retro air. Never beveled, never "nineties", never a picture of the 3D-printed case: a first interface made out of the
+  case's own parts was thrown out. The case is inspiration at most.
+- **The start-up** is to be spectacular and unlike any other console's, cut to their own track.
+- **Sounds** are theirs (`share/sounds/`). Replace a file when they hand over a new one; never make one up.
+- **Loading** always says what is going on, in plain words.
+- **Performance** matters everywhere: the machine is small, and games come first.
+- They test on real hardware, are quick to try things, and like to be told plainly what to do: short steps, the download
+  link, what to delete first, what to look out for.
+- Port only the games they name. So far: Aces of the Hollow and Jump World Jamie.
+
+## The rules of the house
+
+- Work on a branch, open a pull request into `main` when the owner asks for it, merge when GitHub's tests are green.
+- `Agilancer/aces`, `Agilancer/jwj` and `Agilancer/vesperwrithe` are sources here, read at a fixed commit. Never change them from this project.
+- Nothing personal in the repository, in a report, or in a request to the outside: no names, addresses, network names or passwords.
+- No game's art or scripts are committed here. They are fetched at a pinned commit when the card is built (`games/*/SOURCE`).
+- Say what has not been tested. Never skip or weaken a test to get a green run.
+
+## The repository, folder by folder
+
+| Folder | What it holds |
+| --- | --- |
+| `src/` | The console's own programs in C: `vesperd` (`vesperd.c`, `pads.c`), `vesper-ember` (`ember.c`), `vesper-web` (`web.c`, `json.h`), and what they share (`common.c`) |
+| `src/ui/` | `vesper-ui`: the screens (see the table in ARCHITECTURE) |
+| `system/bin/` | Shell scripts for what happens seldom: the first start, sound, picture size, browser flags, update, report |
+| `games/aces/`, `games/jwj/` | The two native games |
+| `share/` | What is shown and heard: pictures, fonts, sounds, backgrounds, the shipped library, default settings |
+| `image/` | The card: `build.sh`, the files laid over the system (`rootfs/`), the small part any computer can read (`boot/`) |
+| `tools/` | Everything used while working on it (listed in DEVELOPING) |
+| `tests/` | Everything that must report 0 faults (listed in DEVELOPING) |
+| `vendor/`, `protocol/` | `stb_image`, `stb_truetype`; the Wayland protocol for windows |
+| `docs/` | These notes and the README's pictures |
+| `build/`, `out/` | Made here, never committed |

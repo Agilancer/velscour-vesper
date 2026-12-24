@@ -11,8 +11,8 @@ Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 
 
 ## Putting it on a card
 
-1. Get `vesper-<version>.img.xz`: from the [releases](../../releases), or from the newest green run under
-   [Actions](../../actions) (at the foot of its page). It should end in `.img.xz`; if yours ends in `.zip`, unzip it first and use the `.img.xz` inside.
+1. Get `vesper-<version>.img.xz` from the [newest release](../../releases/latest). Do not unzip it. (What is being worked on is at the foot of the newest
+   green run under [Actions](../../actions), for whoever is signed in to GitHub.)
 2. Write it to a microSD card of 8 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS*, *Use custom*.
    When Imager asks about customisation settings, say no: they are for Raspberry Pi OS. Written right, the card shows up on a computer as a small
    drive named `VESPER` with `bootcode.bin` in it. If it holds a file ending in `.img.xz` instead, the file was copied, not written: a Pi shows only its red light.
@@ -95,8 +95,17 @@ all, the console writes it by itself. It holds no passwords, network names or ha
 
 ## Working on it
 
-`make` builds the programs, `tools/desk.sh start` runs the whole console on a virtual screen on any Linux machine,
-`image/build.sh` makes the card. [CLAUDE.md](CLAUDE.md) says how the parts fit together.
+**Start with [docs/HANDOFF.md](docs/HANDOFF.md)**: where everything stands, what is proven and what is not, and what comes next.
 
-Its look is its [3D-printed case](https://github.com/Agilancer/vesperwrithe/tree/main/hardware/vesper): the screens' pictures are made from the case's own parts. Fonts: New Rocker and Barlow (SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
+| | |
+| --- | --- |
+| [docs/DEVELOPING.md](docs/DEVELOPING.md) | One command to set up, the whole console on a virtual screen, every test and tool |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it all works: programs, start, messages, files |
+| [docs/RELEASING.md](docs/RELEASING.md) | How a card is made and a version put out |
+| [docs/NATIVE_GAMES.md](docs/NATIVE_GAMES.md) | Aces of the Hollow, Jump World Jamie, and the next one |
+| [docs/GAMES.md](docs/GAMES.md) | Making a web game feel at home |
+| [docs/LESSONS.md](docs/LESSONS.md) | Every fault so far and its cause |
+| [CLAUDE.md](CLAUDE.md) | The short rules, for Claude |
+
+Fonts: Marcellus and Barlow on the console's screens, Cinzel and Alegreya Sans in Aces (all SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
 Chromium packages under their own licences.

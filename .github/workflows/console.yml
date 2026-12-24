@@ -2,11 +2,10 @@ name: console
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
     paths-ignore: ["**.md"]
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: "console-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "console-${{ github.ref }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }   # (a release is never cut off half way)
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -30,11 +29,13 @@ jobs:
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
       - name: and so does the other, from its first level to its last
         run: gcc -O2 -w tests/jwj_rows.c build/common.o -o build/jwj-rows -lm -lpthread && build/jwj-rows && python3 tests/jwj_play.py 12
+      - name: the whole console, driven by its buttons
+        run: tests/home_test.sh
       - run: python3 tests/card_test.py out/vesper-*.img.xz /tmp/vesper-image/boot
       - uses: actions/upload-artifact@v7   # the card by itself and in no zip: Raspberry Pi Imager COPIES a zip of several files onto the card, says it went well, and the Pi shows a red light
         with: { path: "out/vesper-*.img.xz", archive: false, retention-days: 30 }
       - uses: actions/upload-artifact@v4
-        with: { name: for-a-release, path: out/vesper-system-*, compression-level: 0, retention-days: 30 }
+        with: { name: for-a-release, path: "out/vesper-system-*\nout/*.sha256", compression-level: 0, retention-days: 30 }
       - name: start it on a Raspberry Pi 3 that is not there
         timeout-minutes: 30
         run: |
@@ -43,3 +44,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: seen-on-the-pi, path: seen/, retention-days: 14, if-no-files-found: ignore }
+  # The card that has just passed all of that, kept for good under Releases: what is kept above is thrown away after thirty days, and a file this large may not lie in the repository.
+  # Every branch goes as far as checking the files; only main puts them out, and only once for each VV_VERSION (src/common.h): raise it, merge, and the next one is out. docs/RELEASING.md
+  release:
+    needs: [check, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "v=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)" >>"$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with: { name: for-a-release, path: out }
+      - uses: actions/download-artifact@v8
+        with: { name: "vesper-${{ steps.v.outputs.v }}.img.xz", path: out }
+      - run: cd out && ls -la && sha256sum -c ./*.sha256
+      - name: put it out
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::v$V is out already, and stays as it is. For a new release raise VV_VERSION in src/common.h"; exit 0; fi
+          gh release create "v$V" --target "$GITHUB_SHA" --title "Velscour Vesper $V" --notes-file docs/RELEASE_NOTES.md out/*
