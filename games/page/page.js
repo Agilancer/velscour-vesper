@@ -256,7 +256,6 @@ H.on.frame = (t) => {      // one picture
 H.on.ready = () => { document.readyState = 'interactive'; tell('DOMContentLoaded'); document.readyState = 'complete'; tell('load'); out(); send(); };
 H.on.key = (code, down) => { clock = H.clock(); const m = /^(?:Key|Digit)(.)$/.exec(code); tell(down ? 'keydown' : 'keyup', { code, key: m ? m[1].toLowerCase() : code === 'Space' ? ' ' : code, repeat: false }); send(); };
 H.on.size = (w, h) => { G.innerWidth = G.screen.width = w; G.innerHeight = G.screen.height = h; tell('resize'); out(); };
-H.on.away = () => { document.hidden = true; document.visibilityState = 'hidden'; tell('visibilitychange'); document.hidden = false; document.visibilityState = 'visible'; tell('visibilitychange'); out(); send(); };      // (the player went to the console's own screens and came back)
 H.on.settle = () => { const n = coming.size; arrive(); out(); return n; };
 H.on.end = () => { tell('pagehide'); };
 H.on.flush = () => { out(); send(); };

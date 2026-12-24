@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #ifdef __ARM_NEON
 #include <arm_neon.h>
 #endif
@@ -198,18 +199,31 @@ static void run(const uint32_t *u, int n) {
 }
 
 // ---- the other core ----
-static uint32_t *block[CV_BLOCKS]; static int count[CV_BLOCKS], head, tail, filled; static bool busy, open_; static pthread_t th; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t more = PTHREAD_COND_INITIALIZER, less = PTHREAD_COND_INITIALIZER; static int *lost, *young; static int nlost, clost, nyoung, cyoung;
-static void *work(void *u) {
-  (void)u; pthread_mutex_lock(&mu); for (;;) { while (!filled && open_) pthread_cond_wait(&more, &mu); if (!filled) break; int i = tail, n = count[i]; busy = true; pthread_mutex_unlock(&mu); run(block[i], n); pthread_mutex_lock(&mu); tail = (tail + 1) % CV_BLOCKS; filled--;
-    if (!filled) { int k = nlost, *l = lost; lost = NULL; nlost = clost = 0; if (k) { pthread_mutex_unlock(&mu); for (int j = 0; j < k; j++) gone(l[j]); pthread_mutex_lock(&mu); } free(l); } busy = false; pthread_cond_broadcast(&less); } pthread_mutex_unlock(&mu); return NULL;      // (what the script has let go of may still stand in the block it is writing: it goes once that has been carried out)
+// Blocks of orders are counted as they are sent and as they are carried out. A picture is `due` once every block sent before it was asked for has been: then it is copied aside, so that the
+// next one may be drawn over it while it is still on its way to the screen.
+static uint32_t *block[CV_BLOCKS]; static int count[CV_BLOCKS], head, tail, filled; static bool busy, open_, due; static unsigned long sent, ran, due_at; static pthread_t th; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t more = PTHREAD_COND_INITIALIZER, less; static int *young, nyoung, cyoung;
+static struct Lost { int id; unsigned long at; } *lost; static int nlost, clost; static float asked[8 * CV_LAYERS]; static Shown shown[3]; static size_t cap_[3][CV_LAYERS]; static int newest = -1, held = -1;
+static void aside(void) {                                                      // (on the drawing thread)
+  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; if (n > cap_[k][l]) { free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } memcpy(o->buf[l], c->px, n * 4); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; }
+  if (!(++age & 255)) tidy(); newest = k;
 }
-bool cv_open(void) { for (int i = 0; i < CV_BLOCKS; i++) if (!(block[i] = aligned_alloc(64, CV_WORDS * 4))) return false; open_ = true; return !pthread_create(&th, NULL, work, NULL); }
+static void *work(void *u) {
+  (void)u; pthread_mutex_lock(&mu); for (;;) { while (!filled && open_ && !(due && ran >= due_at)) pthread_cond_wait(&more, &mu);
+    if (due && ran >= due_at) { busy = true; pthread_mutex_unlock(&mu); aside(); pthread_mutex_lock(&mu); due = busy = false; pthread_cond_broadcast(&less); continue; } if (!filled) break;
+    int i = tail, n = count[i]; busy = true; pthread_mutex_unlock(&mu); run(block[i], n); pthread_mutex_lock(&mu); tail = (tail + 1) % CV_BLOCKS; filled--; ran++;
+    for (;;) { int k = 0, l[64]; while (k < nlost && k < 64 && lost[k].at <= ran) { l[k] = lost[k].id; k++; } if (!k) break; nlost -= k; memmove(lost, lost + k, (size_t)nlost * sizeof *lost); pthread_mutex_unlock(&mu); for (int j = 0; j < k; j++) gone(l[j]); pthread_mutex_lock(&mu); }
+    busy = false; pthread_cond_broadcast(&less); } pthread_mutex_unlock(&mu); return NULL;      // (what the script has let go of may still stand in the block it was writing: it goes once that has been carried out)
+}
+bool cv_open(void) { pthread_condattr_t ca; pthread_condattr_init(&ca); pthread_condattr_setclock(&ca, CLOCK_MONOTONIC); pthread_cond_init(&less, &ca); for (int i = 0; i < CV_BLOCKS; i++) if (!(block[i] = aligned_alloc(64, CV_WORDS * 4))) return false; open_ = true; return !pthread_create(&th, NULL, work, NULL); }
 void cv_close(void) { if (!open_) return; pthread_mutex_lock(&mu); open_ = false; pthread_cond_broadcast(&more); pthread_mutex_unlock(&mu); pthread_join(th, NULL); }
 uint32_t *cv_block(int i) { return block[i]; }
-int cv_go(int n) { pthread_mutex_lock(&mu); if (n > 0) { count[head] = n; head = (head + 1) % CV_BLOCKS; filled++; if (nyoung) { if (nlost + nyoung > clost) { int c = (nlost + nyoung) * 2, *l = realloc(lost, (size_t)c * sizeof *l); if (l) { lost = l; clost = c; } } if (nlost + nyoung <= clost) { memcpy(lost + nlost, young, (size_t)nyoung * sizeof *young); nlost += nyoung; nyoung = 0; } } pthread_cond_signal(&more); while (filled >= CV_BLOCKS - 1) pthread_cond_wait(&less, &mu); } int h = head; pthread_mutex_unlock(&mu); return h; }
-void cv_wait(void) { pthread_mutex_lock(&mu); while (filled || busy) pthread_cond_wait(&less, &mu); pthread_mutex_unlock(&mu); }
+int cv_go(int n) { pthread_mutex_lock(&mu); if (n > 0) { count[head] = n; head = (head + 1) % CV_BLOCKS; filled++; sent++; if (nyoung) { if (nlost + nyoung > clost) { int c = (nlost + nyoung) * 2; struct Lost *l = realloc(lost, (size_t)c * sizeof *l); if (l) { lost = l; clost = c; } } if (nlost + nyoung <= clost) { for (int i = 0; i < nyoung; i++) lost[nlost++] = (struct Lost){young[i], sent}; nyoung = 0; } } pthread_cond_signal(&more); while (filled >= CV_BLOCKS - 1) pthread_cond_wait(&less, &mu); } int h = head; pthread_mutex_unlock(&mu); return h; }
+void cv_wait(void) { pthread_mutex_lock(&mu); while (filled || busy || due) pthread_cond_wait(&less, &mu); pthread_mutex_unlock(&mu); }
 void cv_forget(int id) { pthread_mutex_lock(&mu); if (nyoung == cyoung) { int c = cyoung ? cyoung * 2 : 64, *l = realloc(young, (size_t)c * sizeof *l); if (!l) { pthread_mutex_unlock(&mu); return; } young = l; cyoung = c; } young[nyoung++] = id; pthread_mutex_unlock(&mu); }
 void cv_tick(void) { if (!(++age & 255)) tidy(); }
+void cv_show(const float *layers) { pthread_mutex_lock(&mu); while (due) pthread_cond_wait(&less, &mu); memcpy(asked, layers, sizeof asked); due = true; due_at = sent; pthread_cond_signal(&more); pthread_mutex_unlock(&mu); }
+bool cv_shown(double ms_) { pthread_mutex_lock(&mu); if (ms_ < 0) while (due) pthread_cond_wait(&less, &mu); else { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); long ns = t.tv_nsec + (long)(ms_ * 1e6); t.tv_sec += ns / 1000000000; t.tv_nsec = ns % 1000000000; while (due && !pthread_cond_timedwait(&less, &mu, &t)) { } } bool ok = !due; pthread_mutex_unlock(&mu); return ok; }
+const Shown *cv_newest(void) { pthread_mutex_lock(&mu); held = newest; pthread_mutex_unlock(&mu); return held < 0 ? NULL : &shown[held]; }
 const uint32_t *cv_look(int id, int *w, int *h) { Cv *c = cv(id); if (!real(c)) return NULL; *w = c->w; *h = c->h; return c->px; }
 void cv_read(int id, int x, int y, int w, int h, uint8_t *o) { Cv *c = cv(id); memset(o, 0, (size_t)w * (size_t)h * 4); if (!real(c)) return; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, o += 4) { if (x + i < 0 || y + j < 0 || x + i >= c->w || y + j >= c->h) continue; uint32_t p = c->px[(size_t)(y + j) * (size_t)c->w + (size_t)(x + i)], a = p >> 24; if (!a) continue; for (int k = 0; k < 3; k++) { uint32_t v = p >> (k * 8) & 255; o[k] = (uint8_t)(a == 255 ? v : (v * 255 + a / 2) / a); } o[3] = (uint8_t)a; } }
 bool cv_make(int id, int w, int h, const uint8_t *rgba) { Cv *c = size(id, w, h); if (!real(c)) return false; uint32_t *p = malloc((size_t)w * 4); if (!p) return false; for (int y = 0; y < h; y++) { memcpy(p, rgba + (size_t)y * (size_t)w * 4, (size_t)w * 4); put(c, p, w, 1, 0, y); } free(p); return true; }

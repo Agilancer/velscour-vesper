@@ -12,16 +12,18 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
   `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files).
-- `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop <id>`, `add <where>`, `scan <name>`.
+- `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop|renew|back <id>`, `add <where>`, `scan <name>`.
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
   Slab, `fx.c` the blows, `look.c` its pictures, `snd.c`, `pad.c`. The story runs as a coroutine: `frame()` hands the turn to the loop. Its art is never in
   this repository: `tools/game_fetch.sh aces` gets the browser game at the commit in `games/aces/SOURCE`, `tools/aces_pack.py` packs it into `/usr/share/aces`.
   Raising that commit: `node tools/aces_data.mjs <aces> >games/aces/data.inc`, then parity, and raise `share/os` if the pack has changed.
-- `games/jwj/` (`jwj-game`, installed as `<lib>/jwj`): Jump World Jamie, the game's own scripts in JavaScriptCore with no browser round them. `browser.js` is the page they
-  think they are in, `canvas.c` the 2D canvas (a thread of its own, no graphics chip), `synth.c` Web Audio, `main.c` window, pads, saves. The scripts are never in this repository:
-  `tools/game_fetch.sh jwj` gets them at the commit in `games/jwj/SOURCE`, `tools/jwj_pack.py` packs them (and hands its slowest loops to C: each replacement must match exactly
-  once, so a raised commit says itself what has moved), `tools/jwj_bake.py` paints the world map once. Raise `share/os` if the pack has changed.
+- `games/page/`: the player of browser games, JavaScriptCore with no browser round it, shared by Jamie (`games/jwj/`, installed as `<lib>/jwj`) and Vesperwrithe (`games/vesperwrithe/`, `<lib>/vesperwrithe`). `page.js` is the page they think
+  they are in, `canvas.c` the 2D canvas (a thread of its own, no graphics chip), `synth.c` Web Audio, `music.c`, `load.c`, `page.c` window, pads, saves. A change there is a change to both: run both games' tests. Their scripts are never in this
+  repository: `tools/game_fetch.sh` gets them at the commit in `SOURCE`; `tools/jwj_pack.py` (hands Jamie's slowest loops to C: each replacement must match exactly once), `tools/jwj_bake.py`; `tools/vw_pack.sh`.
+- **Vesperwrithe renews itself when asked** (`vesper-web renew|back <id>`, `src/web.c`): what is on the game's `main`, only what differs, put together and tried on the console before it is taken. Never by itself: the owner asks. `docs/NATIVE_GAMES.md`.
+- **Every version must reach a console that is out there through its own updater** (the owner's): an update brings `/usr/lib/vesper` and `/usr/share/vesper` and nothing else, so link new libraries in and leave `share/os` alone. `tests/old_card.py`.
+- **No mouse arrow, ever** (the owner's): `share/cursors` is a cursor set of nothing. `tests/no_cursor.py`.
 - **The start** (the first real Pi 3 took 17 s to its screens): `vesper-data` and `vesper.service` wait for no target; `vesper-later.target` (radios, network, clock) is started by
   vesperd after the first picture; `tools/warm.py` lists what vesper-ember reads ahead meanwhile (`warm`) and what vesperd does once home is idle (`warm-2`). A new service goes to
   `vesper-later.target`, not to the start. `/data` is mounted `noinit_itable`: without it ext4 writes 430 MB of noughts in the first minutes. `kpti=0`: no Pi has Meltdown. The four names in
@@ -50,7 +52,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - The version is `VV_VERSION` in `src/common.h`: a merge into `main` with a new one puts it out under Releases (`docs/RELEASING.md`), so write `docs/RELEASE_NOTES.md` with it. Raise `share/os` when the programs need something a card written before does not have.
 
 ## Trying it
-- `make CFLAGS="-O2 -Werror" && python3 tests/web_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
+- `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
 - **A `//` comment goes at the END of its line**: in the middle it takes the code after it along (home forgot what was last played that way, from the first commit on).
 - Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
   (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with
@@ -58,6 +60,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - Jamie: `tools/game_fetch.sh jwj build/jwj-src && make && python3 tools/jwj_pack.py build/jwj-src build/jwj && python3 tools/jwj_bake.py build/jwj`, then
   `node tests/jwj_parity.mjs build/jwj-src 1/16` (to 16/16: its pictures against Chromium's), `node tests/jwj_sound.mjs build/jwj-src`, `tests/jwj_rows.c` and
   `tests/jwj_play.py 12` (every level, lord and side game under a mashed pad) must report 0 faults. `make clean` throws the packed games away.
+- Vesperwrithe: `tools/esbuild.sh build/esbuild && tools/game_fetch.sh vesperwrithe build/vesperwrithe-src && tools/vw_pack.sh build/vesperwrithe-src build/vesperwrithe`, then `tests/vw_play.py 12`, `tests/renew_test.py game`,
+  `node tests/vw_parity.mjs build/vesperwrithe-src only=road,hall` must report 0 faults.
 - Nothing may be typed at the emulated Pi's serial port before its shell listens: the port goes deaf for good, and the Pi looks frozen though it runs.
 - `tools/desk.sh start 1280x720`, `tools/press.sh right a =1 +/tmp/x.png`, `tools/film.sh out.png 16 .5`, `tools/desk.sh stop`: the whole console on a virtual
   screen (needs cage 0.2 or later, grim, wlr-randr, a Chromium in `$BROWSER`). `SANE=1` builds it with the sanitizers. Look at what you changed.

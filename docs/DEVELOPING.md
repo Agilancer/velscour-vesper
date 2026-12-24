@@ -8,11 +8,11 @@ How to get a working copy, try the console with no Raspberry Pi, and run every t
 tools/setup.sh games
 ```
 
-On an empty Debian 13 or Ubuntu 24.04 (a Claude session in the cloud is one) this installs what is needed, builds the six
-programs and packs both native games. It took 25 seconds in a container that had most of the packages, and a few minutes on an empty one is
+On an empty Debian 13 or Ubuntu 24.04 (a Claude session in the cloud is one) this installs what is needed, builds the seven
+programs and packs the three native games. It took 25 seconds in a container that had most of the packages, and a few minutes on an empty one is
 normal. Without `games` it leaves the native games out: the console still runs, but their tiles cannot start.
 
-- It needs the network: Debian's or Ubuntu's packages and `codeload.github.com` for the two games.
+- It needs the network: Debian's or Ubuntu's packages and `codeload.github.com` for the three games, `registry.npmjs.org` for esbuild.
 - On Ubuntu 24.04 it also builds its own `cage` into `/usr/local/bin`. Ubuntu's (0.1.5) falls over when the picture changes size, and
   the console does that at every start. The card has 0.3 and needs nothing of the kind.
 - The browser for web games on the desk is Chromium at `/opt/pw-browsers/chromium`, or whatever `$BROWSER` names.
@@ -64,6 +64,12 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/jwj_play.py 12` | Jamie: 65 places under a mashed pad: no script fault, no still picture, no leak | 2 min | yes |
 | `node tests/jwj_parity.mjs build/jwj-src 1/16` to `16/16` | Jamie's pictures against Chromium's, dot for dot | 16 parts; run several at once | no |
 | `node tests/jwj_sound.mjs build/jwj-src` | Jamie's sound against Chromium's | 1 min | no |
+| `python3 tests/vw_play.py [n] [lords or rooms]` | Vesperwrithe: every n-th room and every lord under a mashed pad: no fault, no still picture, no leak | 40 s for 12 | yes |
+| `node tests/vw_parity.mjs <the browser game>` | Vesperwrithe's pictures against Chromium's (`only=road,hall`) | 1 min a dozen rooms | no |
+| `python3 tests/renew_test.py`, and with `game` | The updater of a game against a made-up GitHub; with `game`, Vesperwrithe itself, broken versions too | seconds; 20 s | yes |
+| `python3 tests/old_card.py <system.tar.xz> <the browser game>` | **A card of 0.1.0 takes this version by itself**: its own updater, its own libraries, its games, and Vesperwrithe fetched whole. Root, 64-bit ARM | some minutes | yes |
+| `python3 tests/no_cursor.py` | A made-up mouse is moved about: no arrow is ever seen | 30 s | yes |
+| `python3 tests/comments.py` | No code behind a `//` in the middle of a line | seconds | yes |
 | `shellcheck` on `system/bin/*` | As in `.github/workflows/console.yml` | seconds | yes |
 | `tests/card_test.py` | The finished card read the way a Pi 3's firmware reads it | seconds | yes |
 | `tests/pi_boot.py` | The finished card started in an emulated Pi 3 (below) | 10 to 15 min | yes |
@@ -76,7 +82,7 @@ eyes. `games/aces`: parity and play. `games/jwj`: rows, play, parity, sound. `im
 ### The emulated Pi
 
 QEMU's `raspi3b` runs the card's own kernel, device tree and system. It checks that the services come up, `/data` is made, the root cannot be
-written to, a made-up controller is taken up and given to a game, both native games start and take a button, a report is written, the console
+written to, a made-up controller is taken up and given to a game, the native games start and take a button, a report is written, the console
 turns off, and a second start still has everything. It loads every driver a real board needs.
 
 It has **no graphics chip, sound, Wi-Fi or Bluetooth**, and its clock says nothing about a real Pi's speed. Its pictures and the whole
@@ -89,7 +95,7 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 | `setup.sh`, `desk.sh`, `press.sh`, `film.sh`, `movie.sh`, `sheet.py` | Above |
 | `ci.sh [commit]` | Waits for GitHub's run of a commit and says how it went; logs in `build/ci/`. `JOBS_ONLY=1` does not wait |
 | `beats.py <wav>` | A sound as numbers, to cut a film to it |
-| `game_fetch.sh`, `aces_*`, `jwj_*` | The native games: [NATIVE_GAMES.md](NATIVE_GAMES.md) |
+| `game_fetch.sh`, `aces_*`, `jwj_*`, `vw_pack.sh`, `esbuild.sh` | The native games: [NATIVE_GAMES.md](NATIVE_GAMES.md) |
 | `make_art.py`, `make_backgrounds.py`, `bake_thumbs.sh` | Paint what is in `share/art` and `share/backgrounds` |
 | `warm.py`, `no_llvm.sh` | Used by `image/build.sh`: what is read ahead; the stand-in for LLVM |
 

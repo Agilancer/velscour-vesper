@@ -19,5 +19,5 @@ i::after{content:'';position:absolute;inset:0 68% 0 0;background:#e8bc55;animati
 const up = () => requestAnimationFrame(() => requestAnimationFrame(() => fetch('up')));
 Promise.race([Promise.all([document.fonts.load('10px M'), document.fonts.load('10px B'), document.images[0].decode()]), new Promise((r) => setTimeout(r, 1500))]).then(up, up);
 const p = document.querySelector('p'), say = setInterval(async () => { try { p.textContent = await (await fetch('step')).text(); } catch (e) { } }, 500);
-fetch('ready').then(async (r) => { const t = await r.text(); clearInterval(say); if (r.ok) location.replace(t); else p.textContent = t; });
+fetch('ready').then(async (r) => { const t = await r.text(); clearInterval(say); if (r.ok) { await fetch('up'); location.replace(t); } else p.textContent = t; });
 </script>

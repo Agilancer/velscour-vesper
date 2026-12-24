@@ -42,7 +42,7 @@ the cloister, the northern lights, a black sun, and one that shows whichever gam
 
 ## The Web Player
 
-Vesperwrithe is there from the start. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*
+It opens from its tile on home. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*
 takes `owner/repository` or any web address. A game is
 
 - **pinned** to one commit while it is played, and looks for a newer one each time it starts;
@@ -72,11 +72,20 @@ It saves by itself, in the middle of a fight too.
 ## Jump World Jamie
 
 [Jump World Jamie](https://github.com/Agilancer/jwj) is on the card as well: all of its levels, lords and side games, and no browser. The game's own code runs in a
-small player made for it (`games/jwj`), which draws, sounds and saves as a browser would, dot for dot, and leaves out the rest of the browser. No network needed.
+small player made for such games (`games/page`), which draws, sounds and saves as a browser would, dot for dot, and leaves out the rest of the browser. No network needed.
 
 ![Jump World Jamie](share/library/jwj-wide.png)
 
 A jumps, X and Y use the two items, Start pauses.
+
+## Vesperwrithe
+
+[Vesperwrithe](https://github.com/Agilancer/vesperwrithe) comes with the console as well, and needs no browser either: the same player runs the game's own code.
+
+- **New versions when you ask for them.** Y on its tile, *Look for an update*: the console gets what has changed on the game's GitHub page, tries it, and only then takes it. *Go back to the version
+  before* undoes it. Nothing is fetched unless you ask.
+- **A console that was updated, not flashed anew**, does not have the game's files yet. The first A on its tile fetches them, once: about 390 MB.
+- **Your old journeys** were kept by the browser and are not in this one. They are still there: Y, *Played by: The browser*.
 
 ## What it costs
 
@@ -102,7 +111,7 @@ all, the console writes it by itself. It holds no passwords, network names or ha
 | [docs/DEVELOPING.md](docs/DEVELOPING.md) | One command to set up, the whole console on a virtual screen, every test and tool |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it all works: programs, start, messages, files |
 | [docs/RELEASING.md](docs/RELEASING.md) | How a card is made and a version put out |
-| [docs/NATIVE_GAMES.md](docs/NATIVE_GAMES.md) | Aces of the Hollow, Jump World Jamie, and the next one |
+| [docs/NATIVE_GAMES.md](docs/NATIVE_GAMES.md) | Aces of the Hollow, Jump World Jamie, Vesperwrithe, and the next one |
 | [docs/GAMES.md](docs/GAMES.md) | Making a web game feel at home |
 | [docs/LESSONS.md](docs/LESSONS.md) | Every fault so far and its cause |
 | [CLAUDE.md](CLAUDE.md) | The short rules, for Claude |

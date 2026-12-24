@@ -30,7 +30,7 @@ firmware ─ kernel 6.18 ─ systemd
                                             ├ cage (the Wayland compositor: one full-screen window at a time)
                                             ├ vesper-ui     home, loading screen, menu. Only there while it is looked at
                                             └ the game      in a cgroup of its own
-                                               ├ aces | jwj                              native games
+                                               ├ aces | jwj | vesperwrithe               native games
                                                └ vesper-web ─ vesper-browser ─ chromium   web games
    2.5 s after the first picture:  vesper-later.target = bluetooth, iwd, networkd, resolved, timesyncd
 ```
@@ -45,7 +45,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-ui` | `src/ui/*.c` | vesper | The screens. Started as `boot`, `home` or `menu` |
 | `vesper-web` | `src/web.c` | vesper | The Web Player: finds, fetches, keeps and serves web games, and opens the browser on them |
 | `vesper-ember` | `src/ember.c` | root | What is on the screen while it starts; also reads the screens' programs ahead |
-| `aces`, `jwj` | `games/` | vesper | The native games ([NATIVE_GAMES.md](NATIVE_GAMES.md)) |
+| `aces`, `jwj`, `vesperwrithe` | `games/` | vesper | The native games ([NATIVE_GAMES.md](NATIVE_GAMES.md)) |
 | `vesper-start` | `system/bin` | root | Chooses between the card's own programs and an update, waits for the graphics driver, starts `vesperd` |
 | `vesper-data` | `system/bin` | root | The card's writable part, the owner's `vesper.txt`, squeezed memory |
 | `vesper-sound` | `system/bin` | root | Which sound card everything plays on |
@@ -56,7 +56,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-report` | `system/bin` | root | Writes `vesper-report.txt` |
 | `vesper-lib` | `system/bin` | | Sourced by the others: paths, `note`, `say`, `setting`, `boot_in`, `card` |
 
-Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper`; the games' packs in `/usr/share/aces` and `/usr/share/jwj`.
+Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper`; the games' packs in `/usr/share/aces`, `/usr/share/jwj` and `/usr/share/vesperwrithe`.
 
 ## The start, step by step
 
@@ -239,6 +239,7 @@ BlueZ over D-Bus (`net.c`); `rootfs/etc/dbus-1/system.d/vesper.conf` lets the pl
   web/<id>/listing pages/ browser/
   pads/<vendor>-<product>.map controllers that were taught
   home/                       $HOME of the games: home/.local/share/aces, home/.local/share/jwj/save.json
+  games/vesperwrithe/        newer versions of the game, fetched when asked for: <commit>/, current, before ([NATIVE_GAMES.md](NATIVE_GAMES.md))
 /data/system/<version>/       updates; `current` points at the one to use, `tries` counts its starts
 /data/var/{bluetooth,iwd,systemd/timesync}    paired controllers, Wi-Fi, the clock; bound over /var/lib
 ```
@@ -262,7 +263,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `low_memory` | `auto` `on` `off` | Adds a web game's `query_low`; `auto`: under 1.5 GB |
 | `rest` | minutes, 0 never | Dims the picture |
 | `clock`, `zone` | `12` `24`; `Europe/Paris` ... | |
-| `github` | a GitHub name | Whose games *Find games* lists |
+| `github` | a GitHub name | Whose games *Find games on GitHub* lists, in the Web Player |
 | `updates` | `owner/repo` | Where `vesper-update` looks |
 
 **A game's entry**: `<share>/library/<id>.game` under `<data>/library/<id>.game`.
@@ -272,6 +273,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `title`, `by`, `tint` | Its name, whose it is, the light behind its tile |
 | `type` | `web` (if none is given) or `native` |
 | `exec` | Native: a shell line. `$VV_LIB` is the console's programs' folder |
+| `build`, `takes` | Native, with `repo` and `branch`: how a newer version is put together, and what is fetched for it. Such a game has *Look for an update* |
 | `url`, `repo`, `branch` | Web: the site, the repository, its branch |
 | `cover`, `face`, `hero`, `icon` | Pictures: 16:9, square, wide for the loading screen and background, its own icon. A `hero` ending in `-dots.png` is enlarged with square pixels |
 | `picture` | `720` or `1080`: the size of picture while it is played |

@@ -9,7 +9,10 @@
 #include <JavaScriptCore/JavaScript.h>
 void JSReportExtraMemoryCost(JSContextRef c, size_t n);              // (in the library, not in its headers)
 // ---- canvas.c: orders come from the script in blocks of words, and are carried out in turn on another core ----
-enum { CV_BLOCKS = 12, CV_WORDS = 32768 };
+enum { CV_BLOCKS = 12, CV_WORDS = 32768, CV_LAYERS = 2 };
+typedef struct { float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAYERS]; const uint32_t *px[CV_LAYERS]; uint32_t *buf[CV_LAYERS]; } Shown;      // a picture that has been drawn: what the page has on it, and the dots of each (NULL: not seen)
+void cv_show(const float *layers); bool cv_shown(double ms);           // as it is after all that has been ordered so far, it is to be shown; is it ready? (wait so long, below nought: for ever)
+const Shown *cv_newest(void);                                         // the last one that is; it stays as it is until this is asked again
 bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);
 int cv_go(int words);                                                 // the block being written is handed over; which one to write next
 void cv_wait(void);                                                   // until all of them are carried out
@@ -38,7 +41,8 @@ int mu_load(const char *path, bool loop, double from, double *seconds);      // 
 int mu_take(int song, float *l, float *r, int n);                     // the next n (the sound's thread): how many there were; -1: it is over
 void mu_drop(int song);
 // ---- page.c, for a game of its own ----
-extern JSGlobalContextRef js; extern char dir_[300]; extern bool drive_; extern int faults;      // where its files are; played by the tests
+extern JSGlobalContextRef js; extern char dir_[300], over_[300]; extern bool drive_; extern int faults;      // where its files are; an update to them, looked in first ("": none); played by the tests
+char *file_(const char *rel, char *p, size_t n);                      // one of them, by its name there
 JSValueRef num(double v), none(void), get(JSObjectRef o, const char *k), eval(const char *code, const char *name), call(JSObjectRef f, int n, const JSValueRef *a);
 void set(JSObjectRef o, const char *k, JSValueRef v), set_text(JSObjectRef o, const char *k, const char *t); char *chars(JSValueRef v); JSObjectRef buffer(void *b, size_t n), hook(JSObjectRef on, const char *k);
 void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed array's, if there are so many

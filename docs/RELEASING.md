@@ -27,7 +27,7 @@ The card cannot lie in the repository itself: GitHub refuses files over 100 MB. 
 | Job | Machine | What it does |
 | --- | --- | --- |
 | `check` | Ubuntu | Builds with `-Werror`, the Web Player's test, the scripts' test, shellcheck |
-| `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, both native games' tests, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
+| `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, the native games' tests, a card of 0.1.0 taking the update, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
 | `release` | Ubuntu | Gathers the files `image` left and checks their checksums on every branch; on `main` puts them out |
 
 About twenty minutes in all. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
@@ -66,8 +66,8 @@ with no change of ours most likely met a new version: compare the start of the `
 3. The next start uses it (`vesper-start`). If it does not come up three times running, the card's own version is used again.
 
 An update carries `/usr/lib/vesper` and `/usr/share/vesper` only. **It cannot bring** a new kernel, a Debian package, a unit file, a boot setting, or the native games'
-packs (`/usr/share/aces`, `/usr/share/jwj`). When a version needs any of those, raise `share/os`: older cards then say that a new card is needed
-instead of breaking. Writing a new card keeps `/data`: games, saves, Wi-Fi and controllers, as long as the card is not erased first.
+packs (`/usr/share/aces`, `/usr/share/jwj`; Vesperwrithe's is fetched by the game's own updater). When a version needs any of those, raise `share/os`: older cards then say that a new card is needed
+instead of breaking. **The owner wants every version to reach the consoles that are out there**: so link a new library in, or fetch what is missing, and leave `share/os` alone (`tests/old_card.py` proves it on a real card of 0.1.0). Writing a new card keeps `/data`: games, saves, Wi-Fi and controllers, as long as the card is not erased first.
 
 The updater is tested against a made-up GitHub (`tests/system_test.sh`). It has not yet met a real release; the second release will be its first real trial.
 

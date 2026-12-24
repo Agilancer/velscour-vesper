@@ -1,5 +1,9 @@
 title=Vesperwrithe
 by=Agilancer
+type=native
+exec=exec "$VV_LIB/vesperwrithe"
+build=exec "$VV_LIB/vesperwrithe-build"
+takes=src assets
 repo=Agilancer/vesperwrithe
 url=https://agilancer.github.io/vesperwrithe/
 branch=main
@@ -7,6 +11,7 @@ cover=vesperwrithe.png
 face=vesperwrithe-round.png
 hero=vesperwrithe-dots.png
 tint=#2d6d95
-skip=tools docs edit export
+picture=1080
+skip=tools docs edit export assets/encounters assets/collections *.mp3
 query_low=lean=1
 added=1

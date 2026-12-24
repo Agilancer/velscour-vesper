@@ -9,7 +9,7 @@ the console is, where everything stands, what is proven and what is not, and wha
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Before changing how anything starts, runs or talks: processes, files, the socket's words, the start step by step |
 | [DEVELOPING.md](DEVELOPING.md) | To get a working copy in one command, try the console with no Pi, and run every test |
 | [RELEASING.md](RELEASING.md) | To make a card, put out a version, or understand the build on GitHub and the console's updater |
-| [NATIVE_GAMES.md](NATIVE_GAMES.md) | For Aces of the Hollow and Jump World Jamie, taking over their newer versions, or porting another game |
+| [NATIVE_GAMES.md](NATIVE_GAMES.md) | For Aces of the Hollow, Jump World Jamie and Vesperwrithe, taking over their newer versions, or porting another game |
 | [GAMES.md](GAMES.md) | For making a web game feel at home on the console |
 | [LESSONS.md](LESSONS.md) | When something is wrong, or before "simplifying" something that looks odd: every fault so far, its cause, and the measurements |
 
@@ -17,9 +17,9 @@ the console is, where everything stands, what is proven and what is not, and wha
 
 - A games console made of a Raspberry Pi 3 or later (64-bit). One card image fits all of them.
 - It starts into its own screens (C and OpenGL ES 2, no desktop, no toolkit), is driven by a controller, and plays:
-  - **web games** out of GitHub repositories, full screen in Chromium (the *Web Player*; Vesperwrithe is there from the start);
+  - **web games** out of GitHub repositories, full screen in Chromium (the *Web Player*);
   - **Aces of the Hollow**, remade in C at 1920 x 1080;
-  - **Jump World Jamie**, the browser game's own scripts in a small player with no browser.
+  - **Jump World Jamie** and **Vesperwrithe**, the browser games' own scripts in a small player with no browser. Vesperwrithe fetches newer versions of itself when asked.
 - The rule everything answers to: **a game gets the machine.** The screens leave memory while a game is played.
 - Everything is made on GitHub: each push builds the card, tests it, and starts it in an emulated Raspberry Pi 3. A merge to
   `main` that carries a new version number puts it out under Releases.
@@ -28,7 +28,7 @@ the console is, where everything stands, what is proven and what is not, and wha
 
 ```sh
 git clone https://github.com/Agilancer/velscour-vesper && cd velscour-vesper
-tools/setup.sh games                              # packages, the programs, both native games. Debian 13 or Ubuntu 24.04
+tools/setup.sh games                              # packages, the programs, the native games. Debian 13 or Ubuntu 24.04
 tools/desk.sh start 1280x720                      # the whole console on a virtual screen
 tools/press.sh =14 +build/home.png right a =5 +build/game.png     # wait, look, press, look
 tools/desk.sh stop
@@ -38,7 +38,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.1.0, December 2026)
+## Where it stands (version 0.2.0, December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -49,6 +49,9 @@ Everything the owner has asked for is built and on the card:
 | Pi 3 Model B V1.2 (the owner's own) and all later 64-bit models | Done; only the Pi 3 has been tried for real |
 | Aces of the Hollow, native, 1080p landscape, on the card | Done |
 | Jump World Jamie on the card | Done |
+| Vesperwrithe on the card with no browser, renewed from its GitHub repository when asked | Done |
+| Consoles that are out there take each version through their own updater | Done, tried on a card of 0.1.0 in a container |
+| No mouse arrow; no "Find games" on home; "Restart" | Done |
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
@@ -66,6 +69,8 @@ Everything the owner has asked for is built and on the card:
 | Sound | **not confirmed**: there was none; a fix has been on the card since | no sound there | logic only (`tests/system_test.sh`) |
 | Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
+| Vesperwrithe's speed | **not confirmed** | runs | 63 rooms and 32 lords played |
+| The console's own updater | **0.2.0 is its first real trial** | no | a card of 0.1.0 in a container |
 | Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
 | Pi 4, 5, 400, 500, Zero 2 W | **never tried** | no | |
 
@@ -90,7 +95,10 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
    seconds of kernel tracing and the 6.4 second stall while `/data` was mounted should both be gone. The first was seen to
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
-4. **Give Vesperwrithe a look on the Pi 3**: it runs in Chromium at 1280 x 720 with `lean=1`. Its speed there is unknown.
+4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
+5. **Asked for, not made yet**, in this order: a screensaver with particles and the games' characters in little skits (they fight, they fool about); a sound of the owner's choice for each thing in the interface; emulators (Game Boy, Game Boy
+   Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn), each its own app on home with an icon in the manner of its console, no ROMs, an easy place to put the owner's; then a list of other open source games
+   whose art and sound may be handed out.
 
 Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.
 
@@ -107,7 +115,7 @@ Kept from what they have said while this was made; they outrank anybody's own id
 - **Performance** matters everywhere: the machine is small, and games come first.
 - They test on real hardware, are quick to try things, and like to be told plainly what to do: short steps, the download
   link, what to delete first, what to look out for.
-- Port only the games they name. So far: Aces of the Hollow and Jump World Jamie.
+- Port only the games they name. So far: Aces of the Hollow, Jump World Jamie and Vesperwrithe.
 
 ## The rules of the house
 
@@ -124,11 +132,11 @@ Kept from what they have said while this was made; they outrank anybody's own id
 | `src/` | The console's own programs in C: `vesperd` (`vesperd.c`, `pads.c`), `vesper-ember` (`ember.c`), `vesper-web` (`web.c`, `json.h`), and what they share (`common.c`) |
 | `src/ui/` | `vesper-ui`: the screens (see the table in ARCHITECTURE) |
 | `system/bin/` | Shell scripts for what happens seldom: the first start, sound, picture size, browser flags, update, report |
-| `games/aces/`, `games/jwj/` | The two native games |
+| `games/` | The native games, and the player two of them share (`games/page/`) |
 | `share/` | What is shown and heard: pictures, fonts, sounds, backgrounds, the shipped library, default settings |
 | `image/` | The card: `build.sh`, the files laid over the system (`rootfs/`), the small part any computer can read (`boot/`) |
 | `tools/` | Everything used while working on it (listed in DEVELOPING) |
 | `tests/` | Everything that must report 0 faults (listed in DEVELOPING) |
-| `vendor/`, `protocol/` | `stb_image`, `stb_truetype`; the Wayland protocol for windows |
+| `vendor/`, `protocol/` | `stb_image`, `stb_truetype`, `stb_vorbis`; the Wayland protocol for windows |
 | `docs/` | These notes and the README's pictures |
 | `build/`, `out/` | Made here, never committed |

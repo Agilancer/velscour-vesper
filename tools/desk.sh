@@ -13,6 +13,7 @@ case $1 in
     make -s -C "$R" "${M[@]}" install DESTDIR="$D/root" >/dev/null || exit 1
     [ -d "$R/build/aces" ] && ln -sfn "$R/build/aces" "$D/root/usr/share/aces"                    # the native game's pictures and sounds, if they have been packed (tools/aces_pack.py)
     [ -d "$R/build/jwj" ] && ln -sfn "$R/build/jwj" "$D/root/usr/share/jwj"                       # (and the other: tools/jwj_pack.py)
+    [ -d "$R/build/vesperwrithe" ] && ln -sfn "$R/build/vesperwrithe" "$D/root/usr/share/vesperwrithe"   # (and the third: tools/vw_pack.sh)
     export BROWSER=${BROWSER:-/opt/pw-browsers/chromium} WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1; nohup "$VV_LIB/vesperd" 2>&1 >/dev/null | grep --line-buffered -v DEBUG >"$D/log" & sleep .1; pgrep -nf "$VV_LIB/vesperd$" >"$D/pid"
     for _ in $(seq 60); do ls "$D"/run/xdg/wayland-? >/dev/null 2>&1 && show wlr-randr >/dev/null 2>&1 && break; sleep .05; done
     show wlr-randr --output HEADLESS-1 --custom-mode "${2:-1920x1080}@60" ;;

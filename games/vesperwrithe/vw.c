@@ -17,6 +17,6 @@ static FN(h_slab) { UN;      // canvas, its width and height; where on it the mi
   cv_make(id, w, h, (const uint8_t *)px); free(px); free(near_); return none();
 }
 static const Hook hooks[] = {{"slab", h_slab}, {NULL, NULL}};
-static bool load(JSObjectRef on) { (void)on; char p[400], *t = read_all(fmts(p, sizeof p, "%s/game.js", dir_), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } eval(t, "game.js"); free(t); return true; }
+static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } eval(t, "game.js"); free(t); return true; }
 extern const char game_js[];
 const Game game = {.id = "vesperwrithe", .env = "VW", .title = "Vesperwrithe", .probe = "game.js", .query = "lean=1", .script = game_js, .hooks = hooks, .load = load};

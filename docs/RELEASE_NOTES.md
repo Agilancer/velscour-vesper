@@ -1,21 +1,22 @@
-The first release of the Velscour Vesper: a games console for the Raspberry Pi 3 and every later 64-bit model.
+**Vesperwrithe now comes with the console, and needs no browser.**
 
-**To put it on a card**
+**If you have 0.1.0:** *Settings, System, Look for an update*, then restart. Nothing to flash. The first time you press A on Vesperwrithe it fetches the game's files, once: about 390 MB. After that it plays with no network.
 
-1. Download `vesper-0.1.0.img.xz` below. Do not unzip it.
-2. In [Raspberry Pi Imager](https://www.raspberrypi.com/software/) choose *Choose OS*, then *Use custom*, and pick the file. Say no to its customisation settings. The card needs 8 GB or more.
-3. Card in, screen and controller on, power last. The first start takes a little longer.
+**New**
 
-**What is on it**
+- Vesperwrithe runs in the console's own player: the game's own code, its pictures and sound, without a browser round them
+- It gets new versions from its GitHub page when you ask: Y on its tile, *Look for an update*. The console tries a version before it takes it, and *Go back to the version before* undoes it
+- No mouse arrow is ever seen
+- "Find games" is off the home screen; it is still in the Web Player
+- "Restart" in the power menu
+- A web game that was ready very quickly could stay hidden behind the loading screen. No longer
 
-- The home screen with eleven living backgrounds, and a start-up film cut to its own soundtrack
-- The Web Player: Vesperwrithe, and any other game with a page on GitHub, full screen, with controllers, and without a network after the first time
-- Aces of the Hollow, made again for the console at 1920 x 1080
-- Jump World Jamie, whole, with no browser
-- Xbox, PlayStation, Switch and most other controllers, by cable or Bluetooth, up to four
+**Good to know**
 
-**What has been tried**
+- Journeys you began in the browser version are not in this one. They are still there: Y on the tile, *Played by*, *The browser*
+- How fast Vesperwrithe is on a real Raspberry Pi 3 is not known yet. It has been played through on other machines and in an emulated Pi
 
-Every part is tested when the card is built, and the finished card is started in an emulated Raspberry Pi 3. On real hardware it has so far run on a Pi 3 Model B V1.2 only. Sound, Wi-Fi and Bluetooth cannot be tested without a real one: if something is off, *Settings, System, Write a report to the card* leaves `vesper-report.txt` on the card's small drive.
+**A new card instead:** download `vesper-0.2.0.img.xz`, do not unzip it, and write it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Choose OS*, *Use custom*; no customisation). Needs 8 GB or more, and works in a Raspberry Pi 3 and every
+later 64-bit model.
 
-`vesper-system-arm64.tar.xz` is what the console fetches by itself when it looks for an update; you do not need it. The `.sha256` files are checksums.
+`vesper-system-arm64.tar.xz` is what the console fetches by itself; you do not need it. The `.sha256` files are checksums.

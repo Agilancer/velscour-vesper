@@ -22,7 +22,7 @@
 #include <time.h>
 #include <unistd.h>
 enum { LAYERS = 2 };      // canvases that lie on the page, the first at the bottom
-JSGlobalContextRef js; static JSObjectRef on_frame, on_ready, on_key, on_size, on_flush, on_away, on_end, on_settle; static float show[LAYERS * 8], pads[4 * 22]; static double synth[SY_WORDS]; static int scrw = 1920, scrh = 1080; bool drive_; static double virt; static volatile sig_atomic_t over; char dir_[300]; static char keep_[400]; int faults;
+JSGlobalContextRef js; static JSObjectRef on_frame, on_ready, on_key, on_size, on_flush, on_end, on_settle; static float show[LAYERS * 8], pads[4 * 22]; static double synth[SY_WORDS]; static int scrw = 1920, scrh = 1080; bool drive_; static double virt; static volatile sig_atomic_t over; char dir_[300], over_[300]; static char keep_[400]; int faults;
 static double ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec * 1e3 + (double)t.tv_nsec / 1e6; }
 static void on_term(int s) { (void)s; over = 1; }
 
@@ -43,7 +43,8 @@ static FN(h_image) { UN;      // data:image/png;base64,... -> its size
   char *s = chars(a[1]), *p = s ? strstr(s, "base64,") : NULL; int r = 0, w, h; if (p) { p += 7; uint8_t *b = malloc(strlen(p) * 3 / 4 + 4); size_t m = 0; uint32_t v = 0; int bits = 0; for (; b && *p; p++) { int d = *p >= 'A' && *p <= 'Z' ? *p - 'A' : *p >= 'a' && *p <= 'z' ? *p - 'a' + 26 : *p >= '0' && *p <= '9' ? *p - '0' + 52 : *p == '+' ? 62 : *p == '/' ? 63 : -1; if (d < 0) continue; v = v << 6 | (uint32_t)d; bits += 6; if (bits >= 8) { bits -= 8; b[m++] = (uint8_t)(v >> bits); } }
     uint8_t *q = b ? ld_png(b, m, &w, &h, 4) : NULL; if (q) { cv_wait(); if (cv_make((int)ARG(0), w, h, q)) r = w << 16 | h; free(q); } free(b); } if (!r) vlog("a picture that cannot be read"); free(s); return r ? num(r) : JSValueMakeBoolean(c, false); }
 // what the page fetches lies in the game's folder, and nowhere else
-static char *inside(JSValueRef v, char *p, size_t n) { char *s = chars(v), *q = s; if (!s) return NULL; while (*q == '/' || (*q == '.' && q[1] == '/')) q++; char *e = strpbrk(q, "?#"); if (e) *e = 0; bool ok = *q && !strstr(q, "..") && snprintf(p, n, "%s/%s", dir_, q) < (int)n; free(s); return ok ? p : NULL; }
+char *file_(const char *rel, char *p, size_t n) { if (*over_ && !access(fmts(p, n, "%s/%s", over_, rel), F_OK)) return p; return fmts(p, n, "%s/%s", dir_, rel); }
+static char *inside(JSValueRef v, char *p, size_t n) { char *s = chars(v), *q = s; if (!s) return NULL; while (*q == '/' || (*q == '.' && q[1] == '/')) q++; char *e = strpbrk(q, "?#"); if (e) *e = 0; bool ok = *q && !strstr(q, "..") && strlen(q) + 302 < n; if (ok) file_(q, p, n); free(s); return ok ? p : NULL; }
 static FN(h_there) { UN; char p[700]; return JSValueMakeBoolean(c, inside(a[0], p, sizeof p) && !access(p, R_OK)); }
 static FN(h_text) { UN; char p[700], *t = inside(a[0], p, sizeof p) ? read_all(p, NULL) : NULL; if (!t) return JSValueMakeNull(c); JSStringRef s = JSStringCreateWithUTF8CString(t); JSValueRef v = JSValueMakeString(c, s); JSStringRelease(s); free(t); return v; }
 static FN(h_json) { UN; char p[700], *t = inside(a[0], p, sizeof p) ? read_all(p, NULL) : NULL; if (!t) return none(); JSStringRef s = JSStringCreateWithUTF8CString(t); free(t); JSValueRef v = JSValueMakeFromJSONString(c, s); JSStringRelease(s); return v ? v : none(); }
@@ -99,7 +100,7 @@ static bool begin(void) {
   static const Hook L[] = {{"go", h_go}, {"read", h_read}, {"image", h_image}, {"log", h_log}, {"now", h_now}, {"clock", h_clock}, {"play", h_play}, {"wave", h_wave}, {"own", h_own}, {"keep", h_keep}, {"rumble", h_rumble}, {"there", h_there}, {"text", h_text}, {"json", h_json}, {"picture", h_picture}, {"come", h_come}, {"song", h_song}, {"unsong", h_unsong}, {"again", h_again}, {"heavy", h_heavy}, {NULL, NULL}}; give(h, L); give(h, game.hooks);
   JSValueRef bl[CV_BLOCKS]; for (int i = 0; i < CV_BLOCKS; i++) bl[i] = buffer(cv_block(i), CV_WORDS * 4); set(h, "blocks", JSObjectMakeArray(js, CV_BLOCKS, bl, NULL)); set(h, "words", num(CV_WORDS)); set(h, "synth", buffer(synth, sizeof synth)); set(h, "rate", num(SY_RATE)); set(h, "show", floats(show, LAYERS * 8)); set(h, "pads", floats(pads, 4 * 22)); set(h, "came", buffer(came, sizeof came)); set(h, "w", num(scrw)); set(h, "h", num(scrh)); set_text(h, "id", game.id);
   if (game.start) game.start(h); const char *q = opt("QUERY"); char qs[600] = ""; if ((q && *q) || game.query) snprintf(qs, sizeof qs, "?%s%s%s", game.query ? game.query : "", game.query && q && *q ? "&" : "", q ? q : ""); set_text(h, "query", qs); char *k = read_all(keep_, NULL); if (k) set_text(h, "kept", k); free(k);
-  eval(page_js, "page.js"); if (game.script) eval(game.script, "own.js"); on_frame = hook(on, "frame"); on_ready = hook(on, "ready"); on_key = hook(on, "key"); on_size = hook(on, "size"); on_flush = hook(on, "flush"); on_away = hook(on, "away"); on_end = hook(on, "end"); on_settle = hook(on, "settle"); if (!on_frame || !on_ready || !on_flush) return false;
+  eval(page_js, "page.js"); if (game.script) eval(game.script, "own.js"); on_frame = hook(on, "frame"); on_ready = hook(on, "ready"); on_key = hook(on, "key"); on_size = hook(on, "size"); on_flush = hook(on, "flush"); on_end = hook(on, "end"); on_settle = hook(on, "settle"); if (!on_frame || !on_ready || !on_flush) return false;
   if (opt("SEED")) { char s[700]; eval(fmts(s, sizeof s, "(() => { let a = %d >>> 0; globalThis.__seed = (n) => { a = n; }; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (const k of ['sin', 'cos', 'tan', 'atan', 'atan2', 'exp', 'log', 'pow', 'hypot', 'cbrt', 'asin', 'acos']) { const f = Math[k]; Math[k] = (...a) => Math.fround(f(...a)); } })()", atoi(opt("SEED"))), "seed"); }
   if (opt("MUTE")) eval("delete globalThis.AudioContext", "mute"); if (!game.load(on)) return false; call(on_ready, 0, NULL); call(on_flush, 0, NULL); return !faults;
 }
@@ -111,9 +112,10 @@ static bool gl_open(void) {
   prog = glCreateProgram(); glAttachShader(prog, shader(GL_VERTEX_SHADER, "attribute vec2 p; uniform vec4 b; varying vec2 t; void main() { t = p; gl_Position = vec4(b.xy + p * b.zw, 0., 1.); }")); glAttachShader(prog, shader(GL_FRAGMENT_SHADER, "precision mediump float; varying vec2 t; uniform sampler2D s; void main() { gl_FragColor = texture2D(s, t); }")); glBindAttribLocation(prog, 0, "p"); glLinkProgram(prog); GLint ok; glGetProgramiv(prog, GL_LINK_STATUS, &ok); if (!ok) return false; u_box = glGetUniformLocation(prog, "b"); glGenTextures(LAYERS * 3, tex[0]); return true;
 }
 static void present(void) {
+  const Shown *now = cv_newest(); if (!now) return;
   int W, H; win_size(&W, &H); glViewport(0, 0, W, H); glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glUseProgram(prog); glBindBuffer(GL_ARRAY_BUFFER, 0); static const GLfloat q[] = {0, 0, 1, 0, 0, 1, 1, 1}; glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, q);
   float fw = (float)W, fh = (float)H; which = (which + 1) % 3; int i = which; bool under = false;      // (three textures in turn, so that none is written to while the chip still reads it)
-  for (int l = 0; l < LAYERS; l++) { const float *s = show + l * 8; int w, h; if (l && s[5] == 0) continue; const uint32_t *px = cv_look((int)s[0], &w, &h); if (!px) continue; glBindTexture(GL_TEXTURE_2D, tex[l][i]);
+  for (int l = 0; l < LAYERS; l++) { const float *s = now->at[l]; int w = now->w[l], h = now->h[l]; const uint32_t *px = now->px[l]; if (!px) continue; glBindTexture(GL_TEXTURE_2D, tex[l][i]);
     if (tw[l][i] != w || th_[l][i] != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); tw[l][i] = w; th_[l][i] = h; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px);
     if (under) { glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); } under = true; glUniform4f(u_box, s[1] / fw * 2 - 1, 1 - s[2] / fh * 2, s[3] / fw * 2, -s[4] / fh * 2); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
   if (under) win_swap();
@@ -121,6 +123,12 @@ static void present(void) {
 static double js_ms, wait_ms, js_top, wait_top; static int pictures; static void afresh(void) { js_ms = wait_ms = js_top = wait_top = 0; pictures = 0; }
 static void settle(void) { for (int calm = 0; calm < 2 && on_settle;) { ld_wait(); JSValueRef v = call(on_settle, 0, NULL); calm = v && JSValueToNumber(js, v, NULL) > 0 ? 0 : calm + 1; } }      // (the tests: whatever was asked for is there before the next picture, as in tests/vw_parity.mjs)
 static void frame(double t) { double a = ms(); JSValueRef v = num(t); call(on_frame, 1, &v); double b = ms(); cv_wait(); cv_tick(); double c = ms(); js_ms += b - a; wait_ms += c - b; if (b - a > js_top) js_top = b - a; if (c - a > wait_top) wait_top = c - a; pictures++; }
+
+// In a window. The drawing goes on beside the script, on its own core. If it is done in good time the picture is shown at once. If not, the next one is begun while it is being finished, and each is
+// shown one picture later: a frame then takes as long as the longer of the two, not as long as both.
+static double patience = 13; static bool live(double t) {      // whether there is a picture to be shown
+  static bool behind; double a = ms(); JSValueRef v = num(t); call(on_frame, 1, &v); double b = ms(); cv_shown(-1); cv_show(show); double left = patience - (ms() - a); bool ok = cv_shown(left > 0 ? left : 0), any = ok || behind; behind = !ok; double c = ms(); js_ms += b - a; wait_ms += c - b; if (b - a > js_top) js_top = b - a; if (c - a > wait_top) wait_top = c - a; pictures++; return any;
+}
 
 // ---- for the tests: a game that is played by lines of text ----
 static bool shot(const char *a) {      // `<file> [layer]`: one canvas as it is; `<file> all`: the screen as it would be seen
@@ -141,19 +149,23 @@ static void drive(void) {
     else if (!strcmp(l, "hash")) { uint64_t x = 1469598103934665603ull; cv_wait(); for (int k = 0; k < LAYERS; k++) { int w = 0, h = 0; const uint32_t *p = k && show[k * 8 + 5] == 0 ? NULL : cv_look((int)show[k * 8], &w, &h); for (int i = 0; p && i < w * h; i++) x = (x ^ (p[i] & 0xffffff)) * 1099511628211ull; } printf("%016llx\n", (unsigned long long)x); }
     else if (!strcmp(l, "wav")) { if (wav) fclose(wav); wav = *a ? fopen(a, "wb") : NULL; puts("ok"); }      // (s16le, stereo, 48000, no header)
     else if (!strcmp(l, "time")) { printf("%d pictures, script %.2f ms (most %.1f), drawing after it %.2f ms, both at most %.1f; canvases %.1f MB, %d faults\n", pictures, js_ms / fmax(pictures, 1), js_top, wait_ms / fmax(pictures, 1), wait_top, (double)cv_bytes() / 1e6, faults); afresh(); }
+    else if (!strcmp(l, "race")) { double w0 = ms(); int n = 0, got = 0; sscanf(a, "%d %lf", &n, &patience); for (int i = 0; i < n; i++) { t += 1000. / 60; virt = t; got += live(t); } cv_wait(); printf("%d pictures as fast as they come: %.2f ms each, %d shown\n", n, (ms() - w0) / fmax(n, 1), got); afresh(); }
     else if (!strcmp(l, "quit")) break; else puts("what?"); }
   if (wav) fclose(wav);
 }
 
 int main(void) {
   const char *e = getenv(game.env), *x = getenv("XDG_DATA_HOME"), *h = getenv("HOME"); if (e && *e) snprintf(dir_, sizeof dir_, "%s", e); else { char p[420]; snprintf(dir_, sizeof dir_, "%s/../%s", dir_share(), game.id); if (access(fmts(p, sizeof p, "%s/%s", dir_, game.probe), R_OK)) snprintf(dir_, sizeof dir_, "/usr/share/%s", game.id); }
+  // a newer version than the card's own, fetched when it was asked for (src/web.c, renew): only what differs lies there, and it is good for the very version it was made over ("none": a card without the game, that has it all from there)
+  { char p[420], q[420]; Kv o = {0}, v = {0}; const char *u = opt("OVER"); if (u) snprintf(over_, sizeof over_, "%s", u); else if (!e || !*e) { fmts(over_, sizeof over_, "%s/games/%s/current", dir_data(), game.id); if (!kv_load(&o, fmts(p, sizeof p, "%s/version", over_)) || (kv_load(&v, fmts(q, sizeof q, "%s/version", dir_)), strcmp(kv_get(&o, "over", "-"), kv_get(&v, "commit", "none"))) || access(fmts(p, sizeof p, "%s/%s", over_, game.probe), R_OK)) *over_ = 0; else vlog("version %.10s", kv_get(&o, "commit", "")); } kv_free(&o); kv_free(&v); }
   if (x && *x) fmts(keep_, sizeof keep_, "%s/%s/save.json", x, game.id); else fmts(keep_, sizeof keep_, "%s/.local/share/%s/save.json", h && *h ? h : "/tmp", game.id); mkparent(keep_);
   struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); signal(SIGPIPE, SIG_IGN); drive_ = opt("DRIVE") != NULL; double t0 = ms(); if (!cv_open() || !ld_open() || !mu_open(!drive_)) return 1; k_on = !pthread_create(&k_th, NULL, keeper, NULL); int code = 0;
   if (drive_) { sy_open(false); if (!begin()) code = 1; else drive(); if (faults) code = 1; }
   else { win_name = game.title; win_key = key; if (!win_open(false) || !gl_open()) return 1; win_size(&scrw, &scrh); sy_open(true); if (!begin()) code = 1; vlog("ready after %d ms", (int)(ms() - t0));
     nw = inotify_init1(IN_NONBLOCK | IN_CLOEXEC); if (nw >= 0) inotify_add_watch(nw, "/dev/input", IN_CREATE | IN_ATTRIB); look(); bool stats = opt("STATS"), first = true; int W = scrw, H = scrh;
     while (!over && !code) { if (!win_pump()) break; if (!win_ready()) { struct pollfd p = {.fd = win_fd(), .events = POLLIN}; if (poll(&p, 1, 250) < 0 && errno != EINTR) break; continue; }
-      pad_poll(); int w, h2; win_size(&w, &h2); if ((w != W || h2 != H) && on_size) { W = w; H = h2; JSValueRef a[2] = {num(w), num(h2)}; call(on_size, 2, a); } frame(ms() - t0); present();
+      pad_poll(); int w, h2; win_size(&w, &h2); if ((w != W || h2 != H) && on_size) { W = w; H = h2; JSValueRef a[2] = {num(w), num(h2)}; call(on_size, 2, a); } bool any = live(ms() - t0); if (!any && !first) continue; if (!any) cv_shown(-1); present();
       if (first) { first = false; tell_console("shown"); if (game.shown) game.shown(); vlog("the first picture after %d ms", (int)(ms() - t0)); afresh(); } if (stats && pictures == 300) { vlog("script %.2f ms (most %.1f), drawing after it %.2f ms, both at most %.1f; canvases %.1f MB", js_ms / 300, js_top, wait_ms / 300, wait_top, (double)cv_bytes() / 1e6); afresh(); } } if (on_end) call(on_end, 0, NULL); if (game.end) eval(game.end, "end"); }
-  if (k_on) { pthread_mutex_lock(&k_mu); k_end = true; pthread_cond_signal(&k_go); pthread_mutex_unlock(&k_mu); pthread_join(k_th, NULL); } sy_close(); cv_close(); if (!drive_) win_close(); if (over == 2 && !drive_) { char *v[] = {(char *)(uintptr_t)game.id, NULL}; execv("/proc/self/exe", v); } _exit(code);      // (the engine is not taken apart: that takes longer than all of the above)
+  if (k_on) { pthread_mutex_lock(&k_mu); k_end = true; pthread_cond_signal(&k_go); pthread_mutex_unlock(&k_mu); pthread_join(k_th, NULL); } sy_close(); cv_close(); if (!drive_) win_close(); if (code && !drive_ && *over_ && !opt("OVER")) { char k[60]; vlog("the newer version does not start: the card's own is played"); setenv(fmts(k, sizeof k, "%s_OVER", game.env), "", 1); over = 2; }
+  if (over == 2 && !drive_) { char *v[] = {(char *)(uintptr_t)game.id, NULL}; execv("/proc/self/exe", v); } _exit(code);      // (the engine is not taken apart: that takes longer than all of the above)
 }

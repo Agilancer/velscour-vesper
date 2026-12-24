@@ -42,14 +42,14 @@ void bt_find(bool on); void bt_join(const BtDev *d); void bt_forget(const BtDev 
 extern float T, DT;                                    // seconds since the start; since the last picture
 extern bool moving;                                    // something is on its way: draw the next one at once
 extern Kv set;                                         // settings.conf
-typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400], hero[400]; float tint[3]; bool web, kept, fresh, ships; long long played; Tex tex, round; int tried; } Game;   // face: a square picture, for its tile while it is small; hero: a wide one, for the background
+typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400], hero[400]; float tint[3]; bool web, kept, fresh, ships, renews, both, absent; long long played; Tex tex, round; int tried; } Game;   // absent: one of the console's own whose files are not here yet; renews: it comes with the console and its repository may have a newer one (vesper-web renew); both: it can be played by the console's own player or in the browser; face: a square picture, for its tile while it is small; hero: a wide one, for the background
 extern Game games[64]; extern int ngames;
 typedef struct { int slot, bat; char name[80], id[12]; bool guessed; } PadInfo; extern PadInfo padi[8]; extern int npads;
 float ease(float *v, float to, float rate);            // toward `to`, quicker or slower; the same at any frame rate
 void ask(const char *fmt, ...) __attribute__((format(printf, 1, 2)));      // to vesperd
 void setting(const char *k, const char *v);            // kept at once
 void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void draw_cover(Game *g, float x, float y, float w, float h, float r, Col tint);
-pid_t run_web(const char *verb, const char *arg); bool web_status(const char *id, Kv *out);
+pid_t run_web(const char *verb, const char *arg); bool kept_child(pid_t p, int code); void fetch_first(Game *g); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); int deep; float blur, head, foot, from; bool bar, own; } Page;   // deep: how far from home, so that what comes slides in from the right side; then how the background lies under it (gfx.h, back_lay); bar: with the clock over it; own: it sees to its own coming
 extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;

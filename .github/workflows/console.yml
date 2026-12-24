@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libwayland-bin libjavascriptcoregtk-4.1-dev shellcheck >/dev/null
       - run: make -j4 CFLAGS="-O2 -Werror"
-      - run: python3 tests/web_test.py
+      - run: python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py
       - run: sudo tests/system_test.sh
       - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
   image:
@@ -29,6 +29,12 @@ jobs:
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
       - name: and so does the other, from its first level to its last
         run: gcc -O2 -w tests/jwj_rows.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -o build/jwj-rows -lm -lpthread && build/jwj-rows && python3 tests/jwj_play.py 12
+      - name: the third, a room in ten of it and every lord; and a newer version of it, fetched, put together and tried
+        run: python3 tests/vw_play.py 10 && python3 tests/renew_test.py game
+      - name: a mouse arrow is never seen
+        run: apt-get install -y -qq --no-install-recommends grim chromium >/dev/null; BROWSER=$(command -v chromium) python3 tests/no_cursor.py
+      - name: a console that is out there takes this as an update, with the updater it has
+        run: python3 tests/old_card.py out/vesper-system-arm64.tar.xz /tmp/vesper-image/vw-src
       - name: the whole console, driven by its buttons
         run: tests/home_test.sh
       - run: python3 tests/card_test.py out/vesper-*.img.xz /tmp/vesper-image/boot

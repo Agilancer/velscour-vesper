@@ -37,7 +37,10 @@ The first report of a start that worked: kernel 4.1 s, the rest 17.2 s. The long
 
 - **A `//` in the middle of a long line swallowed the code after it** (`src/web.c`). Nothing recorded when a game was played, so home never had the last played game first. It was there from the first commit, compiled without a warning, and was found only while these notes were written. `tests/home_test.sh` now watches it. Comments go at the end of a line.
 - Sites made by a bundler (their files are not the repository's) crashed the Web Player's server, and a search used a name after it was freed: both found by `tests/web_test.py`.
-- `make clean` also deletes the packed games (`build/aces`, `build/jwj`); the desk then shows their tiles, but they cannot start.
+- The compositor draws an arrow of its own wherever a program has not hidden it, as soon as anything with a pointer is there; the touchpad of a PlayStation pad is enough. Now every arrow it or the browser can find is an empty
+  picture (`share/cursors`).
+- A web game that was ready sooner than its loading page was drawn stayed hidden behind "loading". `share/boot.html` now says that it is up before it leaves.
+- `make clean` also deletes the packed games (`build/aces`, `build/jwj`, `build/vesperwrithe`); the desk then shows their tiles, but they cannot start.
 - A script that runs `make` with errors hidden goes on with the **old** program. Look at the build's own output before believing a test.
 - A quick native game was up before its tile had opened. It is started after that now (`send_at` in `pages.c`).
 - A compound literal given to an effect in Aces dies when the call returns; the sanitizers found it.
