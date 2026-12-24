@@ -96,7 +96,7 @@ bool tell_console(const char *m) {
 }
 void note(const char *s) { char p[400], b[200]; int n = snprintf(b, sizeof b, "%s\n", s); write_atomic(getenv("VV_DEV") ? fmts(p, sizeof p, "%s/note", dir_run()) : NOTE, b, n < (int)sizeof b ? (size_t)n : sizeof b - 1); }
 int low_power(void) {                                    // the firmware's own word: bit 0 now, bit 16 since it was switched on
-  static char at[200]; static bool none; const char *own = getenv("VV_POWER"); if (own) snprintf(at, sizeof at, "%s", own); if (none) return -1;
-  if (!*at) { glob_t g; if (!glob("/sys/devices/platform/soc*/soc*:firmware/get_throttled", 0, NULL, &g) && g.gl_pathc) snprintf(at, sizeof at, "%s", g.gl_pathv[0]); else if (now_ms() > 60000) none = true; globfree(&g); if (!*at) return -1; }
-  char b[40]; if (read_line(at, b, sizeof b) <= 0) return -1; unsigned long v = strtoul(b, NULL, 16); return v & 1 ? 2 : v & 0x10000 ? 1 : 0;
+  static char at[200]; static bool none, sensor; const char *own = getenv("VV_POWER"); if (own) snprintf(at, sizeof at, "%s", own); if (none) return -1;
+  if (!*at) { glob_t g; if (!glob("/sys/devices/platform/soc*/soc*:firmware/get_throttled", 0, NULL, &g) && g.gl_pathc) snprintf(at, sizeof at, "%s", g.gl_pathv[0]); globfree(&g); if (!*at && !glob("/sys/class/hwmon/hwmon*/in0_lcrit_alarm", 0, NULL, &g)) for (size_t i = 0; i < g.gl_pathc && !*at; i++) { char n[200], w[20]; snprintf(n, sizeof n, "%.*s/name", (int)(strrchr(g.gl_pathv[i], '/') - g.gl_pathv[i]), g.gl_pathv[i]); if (read_line(n, w, sizeof w) > 0 && !strcmp(w, "rpi_volt")) { snprintf(at, sizeof at, "%s", g.gl_pathv[i]); sensor = true; } } if (!*at && now_ms() > 90000) none = true; globfree(&g); if (!*at) return -1; }
+  char b[40]; if (read_line(at, b, sizeof b) <= 0) return -1; unsigned long v = strtoul(b, NULL, 16); if (sensor) return v ? 1 : 0; return v & 1 ? 2 : v & 0x10000 ? 1 : 0;
 }

@@ -105,7 +105,8 @@ try:
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')
     pi = Pi(2); up = pi.shell(300); up or pi.where(); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
     if not up: raise SystemExit(1)
-    until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t); pi.off(); pi.wait(90)
+    until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t)
+    r, t = pi.do('timeout 60 modprobe -a vc4 v3d xpad snd_soc_hdmi_codec; echo "code $?"; dmesg | grep "Unknown symbol" | head -5; lsmod | grep -E "^(vc4|cec|drm_display_helper) "', 90); ok('every driver a real one needs can be loaded: graphics, sound, controllers', 'code 0' in t and 'Unknown symbol (' not in t and ': Unknown symbol' not in t and 'vc4' in t, t); pi.off()   # (this Pi has no graphics chip, but the driver comes in all the same, and with it all it leans on); pi.wait(90)
 finally:
     pi.p.kill(); subprocess.run(['rm', '-rf', W])
 print(f'{bad} faults'); sys.exit(bad > 0)

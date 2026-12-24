@@ -30,7 +30,7 @@ tools/aces_fetch.sh "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" buil
 
 step "the system"
 P=systemd,systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,libnss-resolve,kmod,util-linux,mount,fdisk,e2fsprogs,procps,iwd,bluez,seatd,cage,wlr-randr
-P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,firmware-brcm80211,bluez-firmware
+P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,firmware-brcm80211,wireless-regdb,bluez-firmware
 mmdebstrap --mode=root --variant=essential --architectures=arm64 --components="main contrib non-free non-free-firmware" --include="$P" \
   --aptopt='APT::Install-Recommends "false"' --aptopt='Acquire::Languages "none"' --dpkgopt='path-exclude=/usr/share/man/*' --dpkgopt='path-exclude=/usr/share/doc/*' --dpkgopt='path-exclude=/usr/share/locale/*' --dpkgopt='path-exclude=/usr/share/info/*' --dpkgopt='path-exclude=/usr/share/lintian/*' --dpkgopt='path-exclude=/usr/share/bash-completion/*' \
   --setup-hook='mkdir -p "$1/etc/apt/preferences.d" "$1/usr/share/keyrings"; cp /etc/apt/preferences.d/rpi "$1/etc/apt/preferences.d/"; cp /usr/share/keyrings/raspberrypi.pgp "$1/usr/share/keyrings/"' \
@@ -59,7 +59,19 @@ if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-ember.se
 step "what a console has no use for"
 rm -rf "$R"/var/lib/apt/* "$R"/var/cache/* "$R"/var/log/* "$R"/usr/share/{doc,man,info,locale,lintian,bug,pixmaps,gtk-doc,applications,bash-completion,zoneinfo/right,zoneinfo/posix} "$R"/usr/lib/apt "$R"/etc/apt "$R"/usr/bin/apt* "$R"/boot/{vmlinuz,initrd,config,System}* "$R"/usr/lib/python3* "$R"/usr/share/python3 "$R"/etc/chromium/master_preferences
 find "$R/usr/lib/chromium/locales" -type f ! -name 'en-US*' -delete 2>/dev/null || true; find "$R/usr/share/X11/locale" -mindepth 1 -maxdepth 1 -type d ! -name 'en_US*' ! -name C -exec rm -rf {} + 2>/dev/null || true
-for k in "$R"/usr/lib/modules/*/kernel; do rm -rf "$k"/drivers/{media,iio,staging/media,net/wireless/{ath,intel,marvell,ti},infiniband,hwmon/pmbus} "$k"/fs/{ocfs2,gfs2,ceph,afs,nfsd,jfs,reiserfs,dlm,smb,xfs,btrfs}; done; for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
+python3 - "$R"/usr/lib/modules/* <<'P'
+# (once the whole of drivers/media went, and with it the one small piece, cec, that the graphics driver needs: a Pi with no picture, and an emulator that never knew)
+import os, sys
+DROP = ['drivers/' + d for d in 'media iio staging/media net/wireless/ath net/wireless/intel net/wireless/marvell net/wireless/ti infiniband hwmon/pmbus'.split()] + ['fs/' + d for d in 'ocfs2 gfs2 ceph afs nfsd jfs reiserfs dlm smb xfs btrfs'.split()]
+NEED = 'vc4 v3d drm_display_helper cec snd_soc_hdmi_codec snd_bcm2835 xpad ff_memless joydev uinput uhid hid_microsoft hid_playstation hid_sony hid_nintendo hid_steam usbhid btusb hci_uart brcmfmac zram raspberrypi_hwmon'.split()
+for m in sys.argv[1:]:
+    deps = {a: b.split() for a, b in (l.rstrip('\n').split(':', 1) for l in open(m + '/modules.dep'))}; out = {f for f in deps if any(f.startswith('kernel/' + d + '/') for d in DROP)}; held = {d for f, ds in deps.items() if f not in out for d in ds} & out
+    for f in out - held: os.unlink(m + '/' + f)
+    left = set(deps) - out | held; lost = [(f, d) for f in left for d in deps[f] if not os.path.exists(m + '/' + d)]; names = {os.path.basename(f).split('.')[0].replace('-', '_') for f in left} | {os.path.basename(l.strip()).split('.')[0].replace('-', '_') for l in open(m + '/modules.builtin')}
+    print(os.path.basename(m), len(deps), 'parts,', len(out - held), 'thrown out,', len(held), 'of those folders kept for others:', ' '.join(sorted(os.path.basename(f).split('.')[0] for f in held))); miss = [n for n in NEED if n not in names]; print('not in this kernel:', miss)
+    if lost or {'vc4', 'drm_display_helper'} & set(miss): sys.exit('a part of the kernel that stays needs one that is gone: %s %s' % (lost[:5], miss))
+P
+for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
 in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
 du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
 if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces | grep 'not found'; then exit 1; fi
