@@ -171,7 +171,7 @@ static void story(void) {
 static void tricks(void) {                                         // for the tests: a journey set down where it is wanted
   char l[80]; memcpy(l, trick_, sizeof l); *trick_ = 0; int c = 0, s = 7, ch = 0, row = 0, g = 0;
   if (sscanf(l, "run %d %d %d %d %d", &c, &s, &ch, &row, &g) >= 1) { memset(&J, 0, sizeof J); J.on = true; J.at = -1; run_new(&J.r, c, "", s, 0); for (int i = 0; i < ch; i++) { J.r.row = 10; advance(&J.r); J.r.lvl += 2; } J.r.row = row - 1; J.r.gold += g; M.help = true; M.tips = ~0u; go = GO_ROAD; longjmp(home, 1); }
-  if (!strcmp(l, "auto")) want_auto = true; else if (!strcmp(l, "pilot")) pilot = true; else if (!strcmp(l, "end")) { go = GO_END; longjmp(home, 1); } else if (!strncmp(l, "say ", 4)) toast("%s", l + 4); else if (!strcmp(l, "tips")) M.tips = 0;
+  if (!strcmp(l, "auto")) want_auto = true; else if (!strcmp(l, "pilot")) pilot = true; else if (!strcmp(l, "end")) { go = GO_END; longjmp(home, 1); } else if (!strncmp(l, "say ", 4)) toast("%s", l + 4); else if (!strcmp(l, "tips")) M.tips = 0; else if (J.fighting && sscanf(l, "hp %d %d %d", &J.B.sides[0].hp, &J.B.sides[1].hp, &J.B.sides[0].res) == 3) moving = true;
 }
 
 // ---- the loop ----

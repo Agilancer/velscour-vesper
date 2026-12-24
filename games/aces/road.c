@@ -113,7 +113,7 @@ int shrine(void) {
 }
 static void d_aside(void) { d_shrine(); top_line("By the roadside"); } void aside(void) { scene(d_aside, NULL, g_shrine); }      // spoils come back to from the title: there is no table to stand before
 static void h_spoils(float cx, float y) {
-  const Spoils *s = &J.sp; char t[80]; fx_cell(C_GLOW, cx, y + 66, 260, 130, 0, glow(0xe0a03aff, .55f + .08f * sinf(T * 3))); put_in(spr(s->npicks > 0 ? "chest_rare_open" : "chest_open"), cx - 230, y + 70, 160, WHITE); stars(cx + 40, y + 36, 62, s->stars); fmts(t, sizeof t, "+ %d gold%s", s->gold, s->potion ? "  ·  a Red Draught" : ""); say(F_BOLD, 38, cx + 40, y + 122, CENTER, GOLDC, t); moving = true;
+  const Spoils *s = &J.sp; char t[80]; fx_cell(C_GLOW, cx, y + 66, 260, 130, 0, glow(0xe0a03aff, .55f + .08f * sinf(T * 3))); put_in(spr(s->npicks > 0 ? "chest_rare_open" : "chest_open"), cx - (s->potion ? 310 : 230), y + 70, 160, WHITE); stars(cx + 40, y + 36, 62, s->stars); fmts(t, sizeof t, "+ %d gold%s", s->gold, s->potion ? "  ·  a Red Draught" : ""); say(F_BOLD, 38, cx + 40, y + 122, CENTER, GOLDC, t); moving = true;
 }
 int spoils(void) {
   Run *r = &J.r; Spoils *s = &J.sp; sfx(s->ups ? "levelup" : "loot", 1, 1); char b[600]; int n = 0; *b = 0;

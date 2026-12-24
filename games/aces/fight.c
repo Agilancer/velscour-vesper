@@ -106,7 +106,7 @@ static void blow_of(const Ev *e, int at) {
 }
 static void coach(void);
 static void play(void) {
-  char s[240]; float h[2] = {(float)B->sides[0].hp, (float)B->sides[1].hp}; for (int i = ev.n - 1; i >= 0; i--) { const Ev *e = &ev.e[i]; if (e->t == E_HURT) h[e->w] += (float)e->n; else if (e->t == E_HEAL) h[e->w] -= (float)e->n; } hp[0] = h[0]; hp[1] = h[1];
+  char s[240];                                           // (the bars go on from what they show: a blow that kills may be larger than the life it takes)
   for (int q = 0; q < ev.n; q++) { const Ev *e = &ev.e[q]; int w = e->w; switch (e->t) {
       case E_TURN: if (w == 1) for (int i = 0; i < 25; i++) st[i].fresh = false; if (w == 0 && B->over < 0) { bannered(); float a = hp[0], b = hp[1]; sync(); hp[0] = a; hp[1] = b; *says = 0; banner("Your Turn", "", GOLDC, 520, 534); bannered(); } break;
       case E_PLACE: {
