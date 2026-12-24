@@ -4,7 +4,7 @@ CFLAGS ?= -O2 -pipe
 W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -Wno-cast-function-type -Wno-unused-function -Wno-restrict
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
-UI = main scene boot pages widgets gfx window sound net
+UI = main scene show boot pages widgets gfx window sound net
 all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game
 $(B):
 	mkdir -p $(B)
@@ -61,6 +61,8 @@ install: all
 	install -m644 share/backgrounds/thumb/*.png $(S)/backgrounds/thumb/
 	install -m644 share/fonts/* $(S)/fonts/
 	rm -rf $(S)/cursors; cp -R share/cursors $(S)/cursors
+	if [ -f build/sounds/list.txt ]; then rm -rf $(S)/sounds/more; cp -R build/sounds $(S)/sounds/more; fi      # (what there is to choose from: tools/sound_bake.py)
+	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast.png build/show/cast.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
 	install -m644 share/library/* $(S)/library/
 	install -m644 share/boot.html share/settings.default share/os $(S)/
 	install -m644 games/vesperwrithe/slab.js $(S)/vesperwrithe-slab.js

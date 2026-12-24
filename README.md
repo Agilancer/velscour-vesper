@@ -40,6 +40,19 @@ that has none. Up to four can play. A keyboard works everywhere too: arrows, Ent
 Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
 the cloister, the northern lights, a black sun, and one that shows whichever game is in hand.
 
+## The Vesper Theatre
+
+Leave the console alone for five minutes and a curtain comes down. When it opens, the people of the games on the card come out: eighteen little plays, in a new order each
+time. They duel, they dance, they go bowling, and there is a goose. Any button ends it. *Settings, Screen* says when it begins, has it show the quiet mark in the dark
+instead, and has *See it now*.
+
+![The Duel, Swan Lake, a house of cards and everybody at once](docs/theatre.jpg)
+
+## Sounds
+
+*Settings, Sound, Choose each of the console's sounds*: moving about, choosing, going back, what cannot be done, opening a page, starting a game, turning off, switching on. Each can keep its
+own, have one of about seventy out of the games, or none; you hear each as you come to it. For sounds of **your own**, make a folder named `sounds` on the card's small part (`VESPER`) with a computer and put `.wav` files in it.
+
 ## The Web Player
 
 It opens from its tile on home. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*

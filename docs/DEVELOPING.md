@@ -57,7 +57,10 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | --- | --- | --- | --- |
 | `python3 tests/web_test.py` | The Web Player against a made-up GitHub: add, play, update, keep, offline, hash checks | seconds | yes |
 | `sudo tests/system_test.sh` | The scripts: updating and going back, choosing the sound card, starting, reporting | seconds | yes |
-| `tests/home_test.sh` | The whole console by its buttons: start, hold, resume, end, last played first | 30 s | yes |
+| `tests/home_test.sh` | The whole console by its buttons: start, hold, resume, end, last played first, the screensaver called and sent away | 1 min | yes |
+| `python3 tests/show_test.py [build/show/cast.txt]` | The screensaver's script: every name, move and speck is there, and nobody is cut off on their way | seconds | yes |
+| `tests/show_play.sh [act ...]` | The acts themselves, a minute of each, under the sanitizers | 90 s | no |
+| `python3 tests/sounds_test.py` | Chosen sounds are listened to: own files of every kind, a game's, none, one that is gone; and the page where they are chosen. Needs the desk | 15 s | yes |
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
 | `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
 | `build/jwj-rows` (from `tests/jwj_rows.c`) | The canvas's fast row loops against the plain ones | seconds | yes |
@@ -96,6 +99,8 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 | `ci.sh [commit]` | Waits for GitHub's run of a commit and says how it went; logs in `build/ci/`. `JOBS_ONLY=1` does not wait |
 | `beats.py <wav>` | A sound as numbers, to cut a film to it |
 | `game_fetch.sh`, `aces_*`, `jwj_*`, `vw_pack.sh`, `esbuild.sh` | The native games: [NATIVE_GAMES.md](NATIVE_GAMES.md) |
+| `show_bake.py`, `sound_bake.py` | The screensaver's cast and the sounds to choose from, out of the three packed games (`setup.sh games` and `image/build.sh` run them) |
+| `show_film.sh <act> <seconds> <out.png or .mp4>` | One act as a sheet of pictures or a film |
 | `make_art.py`, `make_backgrounds.py`, `bake_thumbs.sh` | Paint what is in `share/art` and `share/backgrounds` |
 | `warm.py`, `no_llvm.sh` | Used by `image/build.sh`: what is read ahead; the stand-in for LLVM |
 
@@ -106,6 +111,7 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 - **A setting**: a line in `share/settings.default`, a row in the settings page of `pages.c`, and `apply` if a script has to act on it (`vesper-apply`).
 - **A background**: a line in `S` of `src/ui/scene.c`; `python3 tools/make_backgrounds.py <vesperwrithe>`; with the desk running, `tools/bake_thumbs.sh <id>`. Look at it on home and behind a page.
 - **A sound**: replace the file in `share/sounds` (48 kHz, stereo, 16 bit). The owner makes these; what each is for is in [sounds.json](sounds.json), as they described it. If the start-up track changes, change `start-up.cues` with it and film the start.
+- **An act for the theatre**: write it in `share/show/skits.txt` (its head explains the language; `build/show/cast.txt` lists everybody and what they can do), then `tests/show_test.py`, and look at it with `tools/show_film.sh`. Somebody new, or a new move: `tools/show_bake.py`.
 - **A page**: a `Page` in `pages.c`: `open`, `draw`, `key`, `tick`. Draw in 1080 units, set `moving` while something is on its way, put its buttons in `hints`.
 - **A web game that ships**: `share/library/<id>.game` with its pictures beside it ([GAMES.md](GAMES.md)).
 - **A native game**: [NATIVE_GAMES.md](NATIVE_GAMES.md#another-native-game).
