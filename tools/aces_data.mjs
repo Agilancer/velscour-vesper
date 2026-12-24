@@ -1,0 +1,42 @@
+// Writes games/aces/data.inc out of the game's own tables, so that nothing of it is ever typed twice.
+//   node tools/aces_data.mjs <an aces checkout> > games/aces/data.inc
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const A = resolve(process.argv[2] || '../aces'), get = f => import(pathToFileURL(`${A}/src/${f}`));
+const { SUITS, HANDS } = await get('cards.js'), D = await get('data.js'), { SKILLS, FOE_SKILLS } = await get('battle.js'), { ASCENSIONS } = await get('run.js');
+const best = JSON.parse(readFileSync(`${A}/assets/bestiary.json`));
+const out = [], put = s => out.push(s), q = s => JSON.stringify(String(s ?? '')).replace(/[^\x00-\x7e]/g, c => [...new TextEncoder().encode(c)].map(b => '\\' + b.toString(8).padStart(3, '0')).join(''));
+const hand = Object.fromEntries(HANDS.map((h, i) => [h.id, i])), key = o => Object.keys(o);
+const INT = ['atk', 'hp', 'armor', 'aegis', 'rage', 'handSize', 'sleight', 'runeAt', 'runeAll', 'tithe', 'thorns', 'regen', 'startWild', 'firstBlood', 'res', 'resLine', 'furious', 'quick', 'seals', 'deepFrost'], REAL = ['diag', 'rim', 'steal', 'goldPct'];
+const perks = p => '{' + Object.entries(p || {}).map(([k, v]) => {
+  if (k === 'hand') return `.hand = {${Object.entries(v).map(([a, b]) => `[${hand[a]}] = ${b}`)}}`;
+  if (k === 'rune') return `.rune = {${Object.entries(v).map(([a, b]) => `[${a}] = ${b}`)}}`;
+  if (!INT.includes(k) && !REAL.includes(k)) throw new Error('a perk the console does not know: ' + k);
+  return `.${k} = ${v}`; }).join(', ') + '}';
+const en = (pre, ids) => put(`enum { ${ids.map(i => pre + i.toUpperCase()).join(', ')}, ${pre}N };`);
+const SK = key(SKILLS), FS = key(FOE_SKILLS), TR = key(D.TRAITS), ST = key(D.STYLES), CL = key(D.CLASSES), EL = [...new Set(best.rows.map(r => r[11]))].sort(), RUNE = { fire: 1, cold: 2, shadow: 3, blood: 3, poison: 3, holy: 0, light: 0, arcane: 2 };
+put('// Made by tools/aces_data.mjs from the game itself. Do not edit.');
+en('SK_', SK); en('FS_', FS); en('TR_', TR); en('ST_', ST); en('CL_', CL); en('IT_', D.ITEMS.map(i => i.id)); en('ND_', ['fight', 'elite', 'boss', 'shrine', 'shop', 'camp']);
+if (D.ROAD.length !== 12 || D.CHAPTERS.length !== 5) throw new Error('the road has another shape now');
+put(`#ifdef ACES_DATA`);
+put(`const Suit SUITS[4] = {${SUITS.map(s => `{${q(s.name)}, ${q(s.rune)}, 0x${s.col.slice(1)}}`).join(', ')}};`);
+put(`const Hand HANDS[11] = {${HANDS.map(h => `{${q(h.id)}, ${q(h.name)}, ${h.mult}}`).join(', ')}};`);
+put(`const Skill SKILLS[] = {${SK.map(k => `{${q(k)}, ${q(SKILLS[k].name)}, ${q(SKILLS[k].text)}, ${SKILLS[k].cost}, ${SKILLS[k].target ? 1 : 0}}`).join(',\n  ')}};`);
+put(`const double HEAL_MEND = ${SKILLS.heal.mend};`);
+put(`const Skill FOE_SKILLS[] = {${FS.map(k => `{${q(k)}, ${q(FOE_SKILLS[k].name)}, ${q(FOE_SKILLS[k].text)}, 0, 0}`).join(',\n  ')}};`);
+put(`const Class CLASSES[] = {${CL.map(k => { const c = D.CLASSES[k]; return `{${q(k)}, ${q(c.name)}, ${c.hp}, ${c.atk}, SK_${c.skill.toUpperCase()}, ${perks(c.perks)}, ${q(c.passive)}, ${q(c.ptext)}, ${q(c.play)}}`; }).join(',\n  ')}};`);
+put(`const Item ITEMS[] = {${D.ITEMS.map(i => `{${q(i.id)}, ${q(i.name)}, ${['weapon', 'armour', 'charm'].indexOf(i.slot)}, ${i.tier}, ${perks(i.perks)}, ${q(i.text)}, ${D.price(i)}}`).join(',\n  ')}};`);
+put(`const Trait TRAITS[] = {${TR.map(k => `{${q(k)}, ${q(D.TRAITS[k].name)}, ${q(D.TRAITS[k].text)}}`).join(',\n  ')}};`);
+put(`const Style STYLES[] = {${ST.map(k => { const s = D.STYLES[k], a = s.ai; if (key(a).some(x => !['deny', 'rune', 'hold', 'wild'].includes(x))) throw new Error('a plan the console does not know: ' + k);
+  return `{${q(k)}, ${q(s.name)}, ${q(s.plan)}, {${a.deny ?? -1}, ${a.rune || 0}, ${a.hold || 0}, ${a.wild ?? -1}}, {${s.skills.map(x => 'FS_' + x.toUpperCase())}}, ${s.skills.length}, ${s.every}, ${perks(s.perks)}, {${(s.traits || []).map(x => 'TR_' + x.toUpperCase())}}, ${(s.traits || []).length}}`; }).join(',\n  ')}};`);
+const PK = [...new Set(best.rows.map(r => r[12] + '/' + r[13]))], pools = l => `{${l.map(p => { const i = PK.indexOf(p.join('/')); if (i < 0) throw new Error('no such creatures: ' + p); return i; })}}, ${l.length}`, sts = l => `{${l.map(s => 'ST_' + s.toUpperCase())}}, ${l.length}`;
+put(`const Chapter CHAPTERS[5] = {${D.CHAPTERS.map(c => `{${q(c.id)}, ${q(c.name)}, ${q(c.sub)}, ${q(c.tex)}, 0x${c.hue.slice(1)}, {${c.land.map(x => '0x' + x.slice(1))}}, ${sts(c.styles.mobs)}, ${sts(c.styles.elite)}, ST_${c.styles.boss.toUpperCase()}, ${pools(c.mobs)}, ${pools(c.elite)}, ${pools(c.boss)}}`).join(',\n  ')}};`);
+put(`const int ROAD[12] = {${D.ROAD.map(r => 'ND_' + r.toUpperCase())}};`);
+put(`const Trait ASCENSIONS[3] = {${ASCENSIONS.map(a => `{"", ${q(a.name)}, ${q(a.text)}}`).join(', ')}};`);
+put(`const int WARRIORS = ${PK.indexOf('set2/warriors')};`);
+put(`const char *const ELEMENTS[] = {${EL.map(q)}};`);
+put(`const Beast BEASTS[] = {   // name, which creatures, its element, the rune that goes with it, its build, its height`);
+for (const r of best.rows) put(`  {${q(r[1])}, ${PK.indexOf(r[12] + '/' + r[13])}, ${EL.indexOf(r[11])}, ${RUNE[r[11]] ?? -1}, ${q(r[9])}, ${r[8]}},`);
+put(`};\nconst int BEAST_N = ${best.rows.length};`); put(`#endif`);
+console.log(out.join('\n'));
