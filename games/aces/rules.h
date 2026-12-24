@@ -28,7 +28,7 @@ extern const Chapter CHAPTERS[5]; extern const int ROAD[12], BEAST_N; extern con
 enum { H_NONE, H_PAIR, H_TWOPAIR, H_THREE, H_STRAIGHT, H_FLUSH, H_FULL, H_FOUR, H_SFLUSH, H_FIVE, H_ROYAL };
 
 typedef struct { int rank, mult, suits[4]; } Read;
-Read read_line(const Card *c);                                                    // five of them
+Read read_cards(const Card *c);                                                    // five of them
 typedef struct { bool ok, mark, chilled, capped, freeze; int dmg, mult, lv[4], burn, chill, heal; } Hit;       // `ok` false: the line reads as nothing
 
 typedef struct {

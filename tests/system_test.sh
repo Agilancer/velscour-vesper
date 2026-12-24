@@ -30,7 +30,8 @@ cat "$LIST"
 W
 chmod +x "$T/bin/wlr-randr"; export SAID=$T/said LIST=$T/list
 printf 'HDMI-A-1 "LG 4K"\n  Physical size: 1600x900 mm\n  Enabled: yes\n  Modes:\n    3840x2160 px, 60.000000 Hz (preferred, current)\n    1920x1080 px, 120.000000 Hz\n    1920x1080 px, 60.000000 Hz\n    1920x1080 px, 59.939999 Hz\n    1920x1080 px, 24.000000 Hz\n    1280x1024 px, 60.019999 Hz\n    1280x720 px, 60.000000 Hz\n    1280x720 px, 50.000000 Hz\n    1024x768 px, 60.003000 Hz\n    720x480 px, 59.939999 Hz\n  Position: 0,0\n' >"$T/list"
-scr() { : >"$SAID"; echo "screen=$1" >"$T/data/settings.conf"; PATH=$T/bin:$PATH VV_DATA=$T/data "$R/system/bin/vesper-screen" 2>/dev/null; cat "$SAID"; }
+scr() { : >"$SAID"; echo "screen=$1" >"$T/data/settings.conf"; PATH=$T/bin:$PATH VV_DATA=$T/data "$R/system/bin/vesper-screen" $2 2>/dev/null; cat "$SAID"; }
 ok "screen: never 4K" "$(scr auto)" "--output HDMI-A-1 --mode 1920x1080@60.000000"; ok "screen: 720 when asked" "$(scr 720)" "--output HDMI-A-1 --mode 1280x720@60.000000"
-printf 'HDMI-A-1 "old"\n  Modes:\n    1024x768 px, 60.003000 Hz (preferred, current)\n    800x600 px, 60.317001 Hz\n' >"$T/list"; ok "screen: an old monitor keeps what it has" "$(scr auto)" "--output HDMI-A-1 --mode 1024x768@60.003000"
+ok "screen: a game has the size it is made for" "$(scr auto 720)" "--output HDMI-A-1 --mode 1280x720@60.000000"; ok "screen: what the owner set comes first" "$(scr 1080 720)" "--output HDMI-A-1 --mode 1920x1080@60.000000"
+printf 'HDMI-A-1 "old"\n  Modes:\n    1024x768 px, 60.003000 Hz (preferred, current)\n    800x600 px, 60.317001 Hz\n' >"$T/list"; ok "screen: an old monitor keeps what it has, and is not made to blink" "$(scr auto)" ""
 echo "$bad faults"; exit $((bad > 0))

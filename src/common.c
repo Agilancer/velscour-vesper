@@ -8,6 +8,8 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 static const char *envor(const char *k, const char *d) { const char *v = getenv(k); return v && *v ? v : d; }
@@ -86,4 +88,8 @@ const Machine *machine(void) {
   const char *p = strstr(m.name, "Raspberry Pi "); if (p) { p += 13; if (!strncmp(p, "Compute Module ", 15)) p += 15; if (!strncmp(p, "Zero 2", 6)) m.gen = 3; else if (isdigit((unsigned char)*p)) { m.gen = atoi(p); if (m.gen >= 100) m.gen /= 100; } }
   char *t = read_all("/proc/meminfo", NULL); if (t) { long kb = 0; if (sscanf(t, "MemTotal: %ld", &kb) == 1) m.ram_mb = (int)(kb / 1024); free(t); }
   const char *r = getenv("VV_RAM"); if (r) m.ram_mb = atoi(r); return &m;
+}
+bool tell_console(const char *m) {
+  int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0); struct sockaddr_un a = {.sun_family = AF_UNIX}; snprintf(a.sun_path, sizeof a.sun_path, "%.90s/ctl", dir_run()); if (s < 0) return false;
+  bool ok = !connect(s, (struct sockaddr *)&a, sizeof a) && send(s, m, strlen(m), MSG_NOSIGNAL) >= 0; close(s); return ok;
 }

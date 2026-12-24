@@ -43,8 +43,10 @@ class Pi:
         s.n += 1; k = f'{s.n:04d}'; s.buf = b''; s.send(f"{cmd}; echo \"@@{k[:2]}\"\"{k[2:]} $?\"\n"); m = s.read(rf'(.*?)@@{k} (\d+)\n'.encode(), secs)
         if not m: return None, '(no answer)'
         t = m[1].decode(errors='replace'); t = t.split('"\n', 1)[-1] if '"\n' in t else t; return int(m[2]), re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', t).strip()
-    def shell(s, secs):
+    def shell(s, secs):                                  # not a key before somebody listens: what is typed at the emulated port while nobody has it open leaves it deaf for good (its receiver only calls once, as it fills), and the Pi looks dead though it runs
         end = time.time() + secs
+        if not s.read(rb'Started debug-shell[^\n]*\n|root@[^\n]*# $', secs): return False
+        time.sleep(1)
         while time.time() < end:
             s.send('\n'); 
             if s.do('stty -echo cols 200 2>/dev/null; dmesg -n 1; PS1=', 6)[0] == 0: return True
@@ -92,6 +94,12 @@ try:
         ok('a game may read the console\'s own pad', 'open: Velscour Vesper Pad 1' in t); ok('and nothing else', all('Velscour Vesper Pad' in l for l in t.splitlines() if l.startswith('open:')) and 'shut: Xbox Wireless Controller' in t, t)
         pi.do('echo "hx 1" >/tmp/pad; sleep .3; echo "hx 0" >/tmp/pad; sleep 6'); 
         if any('grim' in e for e in extra): shot('moved')
+    pi.do(ctl + 'launch aces'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing aces ui=0', 420); ok('the console\'s own game comes up, and the screens go', bool(t), f'{time.time() - t0:.0f} s')
+    if t:
+        print(pi.do('ps -eo rss,comm --sort=-rss | head -8; journalctl -b --no-pager -o cat -u vesper | tail -4')[1])
+        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad; sleep 15')
+        if any('grim' in e for e in extra): shot('aces')
+        pi.do(ctl + 'quit'); ok('and leaves again for home', bool(until(pi, ctl + 'state', r'home aces ui=[1-9]', 120)))
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')

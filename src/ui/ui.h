@@ -24,9 +24,7 @@
 enum { I_WIFI0, I_WIFI1, I_WIFI2, I_WIFI3, I_CABLE, I_PAD, I_BLUE, I_LOCK, I_SOUND, I_SCREEN, I_CHIP, I_POWER, I_PLUS, I_GLOBE, I_DOWN, I_CHECK, I_WARN, I_CHEV, I_BKSP, I_SHIFT, I_TRASH, I_REFRESH, I_PLAY, I_OUT, I_FIND, I_METER, I_CLOCK };   // the order they are painted in (tools/make_art.py)
 
 // ---- window.c: the screen, by way of the compositor ----
-bool win_open(bool see_through); void win_close(void);
-int win_fd(void); bool win_pump(void);                 // false: the compositor is gone
-bool win_ready(void); void win_size(int *w, int *h); void win_swap(void); int64_t win_waiting(void);   // how long a finished picture has gone unshown (a game stands in front)
+#include "window.h"
 
 // ---- sound.c ----
 enum { S_MOVE, S_OK, S_BACK, S_NO, S_OPEN, S_LAUNCH, S_BELL, S_N };

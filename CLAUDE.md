@@ -10,6 +10,11 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
   `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds, made of sines.
 - `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop <id>`, `add <where>`, `scan <name>`.
+- `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
+  browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
+  Slab, `fx.c` the blows, `look.c` its pictures, `snd.c`, `pad.c`. The story runs as a coroutine: `frame()` hands the turn to the loop. Its art is never in
+  this repository: `tools/aces_fetch.sh` gets the browser game at the commit in `games/aces/SOURCE`, `tools/aces_pack.py` packs it into `/usr/share/aces`.
+  Raising that commit: `node tools/aces_data.mjs <aces> >games/aces/data.inc`, then parity, and raise `share/os` if the pack has changed.
 - `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
 - `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
 - `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.
@@ -28,6 +33,10 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
 
 ## Trying it
 - `make && python3 tests/web_test.py && sudo tests/system_test.sh` must report 0 faults.
+- Aces: `tools/aces_fetch.sh build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
+  (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with
+  `tools/aces_desk.sh 1920x1080 "run 3 7 0 0 200" 1 a 3 shot:/tmp/x.png`. A `Ramp` or other thing an effect keeps must outlive the call (no compound literals).
+- Nothing may be typed at the emulated Pi's serial port before its shell listens: the port goes deaf for good, and the Pi looks frozen though it runs.
 - `tools/desk.sh start 1280x720`, `tools/press.sh right a =1 +/tmp/x.png`, `tools/film.sh out.png 16 .5`, `tools/desk.sh stop`: the whole console on a virtual
   screen (needs cage 0.2 or later, grim, wlr-randr, a Chromium in `$BROWSER`). `SANE=1` builds it with the sanitizers. Look at what you changed.
 - Every push builds the card and starts it in an emulated Raspberry Pi 3 (`tests/pi_boot.py`); its pictures and serial log are the artifact `seen-on-the-pi`.

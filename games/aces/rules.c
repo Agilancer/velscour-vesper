@@ -18,7 +18,7 @@ static Card hollow(bool little, bool fleeting) { return (Card){.id = card_uid++,
 static Card conjure(void) { return hollow(!(card_uid % 2), true); }
 static Read as_read(int rank, const int *suits) { Read e = {.rank = rank, .mult = HANDS[rank].mult}; memcpy(e.suits, suits, sizeof e.suits); return e; }
 /** Five cards read as a hand. A Hollow card takes the rank that serves best and the line's commonest suit. */
-Read read_line(const Card *c) {
+Read read_cards(const Card *c) {
   int suits[4] = {0}, cnt[15] = {0}, nw = 0, top = 0, a = 0, b = 0, distinct = 0, lo = 15, hi = 0;
   for (int i = 0; i < 5; i++) { if (c[i].w) nw++; else { suits[c[i].s]++; cnt[c[i].r]++; } }
   for (int s = 1; s < 4; s++) if (suits[s] > suits[top]) top = s;
@@ -110,7 +110,7 @@ static uint16_t full_lines(const Battle *B, uint16_t ks) { uint16_t o = 0; for (
 typedef struct { int n, k[12]; Read e[12]; Hit h[12]; bool combo; } Reads;
 static void read_lines(const Battle *B, int w, uint16_t ks, Reads *o) {
   static const int8_t order[12] = {1, 2, 3, 6, 7, 8, 10, 11, 0, 4, 5, 9}; const Side *A = &B->sides[w]; o->n = 0; int n = 0;
-  for (int q = 0; q < 12; q++) { int k = order[q]; if (!(ks >> k & 1)) continue; Card c[5]; for (int i = 0; i < 5; i++) c[i] = B->board[LINES[k][i]]; o->k[o->n] = k; o->e[o->n] = read_line(c); if (o->e[o->n].mult > 0) n++; o->n++; }
+  for (int q = 0; q < 12; q++) { int k = order[q]; if (!(ks >> k & 1)) continue; Card c[5]; for (int i = 0; i < 5; i++) c[i] = B->board[LINES[k][i]]; o->k[o->n] = k; o->e[o->n] = read_cards(c); if (o->e[o->n].mult > 0) n++; o->n++; }
   int mark = A->st.mark, chill = A->st.chill; double room = A->hero ? -1e9 : B->sides[1 - w].max * BURST - (B->turn == w ? B->dealt : 0);
   for (int i = 0; i < o->n; i++) { o->h[i] = line_hit(B, w, &o->e[i], o->k[i], n, mark, chill, room); if (o->h[i].ok) { if (o->h[i].mark) mark = 0; if (o->h[i].chilled) chill = 0; if (!A->hero) room -= o->h[i].dmg; } }
   o->combo = n > 1;

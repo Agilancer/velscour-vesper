@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job; int mode; char id[104], cg[300]; bool stopping, booted, off; int64_t ui_at, cage_at; int ui_falls, cage_falls; } V;
+static struct { pid_t cage, ui, game, job; int mode; char id[104], cg[300]; bool stopping, booted, off, sized; int64_t ui_at, cage_at; int ui_falls, cage_falls; } V;
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -76,9 +76,11 @@ static void ending(void) {                               // asked to stop, polit
   if (V.cg[0]) { char *t = read_all(fmts(b, sizeof b, "%s/cgroup.procs", V.cg), NULL), *sv = NULL; if (t) for (char *l = strtok_r(t, "\n", &sv); l; l = strtok_r(NULL, "\n", &sv)) if (atoi(l) == V.game) kill(atoi(l), SIGTERM); free(t); } else kill(V.game, SIGTERM);
   alarm(4);                                              // and then not politely (SIGALRM)
 }
+static void screen(const char *size) { char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-screen", dir_lib()), (char *)size, NULL}; if (!access(p, X_OK)) spawn(a, true, NULL, NULL); }   // the picture's size, for one game or (NULL) as it was
 static void launch(const char *id) {
   Kv g = {0}; if (V.game || !game_load(&g, id)) { say("ended %s 1", id); kv_free(&g); return; }
   snprintf(V.id, sizeof V.id, "%s", id); char p[400]; const char *type = kv_get(&g, "type", "web"); V.stopping = false;
+  const char *pic = kv_get(&g, "picture", ""); if (*pic) { V.sized = true; screen(pic); }
   if (!strcmp(type, "web")) { char *a[] = {fmts(p, sizeof p, "%s/vesper-web", dir_lib()), "play", V.id, NULL}; V.game = spawn(a, true, V.cg, NULL); }
   else { char *a[] = {"/bin/sh", "-c", (char *)kv_get(&g, "exec", "false"), NULL}; V.game = spawn(a, true, V.cg, NULL); }   // a native game: any program that speaks Wayland
   kv_free(&g); if (V.game < 0) V.game = 0; V.mode = V.game ? M_LOADING : M_NONE; vlog("launch %s", id); if (!V.game) say("ended %s 1", id);
@@ -96,7 +98,7 @@ static void on_message(int i, char *m) {
   char *arg = strchr(m, ' '); if (arg) *arg++ = 0; else arg = m + strlen(m);
   if (!strcmp(m, "hello")) { char b[3000], l[2000]; int n = snprintf(b, sizeof b, "pads %d\n%s", pads_count(), pads_list(l, sizeof l)); if (send(cl[i], b, (size_t)n, MSG_NOSIGNAL) < 0) drop(i); }
   else if (!strcmp(m, "launch")) launch(arg);
-  else if (!strcmp(m, "shown") && V.mode == M_LOADING) play();                              // the game's picture is up: the screens are on their way out
+  else if (!strcmp(m, "shown") && V.mode == M_LOADING) { play(); say("shown"); }            // the game's picture is up, by the loading screen's word or its own: the screens are on their way out
   else if (!strcmp(m, "resume") && V.mode == M_HELD) play();
   else if (!strcmp(m, "quit")) { V.mode = V.mode == M_HELD || V.mode == M_LOADING ? V.mode : M_NONE; ending(); }
   else if (!strcmp(m, "menu")) menu("asked");
@@ -121,7 +123,7 @@ static void reaped(pid_t p, int st) {
     V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && now_ms() - V.ui_at < 5000 ? V.ui_falls + 1 : 0; lost_cause();
     if (V.mode == M_LOADING || V.mode == M_HELD) { if (V.stopping) return; play(); }                    // they went without a word: the game is what is left to look at
   } else if (p == V.game) {
-    alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; speed("ondemand"); int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
+    alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; speed("ondemand"); if (V.sized) { V.sized = false; screen(NULL); } int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
     say("ended %s %d", V.id, asked ? 0 : code); if (!V.ui && was != M_NONE) start_ui("home", asked || !code ? "ended" : "fell");
   } else if (p == V.job) { V.job = 0; say("job done %d", code); }
 }
@@ -146,7 +148,7 @@ static int tell(int argc, char **argv) {                 // vesperd ctl <words>
 
 int main(int argc, char **argv) {
   if (argc > 1 && !strcmp(argv[1], "ctl")) return tell(argc - 2, argv + 2);
-  if (argc > 1 && !strcmp(argv[1], "anchor")) { char p[300]; const char *d = getenv("WAYLAND_DISPLAY"); if (!d || !write_atomic(fmts(p, sizeof p, "%s/xdg/display", dir_run()), d, strlen(d))) return 1; for (;;) pause(); }
+  if (argc > 1 && !strcmp(argv[1], "anchor")) { prctl(PR_SET_PDEATHSIG, SIGTERM); char p[300]; const char *d = getenv("WAYLAND_DISPLAY"); if (!d || !write_atomic(fmts(p, sizeof p, "%s/xdg/display", dir_run()), d, strlen(d))) return 1; for (;;) pause(); }
   setvbuf(stderr, NULL, _IOLBF, 0); root = !geteuid() && !getenv("VV_DEV"); struct passwd *pw = root ? getpwnam(VV_USER) : NULL; if (root && !pw) { vlog("no user '%s'", VV_USER); return 1; } uid = pw ? pw->pw_uid : getuid(); gid = pw ? pw->pw_gid : getgid();
   static const char *const own[] = {"", "/home", "/library", "/web", "/pads"}; char p[340];
   for (size_t i = 0; i < sizeof own / sizeof *own; i++) { mkdirs(fmts(p, sizeof p, "%s%s", dir_data(), own[i])); if (root && chown(p, uid, gid)) vlog("chown %s: %s", p, strerror(errno)); }

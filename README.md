@@ -43,6 +43,24 @@ takes `owner/repository` or any web address. A game is
 
 Saves belong to the game's place on the console and stay through updates. To make a game feel at home here, see [docs/GAMES.md](docs/GAMES.md).
 
+## Aces of the Hollow
+
+The console's own game comes on the card: [Aces of the Hollow](https://github.com/Agilancer/aces), the poker battle game, made again as a program for the
+Pi's graphics chip, 1920 x 1080, across the whole screen and played with a controller. Same rules, same foes, same five lands as the
+browser game (they are played against each other, event by event, when the card is built). No network needed.
+
+![A fight on the Slab](docs/aces.jpg)
+
+| | |
+| --- | --- |
+| D-pad or stick, LB / RB | Choose a card, a stone, a thing |
+| A / B | Lay it / take it back |
+| X / Y | Your calling's skill / a draught |
+| LT / RT | Redraw / end the turn |
+| Back / Start | Your foe's notes / menu |
+
+It saves by itself, in the middle of a fight too.
+
 ## What it costs
 
 The point of the console is that games get the machine. While one runs, what is left of the console is the supervisor (`vesperd`, about 1 MB),
@@ -57,7 +75,7 @@ all, the console writes it by itself. It holds no passwords, network names or ha
 
 ## Working on it
 
-`make` builds the three programs, `tools/desk.sh start` runs the whole console on a virtual screen on any Linux machine,
+`make` builds the programs, `tools/desk.sh start` runs the whole console on a virtual screen on any Linux machine,
 `image/build.sh` makes the card. [CLAUDE.md](CLAUDE.md) says how the parts fit together.
 
 Its look is its [3D-printed case](https://github.com/Agilancer/vesperwrithe/tree/main/hardware/vesper): the screens' pictures are made from the case's own parts. Fonts: New Rocker and Barlow (SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and

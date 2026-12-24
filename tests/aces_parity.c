@@ -18,7 +18,7 @@ static void whole(const Run *r) { printf("run %d %d %d hp%d g%d p%d l%d x%d w%d 
 static void foe(const Foe *f) { printf("foe %d %d %d/%d a%d r%d h%d %.6f s%d t", f->beast, f->kind, f->hp, f->max, f->atk, f->armor, f->handSize, f->cunning, f->style); for (int i = 0; i < f->ntraits; i++) printf("%d,", f->traits[i]); puts(""); }
 int main(int argc, char **argv) {
   rules_init(); if (argc < 2) return 2;
-  if (!strcmp(argv[1], "lines")) { Rng R = {7}; for (int i = 0; i < 60000; i++) { Card c[5]; for (int j = 0; j < 5; j++) { bool w = rnd(&R) < .2, near = rnd(&R) < .5; c[j] = (Card){.id = j + 1, .w = w, .r = (int8_t)(near ? 10 + rnd_n(&R, 5) : 2 + rnd_n(&R, 13)), .s = (int8_t)(rnd(&R) < .5 ? 1 : rnd_n(&R, 4))}; } Read e = read_line(c); printf("%d %d %d,%d,%d,%d\n", e.rank, e.mult, e.suits[0], e.suits[1], e.suits[2], e.suits[3]); } return 0; }
+  if (!strcmp(argv[1], "lines")) { Rng R = {7}; for (int i = 0; i < 60000; i++) { Card c[5]; for (int j = 0; j < 5; j++) { bool w = rnd(&R) < .2, near = rnd(&R) < .5; c[j] = (Card){.id = j + 1, .w = w, .r = (int8_t)(near ? 10 + rnd_n(&R, 5) : 2 + rnd_n(&R, 13)), .s = (int8_t)(rnd(&R) < .5 ? 1 : rnd_n(&R, 4))}; } Read e = read_cards(c); printf("%d %d %d,%d,%d,%d\n", e.rank, e.mult, e.suits[0], e.suits[1], e.suits[2], e.suits[3]); } return 0; }
   for (int a = 1; a < argc; a++) {
     int seed = atoi(argv[a]); static Run r; run_new(&r, seed % 6, "", seed * 7919 + 13, seed / 6 % 3); card_uid = 1; whole(&r);
     while (!r.done) {

@@ -14,6 +14,7 @@ const char *dir_data(void);          // what outlives the power: /data/vesper   
 const char *dir_run(void);           // what does not:            /run/vesper         ($VV_RUN)
 const char *dir_share(void);         // pictures, fonts, library: /usr/share/vesper   ($VV_SHARE)
 const char *dir_lib(void);           // the console's programs:   /usr/lib/vesper     ($VV_LIB)
+bool tell_console(const char *m);        // one word to vesperd, from any program of the console's or a native game ("shown": my picture is up)
 
 int64_t now_ms(void);                // a clock that only goes forward
 void vlog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));

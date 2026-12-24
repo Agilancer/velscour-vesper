@@ -52,7 +52,12 @@ type=native
 exec=/data/games/fast/run
 cover=fast.cover
 tint=#7a2a26
+picture=1080
 ```
+
+`picture=720` or `1080` gives the game that size of picture while it is played, whatever the console chose for itself (a size set by hand in Settings
+stays). When its first picture is up it should tell the console, so that the screens can go: send `shown` to the socket `/run/vesper/ctl`
+(`SOCK_SEQPACKET`; `tell_console` in `src/common.c`), or run `/usr/lib/vesper/vesperd ctl shown`. A game that says nothing is taken to be up after ten seconds.
 
 It runs as the user `vesper` (no `input` group: it sees the console's virtual pads and no others), in a group of processes that the menu
 holds, lets go and ends as one. When it ends, home comes back.

@@ -13,7 +13,7 @@
 #define STBTT_STATIC
 #include "../../vendor/stb_truetype.h"
 
-float SW = 1920, track = 0; static int PW, PH; static float K = 1;             // K: real pixels to a unit
+float SW = 1920, track = 0; static int PW, PH; static float K = 1; static bool flip;   // K: real pixels to a unit; flip: into a picture, which stands on its head
 typedef struct { float x, y, u, v, lx, ly, hw, hh, r, s; uint8_t c[4]; } Vtx;  // l: from the quad's middle, h: half its size, r: corner, s: softness (or, below 0, an outline's thickness)
 #define MAXQ 1024
 static Vtx V[MAXQ * 4]; static int nq; static GLuint vbo, ibo; enum { P_BOX, P_PIC, P_TXT, P_SKY, P_SPREAD, P_MOON, P_N }; static GLuint prog[P_N]; static GLint uS[P_N], uA[8]; static int curp = -1; static GLuint curt;
@@ -45,7 +45,8 @@ static unsigned tex_make(int w, int h, GLenum f, const void *p, bool mip, bool w
 #define AT 1024
 typedef struct { uint32_t cp; short font, px; short x, y, w, h; float ox, oy, adv; } Glyph;
 static struct { stbtt_fontinfo f; unsigned char *data; float asc; bool ok; } font[F_N]; static Glyph gl[2048]; static int ngl; static GLuint atlas; static int ax, ay, arow;
-static bool font_load(int i, const char *name) { char p[400]; font[i].data = (unsigned char *)read_all(fmts(p, sizeof p, "%s/fonts/%s", dir_share(), name), NULL); font[i].ok = font[i].data && stbtt_InitFont(&font[i].f, font[i].data, 0); if (!font[i].ok) vlog("no font %s", p); return font[i].ok; }
+const char *gfx_dir, *gfx_fonts[F_N] = {"NewRocker.ttf", "Barlow-Medium.ttf", "Barlow-SemiBold.ttf"}; static const char *home(void) { return gfx_dir ? gfx_dir : dir_share(); }
+static bool font_load(int i, const char *name) { char p[400]; font[i].data = (unsigned char *)read_all(fmts(p, sizeof p, "%s/fonts/%s", home(), name), NULL); font[i].ok = font[i].data && stbtt_InitFont(&font[i].f, font[i].data, 0); if (!font[i].ok) vlog("no font %s", p); return font[i].ok; }
 static void flush(void);
 static void atlas_clear(void) { flush(); static unsigned char *z; if (!z) z = calloc(1, AT * AT); if (!atlas) atlas = tex_make(AT, AT, GL_ALPHA, z, false, false); else { glBindTexture(GL_TEXTURE_2D, atlas); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, AT, AT, GL_ALPHA, GL_UNSIGNED_BYTE, z); curt = 0; } free(z); z = NULL; ngl = 0; ax = ay = 1; arow = 0; }
 static Glyph *glyph(int f, int px, uint32_t cp) {
@@ -64,14 +65,14 @@ bool gfx_init(void) {
   uB = glGetUniformLocation(prog[P_SKY], "B"); uD = glGetUniformLocation(prog[P_SPREAD], "D"); static uint16_t ix[MAXQ * 6]; for (int i = 0; i < MAXQ; i++) { static const uint16_t k[6] = {0, 1, 2, 2, 1, 3}; for (int j = 0; j < 6; j++) ix[i * 6 + j] = (uint16_t)(i * 4 + k[j]); }
   glGenBuffers(1, &ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof ix, ix, GL_STATIC_DRAW); glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, sizeof V, NULL, GL_STREAM_DRAW);
   static const struct { int n, o, t; } A[] = {{2, 0, GL_FLOAT}, {2, 8, GL_FLOAT}, {4, 16, GL_FLOAT}, {2, 32, GL_FLOAT}, {4, 40, GL_UNSIGNED_BYTE}}; for (unsigned i = 0; i < 5; i++) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, A[i].n, (GLenum)A[i].t, A[i].t == GL_UNSIGNED_BYTE, sizeof(Vtx), (void *)(intptr_t)A[i].o); }
-  glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); if (!font_load(F_TITLE, "NewRocker.ttf") || !font_load(F_TEXT, "Barlow-Medium.ttf") || !font_load(F_BOLD, "Barlow-SemiBold.ttf")) return false; atlas_clear();
-  char p[400]; int w, h, c; size_t n; char *b = read_all(fmts(p, sizeof p, "%s/art/icons.png", dir_share()), &n); unsigned char *d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 1) : NULL; if (d) { icons = (Tex){tex_make(w, h, GL_ALPHA, d, true, false), w, h}; stbi_image_free(d); } free(b);
-  b = read_all(fmts(p, sizeof p, "%s/art/noise.png", dir_share()), &n); d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 2) : NULL; if (d) { noise = tex_make(w, h, GL_LUMINANCE_ALPHA, d, true, true); unsigned char *q = malloc((size_t)(w * h)); for (int i = 0; i < w * h; i++) q[i] = d[i * 2 + 1]; dither = tex_make(w, h, GL_ALPHA, q, false, true); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); free(q); stbi_image_free(d); } free(b);
+  glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); for (int i = 0; i < F_N; i++) if (!font_load(i, gfx_fonts[i])) return false; atlas_clear();
+  char p[400]; int w, h, c; size_t n; char *b = read_all(fmts(p, sizeof p, "%s/art/icons.png", home()), &n); unsigned char *d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 1) : NULL; if (d) { icons = (Tex){tex_make(w, h, GL_ALPHA, d, true, false), w, h}; stbi_image_free(d); } free(b);
+  b = read_all(fmts(p, sizeof p, "%s/art/noise.png", home()), &n); d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 2) : NULL; if (d) { noise = tex_make(w, h, GL_LUMINANCE_ALPHA, d, true, true); unsigned char *q = malloc((size_t)(w * h)); for (int i = 0; i < w * h; i++) q[i] = d[i * 2 + 1]; dither = tex_make(w, h, GL_ALPHA, q, false, true); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); free(q); stbi_image_free(d); } free(b);
   small = tex_make(320, 180, GL_RGBA, NULL, false, false); glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, small, 0); glBindFramebuffer(GL_FRAMEBUFFER, 0); return glGetError() == GL_NO_ERROR;
 }
 
 static void flush(void) { if (!nq) return; glBufferSubData(GL_ARRAY_BUFFER, 0, nq * 4 * (GLsizeiptr)sizeof(Vtx), V); glDrawElements(GL_TRIANGLES, nq * 6, GL_UNSIGNED_SHORT, NULL); nq = 0; }
-static void use(int p, GLuint t) { if (p == curp && (t == curt || !t)) return; flush(); if (p != curp) { glUseProgram(prog[p]); glUniform4f(uS[p], 2 * K / (float)PW, -2 * K / (float)PH, -1, 1); curp = p; } if (t && t != curt) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); curt = t; } }
+static void use(int p, GLuint t) { if (p == curp && (t == curt || !t)) return; flush(); if (p != curp) { glUseProgram(prog[p]); glUniform4f(uS[p], 2 * K / (float)PW, (flip ? 2 : -2) * K / (float)PH, -1, flip ? -1 : 1); curp = p; } if (t && t != curt) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); curt = t; } }
 static void premul(Col c, float o, uint8_t out[4]) { float a = (float)(c & 255) / 255 * o; bool light = (c & 255) == 1; float m = light ? o : a; out[0] = (uint8_t)((float)(c >> 24) * m + .5f); out[1] = (uint8_t)((float)(c >> 16 & 255) * m + .5f); out[2] = (uint8_t)((float)(c >> 8 & 255) * m + .5f); out[3] = light ? 0 : (uint8_t)(a * 255 + .5f); }
 static void quad(float x, float y, float w, float h, float pad, float u0, float v0, float u1, float v1, float r, float s, Col ct, Col cb) {   // pad: how far past its edge it is drawn (a soft edge needs room)
   if (nq == MAXQ) flush(); Vtx *q = &V[nq++ * 4]; const Xf *t = &X[xi]; float z = K * sqrtf(t->c * t->c + t->d * t->d), hw = w / 2, hh = h / 2; uint8_t a[4], b[4]; premul(ct, t->o, a); premul(cb, t->o, b);
@@ -91,6 +92,7 @@ void zoom(float s, float cx, float cy) { move(cx, cy); Xf *t = &X[xi]; t->a *= s
 void turn(float r, float cx, float cy) { move(cx, cy); Xf *t = &X[xi]; float c = cosf(r), s = sinf(r); *t = (Xf){t->a * c + t->c * s, t->b * c + t->d * s, t->c * c - t->a * s, t->d * c - t->b * s, t->e, t->f, t->o}; move(-cx, -cy); }
 void slant(float k, float cx) { move(cx, 0); Xf *t = &X[xi]; t->a += t->c * k; t->b += t->d * k; move(-cx, 0); }   // y grows by k for each unit of x
 void lean(float k, float cy) { move(0, cy); Xf *t = &X[xi]; t->c += t->a * k; t->d += t->b * k; move(0, -cy); }        // x grows by k for each unit of y
+void squash(float sx, float sy, float cx, float cy) { move(cx, cy); Xf *t = &X[xi]; t->a *= sx; t->b *= sx; t->c *= sy; t->d *= sy; move(-cx, -cy); }
 void fade(float a) { X[xi].o *= a < 0 ? 0 : a > 1 ? 1 : a; }
 void clip(float x, float y, float w, float h) { flush(); const Xf *t = &X[xi]; float x0 = (t->a * x + t->e) * K, y0 = (t->d * y + t->f) * K, x1 = (t->a * (x + w) + t->e) * K, y1 = (t->d * (y + h) + t->f) * K; glEnable(GL_SCISSOR_TEST); glScissor((int)x0, PH - (int)y1, (int)(x1 - x0) + 1, (int)(y1 - y0) + 1); }
 void unclip(void) { flush(); glDisable(GL_SCISSOR_TEST); }
@@ -110,6 +112,16 @@ static Tex load(const char *path, int most) {
 }
 Tex tex_load(const char *path) { return load(path, 1024); } Tex tex_load_full(const char *path) { return load(path, 2048); }
 void tex_free(Tex *t) { if (t->id) { flush(); glDeleteTextures(1, &t->id); if (curt == t->id) curt = 0; } *t = (Tex){0}; }
+Tex tex_from(int w, int h, const void *rgba) { flush(); return (Tex){tex_make(w, h, GL_RGBA, rgba, true, false), w, h}; }
+void quad4(const Tex *t, const float xy[8], const float uv[8], const Col c[4]) {
+  if (!t->id) return; use(P_PIC, t->id); if (nq == MAXQ) flush(); Vtx *q = &V[nq++ * 4]; const Xf *m = &X[xi];
+  for (int i = 0; i < 4; i++) { float x = xy[i * 2], y = xy[i * 2 + 1]; q[i] = (Vtx){m->a * x + m->c * y + m->e, m->b * x + m->d * y + m->f, uv[i * 2], uv[i * 2 + 1], 0, 0, 1e4f, 1e4f, 0, 0, {0}}; premul(c[i], m->o, q[i].c); }
+}
+bool gfx_bake(Tex *t, void (*draw)(void *), void *u) {
+  flush(); static GLuint fb; if (!fb) glGenFramebuffers(1, &fb); if (t->id && (t->w != PW || t->h != PH)) tex_free(t); if (!t->id) *t = (Tex){tex_make(PW, PH, GL_RGBA, NULL, false, false), PW, PH};
+  glBindFramebuffer(GL_FRAMEBUFFER, fb); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t->id, 0); bool ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+  if (ok) { Xf was = X[xi]; X[xi] = (Xf){1, 0, 0, 1, 0, 0, 1}; flip = true; curp = -1; curt = 0; glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); draw(u); flush(); flip = false; X[xi] = was; } glBindFramebuffer(GL_FRAMEBUFFER, 0); curp = -1; curt = 0; return ok;
+}
 void pic(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, 0, 0, 1, 1, r, 0, c, c); }
 void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; float a = (float)t->w / (float)t->h, b = w / h, u = 0, v = 0; if (a > b) u = (1 - b / a) / 2; else v = (1 - a / b) / 2; use(P_PIC, t->id); quad(x, y, w, h, 0, u, v, 1 - u, 1 - v, r, 0, c, c); }
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, u0, v0, u1, v1, 0, 0, c, c); }

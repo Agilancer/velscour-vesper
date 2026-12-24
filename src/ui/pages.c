@@ -89,7 +89,7 @@ static void load_draw(void) {
   push(); fade(in); if (w > 6) { Kv s = {0}; if (cur && web_status(cur->id, &s)) { double b = atof(kv_get(&s, "bytes", "0")); if (b > 1e5) { char m[60]; text(F_TEXT, 27, cx, 980, CENTER, DIM, fmts(m, sizeof m, "%.1f MB fetched", b / 1e6)); } } kv_free(&s); } if (w > 2) { static const char *const h[] = {"B", "Cancel", NULL}; push(); fade(fminf(1, w - 2)); hints(h); pop(); } pop(); moving = true;
 }
 static float out_at; static void load_tick(void) {   // the browser stands ready with the same picture: go, and leave the memory to the game
-  static float looked; if (out_at) { if (T > out_at) { ask("shown"); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; if (cur->web && web_status(cur->id, &s) && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = T + .12f; } else if (T - launch_t > 3 && win_waiting() > 1500) out_at = T; kv_free(&s);   // (or a window that says nothing has covered us)
+  static float looked; if (out_at) { if (T > out_at) { ask("shown"); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; if (cur->web && web_status(cur->id, &s) && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = T + .12f; } else if ((T - launch_t > 3 && win_waiting() > 1500) || (!cur->web && T - launch_t > 10)) out_at = T; kv_free(&s);   // (a native game says "shown" itself; one that does not has covered us, or has had its ten seconds)
 }
 static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUIDE)) { sound(S_BACK); ask("quit"); go(&HOME); } }
 const Page LOADING = {load_open, load_draw, load_key, load_tick};
