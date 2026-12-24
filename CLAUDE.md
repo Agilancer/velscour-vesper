@@ -21,7 +21,8 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
   once, so a raised commit says itself what has moved), `tools/jwj_bake.py` paints the world map once. Raise `share/os` if the pack has changed.
 - **The start** (the first real Pi 3 took 17 s to its screens): `vesper-data` and `vesper.service` wait for no target; `vesper-later.target` (radios, network, clock) is started by
   vesperd after the first picture; `tools/warm.py` lists what vesper-ember reads ahead meanwhile (`warm`) and what vesperd does once home is idle (`warm-2`). A new service goes to
-  `vesper-later.target`, not to the start. `/data` is mounted `noinit_itable`: without it ext4 writes 430 MB of noughts in the first minutes. `kpti=0`: no Pi has Meltdown.
+  `vesper-later.target`, not to the start. `/data` is mounted `noinit_itable`: without it ext4 writes 430 MB of noughts in the first minutes. `kpti=0`: no Pi has Meltdown. `init_kprobe_trace` slept two
+  seconds in the kernel, for a debugging aid. Mesa's LLVM is a stand-in for everything but the browser (`tools/no_llvm.sh`), until something falls (`V.fell`).
 - `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
 - `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
 - `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.

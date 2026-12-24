@@ -80,8 +80,9 @@ try:
     print('---- the log'); print(pi.do('for u in vesper-data seatd vesper iwd bluetooth systemd-networkd systemd-modules-load; do echo "== $u"; journalctl -b --no-pager -o cat -u $u | tail -14; done')[1])
     print('---- modules'); print(pi.do('lsmod | cut -c1-60 | head -50; ls /dev/uinput /dev/uhid /dev/input /dev/snd; cat /proc/asound/cards')[1])
     # the screens, drawn into memory
-    pi.do('mkdir -p /run/vesper-etc; echo "export WLR_BACKENDS=headless WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe XDG_CACHE_HOME=/tmp" >/run/vesper-etc/env; systemctl restart vesper')
+    pi.do('mkdir -p /run/vesper-etc; echo "export WLR_BACKENDS=headless WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe DRAW_USE_LLVM=0 XDG_CACHE_HOME=/tmp" >/run/vesper-etc/env; systemctl restart vesper')
     t = until(pi, 'journalctl -b --no-pager -o cat -u vesper | tail -12', 'first picture', 300); ok('the screens are up', bool(t)); print(t)
+    r, t = pi.do('for p in $(pidof vesper-ui cage); do grep -o "[^ ]*libLLVM[^ ]*" /proc/$p/maps | sort -u; done; grep -E "Rss|Private_Dirty" /proc/$(pidof vesper-ui)/smaps_rollup'); ok('they draw without LLVM', '/usr/lib/vesper/gl/libLLVM' in t and 'aarch64-linux-gnu/libLLVM' not in t, t); print(t)
     ctl = 'VV_RUN=/run/vesper /usr/lib/vesper/vesperd ctl '
     def shot(name):
         r, t = pi.do('cd /tmp && setpriv --reuid=vesper --regid=vesper --init-groups env XDG_RUNTIME_DIR=/run/vesper/xdg WAYLAND_DISPLAY=wayland-0 /boot/firmware/grim -t jpeg -q 80 -s 0.5 /tmp/s.jpg && base64 -w 180 /tmp/s.jpg', 200)
@@ -115,6 +116,7 @@ try:
     pi = Pi(2); up = pi.shell(300); up or pi.where(); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
     if not up: raise SystemExit(1)
     until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t)
+    print('---- the second start, in what order'); print(pi.do("dmesg | grep -E 'Switched to clocksource|PF_INET protocol|systemd 25' | cut -c1-90; journalctl -b --no-pager -o short-monotonic | grep -E 'read ahead|drawing on|vesper-data|seatd started|vesper-sound|Finished systemd-modules|sysinit.target|mmcblk0p3' | cut -c1-150 | head -30")[1])
     r, t = pi.do('timeout 60 modprobe -a vc4 v3d xpad snd_soc_hdmi_codec; echo "code $?"; dmesg | grep "Unknown symbol" | head -5; lsmod | grep -E "^(vc4|cec|drm_display_helper) "', 90); ok('every driver a real one needs can be loaded: graphics, sound, controllers', 'code 0' in t and 'Unknown symbol (' not in t and ': Unknown symbol' not in t and 'vc4' in t, t); pi.off()   # (this Pi has no graphics chip, but the driver comes in all the same, and with it all it leans on); pi.wait(90)
 finally:
     pi.p.kill(); subprocess.run(['rm', '-rf', W])

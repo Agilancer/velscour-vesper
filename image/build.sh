@@ -79,7 +79,7 @@ for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null ||
 in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
 du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
 if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj | grep 'not found'; then exit 1; fi
-python3 tools/warm.py "$R"
+tools/no_llvm.sh "$R"; python3 tools/warm.py "$R"
 
 step "the card"
 python3 - "$SRC/share/art/splash.png" "$W/logo.tga" <<'P'

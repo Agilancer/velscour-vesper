@@ -2,7 +2,7 @@
 Description=Velscour Vesper
 # (it waits for its data and for what gives it the screen, and for nothing else: the radios and the network come after the first picture, vesper-later.target)
 DefaultDependencies=no
-After=vesper-data.service seatd.service systemd-udevd.service tmp.mount
+After=vesper-data.service seatd.service systemd-udevd.service systemd-modules-load.service tmp.mount
 Wants=vesper-data.service seatd.service
 Conflicts=shutdown.target
 Before=shutdown.target

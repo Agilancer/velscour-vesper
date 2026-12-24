@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/inotify.h>
+#include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -167,6 +168,7 @@ static void dev_read(int di) {
 
 bool pads_init(const PadHooks *h) {
   H = *h; for (int i = 0; i < SLOTS; i++) { S[i].fd = -1; S[i].dev = -1; }
+  mkdir("/dev/input", 0755);                              // (so early that there may be none yet)
   ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC); if (ino < 0 || inotify_add_watch(ino, "/dev/input", IN_CREATE | IN_ATTRIB) < 0) { vlog("no /dev/input here: no controllers"); return false; }
   DIR *q = opendir("/dev/input"); if (q) { struct dirent *e; while ((e = readdir(q))) dev_open(e->d_name); closedir(q); } return true;
 }

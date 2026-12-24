@@ -1,1 +1,1 @@
-console=tty3 root=PARTUUID=@DISK@-02 rootfstype=ext4 ro rootwait quiet loglevel=3 cpufreq.default_governor=performance kpti=0 vt.global_cursor_default=0 consoleblank=0 fullscreen_logo=1 fullscreen_logo_name=logo.tga systemd.show_status=false fsck.mode=skip
+console=tty3 root=PARTUUID=@DISK@-02 rootfstype=ext4 ro rootwait quiet loglevel=3 cpufreq.default_governor=performance kpti=0 initcall_blacklist=init_kprobe_trace vt.global_cursor_default=0 consoleblank=0 fullscreen_logo=1 fullscreen_logo_name=logo.tga systemd.show_status=false fsck.mode=skip

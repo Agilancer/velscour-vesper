@@ -2,44 +2,65 @@
 """tools/warm.py <root of the card>: what is to be read ahead of its need, as lists of "offset length path" in the order of need.
    share/warm      while the card's writable part is looked over (vesper-ember reads it, at the lowest priority): the compositor, the graphics driver, the screens
    share/warm-2    once the home screen has been up for a while (vesperd): the console's own games, then the browser of the Web Player
-Of the very large libraries (LLVM, which the graphics driver is bound to and hardly uses) only what the loader itself must touch."""
-import glob, os, struct, subprocess, sys
-R = sys.argv[1].rstrip('/'); BIG = 48 << 20
-def real(p):                                             # a path inside the card, its links followed inside the card
-    for _ in range(20):
-        parts, at = p.split('/'), ''
-        for i, x in enumerate(parts):
-            if not x: continue
-            at += '/' + x
-            if os.path.islink(R + at): l = os.readlink(R + at); p = os.path.normpath((l if l.startswith('/') else os.path.dirname(at) + '/' + l) + '/' + '/'.join(parts[i + 1:])); break
-        else: return p
-    return p
+The first must be short: it shares the card with the start itself. So the screens are run here (drawn into memory, by Mesa's software driver, which is the same
+library as the Pi's), and of every large file only the pieces are listed that they were seen to touch."""
+import array, glob, os, signal, subprocess, sys, time
+R = sys.argv[1].rstrip('/'); L = '/' + os.path.relpath(glob.glob(R + '/usr/lib/*-linux-gnu')[0], R or '/') + '/'; V = '/usr/lib/vesper/'; PAGE = os.sysconf('SC_PAGE_SIZE'); WHOLE = 256 << 10
+def real(p): return os.path.realpath(R + p)[len(os.path.realpath(R or '/')):] if R else os.path.realpath(p)
 def needs(p):
-    t = subprocess.run(['chroot', R, 'ldd', p], capture_output=True, text=True).stdout; return [w for l in t.splitlines() for w in l.split() if w.startswith('/')]
-def parts(p):                                            # [(offset, length)]
+    t = subprocess.run(['chroot', R or '/', 'ldd', p], capture_output=True, text=True).stdout; return [w for l in t.splitlines() for w in l.split() if w.startswith('/')]
+def there(*pats): return [p[len(R):] for x in pats for p in sorted(glob.glob(R + x, recursive=True))]
+def touched(pid, to):                                    # the pages of files that a program holds: {path: {page, ...}}
+    try:
+        with open(f'/proc/{pid}/maps') as m, open(f'/proc/{pid}/pagemap', 'rb', buffering=0) as pm:
+            for l in m:
+                f = l.split(None, 5)
+                if len(f) < 6 or not f[5].startswith(R + '/'): continue
+                a, b = (int(x, 16) for x in f[0].split('-')); pm.seek(a // PAGE * 8); q = array.array('Q', pm.read((b - a) // PAGE * 8)); first = int(f[2], 16) // PAGE; to.setdefault(f[5].strip()[len(R):], set()).update(first + i for i, e in enumerate(q) if e >> 63)
+    except (OSError, ProcessLookupError): pass
+def watch():
+    seen = {}; made = []
+    for d in ('/proc', '/dev/shm', '/tmp'):
+        os.makedirs(R + d, exist_ok=True)
+        if not os.path.ismount(R + d): subprocess.run(['mount', '-t', 'proc' if d == '/proc' else 'tmpfs', 'warm', R + d], check=True); made.append(R + d)
+    try:
+        for how, secs in (('boot', 9), ('home', 7)):
+            os.makedirs(R + '/tmp/warm/run', exist_ok=True); os.makedirs(R + '/tmp/warm/data', exist_ok=True)
+            env = dict(PATH='/usr/sbin:/usr/bin:/sbin:/bin', HOME='/tmp/warm', XDG_RUNTIME_DIR='/tmp/warm/run', VV_DATA='/tmp/warm/data', VV_RUN='/tmp/warm/run', VV_DEV='1', WLR_BACKENDS='headless', WLR_RENDERER='pixman', WLR_LIBINPUT_NO_DEVICES='1', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='softpipe', DRAW_USE_LLVM='0', LD_LIBRARY_PATH=V + 'gl')
+            p = subprocess.Popen(['chroot', R or '/', '/usr/bin/cage', '--', V + 'vesper-ui', how], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True); end = time.time() + secs
+            while time.time() < end and p.poll() is None:
+                time.sleep(.5); touched(p.pid, seen)
+                for k in subprocess.run(['pgrep', '-P', str(p.pid)], capture_output=True, text=True).stdout.split(): touched(int(k), seen)
+            fell = p.poll() is not None
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError: pass
+            t = p.stderr.read().decode(errors='replace'); p.wait()
+            if fell or 'the first picture' not in t or any('/usr/lib/' in p and '/libLLVM' in p and not p.startswith(V) for p in seen): sys.exit(f'the screens did not come up here ({how}):\n{t[-3000:]}')
+    finally:
+        time.sleep(.3); [subprocess.run(['umount', '-l', m]) for m in reversed(made)]
+    return seen
+def pieces(p, pages):                                    # [(offset, length)]: in runs of 32 KB, small holes read over
     n = os.path.getsize(R + p)
-    if n < BIG or '.so' not in p: return [(0, n)]
-    f = open(R + p, 'rb'); h = f.read(64); off, = struct.unpack_from('<Q', h, 40); ent, num, sx = struct.unpack_from('<HHH', h, 58); f.seek(off); S = [struct.unpack('<IIQQQQIIQQ', f.read(ent)[:64]) for _ in range(num)]
-    f.seek(S[sx][4]); names = f.read(S[sx][5]); name = lambda s: names[s[0]:names.index(b'\0', s[0])].decode(); text = next(s for s in S if name(s) == '.text'); rw = [s for s in S if s[2] & 1 and s[1] != 8]      # writable, and in the file: what is bound at the start
-    return [(0, text[4]), (min(s[4] for s in rw), max(s[4] + s[5] for s in rw) - min(s[4] for s in rw))]
-def lay(out, want, seen):
-    L = []; total = 0
+    if n <= WHOLE or pages is None: return [(0, n)]
+    out = []; b = 32 << 10
+    for k in sorted({x * PAGE // b for x in pages}):
+        if out and k * b - (out[-1][0] + out[-1][1]) <= b: out[-1][1] = (k + 1) * b - out[-1][0]
+        else: out.append([k * b, b])
+    return [(o, min(l, n - o)) for o, l in out if o < n]
+def lay(out, want, done, seen):                          # seen: None: everything whole
+    lines = []; total = 0; big = []
     for p in want:
         p = real(p)
-        if p in seen or not os.path.isfile(R + p) or os.path.islink(R + p): continue
-        seen.add(p)
-        for o, n in parts(p): L.append(f'{o} {n} {p}\n'); total += n
-    open(f'{R}/usr/share/vesper/{out}', 'w').writelines(L); print(f'{out}: {len(L)} pieces, {total / 1048576:.1f} MB'); return total
-def there(*pats): return [p[len(R):] for x in pats for p in sorted(glob.glob(R + x, recursive=True))]
-L = '/usr/lib/aarch64-linux-gnu/'; V = '/usr/lib/vesper/'; seen = set()
-first = []
+        if p in done or not os.path.isfile(R + p): continue
+        done.add(p); w = pieces(p, None if seen is None or not (p.endswith('.so') or '.so.' in p or p.startswith(V) or p.startswith('/usr/bin/')) else seen.get(p, set())); big.append((sum(n for _, n in w), os.path.getsize(R + p), p))
+        for o, n in w: lines.append(f'{o} {n} {p}\n'); total += n
+    os.makedirs(R + '/usr/share/vesper', exist_ok=True); open(f'{R}/usr/share/vesper/{out}', 'w').writelines(lines); print(f'{out}: {len(done)} files, {len(lines)} pieces, {total / 1048576:.1f} MB; most of ' + ', '.join(f'{os.path.basename(p)} {n / 1048576:.1f} of {z / 1048576:.1f}' for n, z, p in sorted(big)[:-7:-1])); return total
+seen = watch(); first = []
 for p in ['/usr/bin/seatd', V + 'vesperd', '/usr/bin/cage']: first += [p] + needs(p)
-drv = there(L + 'libEGL_mesa.so*', L + 'libGLESv2.so*', L + 'gbm/*.so', L + 'dri/vc4_dri.so', L + 'libgallium*.so')
-for p in drv: first += needs(p)
-first += there('/usr/share/glvnd/egl_vendor.d/*', '/usr/share/libinput/*', '/usr/share/X11/xkb/rules/evdev', '/usr/share/X11/xkb/keycodes/evdev', '/usr/share/X11/xkb/types/*', '/usr/share/X11/xkb/compat/*', '/usr/share/X11/xkb/symbols/us', '/usr/share/X11/xkb/symbols/pc', '/usr/share/X11/xkb/symbols/inet') + [V + 'vesper-ui'] + needs(V + 'vesper-ui') + there('/usr/share/vesper/fonts/*', '/usr/share/vesper/art/*', '/usr/share/vesper/backgrounds/*', '/usr/share/vesper/sounds/*', '/usr/share/alsa/alsa.conf', '/usr/share/alsa/cards/vc4-hdmi.conf') + drv + there('/usr/share/vesper/library/*')
-a = lay('warm', first, seen)
-then = []
+first += there('/usr/share/glvnd/egl_vendor.d/*', '/usr/share/libinput/*', '/usr/share/X11/xkb/rules/evdev', '/usr/share/X11/xkb/keycodes/evdev', '/usr/share/X11/xkb/types/*', '/usr/share/X11/xkb/compat/*', '/usr/share/X11/xkb/symbols/us', '/usr/share/X11/xkb/symbols/pc', '/usr/share/X11/xkb/symbols/inet')
+first += there(L + 'libEGL_mesa.so*', L + 'libGLESv2.so*', L + 'gbm/*.so', L + 'dri/vc4_dri.so', L + 'libgallium*.so') + [p for p in seen if '/lib/' in p and '/libLLVM' not in p or p.startswith(V)] + [V + 'vesper-ui'] + there('/usr/share/vesper/fonts/*', '/usr/share/vesper/sounds/start-up*', '/usr/share/vesper/art/*', '/usr/share/vesper/library/*.game', '/usr/share/alsa/alsa.conf')
+a = lay('warm', first, set(), seen); then = []
 for p in (V + 'jwj', V + 'aces'): then += [p] + needs(p)
-then += there('/usr/share/jwj/**', '/usr/share/aces/**', '/usr/bin/bluetoothd') + [V + 'vesper-web'] + needs(V + 'vesper-web') + needs('/usr/lib/chromium/chromium') + there('/usr/lib/chromium/*.pak', '/usr/lib/chromium/*.bin', '/usr/lib/chromium/*.dat', '/usr/lib/chromium/locales/*') + ['/usr/lib/chromium/chromium']
-b = lay('warm-2', then, seen)
-if not (15 << 20) < a < (140 << 20) or b < (100 << 20): sys.exit('that is not what there should be to read')
+then += there('/usr/share/vesper/backgrounds/*', '/usr/share/vesper/library/*', '/usr/share/vesper/sounds/*', '/usr/share/jwj/**', '/usr/share/aces/**') + [V + 'vesper-web'] + needs(V + 'vesper-web') + needs('/usr/lib/chromium/chromium') + there('/usr/lib/chromium/*.pak', '/usr/lib/chromium/*.bin', '/usr/lib/chromium/*.dat', '/usr/lib/chromium/locales/*') + ['/usr/lib/chromium/chromium']
+b = lay('warm-2', [p for p in then if '/aces/music/' not in p and '/libLLVM' not in p], {real(p) for p in first if os.path.isfile(R + p) and os.path.getsize(R + p) <= WHOLE}, None)
+if not (6 << 20) < a < (60 << 20): sys.exit('that is not what there should be to read')

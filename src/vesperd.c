@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
+static struct { pid_t cage, ui, game, job, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -50,6 +50,7 @@ static pid_t spawn(char *const argv[], bool player, const char *cgroup, const ch
   if (player) { as_player(); char h[300]; setenv("HOME", fmts(h, sizeof h, "%s/home", dir_data()), 1); if (chdir(h)) { /* the root will do */ } setenv("USER", VV_USER, 1); setenv("XDG_RUNTIME_DIR", fmts(h, sizeof h, "%s/xdg", dir_run()), 1); if (*wdisplay) setenv("WAYLAND_DISPLAY", wdisplay, 1); }
   if (player) { Kv st = {0}; char f[340]; kv_load(&st, fmts(f, sizeof f, "%s/settings.default", dir_share())); kv_load(&st, fmts(f, sizeof f, "%s/settings.conf", dir_data())); setenv("TZ", kv_get(&st, "zone", "UTC"), 1); }
   for (; env && *env; env += 2) if (env[1]) setenv(env[0], env[1], 1); else unsetenv(env[0]);
+  if (player && !V.fell) { char g[300]; if (!access(fmts(g, sizeof g, "%s/gl", dir_lib()), F_OK)) setenv("LD_LIBRARY_PATH", g, 1); }    // (Mesa without LLVM: tools/no_llvm.sh. Once anything has fallen, with it, to be sure)
   execvp(argv[0], argv); vlog("cannot run %s: %s", argv[0], strerror(errno)); _exit(127);
 }
 static void start_ui(const char *how, const char *why) {
@@ -127,6 +128,7 @@ static void lost_cause(void) {                           // the screens will not
 }
 static void reaped(pid_t p, int st) {
   int code = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
+  if (code && code != 128 + SIGTERM && code != 128 + SIGKILL && (p == V.cage || p == V.ui || (p == V.game && !V.stopping))) V.fell = true;
   if (p == V.cage) { V.cage = 0; V.cage_falls = !V.up || now_ms() - V.cage_at < 8000 ? V.cage_falls + 1 : 0; if (!V.lost && !V.off) note("The screens went away. Starting them again"); vlog("the compositor ended (%d)", code); if (V.ui) kill(V.ui, SIGKILL); sweep_game(); lost_cause(); }
   else if (p == V.ui) {
     V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && (!V.up || now_ms() - V.ui_at < 5000) ? V.ui_falls + 1 : 0; lost_cause();
