@@ -2,7 +2,7 @@
 """The card in a Raspberry Pi 3 that is not there: QEMU's raspi3b runs the image's own kernel, device tree and system.
    python3 tests/pi_boot.py <vesper.img> <out folder> [fakepad built for arm64] [grim built for arm64]
 What it cannot show: the picture chip (QEMU has none: the screens draw into memory here), Wi-Fi, Bluetooth, sound."""
-import os, re, select, subprocess, sys, time
+import os, re, select, socket, subprocess, sys, time
 img, out = sys.argv[1], sys.argv[2]; extra = sys.argv[3:]; os.makedirs(out, exist_ok=True); T0 = time.time(); bad = 0
 def sh(*a, **k): return subprocess.run(a, check=True, **k)
 def ok(what, cond, extra=''):
@@ -15,9 +15,19 @@ args = open(f'{W}/cmdline.txt').read().strip().replace('console=tty3', '').repla
 sh('fdtput', '-t', 's', f'{W}/bcm2710-rpi-3-b.dtb', '/soc/serial@7e201000/bluetooth', 'status', 'disabled')
 class Pi:
     def __init__(s, n):
-        s.log = open(f'{out}/serial-{n}.txt', 'wb'); s.buf = b''; s.n = 0
-        s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=multi', '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-display', 'none', '-serial', 'stdio', '-monitor', 'none', '-no-reboot',
+        s.log = open(f'{out}/serial-{n}.txt', 'wb'); s.buf = b''; s.n = 0; s.no = n
+        s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=' + os.environ.get('PI_THREADS', 'single'), '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-display', 'none', '-serial', 'stdio', '-monitor', f'unix:{W}/mon-{n},server=on,wait=off', '-no-reboot',
             '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA1 systemd.default_debug_tty=ttyAMA1 systemd.log_target=kmsg'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    def where(s):                                        # a Pi gone silent: where each of its processors stands, twice, a second apart (the same place, halted: it waits for an interrupt that never came)
+        try:
+            m = socket.socket(socket.AF_UNIX); m.settimeout(5); m.connect(f'{W}/mon-{s.no}'); t = b''
+            for i in range(2):
+                m.sendall(b'info cpus\ninfo registers -a\n'); time.sleep(1.2)
+                try:
+                    while select.select([m], [], [], .5)[0]: t += m.recv(65536)
+                except OSError: pass
+            t = t.decode(errors='replace'); print('\n'.join(x.strip()[:150] for x in t.splitlines() if re.search(r'thread_id|CPU#|PC=|PSTATE|X30=|halted', x)))
+        except OSError as e: print('its monitor does not answer:', e)
     def read(s, until, secs):
         end = time.time() + secs
         while time.time() < end:
@@ -55,7 +65,7 @@ def until(pi, cmd, want, secs):
 
 pi = Pi(1)
 try:
-    if not pi.shell(420): ok('it starts, and a shell answers', False, open(f'{out}/serial-1.txt', 'rb').read()[-5000:].decode(errors='replace')); raise SystemExit(1)
+    if not pi.shell(420): pi.where(); ok('it starts, and a shell answers', False, open(f'{out}/serial-1.txt', 'rb').read()[-5000:].decode(errors='replace')); raise SystemExit(1)
     ok('it starts, and a shell answers', True)
     t = until(pi, 'systemctl is-active vesper-data vesper seatd dbus | tr "\\n" " "', r'^active active active active', 240); ok('the services are up', bool(t))
     if not t: print(pi.do('for u in vesper-data vesper seatd dbus; do echo "== $u"; systemctl show -p ActiveState,Result,ExecMainStatus $u | tr "\\n" " "; journalctl -b --no-pager -o cat -u $u | head -25; done')[1])
@@ -85,7 +95,7 @@ try:
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')
-    pi = Pi(2); up = pi.shell(300); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
+    pi = Pi(2); up = pi.shell(300); up or pi.where(); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
     if not up: raise SystemExit(1)
     until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t); pi.off(); pi.wait(90)
 finally:
