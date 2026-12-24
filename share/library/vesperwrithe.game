@@ -1,0 +1,10 @@
+title=Vesperwrithe
+by=Agilancer
+repo=Agilancer/vesperwrithe
+url=https://agilancer.github.io/vesperwrithe/
+branch=main
+cover=vesperwrithe.png
+tint=#2d6d95
+skip=tools docs edit export
+query_low=lean=1
+added=1

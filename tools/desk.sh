@@ -1,0 +1,19 @@
+#!/bin/bash
+# The console on a desk, with no screen at all: the real supervisor, compositor and screens on a virtual display.
+#   tools/desk.sh start [WxH]        tools/desk.sh stop
+#   tools/desk.sh do <words>         say something to vesperd ("press a", "launch vesperwrithe", "state")
+#   tools/desk.sh shot <out.png>     what is on the screen
+# Needs cage, grim, wlr-randr. $DESK is where it keeps itself (default /tmp/vesper-desk); $BROWSER the browser to use.
+D=${DESK:-/tmp/vesper-desk}; R=$(cd "$(dirname "$0")/.." && pwd)
+export VV_DEV=1 VV_DATA=$D/data VV_RUN=$D/run VV_LIB=$D/root/usr/lib/vesper VV_SHARE=$D/root/usr/share/vesper LIBGL_ALWAYS_SOFTWARE=1
+show() { XDG_RUNTIME_DIR=$D/run/xdg WAYLAND_DISPLAY=$(basename "$(ls "$D"/run/xdg/wayland-? 2>/dev/null | tail -1)") "$@"; }
+case $1 in
+  start) mkdir -p "$D/run/xdg" "$D/data"; make -s -C "$R" install DESTDIR="$D/root" >/dev/null || exit 1
+    export BROWSER=${BROWSER:-/opt/pw-browsers/chromium} WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1; nohup "$VV_LIB/vesperd" 2>&1 >/dev/null | grep --line-buffered -v DEBUG >"$D/log" & sleep .1; pgrep -nf "$VV_LIB/vesperd$" >"$D/pid"
+    for _ in $(seq 60); do ls "$D"/run/xdg/wayland-? >/dev/null 2>&1 && show wlr-randr >/dev/null 2>&1 && break; sleep .05; done
+    show wlr-randr --output HEADLESS-1 --custom-mode "${2:-1920x1080}@60" ;;
+  stop) [ -f "$D/pid" ] && kill "$(cat "$D/pid")" 2>/dev/null; rm -f "$D/pid" ;;
+  do) shift; "$VV_LIB/vesperd" ctl "$@" ;;
+  shot) show grim "$2" ;;
+  *) sed -n 2,8p "$0"; exit 2 ;;
+esac

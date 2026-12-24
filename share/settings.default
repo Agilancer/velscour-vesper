@@ -1,0 +1,11 @@
+# What the console starts with. What is changed on it is kept in /data/vesper/settings.conf, over these.
+volume=70
+screen=auto
+sound_out=auto
+ui_sounds=on
+low_memory=auto
+rest=5
+clock=12
+zone=America/New_York
+github=Agilancer
+updates=Agilancer/velscour-vesper
