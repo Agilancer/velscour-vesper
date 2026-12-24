@@ -1,7 +1,8 @@
 // tests/jwj_rows.c: the canvas's fast ways of laying dots (eight at a time on the Pi) against the slow way that does one after another: every blending, every strength.
-// gcc -O2 tests/jwj_rows.c build/common.o -lm -lpthread
-#include "../games/jwj/canvas.c"
+// gcc -O2 tests/jwj_rows.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -lm -lpthread
+#include "../games/page/canvas.c"
 #include <stdio.h>
+uint32_t *ld_file(const char *path, int *w, int *h) { (void)path; (void)w; (void)h; return NULL; }      // (load.c's: no picture here comes out of a file)
 static uint32_t rnd(void) { static uint32_t a = 9; a ^= a << 13; a ^= a >> 17; a ^= a << 5; return a; }
 static uint32_t dot(void) { uint32_t r = rnd(), k = r & 7, a = k < 3 ? 255 : k < 5 ? 0 : rnd() & 255; return a << 24 | m255(rnd() & 255, a) << 16 | m255(rnd() & 255, a) << 8 | m255(rnd() & 255, a); }
 int main(void) {

@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "ui.h"
+#include <sys/stat.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -59,7 +60,7 @@ void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(
 // ---- what stands over a page until it is answered: a question, a keyboard, a game's sheet, a pad being taught ----
 enum { O_NONE, O_YES, O_KEYS, O_SHEET, O_LEARN }; static struct { int kind; float in; bool out; } O;
 static bool typing(void) { return O.kind == O_KEYS; }
-static struct { char title[90], body[300], yes[40]; void (*fn)(void); int sel; } Y; static struct { char title[90], hint[120], s[200]; bool secret, up, sym; int r, c; float x, y, w; void (*fn)(const char *); } E; static Game *sg; static Rows sr; static pid_t keeping; static char keep_id[104];
+static struct { char title[90], body[300], yes[40]; void (*fn)(void); int sel; } Y; static struct { char title[90], hint[120], s[200]; bool secret, up, sym; int r, c; float x, y, w; void (*fn)(const char *); } E; static Game *sg; static Rows sr; static pid_t keeping; static char keep_id[104], keep_verb[8];
 bool modal(void) { return O.kind && !O.out; }
 static void shut(void) { O.out = true; moving = true; }
 static void open_(int k) { O.kind = k; O.out = false; O.in = 0; moving = true; }
@@ -94,17 +95,32 @@ static const char *cycle(const char *const *o, const char *now, int d) { int n =
 static const char *const AOO[] = {"auto", "on", "off", NULL}, *const DRAWN[] = {"auto", "gpu", "cpu", NULL};
 static const char *spoken(const char *v) { return !strcmp(v, "auto") ? "Automatic" : !strcmp(v, "on") || !strcmp(v, "1") ? "On" : !strcmp(v, "off") || !strcmp(v, "0") ? "Off" : !strcmp(v, "gpu") ? "Graphics chip" : !strcmp(v, "cpu") ? "Processor" : v; }
 void sheet_open(Game *g) { sg = g; memset(&sr, 0, sizeof sr); open_(O_SHEET); sound(S_OPEN); }
+static const char *version_day(char *o, size_t n) {                             // the day of the version that is played: the update's, or the card's own
+  char p[500]; Kv v = {0}, c = {0}; int y, m, d; bool own = kv_load(&c, fmts(p, sizeof p, "%s/../%s/version", dir_share(), sg->id)) || kv_load(&c, fmts(p, sizeof p, "/usr/share/%s/version", sg->id)), up = kv_load(&v, fmts(p, sizeof p, "%s/games/%s/current/version", dir_data(), sg->id)) && own && !strcmp(kv_get(&v, "over", "-"), kv_get(&c, "commit", ""));
+  static const char *const M[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}; if (sscanf(kv_get(up ? &v : &c, "date", ""), "%d-%d-%d", &y, &m, &d) == 3 && m > 0 && m < 13) snprintf(o, n, "Now: %d %s %d", d, M[m - 1], y); else snprintf(o, n, "%s", "From GitHub"); kv_free(&v); kv_free(&c); return o;
+}
 static void sheet_rows(void) {
-  int s = sr.sel; float y = sr.y, gl = sr.glow; sr.n = 0; row(&sr, R_ACT, 1, I_PLAY, "Play", NULL);
-  if (sg->web) { Kv st = {0}; bool mine = !strcmp(keep_id, sg->id) && web_status(sg->id, &st); const char *ph = kv_get(&st, "phase", ""); if (keeping && mine) { long f = atol(kv_get(&st, "files", "0")), of = atol(kv_get(&st, "of", "0")); double b = atof(kv_get(&st, "bytes", "0")), ob = atof(kv_get(&st, "ofbytes", "0")); if (!strcmp(ph, "fetching") && of) row(&sr, R_ACT, 3, I_DOWN, "Fetching", "%d%%  %.0f of %.0f MB", (int)(ob > 0 ? b * 100 / ob : (double)f * 100 / (double)of), b / 1e6, ob / 1e6); else row(&sr, R_ACT, 3, I_DOWN, "Asking GitHub", "..."); moving = true; }
-    else if (sg->kept) row(&sr, R_ACT, 2, I_CHECK, "Kept on this console", "Look for an update"); else row(&sr, R_ACT, 2, I_DOWN, "Keep on this console", "Plays offline"); kv_free(&st);
-    row(&sr, R_HEAD, 0, -1, "HOW IT RUNS", NULL); row(&sr, R_PICK, 4, I_CHIP, "Low-memory mode", "%s", spoken(gget("low_memory", kv_get(&set, "low_memory", "auto")))); row(&sr, R_PICK, 5, I_SCREEN, "Drawn by", "%s", spoken(gget("graphics", "auto"))); row(&sr, R_PICK, 6, I_METER, "Frame counter", "%s", spoken(gget("fps", "0"))); }
-  if (sg->web || !sg->ships) { row(&sr, R_HEAD, 0, -1, "LIBRARY", NULL); row(&sr, R_ACT, 7, I_TRASH, "Remove", NULL); } else row(&sr, R_INFO, 0, I_CHECK, "Comes with the console", "Plays offline"); sr.sel = s; sr.y = y; sr.glow = gl;   // (a native game of the console's own has no address to be brought back by, and frees nothing)
+  int s = sr.sel; float y = sr.y, gl = sr.glow; sr.n = 0; if (!sg->absent) row(&sr, R_ACT, 1, I_PLAY, "Play", NULL);
+  if (sg->web || sg->renews) { Kv st = {0}; bool mine = !strcmp(keep_id, sg->id) && web_status(sg->id, &st); const char *ph = kv_get(&st, "phase", ""), *say = kv_get(&st, "step", ""); if (keeping && mine) { long f = atol(kv_get(&st, "files", "0")), of = atol(kv_get(&st, "of", "0")); double b = atof(kv_get(&st, "bytes", "0")), ob = atof(kv_get(&st, "ofbytes", "0")); if (!strcmp(ph, "fetching") && of) row(&sr, R_ACT, 3, I_DOWN, "Fetching", "%d%%  %.0f of %.0f MB", (int)(ob > 0 ? b * 100 / ob : (double)f * 100 / (double)of), b / 1e6, ob / 1e6); else row(&sr, R_ACT, 3, I_DOWN, !strcmp(ph, "building") && *say ? say : "Asking GitHub", "..."); moving = true; }
+    else if (sg->absent) row(&sr, R_ACT, 8, I_DOWN, "Fetch the game", "About 390 MB"); else if (sg->renews) { char d[40], p[400]; row(&sr, R_ACT, 8, I_REFRESH, "Look for an update", "%s", version_day(d, sizeof d)); struct stat x; if (!lstat(fmts(p, sizeof p, "%s/games/%s/before", dir_data(), sg->id), &x)) row(&sr, R_ACT, 9, I_CLOCK, "Go back to the version before", NULL); }
+    else if (sg->kept) row(&sr, R_ACT, 2, I_CHECK, "Kept on this console", "Look for an update"); else row(&sr, R_ACT, 2, I_DOWN, "Keep on this console", "Plays offline"); kv_free(&st); }
+  if (sg->web || sg->both) row(&sr, R_HEAD, 0, -1, "HOW IT RUNS", NULL); if (sg->both) row(&sr, R_PICK, 10, I_GLOBE, "Played by", "%s", sg->web ? "The browser" : "This console");
+  if (sg->web) { row(&sr, R_PICK, 4, I_CHIP, "Low-memory mode", "%s", spoken(gget("low_memory", kv_get(&set, "low_memory", "auto")))); row(&sr, R_PICK, 5, I_SCREEN, "Drawn by", "%s", spoken(gget("graphics", "auto"))); row(&sr, R_PICK, 6, I_METER, "Frame counter", "%s", spoken(gget("fps", "0"))); }
+  if (sg->web || !sg->ships) { row(&sr, R_HEAD, 0, -1, "LIBRARY", NULL); row(&sr, R_ACT, 7, I_TRASH, "Remove", NULL); } else if (sg->absent) row(&sr, R_INFO, 0, I_CHECK, "Fetched once", "Then it plays offline"); else row(&sr, R_INFO, 0, I_CHECK, "Comes with the console", "Plays offline"); sr.sel = s; sr.y = y; sr.glow = gl;   // (a native game of the console's own has no address to be brought back by, and frees nothing)
+}
+bool kept_child(pid_t p, int code) {                                             // an errand of the sheet's has ended
+  if (!keeping || p != keeping) return false; keeping = 0; Kv s = {0}; web_status(keep_id, &s); char why[200]; snprintf(why, sizeof why, "%s", kv_get(&s, "error", "")); kv_free(&s); bool up = !strcmp(keep_verb, "renew"), first = false, was = !strcmp(keep_verb, "back"); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, keep_id)) first = games[i].absent; games_load(); const char *t = "The game"; for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, keep_id)) t = games[i].title;
+  if (!code) { toast(up && first ? "%s is here. Play!" : up ? "%s is updated" : was ? "%s is the version before again" : "%s is kept on this console", t); sound(S_OK); } else if (up && code == 10) toast("This is the newest %s there is", t); else { toast("%s", *why ? why : "Not everything could be fetched"); sound(S_NO); } return true;
+}
+static void renew_it(const char *verb) { if (!sg) return; if (keeping) { toast("One at a time"); return; } snprintf(keep_id, sizeof keep_id, "%s", sg->id); snprintf(keep_verb, sizeof keep_verb, "%s", verb); keeping = run_web(verb, sg->id); }
+static void now_fetch(void) { Game *g = sg; if (!g) return; renew_it("renew"); sheet_open(g); }
+void fetch_first(Game *g) {                                                    // a console that was updated and never had this game's files
+  if (keeping && !strcmp(keep_id, g->id)) { sheet_open(g); return; } sg = g; char t[160], b[400]; snprintf(t, sizeof t, "%s has a player of its own now", g->title); snprintf(b, sizeof b, "It needs no browser any more, but its files have to come from GitHub once: about 390 MB. After that it plays with no network.%s", g->both ? " (In the browser it still plays as before: Y, then Played by.)" : ""); ask_yes(t, b, "Fetch it", now_fetch);
 }
 static void really_remove(void) { run_web("drop", sg->id); sg = NULL; toast("Removed. Its saves are kept"); }
 static void sheet_key(int k) {
   if (k == K_B || k == K_Y) { shut(); sound(S_BACK); return; } sheet_rows(); int a = rows_key(&sr, k), d = a >= 2000 ? -1 : 1; if (a < 0) return;
-  if (a == 1) { shut(); start(sg); return; } if (a == 2) { snprintf(keep_id, sizeof keep_id, "%s", sg->id); keeping = run_web("keep", sg->id); sound(S_OK); } else if (a == 3) toast("It goes on while you look around"); else if (a == 7) { shut(); char b[260]; snprintf(b, sizeof b, "%s leaves the library and its files leave the card. Its saves stay, should you bring it back.", sg->title); ask_yes("Remove this game?", b, "Remove", really_remove); }
+  if (a == 1) { shut(); start(sg); return; } if (a == 2) { snprintf(keep_id, sizeof keep_id, "%s", sg->id); snprintf(keep_verb, sizeof keep_verb, "keep"); keeping = run_web("keep", sg->id); sound(S_OK); } else if (a == 8 || a == 9) { sound(S_OK); renew_it(a == 8 ? "renew" : "back"); } else if (a % 1000 == 10 && a < 3000) { gset("type", sg->web ? "native" : "web"); games_load(); sound(S_OK); } else if (a == 3) toast("It goes on while you look around"); else if (a == 7) { shut(); char b[260]; snprintf(b, sizeof b, "%s leaves the library and its files leave the card. Its saves stay, should you bring it back.", sg->title); ask_yes("Remove this game?", b, "Remove", really_remove); }
   else if (a % 1000 == 4 && a < 3000) gset("low_memory", cycle(AOO, gget("low_memory", "auto"), d)); else if (a % 1000 == 5 && a < 3000) gset("graphics", cycle(DRAWN, gget("graphics", "auto"), d)); else if (a % 1000 == 6 && a < 3000) gset("fps", strcmp(gget("fps", "0"), "1") ? "1" : "0"); T += .6f;
 }
 

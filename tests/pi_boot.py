@@ -110,6 +110,12 @@ try:
         if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "jwj: "', 'the first button', 60))); time.sleep(20)
         if any('grim' in e for e in extra): shot('jwj')
         pi.do(ctl + 'quit'); ok('it leaves for home, and no fault in it', bool(until(pi, ctl + 'state', r'home jwj ui=[1-9]', 120)) and 'FAULT' not in pi.do('journalctl -b --no-pager -o cat -u vesper | grep "jwj: "')[1])
+    pi.do(ctl + 'launch vesperwrithe'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing vesperwrithe ui=0', 600); ok('and Vesperwrithe, with no browser', bool(t) and 'chromium' not in pi.do('ps -eo comm')[1], f'{time.time() - t0:.0f} s')
+    if t:
+        print(pi.do('ps -eo rss,comm --sort=-rss | head -5; journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "')[1])
+        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "', 'the first button', 90))); time.sleep(20)
+        if any('grim' in e for e in extra): shot('vesperwrithe')
+        pi.do(ctl + 'quit'); ok('it leaves for home, and no fault in it', bool(until(pi, ctl + 'state', r'home vesperwrithe ui=[1-9]', 120)) and 'FAULT' not in pi.do('journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "')[1])
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')

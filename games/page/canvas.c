@@ -1,22 +1,23 @@
 // The game's canvases: what it asks of CanvasRenderingContext2D, as Chromium draws it, dot for dot. Its picture is 384 x 216, so the processor
-// does this faster than it could explain it to the graphics chip, and on a core that would else be idle: browser.js writes orders into blocks
+// does this faster than it could explain it to the graphics chip, and on a core that would else be idle: page.js writes orders into blocks
 // of words, `run` carries them out in the order they came. Dots are 0xAABBGGRR, multiplied by their alpha.
 #define _GNU_SOURCE
-#include "jwj.h"
+#include "page.h"
 #include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #ifdef __ARM_NEON
 #include <arm_neon.h>
 #endif
-enum { O_ON = 1, O_SIZE, O_FILLRECT, O_CLEAR, O_COLOR, O_ALPHA, O_COMP, O_SAVE, O_RESTORE, O_MOVE, O_SCALE, O_TURN, O_SET, O_BEGIN, O_TO, O_LINE, O_CLOSE, O_RECT, O_ELLIPSE, O_FILL, O_CLIP, O_FRAME, O_DRAW, O_PUT, O_PATTERN, O_SMOOTH };
-enum { OVER, ADD, IN, ATOP, DEST_IN, MUL, DEST_OUT, DEST_OVER, COPY };       // (the order of COMP in browser.js)
+enum { O_ON = 1, O_SIZE, O_FILLRECT, O_CLEAR, O_COLOR, O_ALPHA, O_COMP, O_SAVE, O_RESTORE, O_MOVE, O_SCALE, O_TURN, O_SET, O_BEGIN, O_TO, O_LINE, O_CLOSE, O_RECT, O_ELLIPSE, O_FILL, O_CLIP, O_FRAME, O_DRAW, O_PUT, O_PATTERN, O_SMOOTH, O_GIFT, O_SOLID };
+enum { OVER, ADD, IN, ATOP, DEST_IN, MUL, DEST_OUT, DEST_OVER, COPY, SATURATE };       // (the order of COMP in page.js)
 typedef struct { int uses; uint8_t a[]; } Mask;
 typedef struct { float m[6], alpha; uint32_t col; int pat; uint8_t comp, smooth; int x0, y0, x1, y1; Mask *mask; } St;
-typedef struct Cv { int id, w, h; uint32_t *px; St s, *kept; int nkept, cap; struct Cv *next; } Cv;
+typedef struct Cv { int id, w, h; bool solid; char *path; unsigned seen; uint32_t *px; St s, *kept; int nkept, cap; struct Cv *next; } Cv;
 typedef struct { float x, y; bool first; } Pt;
-static Cv *tab[4096], *on_; static size_t bytes; static Pt *path; static int npath, cpath; static struct { float x0, y0, x1, y1; } rects[64]; static int nrects; static bool only_rects;
+static Cv *tab[4096], *on_; static size_t held_; static Pt *path; static int npath, cpath; static struct { float x0, y0, x1, y1; } rects[64]; static int nrects; static bool only_rects;
 static uint32_t *tmp, *tmp2; static int ntmp; static float *acc; static size_t nacc;
 
 // ---- one row of dots onto another ----
@@ -25,6 +26,9 @@ static inline uint32_t mulp(uint32_t p, uint32_t a) { uint32_t rb = (p & 0xff00f
 static inline uint32_t addp(uint32_t a, uint32_t b) { uint32_t rb = (a & 0xff00ff) + (b & 0xff00ff), ag = (a >> 8 & 0xff00ff) + (b >> 8 & 0xff00ff); rb |= 0x1000100 - (rb >> 8 & 0xff00ff); ag |= 0x1000100 - (ag >> 8 & 0xff00ff); return (rb & 0xff00ff) | (ag & 0xff00ff) << 8; }
 static inline uint32_t one(uint32_t d, uint32_t s, int comp) {
   switch (comp) { case OVER: return addp(s, mulp(d, 255 - (s >> 24))); case ADD: return addp(s, d); case IN: return mulp(s, d >> 24); case ATOP: return addp(mulp(s, d >> 24), mulp(d, 255 - (s >> 24))); case DEST_IN: return mulp(d, s >> 24); case DEST_OUT: return mulp(d, 255 - (s >> 24)); case DEST_OVER: return addp(d, mulp(s, 255 - (d >> 24))); case COPY: return s;
+    case SATURATE: { float sa = (float)(s >> 24) / 255, da = (float)(d >> 24) / 255, S_[3], D_[3], hi_ = 0, lo_ = 1, dh = 0, dl = 1; if (sa <= 0 || da <= 0) return addp(s, mulp(d, 255 - (s >> 24))); for (int i = 0; i < 3; i++) { S_[i] = (float)(s >> (8 * i) & 255) / 255 / sa; D_[i] = (float)(d >> (8 * i) & 255) / 255 / da; hi_ = fmaxf(hi_, S_[i]); lo_ = fminf(lo_, S_[i]); dh = fmaxf(dh, D_[i]); dl = fminf(dl, D_[i]); }      // the shade of what is there, as strongly coloured as what comes
+      float sat = hi_ - lo_, L = .3f * D_[0] + .59f * D_[1] + .11f * D_[2], c[3], l; for (int i = 0; i < 3; i++) c[i] = dh > dl ? (D_[i] - dl) * sat / (dh - dl) : 0; l = L - (.3f * c[0] + .59f * c[1] + .11f * c[2]); float mn = 1, mx = 0; for (int i = 0; i < 3; i++) { c[i] += l; mn = fminf(mn, c[i]); mx = fmaxf(mx, c[i]); } uint32_t r = (uint32_t)((sa + da - sa * da) * 255 + .5f) << 24;
+      for (int i = 0; i < 3; i++) { if (mn < 0) c[i] = L + (c[i] - L) * L / (L - mn); if (mx > 1) c[i] = L + (c[i] - L) * (1 - L) / (mx - L); float v = (1 - da) * sa * S_[i] + (1 - sa) * da * D_[i] + sa * da * c[i]; r |= (uint32_t)(fminf(1, fmaxf(0, v)) * 255 + .5f) << (8 * i); } return r; }
     default: { uint32_t r = 0, sa = s >> 24, da = d >> 24; for (int i = 0; i < 24; i += 8) { uint32_t a = s >> i & 255, b = d >> i & 255, v = m255(a, 255 - da) + m255(b, 255 - sa) + m255(a, b); r |= (v > 255 ? 255 : v) << i; } return r | (sa + da - m255(sa, da)) << 24; } }
 }
 static void row(uint32_t *d, const uint32_t *s, int n, uint32_t a, int comp) {      // a: 0 to 255, how strongly
@@ -63,10 +67,22 @@ static void drop(Mask *m) { if (m && !--m->uses) free(m); }
 static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) drop(c->kept[i].mask); c->nkept = 0; drop(c->s.mask); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
 static Cv *size(int id, int w, int h) {
   Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384;
-  if (c->px) { if (c->w == w && c->h == h) memset(c->px, 0, (size_t)w * (size_t)h * 4); else { __atomic_fetch_sub(&bytes, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); return c;
+  free(c->path); c->path = NULL; if (c->px) { if (c->w == w && c->h == h) { if (c->solid) for (size_t i = 0; i < (size_t)w * (size_t)h; i++) c->px[i] = 0xff000000; else memset(c->px, 0, (size_t)w * (size_t)h * 4); } else { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); return c;
 }
-static bool real(Cv *c) { if (!c) return false; if (!c->px && c->w && c->h) { c->px = calloc((size_t)c->w * (size_t)c->h, 4); if (!c->px) { vlog("no memory for a picture of %dx%d", c->w, c->h); return false; } __atomic_fetch_add(&bytes, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); } return c->px; }
-static void gone(int id) { for (Cv **p = &tab[id & 4095]; *p; p = &(*p)->next) if ((*p)->id == id) { Cv *c = *p; *p = c->next; if (on_ == c) on_ = NULL; if (c->px) __atomic_fetch_sub(&bytes, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); fresh(c); free(c->kept); free(c->px); free(c); return; } }
+static unsigned age;      // in pictures
+static void tidy(void) { for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->path && c->px && age - c->seen > 600) { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } }      // files not drawn for ten seconds: they can be read again
+static void black(uint32_t *p, size_t n) { for (size_t i = 0; i < n; i++) p[i] = 0xff000000; }
+static bool real(Cv *c) { if (!c) return false; c->seen = age; if (!c->px && c->path) { int w, h; uint32_t *px = ld_file(c->path, &w, &h); if (px && (w != c->w || h != c->h)) { free(px); px = NULL; } if (px) __atomic_fetch_add(&held_, (size_t)w * (size_t)h * 4, __ATOMIC_RELAXED); c->px = px; if (!px) vlog("a picture that cannot be read: %s", c->path); return px != NULL; }
+  if (!c->px && c->w && c->h) { c->px = calloc((size_t)c->w * (size_t)c->h, 4); if (!c->px) { vlog("no memory for a picture of %dx%d", c->w, c->h); return false; } if (c->solid) black(c->px, (size_t)c->w * (size_t)c->h); __atomic_fetch_add(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); } return c->px; }
+static void gone(int id) { for (Cv **p = &tab[id & 4095]; *p; p = &(*p)->next) if ((*p)->id == id) { Cv *c = *p; *p = c->next; if (on_ == c) on_ = NULL; if (c->px) __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); fresh(c); free(c->kept); free(c->path); free(c->px); free(c); return; } }
+
+// dots that were made elsewhere (load.c): they lie here until the script's orders come to them
+typedef struct Gift { struct Gift *next; int id, w, h; uint32_t *px; char *path; } Gift; static Gift *gifts; static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+void cv_gift(int id, int w, int h, uint32_t *px, const char *path) { Gift *g = malloc(sizeof *g); if (!g) { free(px); return; } *g = (Gift){NULL, id, w, h, px, path ? strdup(path) : NULL}; pthread_mutex_lock(&g_mu); g->next = gifts; gifts = g; pthread_mutex_unlock(&g_mu); }
+static void unwrap(int id) {
+  Gift *g = NULL; pthread_mutex_lock(&g_mu); for (Gift **p = &gifts; *p; p = &(*p)->next) if ((*p)->id == id) { g = *p; *p = g->next; break; } pthread_mutex_unlock(&g_mu); if (!g) return;
+  Cv *c = size(id, 0, 0); c->w = g->w; c->h = g->h; free(c->px); c->px = g->px; c->path = g->path; fresh(c); if (g->px) __atomic_fetch_add(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(g);
+}
 
 // ---- filling ----
 static uint32_t ink(const St *s) { float a = (float)(s->col >> 24) * s->alpha; uint32_t A = (uint32_t)(a + .5f); float k = a / 255; if (A > 255) A = 255; return A << 24 | (uint32_t)((float)(s->col >> 16 & 255) * k + .5f) << 16 | (uint32_t)((float)(s->col >> 8 & 255) * k + .5f) << 8 | (uint32_t)((float)(s->col & 255) * k + .5f); }
@@ -158,14 +174,15 @@ static void put(Cv *c, const uint32_t *p, int w, int h, int x, int y) {      // 
 // ---- carrying out ----
 static void run(const uint32_t *u, int n) {
 #define f(i) (((const float *)(const void *)p)[i])
-  Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; }
-    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1}; if (op < 1 || op > O_SMOOTH) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); if (!c) { p = next; continue; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
+  Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; } if (op == O_GIFT) { unwrap((int)f(0)); c = on_; p++; continue; }      // (what was being drawn on stays so)
+    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1}; if (op < 1 || op > O_SOLID) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); if (!c) { p = next; continue; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
     switch (op) {
       case O_FILLRECT: case O_RECT: { float x = f(0), y = f(1), w = f(2), h = f(3); if (!isfinite(x + y + w + h)) break; at(m, x, y, &X, &Y); at(m, x + w, y + h, &X1, &Y1); bool sq = square(m); if (op == O_FILLRECT && sq) { if (w != 0 && h != 0 && real(c)) rect(c, X, Y, X1, Y1); break; }
         int keep = npath, kr = nrects; bool ko = only_rects; if (op == O_FILLRECT) npath = 0; if (op == O_RECT && sq && only_rects && nrects < 64) { rects[nrects].x0 = X; rects[nrects].y0 = Y; rects[nrects].x1 = X1; rects[nrects++].y1 = Y1; } else only_rects = false;
         if (op == O_FILLRECT) { Pt *old = path; int oc = cpath; path = NULL; cpath = 0; add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); if (real(c)) fill(c); free(path); path = old; cpath = oc; npath = keep; nrects = kr; only_rects = ko; }
         else { add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); } break; }
-      case O_CLEAR: { if (!real(c)) break; at(m, f(0), f(1), &X, &Y); at(m, f(0) + f(2), f(1) + f(3), &X1, &Y1); int x0 = lo(roundf(fminf(X, X1)), s->x0), x1 = hi(roundf(fmaxf(X, X1)), s->x1), y0 = lo(roundf(fminf(Y, Y1)), s->y0), y1 = hi(roundf(fmaxf(Y, Y1)), s->y1); for (int y = y0; y < y1 && x0 < x1; y++) memset(c->px + (size_t)y * (size_t)c->w + x0, 0, (size_t)(x1 - x0) * 4); break; }
+      case O_CLEAR: { if (!real(c)) break; at(m, f(0), f(1), &X, &Y); at(m, f(0) + f(2), f(1) + f(3), &X1, &Y1); int x0 = lo(roundf(fminf(X, X1)), s->x0), x1 = hi(roundf(fmaxf(X, X1)), s->x1), y0 = lo(roundf(fminf(Y, Y1)), s->y0), y1 = hi(roundf(fmaxf(Y, Y1)), s->y1); for (int y = y0; y < y1 && x0 < x1; y++) if (c->solid) black(c->px + (size_t)y * (size_t)c->w + x0, (size_t)(x1 - x0)); else memset(c->px + (size_t)y * (size_t)c->w + x0, 0, (size_t)(x1 - x0) * 4); break; }
+      case O_SOLID: c->solid = f(0) != 0; if (c->px && c->solid) black(c->px, (size_t)c->w * (size_t)c->h); break;
       case O_COLOR: s->col = p[0]; s->pat = 0; break; case O_ALPHA: s->alpha = f(0); break; case O_COMP: s->comp = (uint8_t)f(0); break; case O_SMOOTH: s->smooth = f(0) != 0; break; case O_PATTERN: s->pat = (int)f(0); break;
       case O_SAVE: if (c->nkept == c->cap) { c->cap = c->cap ? c->cap * 2 : 4; c->kept = realloc(c->kept, (size_t)c->cap * sizeof *c->kept); if (!c->kept) abort(); } c->kept[c->nkept++] = *s; hold(s->mask); break;
       case O_RESTORE: if (c->nkept) { drop(s->mask); *s = c->kept[--c->nkept]; } break;
@@ -182,18 +199,32 @@ static void run(const uint32_t *u, int n) {
 }
 
 // ---- the other core ----
-static uint32_t *block[CV_BLOCKS]; static int count[CV_BLOCKS], head, tail, filled; static bool busy, open_; static pthread_t th; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t more = PTHREAD_COND_INITIALIZER, less = PTHREAD_COND_INITIALIZER; static int *lost, *young; static int nlost, clost, nyoung, cyoung;
-static void *work(void *u) {
-  (void)u; pthread_mutex_lock(&mu); for (;;) { while (!filled && open_) pthread_cond_wait(&more, &mu); if (!filled) break; int i = tail, n = count[i]; busy = true; pthread_mutex_unlock(&mu); run(block[i], n); pthread_mutex_lock(&mu); tail = (tail + 1) % CV_BLOCKS; filled--;
-    if (!filled) { int k = nlost, *l = lost; lost = NULL; nlost = clost = 0; if (k) { pthread_mutex_unlock(&mu); for (int j = 0; j < k; j++) gone(l[j]); pthread_mutex_lock(&mu); } free(l); } busy = false; pthread_cond_broadcast(&less); } pthread_mutex_unlock(&mu); return NULL;      // (what the script has let go of may still stand in the block it is writing: it goes once that has been carried out)
+// Blocks of orders are counted as they are sent and as they are carried out. A picture is `due` once every block sent before it was asked for has been: then it is copied aside, so that the
+// next one may be drawn over it while it is still on its way to the screen.
+static uint32_t *block[CV_BLOCKS]; static int count[CV_BLOCKS], head, tail, filled; static bool busy, open_, due; static unsigned long sent, ran, due_at; static pthread_t th; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t more = PTHREAD_COND_INITIALIZER, less; static int *young, nyoung, cyoung;
+static struct Lost { int id; unsigned long at; } *lost; static int nlost, clost; static float asked[8 * CV_LAYERS]; static Shown shown[3]; static size_t cap_[3][CV_LAYERS]; static int newest = -1, held = -1;
+static void aside(void) {                                                      // (on the drawing thread)
+  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; if (n > cap_[k][l]) { free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } memcpy(o->buf[l], c->px, n * 4); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; }
+  if (!(++age & 255)) tidy(); newest = k;
 }
-bool cv_open(void) { for (int i = 0; i < CV_BLOCKS; i++) if (!(block[i] = aligned_alloc(64, CV_WORDS * 4))) return false; open_ = true; return !pthread_create(&th, NULL, work, NULL); }
+static void *work(void *u) {
+  (void)u; pthread_mutex_lock(&mu); for (;;) { while (!filled && open_ && !(due && ran >= due_at)) pthread_cond_wait(&more, &mu);
+    if (due && ran >= due_at) { busy = true; pthread_mutex_unlock(&mu); aside(); pthread_mutex_lock(&mu); due = busy = false; pthread_cond_broadcast(&less); continue; } if (!filled) break;
+    int i = tail, n = count[i]; busy = true; pthread_mutex_unlock(&mu); run(block[i], n); pthread_mutex_lock(&mu); tail = (tail + 1) % CV_BLOCKS; filled--; ran++;
+    for (;;) { int k = 0, l[64]; while (k < nlost && k < 64 && lost[k].at <= ran) { l[k] = lost[k].id; k++; } if (!k) break; nlost -= k; memmove(lost, lost + k, (size_t)nlost * sizeof *lost); pthread_mutex_unlock(&mu); for (int j = 0; j < k; j++) gone(l[j]); pthread_mutex_lock(&mu); }
+    busy = false; pthread_cond_broadcast(&less); } pthread_mutex_unlock(&mu); return NULL;      // (what the script has let go of may still stand in the block it was writing: it goes once that has been carried out)
+}
+bool cv_open(void) { pthread_condattr_t ca; pthread_condattr_init(&ca); pthread_condattr_setclock(&ca, CLOCK_MONOTONIC); pthread_cond_init(&less, &ca); for (int i = 0; i < CV_BLOCKS; i++) if (!(block[i] = aligned_alloc(64, CV_WORDS * 4))) return false; open_ = true; return !pthread_create(&th, NULL, work, NULL); }
 void cv_close(void) { if (!open_) return; pthread_mutex_lock(&mu); open_ = false; pthread_cond_broadcast(&more); pthread_mutex_unlock(&mu); pthread_join(th, NULL); }
 uint32_t *cv_block(int i) { return block[i]; }
-int cv_go(int n) { pthread_mutex_lock(&mu); if (n > 0) { count[head] = n; head = (head + 1) % CV_BLOCKS; filled++; if (nyoung) { if (nlost + nyoung > clost) { int c = (nlost + nyoung) * 2, *l = realloc(lost, (size_t)c * sizeof *l); if (l) { lost = l; clost = c; } } if (nlost + nyoung <= clost) { memcpy(lost + nlost, young, (size_t)nyoung * sizeof *young); nlost += nyoung; nyoung = 0; } } pthread_cond_signal(&more); while (filled >= CV_BLOCKS - 1) pthread_cond_wait(&less, &mu); } int h = head; pthread_mutex_unlock(&mu); return h; }
-void cv_wait(void) { pthread_mutex_lock(&mu); while (filled || busy) pthread_cond_wait(&less, &mu); pthread_mutex_unlock(&mu); }
+int cv_go(int n) { pthread_mutex_lock(&mu); if (n > 0) { count[head] = n; head = (head + 1) % CV_BLOCKS; filled++; sent++; if (nyoung) { if (nlost + nyoung > clost) { int c = (nlost + nyoung) * 2; struct Lost *l = realloc(lost, (size_t)c * sizeof *l); if (l) { lost = l; clost = c; } } if (nlost + nyoung <= clost) { for (int i = 0; i < nyoung; i++) lost[nlost++] = (struct Lost){young[i], sent}; nyoung = 0; } } pthread_cond_signal(&more); while (filled >= CV_BLOCKS - 1) pthread_cond_wait(&less, &mu); } int h = head; pthread_mutex_unlock(&mu); return h; }
+void cv_wait(void) { pthread_mutex_lock(&mu); while (filled || busy || due) pthread_cond_wait(&less, &mu); pthread_mutex_unlock(&mu); }
 void cv_forget(int id) { pthread_mutex_lock(&mu); if (nyoung == cyoung) { int c = cyoung ? cyoung * 2 : 64, *l = realloc(young, (size_t)c * sizeof *l); if (!l) { pthread_mutex_unlock(&mu); return; } young = l; cyoung = c; } young[nyoung++] = id; pthread_mutex_unlock(&mu); }
+void cv_tick(void) { if (!(++age & 255)) tidy(); }
+void cv_show(const float *layers) { pthread_mutex_lock(&mu); while (due) pthread_cond_wait(&less, &mu); memcpy(asked, layers, sizeof asked); due = true; due_at = sent; pthread_cond_signal(&more); pthread_mutex_unlock(&mu); }
+bool cv_shown(double ms_) { pthread_mutex_lock(&mu); if (ms_ < 0) while (due) pthread_cond_wait(&less, &mu); else { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); long ns = t.tv_nsec + (long)(ms_ * 1e6); t.tv_sec += ns / 1000000000; t.tv_nsec = ns % 1000000000; while (due && !pthread_cond_timedwait(&less, &mu, &t)) { } } bool ok = !due; pthread_mutex_unlock(&mu); return ok; }
+const Shown *cv_newest(void) { pthread_mutex_lock(&mu); held = newest; pthread_mutex_unlock(&mu); return held < 0 ? NULL : &shown[held]; }
 const uint32_t *cv_look(int id, int *w, int *h) { Cv *c = cv(id); if (!real(c)) return NULL; *w = c->w; *h = c->h; return c->px; }
 void cv_read(int id, int x, int y, int w, int h, uint8_t *o) { Cv *c = cv(id); memset(o, 0, (size_t)w * (size_t)h * 4); if (!real(c)) return; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, o += 4) { if (x + i < 0 || y + j < 0 || x + i >= c->w || y + j >= c->h) continue; uint32_t p = c->px[(size_t)(y + j) * (size_t)c->w + (size_t)(x + i)], a = p >> 24; if (!a) continue; for (int k = 0; k < 3; k++) { uint32_t v = p >> (k * 8) & 255; o[k] = (uint8_t)(a == 255 ? v : (v * 255 + a / 2) / a); } o[3] = (uint8_t)a; } }
 bool cv_make(int id, int w, int h, const uint8_t *rgba) { Cv *c = size(id, w, h); if (!real(c)) return false; uint32_t *p = malloc((size_t)w * 4); if (!p) return false; for (int y = 0; y < h; y++) { memcpy(p, rgba + (size_t)y * (size_t)w * 4, (size_t)w * 4); put(c, p, w, 1, 0, y); } free(p); return true; }
-size_t cv_bytes(void) { return __atomic_load_n(&bytes, __ATOMIC_RELAXED); }
+size_t cv_bytes(void) { return __atomic_load_n(&held_, __ATOMIC_RELAXED); }

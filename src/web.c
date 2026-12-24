@@ -12,6 +12,7 @@
 //   vesper-web play <id>          serve it, open the browser on it, end when the browser ends
 //   vesper-web keep <id>          fetch everything           vesper-web drop <id>   forget it, files and all (not its saves)
 //   vesper-web add <where>        owner/repo, or an address  vesper-web scan <who>  whose games does this GitHub name publish
+//   vesper-web renew <id>         a game that comes with the console and lives on GitHub: fetch the version its branch has now   vesper-web back <id>   play the one before it again
 //   vesper-web serve <id>         serve only (for a look from a desk: open the address it prints)
 // How it goes is told in <run>/web/<id>.status (key=value), which the screens read.
 #define _GNU_SOURCE
@@ -36,6 +37,7 @@
 #include <sys/sendfile.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -100,11 +102,12 @@ static void list_add(List *l, const char *sha, long long size, const char *path)
 static void list_free(List *l) { for (int i = 0; i < l->n; i++) free(l->a[i].path); free(l->a); memset(l, 0, sizeof *l); }
 static File *list_find(const List *l, const char *path) { File k = {.path = (char *)path}; return l->n ? bsearch(&k, l->a, (size_t)l->n, sizeof k, by_path) : NULL; }
 static char *list_path(char *o, size_t n, const char *i) { return fmts(o, n, "%s/web/%s/listing", dir_data(), i); }
-static bool list_load(List *l, const char *i) {
-  char p[400]; char *t = read_all(list_path(p, sizeof p, i), NULL), *sv = NULL; if (!t) return false; char *h = strtok_r(t, "\n", &sv); l->dir[0] = 0;
+static bool list_read(List *l, const char *file) {
+  char *t = read_all(file, NULL), *sv = NULL; if (!t) return false; char *h = strtok_r(t, "\n", &sv); l->dir[0] = 0;
   if (h && sscanf(h, "vesper-listing 1 %47s %99s %99s", l->commit, l->branch, l->dir) >= 2) for (char *q = strtok_r(NULL, "\n", &sv); q; q = strtok_r(NULL, "\n", &sv)) { char s[41]; long long z; int k = 0; if (sscanf(q, "%40s %lld %n", s, &z, &k) == 2 && k) list_add(l, s, z, q + k); }
   free(t); return l->n > 0;                                                    // (written sorted)
 }
+static bool list_load(List *l, const char *i) { char p[400]; return list_read(l, list_path(p, sizeof p, i)); }
 static bool list_save(const List *l) { char *b = NULL, p[400]; size_t n = 0; FILE *f = open_memstream(&b, &n); if (!f) return false; fprintf(f, "vesper-listing 1 %s %s %s\n", l->commit, l->branch, l->dir); for (int i = 0; i < l->n; i++) fprintf(f, "%s %lld %s\n", l->a[i].sha, l->a[i].size, l->a[i].path); fclose(f); mkparent(list_path(p, sizeof p, id)); bool ok = write_atomic(p, b, n); free(b); return ok; }
 
 #define API "https://api.github.com"
@@ -121,7 +124,12 @@ static bool tree_of(List *l, long secs) {                                      /
   free(b.b); if (cut) { vlog("%s is too large to be listed whole", repo); return false; } qsort(l->a, (size_t)l->n, sizeof *l->a, by_path); return l->n > 0;
 }
 static void set_key(const char *k, const char *v) { Kv o = {0}; char p[400]; kv_load(&o, game_path(p, sizeof p, id)); kv_set(&o, k, v); kv_save(&o, p); kv_free(&o); kv_set(&game, k, v); }
-static bool skipped(const char *path) { static char dirs[12][60]; static int n = -1; if (n < 0) { n = 0; char t[600], *sv = NULL; snprintf(t, sizeof t, "%s", kv_get(&game, "skip", "")); for (char *w = strtok_r(t, " ", &sv); w && n < 12; w = strtok_r(NULL, " ", &sv)) snprintf(dirs[n++], 60, "%s/", w); } for (int i = 0; i < n; i++) if (!strncmp(path, dirs[i], strlen(dirs[i]))) return true; return path[0] == '.'; }
+static int words(const char *key, char w[12][60]) { int n = 0; char t[600], *sv = NULL; snprintf(t, sizeof t, "%s", kv_get(&game, key, "")); for (char *q = strtok_r(t, " ", &sv); q && n < 12; q = strtok_r(NULL, " ", &sv)) snprintf(w[n++], 60, "%s", q); return n; }
+static bool under(const char *path, const char *w) { size_t l = strlen(w), n = strlen(path); if (*w == '*') return n >= l - 1 && !strcmp(path + n - (l - 1), w + 1); return !strncmp(path, w, l) && path[l] == '/'; }      // a folder, or "*.end"
+static List card; static bool renewing;                                        // (renew) what the card itself has of it; nothing else is asked for but what the game takes
+static bool skipped(const char *path) { static char no[12][60], yes[12][60]; static int n = -1, m; if (n < 0) { n = words("skip", no); m = words("takes", yes); } for (int i = 0; i < n; i++) if (under(path, no[i])) return true; if (renewing) { for (int i = 0; i < m; i++) if (under(path, yes[i])) return false; return true; } return path[0] == '.'; }
+static bool on_card(const File *f) { File *c = card.n ? list_find(&card, f->path) : NULL; return c && !strcmp(c->sha, f->sha); }
+static bool here(const File *f) { return on_card(f) || stored(f->sha, f->size); }
 
 // Which commit is played? The one GitHub has now, if it can be asked in good time; else the one we have.
 static int settle(void) {                                                      // 1: a listing stands ready (L); 0: read the site itself through; -1: neither
@@ -223,7 +231,7 @@ static void *listener(void *arg) { int l = (int)(intptr_t)arg; pthread_attr_t a;
 
 // ---- everything at once ----
 typedef struct { File *f; CURL *c; Buf b; int turn; } Job;
-static long left_to_get(File ***out, long long *bytes) { size_t dl = strlen(L.dir); long n = 0; *bytes = 0; File **a = malloc((size_t)(L.n + 1) * sizeof *a); for (int i = 0; i < L.n; i++) { File *f = &L.a[i]; if (strncmp(f->path, L.dir, dl) || skipped(f->path + dl) || stored(f->sha, f->size)) continue; a[n++] = f; *bytes += f->size; } *out = a; return n; }
+static long left_to_get(File ***out, long long *bytes) { size_t dl = strlen(L.dir); long n = 0; *bytes = 0; File **a = malloc((size_t)(L.n + 1) * sizeof *a); for (int i = 0; i < L.n; i++) { File *f = &L.a[i]; if (strncmp(f->path, L.dir, dl) || skipped(f->path + dl) || here(f)) continue; a[n++] = f; *bytes += f->size; } *out = a; return n; }
 static CURL *job_for(File *f, Buf *b, bool own) { char u[1800], e[1300]; size_t o = 0; for (const char *p = f->path; *p && o < sizeof e - 4; p++) { if (isalnum((unsigned char)*p) || strchr("-_.~/", *p)) e[o++] = *p; else o += (size_t)snprintf(e + o, 4, "%%%02X", (unsigned char)*p); } e[o] = 0; CURL *c = easy(own ? fmts(u, sizeof u, "%s%s", site, e + strlen(L.dir)) : fmts(u, sizeof u, "%s/%s/%s/%s", raw(), repo, L.commit, e), 0); curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, w_buf); curl_easy_setopt(c, CURLOPT_WRITEDATA, b); curl_easy_setopt(c, CURLOPT_PIPEWAIT, 1L); return c; }
 static long one_by_one(File **todo, long n) {                                  // many small files, many at a time over one connection; how many could not be had
 #define LANES 24
@@ -258,7 +266,7 @@ static void tar_feed(Tar *t, const unsigned char *p, size_t n) {
     if (t->pad) { size_t k = n < (size_t)t->pad ? n : (size_t)t->pad; p += k; n -= k; t->pad -= (long long)k; continue; }
     size_t k = 512 - t->have; if (k > n) k = n; memcpy(t->hdr + t->have, p, k); t->have += k; p += k; n -= k; if (t->have < 512) return; t->have = 0; if (!t->hdr[0]) continue;
     char z[13]; memcpy(z, t->hdr + 124, 12); z[12] = 0; t->size = t->left = strtoll(z, NULL, 8); t->pad = (512 - t->size % 512) % 512; t->kind = t->hdr[156];
-    if (t->kind == '0' || !t->kind) { char pre[156], nm[101]; memcpy(pre, t->hdr + 345, 155); pre[155] = 0; memcpy(nm, t->hdr, 100); nm[100] = 0; if (t->longname[0]) memcpy(t->name, t->longname, sizeof t->name); else snprintf(t->name, sizeof t->name, "%s%s%s", pre, *pre ? "/" : "", nm); t->longname[0] = 0; char *in = strchr(t->name, '/'); File *f = in ? list_find(&L, in + 1) : NULL; t->want = f && f->size == t->size && !strncmp(f->path, L.dir, t->dl) && !skipped(f->path + t->dl) && !stored(f->sha, f->size); } else t->want = false;
+    if (t->kind == '0' || !t->kind) { char pre[156], nm[101]; memcpy(pre, t->hdr + 345, 155); pre[155] = 0; memcpy(nm, t->hdr, 100); nm[100] = 0; if (t->longname[0]) memcpy(t->name, t->longname, sizeof t->name); else snprintf(t->name, sizeof t->name, "%s%s%s", pre, *pre ? "/" : "", nm); t->longname[0] = 0; char *in = strchr(t->name, '/'); File *f = in ? list_find(&L, in + 1) : NULL; t->want = f && f->size == t->size && !strncmp(f->path, L.dir, t->dl) && !skipped(f->path + t->dl) && !here(f); } else t->want = false;
     if (t->want || ((t->kind == 'L' || t->kind == 'x') && t->size < 100000)) { t->body = malloc((size_t)t->size + 1); t->bn = 0; if (!t->size) tar_done(t); }
   }
 }
@@ -273,6 +281,43 @@ static void gc(void) {                                                         /
 static int keep(void) {
   phase("looking"); int r = settle(); if (r < 1) { snprintf(failure, sizeof failure, "%s", r ? "No network" : "This game can only be streamed"); phase("failed"); return 3; } File **todo; long long bytes; long n = left_to_get(&todo, &bytes); P.nfiles = n; P.nbytes = bytes; long long all = 0; for (int i = 0; i < L.n; i++) if (!skipped(L.a[i].path + strlen(L.dir))) all += L.a[i].size; phase("fetching"); vlog("%ld files, %lld MB to fetch", n, bytes >> 20);
   if (n > 1500 || (n > 200 && bytes > all / 2)) { whole(); free(todo); n = left_to_get(&todo, &bytes); } long bad = n ? one_by_one(todo, n) : 0; free(todo); sync(); if (bad) { snprintf(failure, sizeof failure, "%ld files could not be fetched", bad); phase("failed"); return 4; } set_key("kept", L.commit); gc(); P.files = P.nfiles; P.bytes = P.nbytes; phase("done"); return 0;
+}
+
+// ---- a game that comes with the console, in the version its repository has now ----
+// The card has it whole in <share>/../<id> (one made before the game came with it has not: then all of it is fetched), with `listing` (what lies there, as git names it) and `version`. A newer one is a folder of its own, <data>/games/<id>/<commit>: only the files that are
+// not the card's own, whatever the game's `build` makes of them, and a `version` that says over which of the card's it was laid. `current` leads to the one that is played (no such link: the card's),
+// `before` to the one before it. Nothing is done to the one in use until the new one has been tried (system/bin/vesperwrithe-build); the player finds it by itself (games/page/page.c).
+static char *own_dir(char *o, size_t n) { char p[500]; fmts(o, n, "%s/../%s", dir_share(), id); return access(fmts(p, sizeof p, "%s/version", o), R_OK) ? fmts(o, n, "/usr/share/%s", id) : o; }
+static char *gdir(char *o, size_t n, const char *f) { return fmts(o, n, "%s/games/%s/%s", dir_data(), id, f); }
+static char *lead(const char *name, char *o, size_t n) { char p[500]; ssize_t r = readlink(gdir(p, sizeof p, name), o, n - 1); o[r > 0 ? r : 0] = 0; if (strchr(o, '/') || *o == '.') *o = 0; return o; }
+static bool point(const char *name, const char *to) { char p[500], t[520]; gdir(p, sizeof p, name); if (!*to) return !unlink(p) || errno == ENOENT; fmts(t, sizeof t, "%s.new", p); unlink(t); return !symlink(to, t) && !rename(t, p); }
+static void away(const char *dir) { char c[600]; if (strstr(dir, "'") || system(fmts(c, sizeof c, "rm -rf '%s'", dir))) vlog("%s would not go", dir); }
+static bool lies(const char *name, const char *over) { char p[500], q[540]; Kv v = {0}; bool ok = *name && kv_load(&v, fmts(q, sizeof q, "%s/version", gdir(p, sizeof p, name))) && !strcmp(kv_get(&v, "over", ""), over); kv_free(&v); return ok; }
+static int make_it(const char *dir, const char *own) {                         // the game's own `build`; each line it says is a step for a person to read
+  int fd[2]; char c[400]; if (pipe2(fd, O_CLOEXEC)) return 1; fmts(c, sizeof c, "%s \"$@\"", kv_get(&game, "build", "false")); pid_t k = fork(); if (!k) { dup2(fd[1], 1); execl("/bin/sh", "sh", "-c", c, "build", dir, own, (char *)NULL); _exit(127); }
+  close(fd[1]); FILE *f = fdopen(fd[0], "r"); char l[90]; while (f && fgets(l, sizeof l, f)) { l[strcspn(l, "\n")] = 0; step(l); } if (f) fclose(f); int s = 0; while (waitpid(k, &s, 0) < 0 && errno == EINTR) { } return k > 0 && WIFEXITED(s) ? WEXITSTATUS(s) : 1;
+}
+static int no_good(int code, const char *why) { snprintf(failure, sizeof failure, "%s", why); vlog("%s: %s", id, why); phase("failed"); return code; }
+static int renew(void) {                                                       // 0: a newer one is played from now on  10: there is none  else: everything is as it was
+  char own[400], p[1700], q[540], was[60], over[48], name[60], day[24] = ""; Kv v = {0}; phase("looking"); own_dir(own, sizeof own);
+  if (!*repo || !*kv_get(&game, "build", "")) return no_good(2, "This game is not one that can be renewed"); renewing = true; if (kv_load(&v, fmts(p, sizeof p, "%s/version", own)) && !list_read(&card, fmts(p, sizeof p, "%s/listing", own))) return no_good(2, "The card's own files of it cannot be read"); snprintf(over, sizeof over, "%s", kv_get(&v, "commit", "none")); if (!lies(lead("current", was, sizeof was), over)) *was = 0;      // ("none": a card that was made before the game came with it. Everything is fetched)
+  const char *br = kv_get(&game, "branch", "main"); snprintf(L.branch, sizeof L.branch, "%s", br); if (!head_of(br, L.commit, 25)) return no_good(3, "GitHub gave no answer. Is the network up?"); snprintf(name, sizeof name, "%.12s", L.commit);
+  if (!strncmp(*was ? was : over, name, 12)) { phase("newest"); return 10; }
+  if (!strncmp(over, name, 12)) { point("before", was); point("current", ""); phase("done"); return 0; }                              // (the branch went back to the very one the card has)
+  if (!lies(name, over)) {                                                     // (one that was gone back from lies there still)
+    if (!tree_of(&L, 90)) return no_good(3, "GitHub gave no list of its files"); { Buf b = {0}; if (fetch(fmts(p, sizeof p, "%s/repos/%s/git/commits/%s", api(), repo, L.commit), &b, NULL, "application/vnd.github+json", NULL, 20) == 200) { char k[64]; const char *a = js_ws(b.b), *e; if (*a == '{') a++; while ((e = js_key(a, k, sizeof k))) { if (!strcmp(k, "committer") && *e == '{') { const char *c = e + 1, *x; while ((x = js_key(c, k, sizeof k))) { char t[80]; c = js_val(x, t, sizeof t); if (!strcmp(k, "date")) snprintf(day, sizeof day, "%.10s", t); } } a = js_skip(e); } } free(b.b); }
+    File **todo; long long bytes; long n = left_to_get(&todo, &bytes); P.nfiles = n; P.nbytes = bytes; vlog("%s %.10s: %ld files, %lld KB to fetch", id, L.commit, n, bytes >> 10); struct statvfs fs; if (!statvfs(dir_data(), &fs) && (long long)fs.f_bavail * (long long)fs.f_frsize < bytes + (100LL << 20)) { free(todo); return no_good(4, "There is not enough room on the card"); }
+    phase("fetching"); long long all = 0; for (int i = 0; i < L.n; i++) if (!skipped(L.a[i].path)) all += L.a[i].size; if (n > 200 && bytes > all / 2) { step("Fetching the game"); whole(); free(todo); n = left_to_get(&todo, &bytes); } long bad = n ? one_by_one(todo, n) : 0; free(todo); if (bad) return no_good(4, "Not everything could be fetched. Ask again to go on");
+    char dir[500]; phase("building"); step("Putting it together"); away(gdir(dir, sizeof dir, "coming")); long laid = 0; for (int i = 0; i < L.n; i++) { File *f = &L.a[i]; if (skipped(f->path) || on_card(f) || strstr(f->path, "..")) continue; char from[400]; fmts(p, sizeof p, "%s/%s", dir, f->path); mkparent(p); store_path(from, sizeof from, f->sha); if (link(from, p)) { size_t z = 0; char *b = read_all(from, &z); bool ok = b && write_atomic(p, b, z); free(b); if (!ok) { away(dir); return no_good(4, "The card is full or locked"); } } laid++; }
+    mkparent(fmts(p, sizeof p, "%s/version", dir)); int r = make_it(dir, own); if (r) { away(dir); return no_good(5, r == 2 ? "The newest version needs a newer console. Nothing was changed" : "The newest version could not be put together. Nothing was changed"); }
+    Kv o = {0}; kv_set(&o, "commit", L.commit); kv_set(&o, "branch", br); kv_set(&o, "date", day); kv_set(&o, "over", over); bool ok = kv_save(&o, p); kv_free(&o); char to[500]; away(gdir(to, sizeof to, name)); sync(); if (!ok || rename(dir, to)) return no_good(4, "The card is full or locked"); vlog("%s %.10s: %ld files that the card has not", id, L.commit, laid); list_save(&L);
+  }
+  if (!point("before", *was ? was : card.n ? "card" : "") || !point("current", name)) return no_good(4, "The card is full or locked");
+  DIR *d = opendir(gdir(p, sizeof p, "")); struct dirent *e; while (d && (e = readdir(d))) if (*e->d_name != '.' && strcmp(e->d_name, name) && strcmp(e->d_name, was) && strcmp(e->d_name, "current") && strcmp(e->d_name, "before")) away(gdir(q, sizeof q, e->d_name)); if (d) closedir(d); sync(); gc(); phase("done"); return 0;
+}
+static int back(void) {                                                        // the version before this one again (and this one, asked again)
+  char own[400], p[500], now[60], was[60]; Kv v = {0}; kv_load(&v, fmts(p, sizeof p, "%s/version", own_dir(own, sizeof own))); const char *over = kv_get(&v, "commit", "none"); if (!lies(lead("current", now, sizeof now), over)) *now = 0; lead("before", was, sizeof was); bool own_one = !strcmp(was, "card"); if (!*was || (!own_one && !lies(was, over)) || (own_one && !*now)) return no_good(2, "There is no version before this one");
+  if (!point("current", own_one ? "" : was) || !point("before", *now ? now : "card")) return no_good(4, "The card is full or locked"); sync(); phase("done"); return 0;
 }
 
 // ---- finding and adding games ----
@@ -308,10 +353,10 @@ static int drop(void) { char p[700]; Kv g = {0}; bool ships = !access(fmts(p, si
 
 static pid_t browser; static void on_term(int s) { (void)s; if (browser > 0) kill(browser, SIGTERM); else _exit(0); }
 int main(int argc, char **argv) {
-  setvbuf(stderr, NULL, _IOLBF, 0); signal(SIGPIPE, SIG_IGN); if (argc < 3) { fprintf(stderr, "vesper-web play|keep|drop|serve <id>, add <owner/repo or address>, scan <github name>\n"); return 2; } const char *cmd = argv[1]; mallopt(M_ARENA_MAX, 2); mallopt(M_MMAP_THRESHOLD, 128 << 10); curl_global_init(CURL_GLOBAL_DEFAULT); srandom((unsigned)now_ms()); mkdirs(fmts(site, sizeof site, "%s/web", dir_run()));
+  setvbuf(stderr, NULL, _IOLBF, 0); signal(SIGPIPE, SIG_IGN); if (argc < 3) { fprintf(stderr, "vesper-web play|keep|drop|renew|back|serve <id>, add <owner/repo or address>, scan <github name>\n"); return 2; } const char *cmd = argv[1]; mallopt(M_ARENA_MAX, 2); mallopt(M_MMAP_THRESHOLD, 128 << 10); curl_global_init(CURL_GLOBAL_DEFAULT); srandom((unsigned)now_ms()); mkdirs(fmts(site, sizeof site, "%s/web", dir_run()));
   if (!strcmp(cmd, "add")) return add(argv[2]); if (!strcmp(cmd, "scan")) return scan(argv[2]);
   snprintf(id, sizeof id, "%s", argv[2]); if (!game_load(&game, id)) { vlog("no game '%s' in the library", id); return 2; } snprintf(repo, sizeof repo, "%s", kv_get(&game, "repo", "")); snprintf(site, sizeof site, "%s", kv_get(&game, "url", "")); if (site[0] && site[strlen(site) - 1] != '/' && !strchr(strrchr(site, '/'), '.')) strcat(site, "/"); const char *h = strstr(site, "://"); h = h ? strchr(h + 3, '/') : NULL; snprintf(base, sizeof base, "%s", h ? h : "/"); if (base[strlen(base) - 1] != '/') { char *s = strrchr(base, '/'); s[1] = 0; }
-  if (!strcmp(cmd, "drop")) return drop(); if (!strcmp(cmd, "keep")) return keep(); bool play = !strcmp(cmd, "play"); if (!play && strcmp(cmd, "serve")) return 2;
+  if (!strcmp(cmd, "drop")) return drop(); if (!strcmp(cmd, "keep")) return keep(); if (!strcmp(cmd, "renew")) return renew(); if (!strcmp(cmd, "back")) return back(); bool play = !strcmp(cmd, "play"); if (!play && strcmp(cmd, "serve")) return 2;
 
   int port = getenv("VV_PORT") ? atoi(getenv("VV_PORT")) : PORT, on = 1, l = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0); setsockopt(l, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on); struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)}; if (bind(l, (struct sockaddr *)&a, sizeof a) || listen(l, 32)) { vlog("port %d: %s", port, strerror(errno)); return 1; }
   step("Starting the Web Player"); phase("starting"); struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); pthread_t t; pthread_create(&t, NULL, listener, (void *)(intptr_t)l); char host[200]; fmts(host, sizeof host, "http://%s.localhost:%d", id, port); pid_t b = 0;

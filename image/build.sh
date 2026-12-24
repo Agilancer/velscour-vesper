@@ -12,7 +12,7 @@ step() { echo; echo "==== $* ($(date +%T))"; }
 rm -rf "$W"; mkdir -p "$W" "$R"; VERSION=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)
 
 step "tools"
-apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
+apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev libdeflate-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
 
 step "Raspberry Pi's packages, and the key they are signed with"
 RPI=https://archive.raspberrypi.com/debian KEY=CF8A1AF502A2AA2D763BAE7E82B129927FA3303E
@@ -23,11 +23,12 @@ printf 'Package: *\nPin: origin archive.raspberrypi.com\nPin-Priority: 600\n' >/
 apt-cache policy linux-image-rpi-v8 linux-image-rpi-2712 chromium cage libgl1-mesa-dri raspi-firmware | grep -E '^[a-z]|Candidate'
 
 step "the console's own programs"
-make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game build/jwj-game
+make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game build/jwj-game build/vesperwrithe-game
 
-step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie, whole, for the player of its own"
+step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie and Vesperwrithe, whole, for the player of browser games"
 tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)
 tools/game_fetch.sh jwj "$W/jwj-src"; python3 tools/jwj_pack.py "$W/jwj-src" build/jwj; python3 tools/jwj_bake.py build/jwj; du -sh build/jwj
+tools/esbuild.sh build/esbuild; tools/game_fetch.sh vesperwrithe "$W/vw-src"; tools/vw_pack.sh "$W/vw-src" build/vesperwrithe
 
 step "the system"
 P=systemd,systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,libnss-resolve,kmod,util-linux,mount,fdisk,e2fsprogs,procps,iwd,bluez,seatd,cage,wlr-randr
@@ -48,7 +49,7 @@ fw=$(dirname "$(find "$W/k" -name start4.elf | head -1)"); cp "$fw"/{bootcode.bi
 grep -hE '^CONFIG_(LOGO|FRAMEBUFFER_CONSOLE|EXT4_FS|INPUT_UINPUT|UHID|INPUT_JOYDEV|JOYSTICK_XPAD|JOYSTICK_XPAD_FF|HID_MICROSOFT|HID_PLAYSTATION|HID_SONY|HID_NINTENDO|HID_STEAM|ZRAM|LRU_GEN|LRU_GEN_ENABLED|MMC_BCM2835|MMC_SDHCI_IPROC|MMC_SDHCI_BRCMSTB|BLK_DEV_NVME|USB_STORAGE|DRM_VC4|DRM_V3D|CGROUP_FREEZER|MAC80211_HWSIM|BT_HCIVHCI|USER_NS|CPU_FREQ_DEFAULT_GOV[A-Z_]*|ARM_RASPBERRYPI_CPUFREQ|HZ|PREEMPT|CRYPTO_LZ4|ZRAM_BACKEND_LZ4)=' "$W/k/boot/config-$v8" | tr '\n' ' '; echo; ls "$W/k/usr/share/rpi-splash-screen-support" "$W/k/usr/bin" 2>/dev/null || true; find "$W/k" -name 'configure-splash' -exec cat {} \; | head -80 || true
 
 step "our own on top"
-make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; cp -r build/aces "$R/usr/share/aces"; cp -r build/jwj "$R/usr/share/jwj"; sed -i "s/@DISK@/$ID/" "$R/etc/fstab"
+make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; cp -r build/aces "$R/usr/share/aces"; cp -r build/jwj "$R/usr/share/jwj"; cp -r build/vesperwrithe "$R/usr/share/vesperwrithe"; chmod -R go=rX "$R/usr/share/vesperwrithe"; sed -i "s/@DISK@/$ID/" "$R/etc/fstab"
 in_root useradd --system --user-group --uid 1000 --home-dir /data/vesper/home --no-create-home --shell /usr/sbin/nologin vesper; for g in video render audio; do in_root usermod -aG $g vesper; done; in_root passwd -l root >/dev/null
 echo vesper >"$R/etc/hostname"; printf '127.0.0.1 localhost vesper\n::1 localhost\n' >"$R/etc/hosts"; : >"$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id"
 ln -sf /run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"; mkdir -p "$R/etc/iwd" "$R/data"; ln -sf /run/vesper-etc/iwd.conf "$R/etc/iwd/main.conf"; ln -sf /run/vesper-etc/asound.conf "$R/etc/asound.conf"; echo "Velscour Vesper $VERSION" >"$R/etc/issue"
@@ -78,7 +79,7 @@ P
 for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
 in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
 du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
-if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj | grep 'not found'; then exit 1; fi
+if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj /usr/lib/vesper/vesperwrithe | grep 'not found'; then exit 1; fi
 tools/no_llvm.sh "$R"; python3 tools/warm.py "$R"
 
 step "the card"

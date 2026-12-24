@@ -1,0 +1,16 @@
+#!/bin/sh
+# vesperwrithe-build <version> [the card's own]: makes a version of Vesperwrithe ready for the console's player: its modules in one file (<version>/game.js), with games/vesperwrithe/slab.js
+# where the page has three.js. With a second folder, <version> holds only what is not the same there (an update: src/web.c, renew), and is then played for a moment, unseen: a version that
+# faults here is not taken. 0: it is ready  1: it could not be put together  2: this player cannot play it. What it is doing goes to standard output, a line each.
+. "$(dirname "$0")/vesper-lib"; set -u
+new=$1 card=${2:-}; t=$new/.work; rm -rf "$t"; mkdir -p "$t/home" || exit 1; trap 'rm -rf "$t"' EXIT
+mkdir "$t/src" || exit 1; [ ! -d "$card/src" ] || cp -r "$card/src/." "$t/src/" || exit 1      # (its contents: were it a link, what is laid over it would land in the card's own)
+[ ! -d "$new/src" ] || cp -r --remove-destination "$new/src/." "$t/src/" || exit 1
+cp --remove-destination "${VV_SLAB:-$SHARE/vesperwrithe-slab.js}" "$t/src/vendor/three.min.js" || exit 1
+[ -z "$card" ] || echo "Putting it together"
+"${VV_ESBUILD:-$LIB/esbuild}" "$t/src/main.js" --bundle --format=iife --minify-whitespace --minify-syntax --target=es2022 --charset=utf8 --log-level=error --log-override:duplicate-object-key=silent --outfile="$t/game.js" >&2 || exit 1
+[ -s "$t/game.js" ] && mv -f "$t/game.js" "$new/game.js" || exit 1; [ -n "$card" ] || exit 0
+echo "Trying it out"
+for q in "" "play=new&room=road" "play=new&room=hall" "practice=cloister"; do
+  printf 'frames 90\nquit\n' | XDG_DATA_HOME="$t/home" VW="$card" VW_OVER="$new" VW_DRIVE=1 VW_QUERY="$q" timeout 180 "$LIB/vesperwrithe" >/dev/null || { say "it does not play: $q"; exit 2; }
+done
