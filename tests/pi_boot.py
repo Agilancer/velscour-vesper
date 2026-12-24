@@ -11,13 +11,23 @@ W = os.path.join(out, 'work'); os.makedirs(W, exist_ok=True); card = f'{W}/card.
 for f in ('kernel8.img', 'bcm2710-rpi-3-b.dtb', 'splash.cpio', 'cmdline.txt'): sh('mcopy', '-n', '-o', '-i', fat, f'::/{f}', f'{W}/{f}')
 for f in extra: sh('mcopy', '-o', '-i', fat, f, f'::/{os.path.basename(f)}')
 args = open(f'{W}/cmdline.txt').read().strip().replace('console=tty3', '').replace('quiet', '').replace('loglevel=3', '')
+# a USB stick for later, as a shop sells them: one part, FAT, and on it a game somewhere, one packed in a folder that says whose it is, and what is no game
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import io, roms, zipfile
+def stick(f):
+    open(f, 'wb').truncate(48 << 20); sh('sfdisk', '--quiet', f, input=b'label: dos\nstart=2048, type=c\n'); sh('mkfs.vfat', '-F', '32', '-n', 'MY STICK', '--offset', '2048', f, str((48 << 10) - 1024), stdout=subprocess.DEVNULL); at = f'{f}@@1M'; z = io.BytesIO()
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as q: q.writestr('Little One.gb', roms.ALL['gb'][1]())
+    for d in ('My games', 'My games/old', 'Game Boy'): sh('mmd', '-i', at, '::/' + d)
+    for n, b in (('My games/old/Moonwell (USA).sfc', roms.ALL['snes'][1]()), ('Game Boy/Little One.zip', z.getvalue()), ('Letter.txt', b'dear all')): sh('mcopy', '-i', at, '-', '::/' + n, input=b)
+stick(f'{W}/stick.img')
 # the one good serial port belongs to the Bluetooth chip on a real board: here there is no such chip, and the port is our way in
 sh('fdtput', '-t', 's', f'{W}/bcm2710-rpi-3-b.dtb', '/soc/serial@7e201000/bluetooth', 'status', 'disabled')
 class Pi:
     def __init__(s, n):
         s.log = open(f'{out}/serial-{n}.txt', 'wb'); s.buf = b''; s.n = 0; s.no = n
-        s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=' + os.environ.get('PI_THREADS', 'single'), '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-display', 'none', '-serial', 'stdio', '-monitor', f'unix:{W}/mon-{n},server=on,wait=off', '-no-reboot',
+        s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=' + os.environ.get('PI_THREADS', 'single'), '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-drive', f'if=none,id=stick,format=raw,file={W}/stick.img', '-display', 'none', '-serial', 'stdio', '-monitor', f'unix:{W}/mon-{n},server=on,wait=off', '-no-reboot',
             '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA1 systemd.default_debug_tty=ttyAMA1 systemd.log_target=kmsg' + (' initcall_debug log_buf_len=4M' if n == 1 else '')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    def hand(s, line):                                   # something done to the machine from outside, by its monitor
+        m = socket.socket(socket.AF_UNIX); m.settimeout(5); m.connect(f'{W}/mon-{s.no}'); m.sendall(line.encode() + b'\n'); time.sleep(1); t = m.recv(65536).decode(errors='replace'); m.close(); return t
     def where(s):                                        # a Pi gone silent: where each of its processors stands, twice, a second apart (the same place, halted: it waits for an interrupt that never came)
         try:
             m = socket.socket(socket.AF_UNIX); m.settimeout(5); m.connect(f'{W}/mon-{s.no}'); t = b''
@@ -116,6 +126,16 @@ try:
         if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "', 'the first button', 90))); time.sleep(20)
         if any('grim' in e for e in extra): shot('vesperwrithe')
         pi.do(ctl + 'quit'); ok('it leaves for home, and no fault in it', bool(until(pi, ctl + 'state', r'home vesperwrithe ui=[1-9]', 120)) and 'FAULT' not in pi.do('journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "')[1])
+    # a stick, put in while it runs, and a game played from it with each of two cores
+    print(pi.hand('device_add usb-storage,drive=stick,id=stick1').strip()[-200:]); t = until(pi, ctl + 'sticks >/dev/null; sleep 3; ls -R /run/vesper-usb', 'Moonwell', 120); ok('a USB stick that is put in can be read', bool(t), pi.do('lsblk -o NAME,FSTYPE,LABEL,SIZE; dmesg | tail -20; journalctl -b --no-pager -o cat -u vesper | tail')[1])
+    if t:
+        print(pi.do('findmnt -no TARGET,FSTYPE,OPTIONS -t vfat')[1]); r, t = pi.do('touch /run/vesper-usb/sda1/x'); ok('and only read', r != 0, t)
+        for sy, f in (('snes', 'My games/old/Moonwell (USA).sfc'), ('gb', 'Game Boy/Little One.zip')):
+            pi.do(f"mkdir -p /data/vesper/library; printf 'rom=/run/vesper-usb/sda1/{f}\\nrom_name=A game\\n' >/data/vesper/library/{sy}.game; chown -R vesper: /data/vesper/library; " + ctl + 'launch ' + sy); t0 = time.time(); t = until(pi, ctl + 'state', rf'playing {sy} ui=0', 300); ok(f'a game for {sy} is played from it', bool(t), f'{time.time() - t0:.0f} s'); time.sleep(12)
+            t = pi.do('journalctl -b --no-pager -o cat -u vesper | grep "retro: " | tail -5; ls -l /data/vesper/home/.local/share/retro/*')[1]; print(t); ok('there is a picture', 'the first picture' in t, t)
+            if any('grim' in e for e in extra): shot(sy)
+            pi.do(ctl + 'quit'); ok('and it leaves for home', bool(until(pi, ctl + 'state', rf'home {sy} ui=[1-9]', 120)))
+    pi.hand('device_del stick1')
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')

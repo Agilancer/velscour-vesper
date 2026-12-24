@@ -1,0 +1,9 @@
+title=Genesis
+type=system
+exec=exec "$VV_LIB/retro" genesis
+cover=genesis.jpg
+face=genesis-round.jpg
+hero=genesis.jpg
+tint=#30508a
+picture=1080
+order=6

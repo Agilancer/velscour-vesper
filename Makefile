@@ -4,8 +4,8 @@ CFLAGS ?= -O2 -pipe
 W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -Wno-cast-function-type -Wno-unused-function -Wno-restrict
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
-UI = main scene show boot pages widgets gfx window sound net
-all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game
+UI = main scene show boot pages roms widgets gfx window sound net
+all: $(B)/vesper-ember $(B)/vesper-drop $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game $(B)/retro-game
 $(B):
 	mkdir -p $(B)
 $(B)/xdg-shell.h: protocol/xdg-shell.xml | $(B)
@@ -20,9 +20,11 @@ $(B)/vesper-ember: src/ember.c $(B)/common.o
 	$(CC) $(CFLAGS) $(W) src/ember.c $(B)/common.o -o $@ $(LDFLAGS) -lm
 $(B)/vesper-web: src/web.c src/json.h $(B)/common.o
 	$(CC) $(CFLAGS) $(W) src/web.c $(B)/common.o -o $@ $(LDFLAGS) $(call PC,libcurl libcrypto zlib) -lpthread
-$(B)/ui-%.o: src/ui/%.c src/ui/ui.h src/ui/gfx.h src/ui/window.h src/common.h src/pads.h $(B)/xdg-shell.h
+$(B)/ui-%.o: src/ui/%.c src/ui/ui.h src/ui/gfx.h src/ui/window.h src/common.h src/pads.h src/systems.h $(B)/xdg-shell.h
 	$(CC) $(CFLAGS) $(W) -c $< -o $@
-$(B)/vesper-ui: $(UI:%=$(B)/ui-%.o) $(B)/xdg-shell.c $(B)/common.o src/ui/keynames.c
+$(B)/vesper-drop: src/drop.c $(B)/systems.o $(B)/common.o
+	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) -lpthread
+$(B)/vesper-ui: $(UI:%=$(B)/ui-%.o) $(B)/xdg-shell.c $(B)/common.o $(B)/systems.o src/ui/keynames.c
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libsystemd) -lm -lpthread
 # Aces of the Hollow, the console's own game (its pictures and sounds: tools/aces_pack.py, laid into /usr/share/aces)
 ACES = main road fight look fx pad snd rules
@@ -46,14 +48,21 @@ $(B)/jwj-game: games/jwj/jwj.c $(B)/jwj-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
 $(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
+# The consoles of old: a player for libretro cores (the cores themselves: tools/cores.sh, laid into /usr/lib/vesper/cores)
+$(B)/systems.o: src/systems.c src/systems.h src/common.h | $(B)
+	$(CC) $(CFLAGS) $(W) -c $< -o $@
+$(B)/retro-game: games/retro/player.c $(B)/systems.o $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o src/systems.h
+	$(CC) $(CFLAGS) -O3 $(W) $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa zlib) -lm -lpthread -ldl
 L = $(DESTDIR)/usr/lib/vesper
 S = $(DESTDIR)/usr/share/vesper
 install: all
 	install -d $(L) $(S)/art $(S)/fonts $(S)/library $(S)/sounds $(S)/backgrounds/thumb
-	install -m755 $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
+	install -m755 $(B)/vesper-ember $(B)/vesper-drop $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
 	install -m755 $(B)/aces-game $(L)/aces
 	install -m755 $(B)/jwj-game $(L)/jwj
 	install -m755 $(B)/vesperwrithe-game $(L)/vesperwrithe
+	install -m755 $(B)/retro-game $(L)/retro
+	if [ -f build/cores/mgba.so ]; then rm -rf $(L)/cores; mkdir -p $(L)/cores; cp build/cores/* $(L)/cores/; fi
 	[ ! -x build/esbuild ] || install -m755 build/esbuild $(L)/esbuild      # (tools/esbuild.sh; the console puts newer versions of Vesperwrithe together with it)
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/sounds/* $(S)/sounds/
@@ -64,7 +73,7 @@ install: all
 	if [ -f build/sounds/list.txt ]; then rm -rf $(S)/sounds/more; cp -R build/sounds $(S)/sounds/more; fi      # (what there is to choose from: tools/sound_bake.py)
 	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast.png build/show/cast.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
 	install -m644 share/library/* $(S)/library/
-	install -m644 share/boot.html share/settings.default share/os $(S)/
+	install -m644 share/boot.html share/drop.html share/settings.default share/os $(S)/
 	install -m644 games/vesperwrithe/slab.js $(S)/vesperwrithe-slab.js
 	sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h > $(S)/version
 clean:

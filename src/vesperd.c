@@ -108,6 +108,8 @@ static void on_message(int i, char *m) {
   else if (!strcmp(m, "menu")) menu("asked");
   else if (!strcmp(m, "poweroff") || !strcmp(m, "reboot")) power(m);
   else if (!strcmp(m, "update") || !strcmp(m, "report") || !strcmp(m, "apply")) { if (!job(m, *arg ? arg : NULL)) say("busy"); }
+  else if (!strcmp(m, "sticks")) { if (root) { char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-sticks", dir_lib()), NULL}; spawn(a, false, NULL, NULL); } }      // what is on the USB sticks laid out to be read
+  else if (!strcmp(m, "tell")) { if (V.game && !V.stopping) kill(V.game, !strcmp(arg, "keep") ? SIGUSR1 : !strcmp(arg, "back") ? SIGUSR2 : SIGHUP); }                   // a word to a console of old (games/retro): it hears it once it is let go on
   else if (!strcmp(m, "learn")) pads_learn(!strcmp(arg, "on"));
   else if (!strcmp(m, "teach")) { char *s = strchr(arg, ' '); if (s) { *s = 0; say("taught %d", pads_teach(atoi(arg), s + 1)); } }
   else if (!strcmp(m, "press")) { if (V.mode == M_PLAYING) { if (!strcmp(arg, "guide")) menu("guide"); } else { say("key %s 1 0", arg); say("key %s 0 0", arg); } }   // (for tests: a button from nowhere)
@@ -166,7 +168,8 @@ int main(int argc, char **argv) {
   static const char *const own[] = {"", "/home", "/library", "/web", "/pads"}; char p[340];
   for (size_t i = 0; i < sizeof own / sizeof *own; i++) { mkdirs(fmts(p, sizeof p, "%s%s", dir_data(), own[i])); if (root && chown(p, uid, gid)) vlog("chown %s: %s", p, strerror(errno)); }
   mkdirs(dir_run()); mkdirs(fmts(p, sizeof p, "%s/xdg", dir_run())); chmod(p, 0700); if (root && chown(p, uid, gid)) vlog("chown %s: %s", p, strerror(errno)); mkdirs(fmts(p, sizeof p, "%s/web", dir_run())); if (root && chown(p, uid, gid)) vlog("chown %s: %s", p, strerror(errno));
-  prctl(PR_SET_CHILD_SUBREAPER, 1); cg_setup();
+  prctl(PR_SET_CHILD_SUBREAPER, 1); if (root) put("/proc/sys/net/ipv4/ip_unprivileged_port_start", "80");      // (vesper-drop, which is nobody in particular, answers a browser where one asks first)
+  cg_setup();
 
   struct sockaddr_un a = {.sun_family = AF_UNIX}; snprintf(a.sun_path, sizeof a.sun_path, "%.90s/ctl", dir_run()); unlink(a.sun_path); lsock = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
   if (lsock < 0 || bind(lsock, (struct sockaddr *)&a, sizeof a) || listen(lsock, 8)) { vlog("socket: %s", strerror(errno)); return 1; } if (root && chown(a.sun_path, uid, gid)) vlog("chown: %s", strerror(errno)); chmod(a.sun_path, 0600);

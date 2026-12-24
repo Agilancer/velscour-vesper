@@ -1,0 +1,9 @@
+title=Sega Saturn
+type=system
+exec=exec "$VV_LIB/retro" saturn
+cover=saturn.jpg
+face=saturn-round.jpg
+hero=saturn.jpg
+tint=#3a6a9a
+picture=1080
+order=8

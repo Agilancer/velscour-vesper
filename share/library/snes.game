@@ -1,0 +1,9 @@
+title=Super Nintendo
+type=system
+exec=exec "$VV_LIB/retro" snes
+cover=snes.jpg
+face=snes-round.jpg
+hero=snes.jpg
+tint=#6a5aa8
+picture=1080
+order=4

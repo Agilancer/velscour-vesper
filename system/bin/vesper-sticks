@@ -1,0 +1,14 @@
+#!/bin/sh
+# vesper-sticks: every USB stick that is in the console, laid out under /run/vesper-usb/<its name> to be read and nothing else; one that has been pulled is cleared away.
+# The screens ask for it (by way of vesperd) when somebody looks at a console of old, and whenever a stick comes or goes while they do.
+. "$(dirname "$0")/vesper-lib"
+U=/run/vesper-usb; mkdir -p "$U"; exec 9>/run/vesper-sticks.lock; flock 9
+for m in "$U"/*; do [ -d "$m" ] || continue; [ -e "/sys/class/block/${m##*/}" ] && mountpoint -q "$m" || { umount -l "$m" 2>/dev/null; rmdir "$m" 2>/dev/null; }; done
+for d in /sys/block/sd*; do
+  [ -e "$d" ] || continue; case $(readlink -f "$d") in */usb*) ;; *) continue ;; esac
+  for p in "$d" "$d"/sd*; do                             # (a stick with no table of parts on it is one part itself)
+    n=${p##*/}; [ -e "$p" ] && [ ! -e "$U/$n" ] || continue; t=$(blkid -p -s TYPE -o value "/dev/$n" 2>/dev/null) o=ro,nosuid,nodev,noexec,noatime
+    case $t in vfat) o=$o,utf8=1,umask=022 ;; exfat) o=$o,iocharset=utf8,umask=022 ;; ntfs) t=ntfs3 o=$o,iocharset=utf8,umask=022 ;; ext4|ext3|ext2) t=ext4 o=$o,noload ;; *) continue ;; esac
+    mkdir -p "$U/$n"; if mount -t "$t" -o "$o" "/dev/$n" "$U/$n"; then say "$n ($t) is there to be read"; else rmdir "$U/$n"; say "$n ($t) could not be read"; fi
+  done
+done

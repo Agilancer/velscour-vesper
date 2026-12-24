@@ -1,0 +1,20 @@
+GAMES FOR THE CONSOLES OF OLD
+
+Put the games you own into the folder of the console they are for:
+
+  gb        Game Boy and Game Boy Color   .gb .gbc
+  gba       Game Boy Advance              .gba
+  nes       NES                           .nes
+  snes      Super Nintendo                .sfc .smc
+  sms       Sega Master System            .sms
+  genesis   Sega Genesis, Mega Drive      .md .gen .bin
+  psx       PlayStation                   .cue with its .bin, .chd, .pbp
+  saturn    Sega Saturn                   .cue with its .bin, .chd
+
+A game in a .zip works for all but the last two.
+
+This drive is small: it takes cartridges, hardly a disc. Two better ways, both on the console: open one of these
+consoles, press X, and either plug in a USB stick with your games on it, or send them over from a computer or a phone.
+
+The PlayStation can use its own start-up program if you have one: scph5501.bin (or 5500, 5502), in the folder psx.
+The Sega Saturn: saturn_bios.bin, in the folder saturn. Neither has to be there.

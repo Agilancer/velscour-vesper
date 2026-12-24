@@ -13,6 +13,7 @@ extern float SW;                                        // how wide the screen i
 extern const char *gfx_dir, *gfx_fonts[F_N];            // where its fonts and pictures are (the console's own, unless a game says otherwise)
 bool gfx_init(void); bool gfx_lame(void);                                    // with a GL context made current
 void gfx_begin(int pw, int ph, bool see_through);       // a frame of pw x ph real pixels
+void gfx_over(int pw, int ph);                          // the same, over what somebody else has drawn there with the chip in their own way
 void gfx_end(void);
 void gfx_sky(float t, const float tint[3], float a);    // the violet of the case's deck, a little mist over it, an ember at its foot (drawn small, then spread)
 
