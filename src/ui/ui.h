@@ -43,7 +43,7 @@ void bt_find(bool on); void bt_join(const BtDev *d); void bt_forget(const BtDev 
 extern float T, DT;                                    // seconds since the start; since the last picture
 extern bool moving;                                    // something is on its way: draw the next one at once
 extern Kv set;                                         // settings.conf
-typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400]; float tint[3]; bool web, kept, fresh; long long played; Tex tex, round; int tried; } Game;   // face: a square picture for the eclipse, whose corners will not be seen
+typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400]; float tint[3]; bool web, kept, fresh, ships; long long played; Tex tex, round; int tried; } Game;   // face: a square picture for the eclipse, whose corners will not be seen
 extern Game games[64]; extern int ngames;
 typedef struct { int slot, bat; char name[80], id[12]; bool guessed; } PadInfo; extern PadInfo padi[8]; extern int npads;
 float ease(float *v, float to, float rate);            // toward `to`, quicker or slower; the same at any frame rate

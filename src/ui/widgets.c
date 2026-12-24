@@ -93,7 +93,7 @@ static void sheet_rows(void) {
   if (sg->web) { Kv st = {0}; bool mine = !strcmp(keep_id, sg->id) && web_status(sg->id, &st); const char *ph = kv_get(&st, "phase", ""); if (keeping && mine) { long f = atol(kv_get(&st, "files", "0")), of = atol(kv_get(&st, "of", "0")); double b = atof(kv_get(&st, "bytes", "0")), ob = atof(kv_get(&st, "ofbytes", "0")); if (!strcmp(ph, "fetching") && of) row(&sr, R_ACT, 3, I_DOWN, "Fetching", "%d%%  %.0f of %.0f MB", (int)(ob > 0 ? b * 100 / ob : (double)f * 100 / (double)of), b / 1e6, ob / 1e6); else row(&sr, R_ACT, 3, I_DOWN, "Asking GitHub", "..."); moving = true; }
     else if (sg->kept) row(&sr, R_ACT, 2, I_CHECK, "Kept on this console", "Look for an update"); else row(&sr, R_ACT, 2, I_DOWN, "Keep on this console", "Plays offline"); kv_free(&st);
     row(&sr, R_HEAD, 0, -1, "HOW IT RUNS", NULL); row(&sr, R_PICK, 4, I_CHIP, "Low-memory mode", "%s", spoken(gget("low_memory", kv_get(&set, "low_memory", "auto")))); row(&sr, R_PICK, 5, I_SCREEN, "Drawn by", "%s", spoken(gget("graphics", "auto"))); row(&sr, R_PICK, 6, I_METER, "Frame counter", "%s", spoken(gget("fps", "0"))); }
-  row(&sr, R_HEAD, 0, -1, "LIBRARY", NULL); row(&sr, R_ACT, 7, I_TRASH, "Remove", NULL); sr.sel = s; sr.y = y; sr.glow = gl;
+  if (sg->web || !sg->ships) { row(&sr, R_HEAD, 0, -1, "LIBRARY", NULL); row(&sr, R_ACT, 7, I_TRASH, "Remove", NULL); } else row(&sr, R_INFO, 0, I_CHECK, "Comes with the console", "Plays offline"); sr.sel = s; sr.y = y; sr.glow = gl;   // (a native game of the console's own has no address to be brought back by, and frees nothing)
 }
 static void really_remove(void) { run_web("drop", sg->id); sg = NULL; toast("Removed. Its saves are kept"); }
 static void sheet_key(int k) {
