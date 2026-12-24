@@ -5,7 +5,7 @@
 #   Everything waits for this, so it waits for nothing: it runs beside the rest of the start, and mounts the small part of the card itself.
 . /usr/lib/vesper/vesper-lib
 root=$(readlink -f "/sys/dev/block/$(findmnt -rno MAJ:MIN /)"); part=${root##*/}; disk=${root%/*}; disk=${disk##*/}; dev=/dev/${part%2}3; new=
-mkdir -p "$ETC"
+mkdir -p "$ETC"; mountpoint -q /var || mount -t tmpfs -o mode=0755,nosuid,nodev,size=64M tmpfs /var
 if [ "${part%2}2" != "$part" ]; then say "the root is $part: not a card of ours, nothing is kept"; dev=
 elif [ ! -b "$dev" ]; then
   start=$(($(cat "$root/start") + $(cat "$root/size"))); say "first start: making $dev from block $start on"; note "First start: making room for your games"; new=1
@@ -20,7 +20,6 @@ if [ -n "$dev" ] && [ -b "$dev" ]; then
 fi
 [ -n "$dev" ] && mountpoint -q /data || { say "NOTHING WILL BE KEPT: /data is only memory"; mount -t tmpfs -o size=60% vvdata /data; }
 c=/data/var/systemd/timesync/clock; [ -e $c ] && c=$(stat -c %Y $c) && [ "$c" -gt "$(date +%s)" ] && date -s "@$c" >/dev/null      # (it was at least as late as this when it was last on)
-n=0; until mountpoint -q /var || [ $n -ge 200 ]; do sleep .05; n=$((n + 1)); done
 for d in bluetooth iwd systemd/timesync; do mkdir -p "/data/var/$d" "/var/lib/$d"; mount --bind "/data/var/$d" "/var/lib/$d"; done; chmod 700 /data/var/bluetooth /data/var/iwd
 
 note "Starting the console"

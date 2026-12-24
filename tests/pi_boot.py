@@ -116,7 +116,7 @@ try:
     pi = Pi(2); up = pi.shell(300); up or pi.where(); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
     if not up: raise SystemExit(1)
     until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t)
-    print('---- the second start, in what order'); print(pi.do("dmesg | grep -E 'Switched to clocksource|PF_INET protocol|systemd 25' | cut -c1-90; journalctl -b --no-pager -o short-monotonic | grep -E 'read ahead|drawing on|vesper-data|seatd started|vesper-sound|Finished systemd-modules|sysinit.target|mmcblk0p3' | cut -c1-150 | head -30")[1])
+    print('---- the second start, in what order'); print(pi.do("dmesg | awk -F'[][]' '{t = $2 + 0; if (t - was > .25 && t < 30) print was, \"to\", t, substr($0, 1, 90); was = t}'; journalctl -b --no-pager -o short-monotonic | grep -E 'read ahead|drawing on|vesper-data|seatd started|vesper-sound|Finished systemd-modules|sysinit.target|mmcblk0p3' | cut -c1-150 | head -30")[1])
     r, t = pi.do('timeout 60 modprobe -a vc4 v3d xpad snd_soc_hdmi_codec; echo "code $?"; dmesg | grep "Unknown symbol" | head -5; lsmod | grep -E "^(vc4|cec|drm_display_helper) "', 90); ok('every driver a real one needs can be loaded: graphics, sound, controllers', 'code 0' in t and 'Unknown symbol (' not in t and ': Unknown symbol' not in t and 'vc4' in t, t); pi.off()   # (this Pi has no graphics chip, but the driver comes in all the same, and with it all it leans on); pi.wait(90)
 finally:
     pi.p.kill(); subprocess.run(['rm', '-rf', W])
