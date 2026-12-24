@@ -5,7 +5,7 @@ W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -W
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
 UI = main scene boot pages widgets gfx window sound net
-all: $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game
+all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game
 $(B):
 	mkdir -p $(B)
 $(B)/xdg-shell.h: protocol/xdg-shell.xml | $(B)
@@ -16,6 +16,8 @@ $(B)/common.o: src/common.c src/common.h | $(B)
 	$(CC) $(CFLAGS) $(W) -c $< -o $@
 $(B)/vesperd: src/vesperd.c src/pads.c src/pads.h $(B)/common.o
 	$(CC) $(CFLAGS) $(W) src/vesperd.c src/pads.c $(B)/common.o -o $@ $(LDFLAGS)
+$(B)/vesper-ember: src/ember.c $(B)/common.o
+	$(CC) $(CFLAGS) $(W) src/ember.c $(B)/common.o -o $@ $(LDFLAGS) -lm
 $(B)/vesper-web: src/web.c src/json.h $(B)/common.o
 	$(CC) $(CFLAGS) $(W) src/web.c $(B)/common.o -o $@ $(LDFLAGS) $(call PC,libcurl libcrypto zlib) -lpthread
 $(B)/ui-%.o: src/ui/%.c src/ui/ui.h src/ui/gfx.h src/ui/window.h src/common.h src/pads.h $(B)/xdg-shell.h
@@ -32,7 +34,7 @@ L = $(DESTDIR)/usr/lib/vesper
 S = $(DESTDIR)/usr/share/vesper
 install: all
 	install -d $(L) $(S)/art $(S)/fonts $(S)/library $(S)/sounds $(S)/backgrounds/thumb
-	install -m755 $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
+	install -m755 $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
 	install -m755 $(B)/aces-game $(L)/aces
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/sounds/* $(S)/sounds/

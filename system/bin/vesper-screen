@@ -8,8 +8,8 @@ want=$(sed -n 's/^screen=//p' "$data/settings.conf" 2>/dev/null | tail -1)
 case $want in 720|1080) ;; *) want=$1 ;; esac
 case $want in 720|1080) ;; *) case $(cat /proc/device-tree/model 2>/dev/null | tr -d '\0') in *"Pi 3"*|*"Zero 2"*|*"Module 3"*) want=720 ;; *) want=1080 ;; esac ;; esac
 # the tallest size no taller than that, wide (not 4:3) if it can be, nearest to 60 Hz
-wlr-randr | awk -v want="$want" '
-  function done() { if (out != "" && best != "" && best != now) printf "wlr-randr --output %s --mode %s\n", out, best }
+timeout 8 wlr-randr | awk -v want="$want" '
+  function done() { if (out != "" && best != "" && best != now) printf "timeout 8 wlr-randr --output %s --mode %s\n", out, best }
   /^[^ ]/ { done(); out = $1; best = now = ""; score = -1e9 }
   / px, / { split($1, s, "x"); w = s[1]; h = s[2] + 0; hz = $3 + 0; if (/current/) now = w "x" h "@" $3; if (h > want || hz < 23) next
             d = hz - 60; if (d < 0) d = -d; v = h * 100 - d * 3 - (w / h < 1.5 ? 20000 : 0); if (v > score) { score = v; best = w "x" h "@" $3 } }

@@ -1,0 +1,11 @@
+[Unit]
+Description=What is on the screen while the console starts
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+ExecStart=/usr/lib/vesper/vesper-ember
+Restart=on-failure
+RestartSec=1
+[Install]
+WantedBy=sysinit.target

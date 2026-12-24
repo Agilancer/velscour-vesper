@@ -25,6 +25,10 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
   `python3 tools/make_backgrounds.py <vesperwrithe checkout>` gathers its pictures and, with the desk running, `tools/bake_thumbs.sh <id>` takes its small one.
 - **The start-up film** (`src/ui/boot.c`) is cut to the owner's own track (`share/sounds/start-up.wav`; its beats are `start-up.cues`) and runs on the sound card's clock.
   The other sounds are the owner's too: replace a file, never synthesise one. 48 kHz, stereo, 16 bit.
+- **While it starts** (`src/ember.c`, on the kernel's own picture) and while anything loads, the screen says in words what is being done: `note "..."` in a script,
+  `note()` in vesperd, `stage` in `boot.c`, `step()` in `web.c`. A start that shows no picture is counted however long it took; four, or 75 seconds of nothing, leave a report.
+- **What a Pi 3 can draw**: a batch gets a new buffer (`flush`; writing over one makes the chip finish all it has first), a program is made when first used, and a full-screen effect
+  has about 100 instructions at 1280x720 before it eats half a frame: count them with Mesa's vc4 driver on its `drm-shim` (`VC4_DEBUG=qpu`).
 - **Film the screens**: with the desk running, `VV_FILM=<file> VV_FOR=<seconds> VV_KEYS="2:right 3:a" build/vesper-ui home|boot` draws sixty pictures to the second however long they
   take, into `<file>.mp4`, with the sound beside it in `<file>.raw` (s16le, 48000, stereo).
 - Other pictures: `tools/make_art.py [<a vesperwrithe checkout>]`. Never by hand.

@@ -11,7 +11,7 @@ enum { LEFT, CENTER, RIGHT };
 extern float SW;                                        // how wide the screen is, in those units (1920 on a 16:9 one)
 
 extern const char *gfx_dir, *gfx_fonts[F_N];            // where its fonts and pictures are (the console's own, unless a game says otherwise)
-bool gfx_init(void);                                    // with a GL context made current
+bool gfx_init(void); bool gfx_lame(void);                                    // with a GL context made current
 void gfx_begin(int pw, int ph, bool see_through);       // a frame of pw x ph real pixels
 void gfx_end(void);
 void gfx_sky(float t, const float tint[3], float a);    // the violet of the case's deck, a little mist over it, an ember at its foot (drawn small, then spread)

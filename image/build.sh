@@ -51,10 +51,10 @@ make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; cp -r build/aces "$R/usr
 in_root useradd --system --user-group --uid 1000 --home-dir /data/vesper/home --no-create-home --shell /usr/sbin/nologin vesper; for g in video render audio; do in_root usermod -aG $g vesper; done; in_root passwd -l root >/dev/null
 echo vesper >"$R/etc/hostname"; printf '127.0.0.1 localhost vesper\n::1 localhost\n' >"$R/etc/hosts"; : >"$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id"
 ln -sf /run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"; mkdir -p "$R/etc/iwd" "$R/data"; ln -sf /run/vesper-etc/iwd.conf "$R/etc/iwd/main.conf"; ln -sf /run/vesper-etc/asound.conf "$R/etc/asound.conf"; echo "Velscour Vesper $VERSION" >"$R/etc/issue"
-in_root systemctl -q enable vesper-data vesper seatd iwd bluetooth systemd-networkd systemd-resolved systemd-timesyncd
+in_root systemctl -q enable vesper-ember vesper-data vesper seatd iwd bluetooth systemd-networkd systemd-resolved systemd-timesyncd
 in_root systemctl -q mask systemd-logind getty@tty1 console-getty getty.target systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer e2scrub_all.timer e2scrub_reap systemd-pcrlock-make-policy ldconfig systemd-hwdb-update systemd-update-done systemd-journal-catalog-update systemd-machine-id-commit systemd-firstboot first-boot-complete.target plymouth-start 2>/dev/null || true
 in_root systemctl set-default -q multi-user.target
-if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-data.service vesper.service seatd.service iwd.service bluetooth.service 2>&1 | tee /dev/stderr | grep -E 'is not executable|Unknown|not found'; then exit 1; fi   # (a service whose program is elsewhere is a console with no picture)
+if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-ember.service vesper-data.service vesper.service seatd.service iwd.service bluetooth.service 2>&1 | tee /dev/stderr | grep -E 'is not executable|Unknown|not found'; then exit 1; fi   # (a service whose program is elsewhere is a console with no picture)
 
 step "what a console has no use for"
 rm -rf "$R"/var/lib/apt/* "$R"/var/cache/* "$R"/var/log/* "$R"/usr/share/{doc,man,info,locale,lintian,bug,pixmaps,gtk-doc,applications,bash-completion,zoneinfo/right,zoneinfo/posix} "$R"/usr/lib/apt "$R"/etc/apt "$R"/usr/bin/apt* "$R"/boot/{vmlinuz,initrd,config,System}* "$R"/usr/lib/python3* "$R"/usr/share/python3 "$R"/etc/chromium/master_preferences

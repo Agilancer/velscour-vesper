@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
     (void)bi; net_pump(); static float ears; if (page != &MENU && T < 30 && T - ears > .5f) { ears = T; sound_open(); }   // (a sound card may turn up a moment after we do)
     int st; pid_t c; while ((c = waitpid(-1, &st, WNOHANG)) > 0) on_child(c, WIFEXITED(st) ? WEXITSTATUS(st) : 1);
     int64_t ms = now_(); T = (float)(ms - t0) / 1000; if (held >= 0 && T > again_at) { again_at = T + (held == K_UP || held == K_DOWN || held == K_LEFT || held == K_RIGHT ? .085f : .07f); if (modal()) modal_key(held, true, heldpad); else if (page->key) page->key(held, true); moving = true; }
-    if (page->tick) page->tick(); if (!win_ready() || (T - drawn < gap && !moving && !film)) continue; DT = (float)(ms - last) / 1000; if (DT > .05f) DT = .05f; last = ms; moving = false; drawn = T; draw(); if (first) { first = false; vlog("the first picture after %d ms", (int)(now_() - t0)); }
+    if (page->tick) page->tick(); if (!win_ready() || (T - drawn < gap && !moving && !film)) continue; DT = (float)(ms - last) / 1000; if (DT > .05f) DT = .05f; last = ms; moving = false; drawn = T; draw(); if (first) { first = false; ask("up"); vlog("the first picture after %d ms", (int)(now_() - t0)); }
   }
   sound_close(); net_close(); win_close(); return 0;
 }

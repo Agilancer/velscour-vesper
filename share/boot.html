@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><title>%TITLE%</title><meta name=color-scheme content=dark>
 <style>
-@font-face{font-family:M;src:url(font)}
+@font-face{font-family:M;src:url(font)}@font-face{font-family:B;src:url(font2)}
 html,body{margin:0;height:100%;background:#05030a;overflow:hidden;cursor:none;color:#f3eef0}
 /* the measure is the console's own: 1080 units from top to bottom (src/ui/pages.c, load_draw) */
 :root{--u:calc(100vh/1080)}
@@ -8,15 +8,16 @@ img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rend
 b{position:absolute;inset:0;background:linear-gradient(#05030a00 43.5%,#05030aeb),#05030a2e}
 h1{position:absolute;left:calc(92*var(--u));top:calc(908*var(--u));margin:0;font:400 calc(104*var(--u))/0 M,serif;white-space:nowrap}
 h1 span{position:relative;top:calc(-34*var(--u))}
-p{position:absolute;left:calc(96*var(--u));top:calc(1000*var(--u));margin:0;font:500 calc(28*var(--u))/0 sans-serif;color:#e9e0efb0}
+p{position:absolute;left:calc(96*var(--u));top:calc(1000*var(--u));margin:0;font:500 calc(28*var(--u))/0 B,sans-serif;color:#e9e0efb0}
 i{position:absolute;left:calc(96*var(--u));top:calc(962*var(--u));width:calc(520*var(--u));height:calc(4*var(--u));background:#ffffff26;border-radius:2px;overflow:hidden}
 i::after{content:'';position:absolute;inset:0 68% 0 0;background:#e8bc55;animation:g 2.3s linear infinite}
 @keyframes g{from{transform:translateX(-100%)}to{transform:translateX(312.5%)}}
 </style>
-<img src=wide alt=""><b></b><h1><span>%TITLE%</span></h1><i></i><p></p>
+<img src=wide alt=""><b></b><h1><span>%TITLE%</span></h1><i></i><p>%STEP%</p>
 <script>
 // One bar slides (the compositor's work alone); all else is drawn once and left still. Then the game takes the page's place.
 const up = () => requestAnimationFrame(() => requestAnimationFrame(() => fetch('up')));
-Promise.race([Promise.all([document.fonts.load('10px M'), document.images[0].decode()]), new Promise((r) => setTimeout(r, 1500))]).then(up, up);
-fetch('ready').then(async (r) => { const t = await r.text(); if (r.ok) location.replace(t); else document.querySelector('p').textContent = t; });
+Promise.race([Promise.all([document.fonts.load('10px M'), document.fonts.load('10px B'), document.images[0].decode()]), new Promise((r) => setTimeout(r, 1500))]).then(up, up);
+const p = document.querySelector('p'), say = setInterval(async () => { try { p.textContent = await (await fetch('step')).text(); } catch (e) { } }, 500);
+fetch('ready').then(async (r) => { const t = await r.text(); clearInterval(say); if (r.ok) location.replace(t); else p.textContent = t; });
 </script>

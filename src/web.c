@@ -48,11 +48,12 @@ static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t cv 
 static int ready; static char failure[200];                                   // ready: 0 looking, 1 go, -1 it cannot be played (failure says why)
 
 // ---- how it goes ----
-static struct { char phase[24]; long files, nfiles; long long bytes, nbytes; int64_t told; } P;
+static struct { char phase[24], step[90]; long files, nfiles; long long bytes, nbytes; int64_t told; } P;
 static void tell(bool now) {
   int64_t t = now_ms(); pthread_mutex_lock(&mu); if (!now && t - P.told < 150) { pthread_mutex_unlock(&mu); return; } P.told = t; char p[400], b[900];
-  int n = snprintf(b, sizeof b, "phase=%s\nfiles=%ld\nof=%ld\nbytes=%lld\nofbytes=%lld\nerror=%s\n", P.phase, P.files, P.nfiles, P.bytes, P.nbytes, failure); write_atomic(fmts(p, sizeof p, "%s/web/%s.status", dir_run(), id), b, (size_t)n); pthread_mutex_unlock(&mu);
+  int n = snprintf(b, sizeof b, "phase=%s\nstep=%s\nfiles=%ld\nof=%ld\nbytes=%lld\nofbytes=%lld\nerror=%s\n", P.phase, P.step, P.files, P.nfiles, P.bytes, P.nbytes, failure); write_atomic(fmts(p, sizeof p, "%s/web/%s.status", dir_run(), id), b, (size_t)n); pthread_mutex_unlock(&mu);
 }
+static void step(const char *s) { pthread_mutex_lock(&mu); snprintf(P.step, sizeof P.step, "%s", s); pthread_mutex_unlock(&mu); tell(true); }   // the same for a person to read
 static void phase(const char *s) { pthread_mutex_lock(&mu); snprintf(P.phase, sizeof P.phase, "%s", s); pthread_mutex_unlock(&mu); tell(true); }
 
 // ---- fetching ----
@@ -183,7 +184,7 @@ static bool send_file(int s, const char *file, const char *type, const char *ran
 static void unescape(char *s) { char *o = s; for (; *s; s++) { if (*s == '%' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2])) { char h[3] = {s[1], s[2], 0}; *o++ = (char)strtol(h, NULL, 16); s += 2; } else *o++ = *s; } *o = 0; }
 static bool boot_page(int s, bool head) {                                      // the loading screen again, in the browser's own hand, so that the one hands over to the other unseen (src/ui/pages.c)
   char p[400]; char *t = read_all(fmts(p, sizeof p, "%s/boot.html", dir_share()), NULL); if (!t) return answer(s, 404, "text/plain", NULL, "no page", 7, head); char *b = NULL; size_t n = 0; FILE *f = open_memstream(&b, &n);
-  for (const char *q = t; *q;) { if (!strncmp(q, "%TITLE%", 7)) { for (const char *c = kv_get(&game, "title", id); *c; c++) if (*c == '<') fputs("&lt;", f); else if (*c == '&') fputs("&amp;", f); else fputc(*c, f); q += 7; } else if (!strncmp(q, "%DOTS%", 6)) { fputs(strstr(kv_get(&game, "hero", ""), "-dots.") ? "pixelated" : "auto", f); q += 6; } else if (!strncmp(q, "%TINT%", 6)) { const char *c = kv_get(&game, "tint", ""); fputs(*c == '#' && strlen(c) == 7 && strspn(c + 1, "0123456789abcdefABCDEF") == 6 ? c : "#7a2a26", f); q += 6; } else fputc(*q++, f); }
+  for (const char *q = t; *q;) { if (!strncmp(q, "%TITLE%", 7)) { for (const char *c = kv_get(&game, "title", id); *c; c++) if (*c == '<') fputs("&lt;", f); else if (*c == '&') fputs("&amp;", f); else fputc(*c, f); q += 7; } else if (!strncmp(q, "%STEP%", 6)) { pthread_mutex_lock(&mu); fputs(P.step, f); pthread_mutex_unlock(&mu); q += 6; } else if (!strncmp(q, "%DOTS%", 6)) { fputs(strstr(kv_get(&game, "hero", ""), "-dots.") ? "pixelated" : "auto", f); q += 6; } else if (!strncmp(q, "%TINT%", 6)) { const char *c = kv_get(&game, "tint", ""); fputs(*c == '#' && strlen(c) == 7 && strspn(c + 1, "0123456789abcdefABCDEF") == 6 ? c : "#7a2a26", f); q += 6; } else fputc(*q++, f); }
   fclose(f); bool ok = answer(s, 200, "text/html; charset=utf-8", NULL, b, n, head); free(b); free(t); return ok;
 }
 static char *library_file(char *o, size_t n, const char *c) { return *c == '/' ? fmts(o, n, "%s", c) : fmts(o, n, "%s/library/%s", access(fmts(o, n, "%s/library/%s", dir_data(), c), R_OK) ? dir_share() : dir_data(), c); }
@@ -192,7 +193,9 @@ static char *wide_file(char *o, size_t n) { const char *c = kv_get(&game, "hero"
 static char go[700];                                                           // where the browser is sent once all is ready
 static bool own_page(int s, const char *path, bool head) {                     // /.vesper/...: what the console itself says to the browser
   char p[500]; if (!strcmp(path, "boot")) return boot_page(s, head); if (!strcmp(path, "cover")) return send_file(s, cover_file(p, sizeof p), mime(p), NULL, false, head); if (!strcmp(path, "wide")) return send_file(s, wide_file(p, sizeof p), mime(p), NULL, false, head); if (!strcmp(path, "font")) return send_file(s, fmts(p, sizeof p, "%s/fonts/Marcellus.ttf", dir_share()), "font/ttf", NULL, false, head);
+  if (!strcmp(path, "font2")) return send_file(s, fmts(p, sizeof p, "%s/fonts/Barlow-Medium.ttf", dir_share()), "font/ttf", NULL, false, head);
   if (!strcmp(path, "up")) { phase("page"); return answer(s, 200, "text/plain", NULL, "", 0, head); }                                  // the boot page has been drawn
+  if (!strcmp(path, "step")) { char b[90]; pthread_mutex_lock(&mu); snprintf(b, sizeof b, "%s", P.step); pthread_mutex_unlock(&mu); return answer(s, 200, "text/plain; charset=utf-8", NULL, b, strlen(b), head); }
   if (!strcmp(path, "ready")) { pthread_mutex_lock(&mu); while (!ready) pthread_cond_wait(&cv, &mu); int r = ready; pthread_mutex_unlock(&mu); return r > 0 ? answer(s, 200, "text/plain", NULL, go, strlen(go), head) : answer(s, 503, "text/plain", NULL, failure, strlen(failure), head); }
   return answer(s, 404, "text/plain", NULL, "", 0, head);
 }
@@ -240,7 +243,7 @@ static long one_by_one(File **todo, long n) {                                  /
 static void warm(void) {                                                       // a game's scripts lead one to the next, and a browser would ask for them so, each waiting on the last: have them all here before it starts
   size_t dl = strlen(L.dir); File **a = malloc((size_t)(L.n + 1) * sizeof *a); long n = 0; long long all = 0;
   for (int i = 0; i < L.n; i++) { File *f = &L.a[i]; const char *e = strrchr(f->path, '.'); if (!e || f->size > 2 << 20 || strncmp(f->path, L.dir, dl) || skipped(f->path + dl) || stored(f->sha, f->size) || (strcmp(e, ".js") && strcmp(e, ".mjs") && strcmp(e, ".css") && strcmp(e, ".html"))) continue; a[n++] = f; all += f->size; }
-  if (n && all < 40 << 20) { vlog("%ld scripts, %lld KB, ahead of the browser", n, all >> 10); one_by_one(a, n); } free(a);
+  if (n && all < 40 << 20) { char q[90]; vlog("%ld scripts, %lld KB, ahead of the browser", n, all >> 10); step(fmts(q, sizeof q, "Fetching the game: %ld files", n)); one_by_one(a, n); } free(a);
 }
 // The whole commit as one packed file, unpacked as it comes in: far kinder to GitHub and the card than ten thousand requests.
 typedef struct { z_stream z; bool on, bad; unsigned char out[65536], hdr[512]; size_t have; long long left, pad; int kind; char name[1300], longname[1300]; char *body; size_t bn; bool want; long long size; size_t dl; } Tar;
@@ -311,11 +314,11 @@ int main(int argc, char **argv) {
   if (!strcmp(cmd, "drop")) return drop(); if (!strcmp(cmd, "keep")) return keep(); bool play = !strcmp(cmd, "play"); if (!play && strcmp(cmd, "serve")) return 2;
 
   int port = getenv("VV_PORT") ? atoi(getenv("VV_PORT")) : PORT, on = 1, l = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0); setsockopt(l, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on); struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)}; if (bind(l, (struct sockaddr *)&a, sizeof a) || listen(l, 32)) { vlog("port %d: %s", port, strerror(errno)); return 1; }
-  phase("starting"); struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); pthread_t t; pthread_create(&t, NULL, listener, (void *)(intptr_t)l); char host[200]; fmts(host, sizeof host, "http://%s.localhost:%d", id, port); pid_t b = 0;
+  step("Starting the Web Player"); phase("starting"); struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); pthread_t t; pthread_create(&t, NULL, listener, (void *)(intptr_t)l); char host[200]; fmts(host, sizeof host, "http://%s.localhost:%d", id, port); pid_t b = 0;
   if (play) { char u[260], prof[400], prog[400]; fmts(u, sizeof u, "%s/.vesper/boot", host); fmts(prof, sizeof prof, "%s/web/%s/browser", dir_data(), id); fmts(prog, sizeof prog, "%s/vesper-browser", dir_lib()); mkdirs(prof); b = fork(); if (!b) { prctl(PR_SET_PDEATHSIG, SIGTERM); setenv("VV_FPS", kv_get(&game, "fps", "0"), 1); setenv("VV_GRAPHICS", kv_get(&game, "graphics", "auto"), 1); execl(prog, prog, u, prof, (char *)NULL); _exit(127); } browser = b; }   // the browser takes its seconds to start; what is played is settled meanwhile
 
-  int r = settle(); if (!r) { char f[500], ty[100]; if (!live_get(strcmp(base, h ? h : "/") && h ? strrchr(h, '/') + 1 : "", f, sizeof f, ty, sizeof ty)) r = -1; }
-  if (r > 0) warm(); malloc_trim(0); Kv st = {0}; char p[400]; kv_load(&st, fmts(p, sizeof p, "%s/settings.conf", dir_data())); const char *low = kv_get(&st, "low_memory", "auto"); low = kv_get(&game, "low_memory", low); bool lean = !strcmp(low, "on") || (strcmp(low, "off") && machine()->ram_mb && machine()->ram_mb < 1500); const char *q = kv_get(&game, "query", ""), *ql = lean ? kv_get(&game, "query_low", "") : "", *hh = h ? h : "/"; snprintf(go, sizeof go, "%s%s%s%s%s", hh, *q || *ql ? "?" : "", q, *q && *ql ? "&" : "", ql); kv_free(&st);
+  if (*repo) step("Looking for a newer version"); int r = settle(); if (!r) { step("Reaching the game's site"); char f[500], ty[100]; if (!live_get(strcmp(base, h ? h : "/") && h ? strrchr(h, '/') + 1 : "", f, sizeof f, ty, sizeof ty)) r = -1; }
+  if (r > 0) { step("Fetching the game"); warm(); } step("Opening the game"); malloc_trim(0); Kv st = {0}; char p[400]; kv_load(&st, fmts(p, sizeof p, "%s/settings.conf", dir_data())); const char *low = kv_get(&st, "low_memory", "auto"); low = kv_get(&game, "low_memory", low); bool lean = !strcmp(low, "on") || (strcmp(low, "off") && machine()->ram_mb && machine()->ram_mb < 1500); const char *q = kv_get(&game, "query", ""), *ql = lean ? kv_get(&game, "query_low", "") : "", *hh = h ? h : "/"; snprintf(go, sizeof go, "%s%s%s%s%s", hh, *q || *ql ? "?" : "", q, *q && *ql ? "&" : "", ql); kv_free(&st);
   pthread_mutex_lock(&mu); ready = r < 0 ? -1 : 1; if (r < 0) snprintf(failure, sizeof failure, "It needs the network the first time"); pthread_cond_broadcast(&cv); pthread_mutex_unlock(&mu); vlog("%s: %s", id, r > 0 ? "from this card, fetching what is missing" : r ? failure : "read through from its site"); if (P.phase[0] != 'p') phase(r < 0 ? "failed" : "opening"); if (!play) printf("%s%s\n", host, go), fflush(stdout);
   if (r < 0) { if (b) { kill(b, SIGTERM); waitpid(b, NULL, 0); } _exit(3); }   // (_exit: a request may still be being answered in another thread) char when[40]; if (play) set_key("played", fmts(when, sizeof when, "%lld", (long long)time(NULL)));
   if (!play) for (;;) pause(); int s = 0; while (waitpid(b, &s, 0) < 0 && errno == EINTR) { } vlog("the browser ended (%d)", s); _exit(WIFEXITED(s) ? WEXITSTATUS(s) : WTERMSIG(s) == SIGTERM ? 0 : 1);

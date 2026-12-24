@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job; int mode; char id[104], cg[300]; bool stopping, booted, off, sized; int64_t ui_at, cage_at; int ui_falls, cage_falls; } V;
+static struct { pid_t cage, ui, game, job; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost; int64_t ui_at, cage_at, born; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -54,11 +54,11 @@ static pid_t spawn(char *const argv[], bool player, const char *cgroup, const ch
 }
 static void start_ui(const char *how, const char *why) {
   if (V.ui || V.off) return; char p[400]; char *argv[] = {fmts(p, sizeof p, "%s/vesper-ui", dir_lib()), (char *)how, NULL};
-  const char *env[] = {"VV_LAST", V.id[0] ? V.id : NULL, "VV_WHY", why, NULL}; V.ui = spawn(argv, true, NULL, env); V.ui_at = now_ms(); if (V.ui < 0) V.ui = 0;
+  const char *env[] = {"VV_LAST", V.id[0] ? V.id : NULL, "VV_WHY", why, V.ui_falls > 2 ? "LIBGL_ALWAYS_SOFTWARE" : NULL, "1", NULL}; V.up = false; V.ui = spawn(argv, true, NULL, env); V.ui_at = now_ms(); if (V.ui < 0) V.ui = 0;   // (three falls: perhaps it is the graphics chip, so without it)
 }
 static void start_cage(void) {
   char d[300], self[300]; unlink(fmts(d, sizeof d, "%s/xdg/display", dir_run())); *wdisplay = 0; ssize_t r = readlink("/proc/self/exe", self, sizeof self - 1); if (r <= 0) return; self[r] = 0;
-  char *argv[] = {"cage", "-d", "-m", "last", "--", self, "anchor", NULL}; const char *env[] = {"WLR_LIBINPUT_NO_DEVICES", "1", "XCURSOR_SIZE", "24", NULL}; V.cage_at = now_ms(); V.cage = spawn(argv, true, NULL, env); if (V.cage < 0) V.cage = 0;
+  char *argv[] = {"cage", "-d", "-m", "last", "--", self, "anchor", NULL}; const char *env[] = {"WLR_LIBINPUT_NO_DEVICES", "1", "XCURSOR_SIZE", "24", V.cage_falls > 2 ? "WLR_RENDERER" : NULL, "pixman", NULL}; if (!V.lost) note(V.cage_falls ? "The screens did not come up. Trying again" : "Starting the screens"); V.up = false; V.cage_at = now_ms(); V.cage = spawn(argv, true, NULL, env); if (V.cage < 0) V.cage = 0;
 }
 
 // ---- the game: one cgroup, so that every process of it is held, let go and ended together ----
@@ -99,6 +99,7 @@ static void on_message(int i, char *m) {
   if (!strcmp(m, "hello")) { char b[3000], l[2000]; int n = snprintf(b, sizeof b, "pads %d\n%s", pads_count(), pads_list(l, sizeof l)); if (send(cl[i], b, (size_t)n, MSG_NOSIGNAL) < 0) drop(i); }
   else if (!strcmp(m, "launch")) launch(arg);
   else if (!strcmp(m, "shown") && V.mode == M_LOADING) { play(); say("shown"); }            // the game's picture is up, by the loading screen's word or its own: the screens are on their way out
+  else if (!strcmp(m, "up")) { V.up = V.ever = true; V.lost = false; note("."); }                     // the screens have shown their first picture
   else if (!strcmp(m, "resume") && V.mode == M_HELD) play();
   else if (!strcmp(m, "quit")) { V.mode = V.mode == M_HELD || V.mode == M_LOADING ? V.mode : M_NONE; ending(); }
   else if (!strcmp(m, "menu")) menu("asked");
@@ -112,15 +113,15 @@ static void on_message(int i, char *m) {
   else if (!strcmp(m, "state")) { static const char *const N[] = {"home", "loading", "playing", "held"}; char b[300]; int n = snprintf(b, sizeof b, "state %s %s ui=%d game=%d pads=%d", N[V.mode], V.id[0] ? V.id : "-", (int)V.ui, (int)V.game, pads_count()); if (send(cl[i], b, (size_t)n, MSG_NOSIGNAL) < 0) drop(i); }
 }
 
-static void lost_cause(void) {                           // the screens will not come up: say so in plain letters, and leave a report on the card
-  static bool said; if (said || (V.ui_falls < 4 && V.cage_falls < 4)) return; said = true; vlog("the screens do not come up"); job("report", NULL); if (!root) return;
-  int fd = open("/dev/tty1", O_WRONLY | O_CLOEXEC | O_NOCTTY); if (fd < 0) return; const char *t = "\033c\n\n   VELSCOUR VESPER\n\n   The screens could not be started. Trying again...\n\n   What went wrong is being written to the card, in vesper-report.txt:\n   turn the console off, put the card into a computer, and it is there.\n"; if (write(fd, t, strlen(t)) < 0) { /* no console to say it on */ } close(fd);
+static void lost_cause(void) {                           // the screens will not come up, or are far too long about it: say so, and leave a report on the card
+  bool slow = !V.ever && now_ms() - V.born > 75000; if (V.lost || V.off || (V.ui_falls < 4 && V.cage_falls < 4 && !slow)) return; if (!job("report", NULL)) return; V.lost = true; vlog("the screens do not come up%s", slow ? ": nothing to be seen after 75 seconds" : "");
+  note("The screens will not start. What went wrong is on the card, in vesper-report.txt");
 }
 static void reaped(pid_t p, int st) {
   int code = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
-  if (p == V.cage) { V.cage = 0; V.cage_falls = now_ms() - V.cage_at < 8000 ? V.cage_falls + 1 : 0; vlog("the compositor ended (%d)", code); if (V.ui) kill(V.ui, SIGKILL); sweep_game(); lost_cause(); }
+  if (p == V.cage) { V.cage = 0; V.cage_falls = !V.up || now_ms() - V.cage_at < 8000 ? V.cage_falls + 1 : 0; if (!V.lost && !V.off) note("The screens went away. Starting them again"); vlog("the compositor ended (%d)", code); if (V.ui) kill(V.ui, SIGKILL); sweep_game(); lost_cause(); }
   else if (p == V.ui) {
-    V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && now_ms() - V.ui_at < 5000 ? V.ui_falls + 1 : 0; lost_cause();
+    V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && (!V.up || now_ms() - V.ui_at < 5000) ? V.ui_falls + 1 : 0; lost_cause();
     if (V.mode == M_LOADING || V.mode == M_HELD) { if (V.stopping) return; play(); }                    // they went without a word: the game is what is left to look at
   } else if (p == V.game) {
     alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; speed("ondemand"); if (V.sized) { V.sized = false; screen(NULL); } int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
@@ -158,11 +159,11 @@ int main(int argc, char **argv) {
   struct sockaddr_un a = {.sun_family = AF_UNIX}; snprintf(a.sun_path, sizeof a.sun_path, "%.90s/ctl", dir_run()); unlink(a.sun_path); lsock = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
   if (lsock < 0 || bind(lsock, (struct sockaddr *)&a, sizeof a) || listen(lsock, 8)) { vlog("socket: %s", strerror(errno)); return 1; } if (root && chown(a.sun_path, uid, gid)) vlog("chown: %s", strerror(errno)); chmod(a.sun_path, 0600);
   sigset_t ss; sigemptyset(&ss); int sg[] = {SIGCHLD, SIGTERM, SIGINT, SIGALRM}; for (int i = 0; i < 4; i++) sigaddset(&ss, sg[i]); sigprocmask(SIG_BLOCK, &ss, NULL); int sfd = signalfd(-1, &ss, SFD_CLOEXEC | SFD_NONBLOCK); signal(SIGPIPE, SIG_IGN);
-  PadHooks h = {h_key, h_text, say_pads, h_lost, h_raw}; pads_init(&h); start_cage();
+  PadHooks h = {h_key, h_text, say_pads, h_lost, h_raw}; pads_init(&h); V.born = now_ms(); start_cage();
 
   for (bool on = true; on;) {
     struct pollfd f[64]; f[0] = (struct pollfd){.fd = sfd, .events = POLLIN}; f[1] = (struct pollfd){.fd = lsock, .events = POLLIN}; int n = 2, nc = ncl, c0 = n; for (int i = 0; i < nc; i++) f[n++] = (struct pollfd){.fd = cl[i], .events = POLLIN}; int p0 = n; n += pads_pollfds(f + n, 64 - n);
-    bool waiting = !V.cage || (!*wdisplay && V.cage) || (!V.ui && V.mode == M_NONE && !V.off); int r = poll(f, (nfds_t)n, waiting ? 100 : pads_count() ? 500 : -1); if (r < 0 && errno != EINTR) break;
+    bool waiting = !V.cage || (!*wdisplay && V.cage) || (!V.ui && V.mode == M_NONE && !V.off); int r = poll(f, (nfds_t)n, waiting ? 100 : pads_count() || !V.ever ? 500 : -1); if (!V.ever) lost_cause(); if (r < 0 && errno != EINTR) break;
     pads_handle(f + p0, n - p0);
     if (f[1].revents) { int c = accept4(lsock, NULL, NULL, SOCK_CLOEXEC); if (c >= 0) { if (ncl < 12) cl[ncl++] = c; else close(c); } }
     for (int i = nc - 1; i >= 0; i--) if (f[c0 + i].revents && i < ncl && cl[i] == f[c0 + i].fd) { char b[4000]; ssize_t k = recv(cl[i], b, sizeof b - 1, MSG_DONTWAIT); if (k <= 0) { if (k == 0 || errno != EAGAIN) drop(i); } else { b[k] = 0; on_message(i, b); } }

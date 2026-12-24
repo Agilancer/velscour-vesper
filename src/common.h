@@ -16,6 +16,10 @@ const char *dir_share(void);         // pictures, fonts, library: /usr/share/ves
 const char *dir_lib(void);           // the console's programs:   /usr/lib/vesper     ($VV_LIB)
 bool tell_console(const char *m);        // one word to vesperd, from any program of the console's or a native game ("shown": my picture is up)
 
+#define NOTE "/run/vesper-note"     // one line: what the console is doing while it starts (vesper-ember shows it)
+void note(const char *s);            // ... written by whoever does it ("." when there is nothing more to say); $VV_DEV keeps it in dir_run()
+int low_power(void);                 // is the supply too weak? 2 now, 1 it has been, 0 no, -1 nobody knows
+
 int64_t now_ms(void);                // a clock that only goes forward
 void vlog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 char *fmts(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));   // snprintf that returns `out`
