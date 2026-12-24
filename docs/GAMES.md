@@ -19,6 +19,7 @@ A game may say a few things about itself in a `vesper.json` beside its front pag
 {
   "title": "Tomb & Lantern",
   "cover": "art/cover.png",
+  "face": "art/round.png",
   "tint": "#335577",
   "query": "console=1",
   "query_low": "lean=1",
@@ -30,6 +31,7 @@ A game may say a few things about itself in a `vesper.json` beside its front pag
 | --- | --- |
 | `title` | Its name. Else the web manifest's, else the page's title |
 | `cover` | A PNG or JPEG, 16:9 (640 x 360 is plenty). Else the largest icon is set on a card of the game's colour |
+| `face` | A square PNG or JPEG for the round place on the home screen (512 x 512; its corners are not seen). Else its icon, else the cover |
 | `tint` | The light behind it on the home screen. Else the manifest's `theme_color` |
 | `query` | Added to the address, always |
 | `query_low` | Added as well when memory is short (less than 1.5 GB, or as the player has set it) |

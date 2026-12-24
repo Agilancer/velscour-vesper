@@ -3,6 +3,8 @@
 **VV** is a games console made of a Raspberry Pi. It switches on into its own screens, is driven with a controller from the
 first moment, plays games straight out of their GitHub repositories, and gets out of the way while they run.
 
+![The home screen: the console's own lid, with a game in the eclipse](docs/home.jpg)
+
 Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 B, 400, 5, 500** and the matching compute modules.
 
 ## Putting it on a card
@@ -58,5 +60,5 @@ all, the console writes it by itself. It holds no passwords, network names or ha
 `make` builds the three programs, `tools/desk.sh start` runs the whole console on a virtual screen on any Linux machine,
 `image/build.sh` makes the card. [CLAUDE.md](CLAUDE.md) says how the parts fit together.
 
-Fonts: Marcellus and Barlow (SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
+Its look is its [3D-printed case](https://github.com/Agilancer/vesperwrithe/tree/main/hardware/vesper): the screens' pictures are made from the case's own parts. Fonts: New Rocker and Barlow (SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
 Chromium packages under their own licences.

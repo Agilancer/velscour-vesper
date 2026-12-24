@@ -13,7 +13,7 @@ sha = lambda b: hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
 FILES = {'index.html': b'<!doctype html><title>Tomb &amp; Lantern</title><link rel="manifest" href="app.webmanifest"><script type=module src="src/main.js"></script>',
          'app.webmanifest': json.dumps({'name': 'Tomb & Lantern', 'theme_color': '#335577', 'icons': [{'src': 'icon.png', 'sizes': '192x192'}, {'src': 'big.png', 'sizes': '512x512'}]}).encode(),
          'icon.png': PNG, 'big.png': PNG + b'big', 'cover.png': PNG + b'cover', 'src/main.js': b'import "./b.js"; // one', 'src/b.js': b'// two', 'docs/long.md': b'x' * 5000, '.github/w.yml': b'on: push',
-         'vesper.json': json.dumps({'cover': 'cover.png', 'query': 'console=1', 'query_low': 'lean=1', 'skip': 'docs'}).encode(), 'art/' + 'long-name-' * 12 + '/a.bin': bytes(range(256)) * 9, 'art/ü.txt': 'umlaut'.encode(), 'empty.txt': b''}
+         'vesper.json': json.dumps({'cover': 'cover.png', 'face': 'big.png', 'query': 'console=1', 'query_low': 'lean=1', 'skip': 'docs'}).encode(), 'art/' + 'long-name-' * 12 + '/a.bin': bytes(range(256)) * 9, 'art/ü.txt': 'umlaut'.encode(), 'empty.txt': b''}
 S = {'files': dict(FILES), 'down': False, 'limit': False, 'pages': True, 'hits': [], 'spoil': set(), 'bundled': False}
 commit = lambda: hashlib.sha1(b''.join(k.encode() + v for k, v in sorted(S['files'].items()))).hexdigest()
 class H(http.server.BaseHTTPRequestHandler):
@@ -47,8 +47,8 @@ class H(http.server.BaseHTTPRequestHandler):
         self.say(404)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{srv.server_port}'
 free = socket.socket(); free.bind(('127.0.0.1', 0)); PORT = free.getsockname()[1]; free.close()
-os.makedirs(T + '/share/library'); os.makedirs(T + '/share/art'); os.makedirs(T + '/share/fonts'); os.makedirs(T + '/data')
-[shutil.copy(os.path.join(ROOT, 'share', f), f'{T}/share/{f}') for f in ('boot.html', 'fonts/Marcellus.ttf', 'art/blank.png')]
+os.makedirs(T + '/share/library'); os.makedirs(T + '/share/art/case'); os.makedirs(T + '/share/fonts'); os.makedirs(T + '/data')
+[shutil.copy(os.path.join(ROOT, 'share', f), f'{T}/share/{f}') for f in ('boot.html', 'fonts/NewRocker.ttf', 'art/blank.png', 'art/case/ring.png', 'art/case/grille.png')]
 ENV = {k: v for k, v in os.environ.items() if 'proxy' not in k.lower()} | {'VV_DATA': T + '/data', 'VV_RUN': T + '/run', 'VV_SHARE': T + '/share', 'VV_API': BASE + '/api', 'VV_RAW': BASE + '/raw', 'VV_PACK': BASE + '/pack', 'VV_PAGES': BASE + '/pages', 'VV_PORT': str(PORT), 'VV_RAM': '4000', 'VV_LIB': T + '/lib'}
 def web(*a, **env): return subprocess.run([WEB, *a], env=ENV | env, capture_output=True, text=True, timeout=40)
 def status(i): return dict(l.split('=', 1) for l in open(f'{T}/run/web/{i}.status').read().splitlines() if '=' in l)
@@ -67,7 +67,7 @@ try:
     r = web('scan', '../etc'); ok('scan: a name that is none', r.returncode and status('scan')['phase'] == 'failed')
 
     r = web('add', 'ann/tomb'); g = game('tomb') if r.returncode == 0 else {}
-    ok('add: owner/repo', r.stdout.strip() == 'tomb' and g.get('title') == 'Tomb & Lantern' and g.get('repo') == 'ann/tomb' and g.get('tint') == '#335577', (r, g)); ok('add: what vesper.json says', g.get('query') == 'console=1' and g.get('skip') == 'docs' and open(f'{T}/data/library/{g.get("cover")}', 'rb').read() == FILES['cover.png'], g); ok('add: the largest icon', open(f'{T}/data/library/{g.get("icon")}', 'rb').read() == FILES['big.png'])
+    ok('add: owner/repo', r.stdout.strip() == 'tomb' and g.get('title') == 'Tomb & Lantern' and g.get('repo') == 'ann/tomb' and g.get('tint') == '#335577', (r, g)); ok('add: its round picture', open(f"{T}/data/library/{g.get('face')}", 'rb').read() == PNG + b'big', g); ok('add: what vesper.json says', g.get('query') == 'console=1' and g.get('skip') == 'docs' and open(f'{T}/data/library/{g.get("cover")}', 'rb').read() == FILES['cover.png'], g); ok('add: the largest icon', open(f'{T}/data/library/{g.get("icon")}', 'rb').read() == FILES['big.png'])
     r = web('add', 'https://github.com/ann/tomb.git'); ok('add: twice is once', r.stdout.strip() == 'tomb', r.stdout); r = web('add', 'ann/nothing'); ok('add: publishes no page', r.returncode and 'no page' in status('add')['error'])
 
     with serving('tomb') as s:
@@ -75,6 +75,7 @@ try:
         ok('play: files as they are in the commit', all(s.get(B + k)[1] == v for k, v in FILES.items() if k.isascii() and not k.startswith(('docs', '.'))), [k for k, v in FILES.items() if k.isascii() and s.get(B + k)[1] != v])
         ok('play: scripts say they are scripts', s.get(B + 'src/main.js')[2].get('Content-Type', '').startswith('text/javascript')); ok('play: a name in other letters', s.get(B + 'art/%C3%BC.txt')[1] == b'umlaut'); ok('play: what is not there', s.get(B + 'no.png')[0] == 404)
         a = s.get(B + 'src/main.js', Range='bytes=2-5'); ok('play: a part of a file', a[0] == 206 and a[1] == FILES['src/main.js'][2:6], a); ok('play: no way out of the folder', s.get(B + '../../../../etc/passwd')[0] == 404 and s.get(B + '%2e%2e/%2e%2e/%2e%2e/etc/passwd')[0] == 404); ok('play: no other name gets in', s.get(B, Host='evil.example')[0] == 403)
+        ok('play: the pieces it is made of', s.get('/.vesper/case/ring.png')[0] == 200 and s.get('/.vesper/face')[0] == 200 and s.get('/.vesper/font')[0] == 200 and s.get('/.vesper/case/../../settings.default')[0] == 404 and s.get('/.vesper/case/none.png')[0] == 404)
         ok('play: the loading page', b'Tomb &amp; Lantern' in s.get('/.vesper/boot')[1] and b'%T' not in s.get('/.vesper/boot')[1] and s.get('/.vesper/ready')[1] == b'/pages/ann/tomb/?console=1')
     with serving('tomb', VV_RAM='900') as s: ok('play: little memory is told to the game', s.go.endswith('?console=1&lean=1'), s.go)
     S['files']['src/b.js'] = b'// two, made better'; S['hits'].clear()

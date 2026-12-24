@@ -6,23 +6,22 @@
 #include <unistd.h>
 
 void button(const char *b, float x, float y, float s, Col c) {   // a pad's button, or a key's cap
-  size_t n = strlen(b); float w = n > 1 ? s * (.62f + .30f * (float)n) : s; rule(x, y - s / 2, w, s, s / 2, 2.2f, alpha(c, .75f)); text(F_BOLD, s * .56f, x + w / 2, y + s * .20f, CENTER, c, b);
+  size_t n = strlen(b); float w = n > 1 ? s * (.62f + .30f * (float)n) : s; box(x, y - s / 2, w, s, s / 2, 0x10071fb0); rule(x, y - s / 2, w, s, s / 2, 2.2f, alpha(c, .85f)); text(F_BOLD, s * .56f, x + w / 2, y + s * .20f, CENTER, c, b);
 }
 void hints(const char *const *h) {
-  float x = SW - 72, y = 1012; int n = 0; while (h[n]) n += 2; for (int i = n - 2; i >= 0; i -= 2) { float w = textw(F_TEXT, 26, h[i + 1]); text(F_TEXT, 26, x, y + 9, RIGHT, DIM, h[i + 1]); x -= w + 14; size_t k = strlen(h[i]); float bw = k > 1 ? 36 * (.62f + .30f * (float)k) : 36; button(h[i], x - bw, y, 36, IVORY); x -= bw + 40; }
+  float x = SW - 72, y = 1036; int n = 0; while (h[n]) n += 2; for (int i = n - 2; i >= 0; i -= 2) { float w = textw(F_TEXT, 26, h[i + 1]); text(F_TEXT, 26, x, y + 9, RIGHT, DIM, h[i + 1]); x -= w + 14; size_t k = strlen(h[i]); float bw = k > 1 ? 36 * (.62f + .30f * (float)k) : 36; button(h[i], x - bw, y, 36, GOLD); x -= bw + 40; }
+}
+void gold(float size, float x, float y, float w, int al, const char *s) {   // twice in the dark for its depth, once in light for its upper edge, then the metal
+  float t = textw(F_TITLE, size, s); if (t > w) size *= w / t; float d = size * .035f; text(F_TITLE, size, x + d * 1.6f, y + d * 2.4f, al, 0x05020ca0, s); text(F_TITLE, size, x + d * .5f, y + d * .9f, al, 0x4a2c0cff, s); text(F_TITLE, size, x - d * .25f, y - d * .45f, al, 0xfff3c8ff, s); text2(F_TITLE, size, x, y, al, PALE, BRONZE, s);
 }
 void topbar(const char *title, int ic) {
-  static Tex mark; if (!mark.id) { char p[400]; mark = tex_load(fmts(p, sizeof p, "%s/art/mark.png", dir_share())); } char t[24]; clock_text(t, sizeof t); float x = SW - 72; pic(&mark, 60, 30, 84, 84, 0, 0xffffffff);
-  if (title) { track = .01f; text(F_TITLE, 46, 164, 92, LEFT, IVORY, title); track = 0; } else { track = .30f; text(F_TITLE, 24, 164, 86, LEFT, DIM, "VELSCOUR VESPER"); track = 0; } (void)ic;
+  char t[24]; clock_text(t, sizeof t); float x = SW - 72; lid_v(0); (void)ic; if (title) gold(50, 164, 92, 900, LEFT, title);
   if (*t) { text(F_TEXT, 32, x, 87, RIGHT, IVORY, t); x -= textw(F_TEXT, 32, t) + 30; }
   if (N.wired) { icon(I_CABLE, x - 36, 58, 36, DIM); x -= 56; } else if (N.wifi || N.online) { int k = I_WIFI0; if (N.ssid[0] && N.nnets) k = N.nets[0].dbm > -58 ? I_WIFI3 : N.nets[0].dbm > -70 ? I_WIFI2 : I_WIFI1; icon(k, x - 36, 56, 36, N.online ? DIM : FAINT); x -= 56; }
-  for (int i = npads - 1; i >= 0; i--) { icon(I_PAD, x - 38, 55, 38, padi[i].bat >= 0 && padi[i].bat < 15 ? EMBER : DIM); x -= 50; }
+  for (int i = npads - 1; i >= 0; i--) { icon(I_PAD, x - 38, 55, 38, padi[i].bat >= 0 && padi[i].bat < 15 ? 0xf0606aff : DIM); x -= 50; }
 }
-
-// a slab with one edge cut to the slope of the V, and a thread of gold down the cut
-void panel(float x, float w, bool right, float in) {
-  float k = .16f, off = (1 - in) * (w + 220) * (right ? 1 : -1); push(); move(off, 0); lean(right ? k : -k, 540); if (right) { box2(x, -20, w + 900, 1120, 0, 0x150f1aff, 0x0b0810ff); box2(x - 3, -20, 3, 1120, 0, alpha(GOLD, .0f), alpha(GOLD, .95f)); soft2(x - 2, -20, 2, 1120, 0, 60, glow(EMBER, 0), glow(EMBER, .62f)); } else { box2(x - 900, -20, w + 900, 1120, 0, 0x150f1aff, 0x0b0810ff); box2(x + w, -20, 3, 1120, 0, alpha(GOLD, .0f), alpha(GOLD, .95f)); soft2(x + w, -20, 2, 1120, 0, 60, glow(EMBER, 0), glow(EMBER, .62f)); } pop();
-}
+// the thing in hand in any list: one of the lid's vents, with the fire behind it
+void vent(float x, float y, float w, float h, float lit) { float r = fminf(h / 2, 34); box2(x, y, w, h, r, alpha(0x2a060cff, .35f + .55f * lit), alpha(0x6a1016ff, .30f + .62f * lit)); if (lit > .5f) { soft(x + 8, y + h * .45f, w - 16, h * .5f, r * .5f, 26, glow(EMBER, .34f)); rule(x, y, w, h, r, 2.4f, GOLD); } }
 
 // ---- rows: every list in the console ----
 Row *row(Rows *l, int kind, int id, int ic, const char *label, const char *fmt, ...) { if (l->n >= 80) l->n = 79; Row *r = &l->r[l->n++]; memset(r, 0, sizeof *r); r->kind = (unsigned)kind; r->id = id; r->icon = ic; r->tone = IVORY; snprintf(r->label, sizeof r->label, "%s", label); if (fmt) { va_list a; va_start(a, fmt); vsnprintf(r->value, sizeof r->value, fmt, a); va_end(a); } return r; }
@@ -30,12 +29,12 @@ static bool stops(const Row *r) { return r->kind == R_ACT || r->kind == R_PICK |
 static float rowh(const Row *r) { return r->kind == R_HEAD ? 66 : 74; }
 static void settle(Rows *l) { if (l->sel >= l->n) l->sel = l->n - 1; if (l->sel < 0) l->sel = 0; if (l->n && !stops(&l->r[l->sel])) { for (int d = 1; d < l->n; d++) { if (l->sel + d < l->n && stops(&l->r[l->sel + d])) { l->sel += d; return; } if (l->sel - d >= 0 && stops(&l->r[l->sel - d])) { l->sel -= d; return; } } } }
 void rows_draw(Rows *l, float x, float y, float w, float h, bool lit) {
-  settle(l); float at = 0, all = 0; for (int i = 0; i < l->n; i++) { if (i == l->sel) at = all; all += rowh(&l->r[i]); } float to = at + 37 - h * .5f, top = all - h; if (to > top) to = top; if (to < 0) to = 0; ease(&l->y, to, 14); ease(&l->glow, at, 24); clip(x - 24, y - 6, w + 48, h + 12); push(); move(0, y - l->y);
-  if (l->n && stops(&l->r[l->sel])) { box2(x - 18, l->glow + 3, w + 36, 68, 12, alpha(GOLD, lit ? .17f : .05f), alpha(GOLD, lit ? .09f : .04f)); if (lit) { rule(x - 18, l->glow + 3, w + 36, 68, 12, 2, alpha(GOLD, .75f)); } }
+  settle(l); float at = 0, all = 0; for (int i = 0; i < l->n; i++) { if (i == l->sel) at = all; all += rowh(&l->r[i]); } float to = at + 37 - h * .5f, top = all - h; if (to > top) to = top; if (to < 0) to = 0; ease(&l->y, to, 14); ease(&l->glow, at, 24); clip(x - 28, y - 6, w + 56, h + 12); push(); move(0, y - l->y);
+  if (l->n && stops(&l->r[l->sel])) vent(x - 22, l->glow + 3, w + 44, 68, lit ? 1 : .15f);
   float q = 0; for (int i = 0; i < l->n; i++) { Row *r = &l->r[i]; float rh = rowh(r); if (q + rh > l->y - 10 && q < l->y + h + 10) { bool s = lit && i == l->sel; float bx = x, m = q + 37;
       if (r->kind == R_HEAD) { track = .14f; text(F_BOLD, 21, x, q + 46, LEFT, alpha(GOLD, .8f), r->label); track = 0; } else {
         if (r->icon >= 0) { icon(r->icon, x, m - 18, 36, s ? GOLD : alpha(r->tone, .7f)); bx += 58; } float vw = 0; Col vc = s ? IVORY : DIM;
-        if (r->kind == R_SLIDE) { vw = r->label[0] || w - (bx - x) > 400 ? 330 : w - (bx - x) - 6; float sx = x + w - vw, f = r->at < 0 ? 0 : r->at > 1 ? 1 : r->at; box(sx, m - 4, vw - 80, 8, 4, HAIR); box2(sx, m - 4, (vw - 80) * f, 8, 4, GOLD, mix(GOLD, EMBER, .35f)); box(sx + (vw - 80) * f - 11, m - 11, 22, 22, 11, s ? IVORY : 0xbdb3a8ff); text(F_TEXT, 28, x + w, m + 10, RIGHT, vc, r->value); }
+        if (r->kind == R_SLIDE) { vw = r->label[0] || w - (bx - x) > 400 ? 330 : w - (bx - x) - 6; float sx = x + w - vw, f = r->at < 0 ? 0 : r->at > 1 ? 1 : r->at; box(sx, m - 4, vw - 80, 8, 4, HAIR); box2(sx, m - 4, (vw - 80) * f, 8, 4, PALE, BRONZE); box2(sx + (vw - 80) * f - 12, m - 12, 24, 24, 12, s ? 0xffffffff : 0xd2cad8ff, s ? 0xb9b0c4ff : 0x9b92a8ff); text(F_TEXT, 28, x + w, m + 10, RIGHT, vc, r->value); }
         else if (r->value[0]) { vw = textw(F_TEXT, 28, r->value); if (vw > w * .55f) vw = w * .55f; float vx = x + w; if (r->kind == R_PICK) { icon(I_CHEV, x + w - 26, m - 13, 26, s ? GOLD : FAINT); vx -= 36; push(); move(vx - vw - 36, 0); zoom(-1, 13, m); icon(I_CHEV, 0, m - 13, 26, s ? GOLD : FAINT); pop(); text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); vw += 80; } else text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); }
         if (r->label[0]) text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } } q += rh; }
   pop(); unclip();
@@ -49,7 +48,7 @@ int rows_key(Rows *l, int k) {
 static struct { char s[160]; float t; } tt; static float tshow;
 void toast(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(tt.s, sizeof tt.s, fmt, a); va_end(a); tt.t = T + 3.4f; moving = true; }
 static bool typing(void);
-void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(&tshow, T < tt.t ? 1 : 0, 12); if (tshow < .01f) return; float w = textw(F_TEXT, 28, tt.s) + 68, x = (SW - w) / 2, y = typing() ? 150 - (1 - tshow) * 30 : 922 + (1 - tshow) * 30; push(); fade(tshow); soft(x, y, w, 62, 31, 40, 0x000000aa); box(x, y, w, 62, 31, 0x1b1420f6); rule(x, y, w, 62, 31, 1.6f, alpha(GOLD, .5f)); text(F_TEXT, 28, SW / 2, y + 41, CENTER, IVORY, tt.s); pop(); }
+void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(&tshow, T < tt.t ? 1 : 0, 12); if (tshow < .01f) return; float w = textw(F_TEXT, 28, tt.s) + 68, x = (SW - w) / 2, y = typing() ? 150 - (1 - tshow) * 30 : 922 + (1 - tshow) * 30; push(); fade(tshow); soft(x, y, w, 62, 31, 40, 0x000000aa); box2(x, y, w, 62, 31, 0x2a1548f8, 0x190b2ef8); rule(x, y, w, 62, 31, 2, alpha(GOLD, .8f)); text(F_TEXT, 28, SW / 2, y + 41, CENTER, IVORY, tt.s); pop(); }
 
 // ---- what stands over a page until it is answered: a question, a keyboard, a game's sheet, a pad being taught ----
 enum { O_NONE, O_YES, O_KEYS, O_SHEET, O_LEARN }; static struct { int kind; float in; bool out; } O;
@@ -69,11 +68,11 @@ static void kb_del(void) { size_t n = strlen(E.s); while (n && (E.s[--n] & 0xC0)
 static int kb_slot(int c) { int a = 0; for (int i = 0; i < 5; i++) { if (c < a + span[i]) return i; a += span[i]; } return 4; }
 static void kb_done(void) { char t[200]; memcpy(t, E.s, sizeof t); shut(); void (*f)(const char *) = E.fn; if (f) f(t); }
 static void keys_draw(float in) {
-  float y0 = 500 + (1 - in) * 600, kw = 124, kh = 82, g = 12, w = kw * 10 + g * 9, x0 = (SW - w) / 2; box2(-10, y0 - 210, SW + 20, 900, 0, 0x150f1aff, 0x0a070eff); box2(0, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f), alpha(GOLD, .55f)); box(SW / 2, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f)); text(F_TITLE, 38, x0, y0 - 148, LEFT, IVORY, E.title); text_fit(F_TEXT, 25, x0 + w, y0 - 150, w * .6f, RIGHT, DIM, E.hint);
+  float y0 = 500 + (1 - in) * 600, kw = 124, kh = 82, g = 12, w = kw * 10 + g * 9, x0 = (SW - w) / 2; soft(0, y0 - 210, SW, 900, 0, 70, 0x000000b0); box2(-10, y0 - 210, SW + 20, 900, 0, 0x2a1548ff, 0x120825ff); box2(-10, y0 - 214, SW + 20, 5, 0, PALE, BRONZE); gold(40, x0, y0 - 146, w * .6f, LEFT, E.title); text_fit(F_TEXT, 25, x0 + w, y0 - 150, w * .6f, RIGHT, DIM, E.hint);
   box(x0, y0 - 118, w, 80, 14, 0x00000088); rule(x0, y0 - 118, w, 80, 14, 1.6f, alpha(GOLD, .45f)); char s[620]; s[0] = 0; if (E.secret && *E.s) { size_t k = strlen(E.s); for (size_t i = 0; i + 1 < k && i < 60; i++) strcat(s, "\xc2\xb7"); strcat(s, E.s + k - 1); } else snprintf(s, sizeof s, "%s", E.s); float tw = textw(F_TEXT, 38, s), mx = w - 60; clip(x0 + 20, y0 - 118, w - 40, 80); float tx = tw > mx ? x0 + 28 - (tw - mx) : x0 + 28; text(F_TEXT, 38, tx, y0 - 65, LEFT, IVORY, s); if (fmodf(T, 1) < .55f) box(tx + tw + 5, y0 - 100, 3, 44, 1, GOLD); unclip(); moving |= in < 1;
   float sx, sy, sw; if (E.r < 4) { sx = x0 + (float)E.c * (kw + g); sy = y0 + (float)E.r * (kh + g); sw = kw; } else { int a = 0, k = kb_slot(E.c); for (int i = 0; i < k; i++) a += span[i]; sx = x0 + (float)a * (kw + g); sy = y0 + 4 * (kh + g); sw = (float)span[k] * (kw + g) - g; } if (!E.w) { E.x = sx; E.y = sy - y0; E.w = sw; } ease(&E.x, sx, 26); ease(&E.y, sy - y0, 26); ease(&E.w, sw, 26);
   for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) { char k[8]; kb_at(r, c, k); float x = x0 + (float)c * (kw + g), y = y0 + (float)r * (kh + g); box(x, y, kw, kh, 12, 0xffffff0d); text(F_TEXT, 38, x + kw / 2, y + 54, CENTER, E.r == r && E.c == c ? IVORY : 0xf4ece0d0, k); }
-  int a = 0; for (int i = 0; i < 5; i++) { float x = x0 + (float)a * (kw + g), y = y0 + 4 * (kh + g), ww = (float)span[i] * (kw + g) - g; bool on = (i == 0 && E.up) || (i == 1 && E.sym); box(x, y, ww, kh, 12, i == 4 ? alpha(EMBER, .85f) : on ? alpha(GOLD, .28f) : 0xffffff0d); text(F_TEXT, 30, x + ww / 2, y + 51, CENTER, IVORY, LAST[i]); a += span[i]; }
+  int a = 0; for (int i = 0; i < 5; i++) { float x = x0 + (float)a * (kw + g), y = y0 + 4 * (kh + g), ww = (float)span[i] * (kw + g) - g; bool on = (i == 0 && E.up) || (i == 1 && E.sym); box(x, y, ww, kh, 12, i == 4 ? alpha(EMBER, .95f) : on ? alpha(GOLD, .28f) : 0xffffff0d); text(F_TEXT, 30, x + ww / 2, y + 51, CENTER, IVORY, LAST[i]); a += span[i]; }
   soft(E.x, y0 + E.y, E.w, kh, 12, 34, glow(GOLD, .35f)); rule(E.x - 2, y0 + E.y - 2, E.w + 4, kh + 4, 14, 3, GOLD); static const char *const h[] = {"X", "Erase", "Y", "Space", "START", "Done", "B", "Cancel", NULL}; push(); move(0, (1 - in) * 100); hints(h); pop();
 }
 static void keys_key(int k, int pad) {
@@ -111,16 +110,16 @@ void learn_open(void) { memset(&LN, 0, sizeof LN); LN.dev = -1; open_(O_LEARN); 
 static void learn_next(const char *w) { char b[40]; snprintf(b, sizeof b, "%s%s=%s", *LN.map ? " " : "", LS[LN.at].k, w); if (strlen(LN.map) + strlen(b) < sizeof LN.map) strcat(LN.map, b); LN.at++; LN.t = T; sound(S_OK); if (LN.at >= NLS) { ask("learn off"); ask("teach %d %s", LN.dev, LN.map); toast("Learned. It will be known from now on"); shut(); } }
 void learn_raw(int dev, const char *w) { if (T - LN.t < .35f || (LN.dev >= 0 && dev != LN.dev) || LN.at >= NLS) return; char q[20]; snprintf(q, sizeof q, "=%s", w); char *s = strstr(LN.map, q); if (s && (s[strlen(q)] == ' ' || !s[strlen(q)])) return; LN.dev = dev; learn_next(w); }   // (a trigger that is an axis and a button both, or a stick at rest, is not taken twice)
 static void learn_draw(float in) {
-  if (T - LN.t > 9 && !O.out) { if (LN.dev < 0) { ask("learn off"); shut(); toast("No button was heard"); } else learn_next("none"); } push(); fade(in); box(0, 0, SW, 1080, 0, 0x06050af0); icon(I_PAD, SW / 2 - 70, 210, 140, GOLD); text(F_TITLE, 60, SW / 2, 440, CENTER, IVORY, "Set up this controller"); text(F_TEXT, 30, SW / 2, 500, CENTER, DIM, LN.at ? "Wait a moment to skip one it does not have" : "Press each button as it is named"); if (LN.at < NLS) text(F_BOLD, 52, SW / 2, 640, CENTER, GOLD, LS[LN.at].say); float w = 600; box(SW / 2 - w / 2, 740, w, 6, 3, HAIR); box(SW / 2 - w / 2, 740, w * (float)LN.at / NLS, 6, 3, GOLD); float left = 1 - (T - LN.t) / 9; box(SW / 2 - 60 * left, 790, 120 * left, 3, 1.5f, FAINT); pop(); moving = true;
+  if (T - LN.t > 9 && !O.out) { if (LN.dev < 0) { ask("learn off"); shut(); toast("No button was heard"); } else learn_next("none"); } push(); fade(in); box2(0, 0, SW, 1080, 0, 0x1c0e33fa, 0x0c0518fa); icon(I_PAD, SW / 2 - 70, 210, 140, GOLD); gold(64, SW / 2, 440, 1200, CENTER, "Set up this controller"); text(F_TEXT, 30, SW / 2, 500, CENTER, DIM, LN.at ? "Wait a moment to skip one it does not have" : "Press each button as it is named"); if (LN.at < NLS) text(F_BOLD, 52, SW / 2, 640, CENTER, GOLD, LS[LN.at].say); float w = 600; box(SW / 2 - w / 2, 740, w, 6, 3, HAIR); box(SW / 2 - w / 2, 740, w * (float)LN.at / NLS, 6, 3, GOLD); float left = 1 - (T - LN.t) / 9; box(SW / 2 - 60 * left, 790, 120 * left, 3, 1.5f, FAINT); pop(); moving = true;
 }
 static void yes_draw(float in) {
-  static const char *no = "Go back"; push(); fade(in); box(0, 0, SW, 1080, 0, 0x06050ac0); float w = 860, h = 420, x = (SW - w) / 2, y = 330 + (1 - in) * 24; soft(x, y, w, h, 26, 90, 0x000000cc); box2(x, y, w, h, 26, 0x1d1523ff, 0x110c16ff); rule(x, y, w, h, 26, 1.6f, alpha(GOLD, .45f)); text(F_TITLE, 48, SW / 2, y + 96, CENTER, IVORY, Y.title); text_wrap(F_TEXT, 29, SW / 2, y + 160, w - 140, 42, CENTER, DIM, Y.body);
-  for (int i = 0; i < 2; i++) { float bx = SW / 2 + (i ? 14 : -334), by = y + h - 110; bool s = Y.sel == i; box(bx, by, 320, 68, 34, s ? (i ? alpha(EMBER, .95f) : alpha(GOLD, .22f)) : 0xffffff0e); if (s) rule(bx, by, 320, 68, 34, 2.4f, GOLD); text(F_BOLD, 29, bx + 160, by + 44, CENTER, IVORY, i ? Y.yes : no); } pop();
+  static const char *no = "Go back"; push(); fade(in); box(0, 0, SW, 1080, 0, 0x0a0514c8); float w = 860, h = 420, x = (SW - w) / 2, y = 330 + (1 - in) * 24; soft(x, y, w, h, 26, 90, 0x000000cc); box2(x, y, w, h, 26, 0x2a1548ff, 0x150a29ff); rule(x - 3, y - 3, w + 6, h + 6, 29, 5, BRONZE); rule(x - 1, y - 1, w + 2, h + 2, 27, 2, PALE); gold(50, SW / 2, y + 96, w - 100, CENTER, Y.title); text_wrap(F_TEXT, 29, SW / 2, y + 160, w - 140, 42, CENTER, DIM, Y.body);
+  for (int i = 0; i < 2; i++) { float bx = SW / 2 + (i ? 14 : -334), by = y + h - 110; bool s = Y.sel == i; if (s) vent(bx, by, 320, 68, 1); else box(bx, by, 320, 68, 34, 0xffffff10); text(F_BOLD, 29, bx + 160, by + 44, CENTER, IVORY, i ? Y.yes : no); } pop();
 }
 void modal_draw(void) {
   if (!O.kind) return; ease(&O.in, O.out ? 0 : 1, 13); if (O.out && O.in < .01f) { O.kind = O_NONE; O.out = false; return; } float in = O.in * O.in * (3 - 2 * O.in);
-  if (O.kind == O_YES) yes_draw(in); else if (O.kind == O_LEARN) learn_draw(in); else if (O.kind == O_KEYS) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x06050aa8); pop(); keys_draw(in); }
-  else if (O.kind == O_SHEET && sg) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x06050a90); pop(); panel(SW - 870, 870, true, in); push(); move((1 - in) * 900, 0); float x = SW - 760; draw_cover(sg, x - 30, 86, 320, 180, 12, 0xffffffff); text_fit(F_TITLE, 48, x + 322, 176, 380, LEFT, IVORY, sg->title); text_fit(F_TEXT, 26, x + 322, 218, 380, LEFT, DIM, sg->by); sheet_rows(); rows_draw(&sr, x, 310, 690, 620, true); static const char *const h[] = {"B", "Close", NULL}; hints(h); pop(); }
+  if (O.kind == O_YES) yes_draw(in); else if (O.kind == O_LEARN) learn_draw(in); else if (O.kind == O_KEYS) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x0a0514b0); pop(); keys_draw(in); }
+  else if (O.kind == O_SHEET && sg) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x0a051498); pop(); panel(SW - 1040, true, in); push(); move((1 - in) * 900, 0); float x = SW - 700; draw_cover(sg, x + 12, 86, 270, 152, 12, 0xffffffff); gold(46, x + 312, 160, 320, LEFT, sg->title); text_fit(F_TEXT, 26, x + 312, 204, 320, LEFT, DIM, sg->by); sheet_rows(); rows_draw(&sr, x, 300, 630, 640, true); static const char *const h[] = {"B", "Close", NULL}; hints(h); pop(); }
 }
 void modal_key(int k, bool again, int pad) {
   if (again && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && !(O.kind == O_KEYS && k == K_X)) return;

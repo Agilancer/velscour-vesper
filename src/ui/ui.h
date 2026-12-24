@@ -8,15 +8,19 @@
 #include <stdarg.h>
 
 // ---- the look ----
-#define INK    0x06050aff
-#define NIGHT  0x0d0a12ff
-#define PANEL  0x120d17f2
-#define IVORY  0xf4ece0ff
-#define DIM    0xf4ece0a6
-#define FAINT  0xf4ece05c
-#define HAIR   0xf4ece01f
-#define GOLD   0xe2b46cff
-#define EMBER  0xb8202cff
+#define INK    0x07040dff                                // (the case's own colours: violet deck, gold ring and V, the dark red of the eclipse, light grey shell)
+#define NIGHT  0x120825ff
+#define PANEL  0x1d0f33f4
+#define IVORY  0xf3eef0ff
+#define DIM    0xe9e0efb0
+#define FAINT  0xe9e0ef66
+#define HAIR   0xe9e0ef22
+#define GOLD   0xe8bc55ff
+#define PALE   0xfbe6a2ff                                // gold where the light falls on it
+#define BRONZE 0xb67a26ff                                // and where it does not
+#define EMBER  0xa81a22ff
+#define ECL_Y  452.0f                                    // the middle of the eclipse on home, and how far out its picture goes
+#define ECL_R  286.0f
 enum { I_WIFI0, I_WIFI1, I_WIFI2, I_WIFI3, I_CABLE, I_PAD, I_BLUE, I_LOCK, I_SOUND, I_SCREEN, I_CHIP, I_POWER, I_PLUS, I_GLOBE, I_DOWN, I_CHECK, I_WARN, I_CHEV, I_BKSP, I_SHIFT, I_TRASH, I_REFRESH, I_PLAY, I_OUT, I_FIND, I_METER, I_CLOCK };   // the order they are painted in (tools/make_art.py)
 
 // ---- window.c: the screen, by way of the compositor ----
@@ -41,18 +45,24 @@ void bt_find(bool on); void bt_join(const BtDev *d); void bt_forget(const BtDev 
 extern float T, DT;                                    // seconds since the start; since the last picture
 extern bool moving;                                    // something is on its way: draw the next one at once
 extern Kv set;                                         // settings.conf
-typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400]; float tint[3]; bool web, kept, fresh; long long played; Tex tex; int tried; } Game;
+typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400]; float tint[3]; bool web, kept, fresh; long long played; Tex tex, round; int tried; } Game;   // face: a square picture for the eclipse, whose corners will not be seen
 extern Game games[64]; extern int ngames;
 typedef struct { int slot, bat; char name[80], id[12]; bool guessed; } PadInfo; extern PadInfo padi[8]; extern int npads;
 float ease(float *v, float to, float rate);            // toward `to`, quicker or slower; the same at any frame rate
 void ask(const char *fmt, ...) __attribute__((format(printf, 1, 2)));      // to vesperd
 void setting(const char *k, const char *v);            // kept at once
-void games_load(void); Tex *game_tex(Game *g); void draw_cover(Game *g, float x, float y, float w, float h, float r, Col tint);
+void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void draw_cover(Game *g, float x, float y, float w, float h, float r, Col tint);
 pid_t run_web(const char *verb, const char *arg); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); } Page;
 extern const Page HOME, LIBRARY, FIND, SETTINGS, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
 void go(const Page *p);
+
+// ---- lid.c: the console's own case, which the screens are laid out on ----
+enum { A_LID, A_LEFT, A_RIGHT, A_RING, A_GRILLE, A_V, A_MARK, A_NAME, A_WEB, A_GEAR, A_POWER, A_N };
+Tex *art(int which); Col tint_col(const float t[3], float a); void lid_back(float apart); void lid_front(float off); void lid_v(float to); void lid_v_set(float v); void lid_grille(float cx, float cy, float r, Col c); void lid_ring(float cx, float cy, float k, Col c);
+void panel(float x, bool right, float in);             // a dark moon risen at one side, its limb at x
+void face(int kind, Game *g, float cx, float cy, float r, float lit);     // what stands for a game (or, with no game, one of the emblems) in a round place
 
 // ---- widgets.c ----
 typedef struct { int icon; char label[100], value[90]; int id, arg; enum { R_ACT, R_PICK, R_SLIDE, R_INFO, R_HEAD } kind; float at; Col tone; } Row;   // PICK: < value >; SLIDE: at 0..1
@@ -60,12 +70,12 @@ typedef struct { Row r[80]; int n, sel; float y, glow; } Rows;
 Row *row(Rows *l, int kind, int id, int icon, const char *label, const char *fmt, ...) __attribute__((format(printf, 6, 7)));
 void rows_draw(Rows *l, float x, float y, float w, float h, bool lit); int rows_key(Rows *l, int k);      // the id acted on: +1000 with RIGHT, +2000 with LEFT, +3000 with X; -1 none
 void topbar(const char *title, int icon); void hints(const char *const *h);       // pairs: button, what it does; NULL ends
-void button(const char *b, float x, float y, float s, Col c);
+void vent(float x, float y, float w, float h, float lit); void button(const char *b, float x, float y, float s, Col c);
 void toast(const char *fmt, ...) __attribute__((format(printf, 1, 2))); void toasts(void);
 void ask_yes(const char *title, const char *body, const char *yes, void (*fn)(void));
 void ask_text(const char *title, const char *hint, const char *start, bool secret, void (*fn)(const char *));
 void sheet_open(Game *g);
 bool modal(void); void modal_draw(void); void modal_key(int k, bool again, int pad); void modal_text(const char *s);
 void learn_open(void); void learn_raw(int dev, const char *what); bool learning_now(void);
-void panel(float x, float w, bool right, float in); // a slab with one edge cut to the slope of the V
+void gold(float size, float x, float y, float w, int align, const char *s);      // a name in the case's lettering and its metal, no wider than w
 #endif

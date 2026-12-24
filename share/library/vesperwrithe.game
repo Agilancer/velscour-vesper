@@ -4,6 +4,7 @@ repo=Agilancer/vesperwrithe
 url=https://agilancer.github.io/vesperwrithe/
 branch=main
 cover=vesperwrithe.png
+face=vesperwrithe-round.png
 tint=#2d6d95
 skip=tools docs edit export
 query_low=lean=1

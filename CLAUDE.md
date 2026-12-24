@@ -13,10 +13,13 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
 - `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
 - `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
 - `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.
-- Art is painted by `tools/make_art.py [<a vesperwrithe checkout>]`, never by hand. Near-black, wine, ember, gold and ivory; slopes are the V's own;
-  the mark's left stroke is the lit one.
-
-## Rules
+- **The screens are the console's own case** (Agilancer/vesperwrithe, `hardware/vesper/stl`), its lid seen from above: grey crescents, a violet
+  deck, a dark red eclipse in a gold ring, the thorned V, blackletter in gold. `tools/make_case_art.py <the stl folder> [part ...]` lights the
+  real parts into `share/art/case/` (`SS=1 HALF=.5` for a quick look); `tools/make_art.py [<a vesperwrithe checkout>]` paints the rest. Never by hand.
+  `src/ui/lid.c` lays them out. On home the crescents stand close and the game in hand shows in the eclipse; other pages draw them back; a side
+  panel is a dark moon with a crescent for its limb; what is chosen in a list is a vent with the fire behind it (`vent`); names are in `gold`.
+  A game's `.game` file may name a square `face=` for the eclipse (its corners are not seen); without one its icon or cover is used.
+- `share/boot.html` must stay the same picture as `load_draw` in `src/ui/pages.c`: the browser takes over from the one with the other, unseen.
 - GLES 2.0 only (Pi 3): no VAOs, no instancing, no `texelFetch`. A frame is drawn only when something moves (`moving`), else the screen rests.
 - `vesper-ui` and games run as `vesper`, not in the `input` group. Only `vesperd` opens real controllers.
 - Settings are `key=value` files (`Kv` in `common.h`), written whole and renamed. A pointer from `kv_get` dies at the next `kv_set`.

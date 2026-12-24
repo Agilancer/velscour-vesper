@@ -4,7 +4,7 @@ CFLAGS ?= -O2 -pipe
 W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -Wno-cast-function-type -Wno-unused-function -Wno-restrict
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
-UI = main pages widgets gfx window sound net
+UI = main lid pages widgets gfx window sound net
 all: $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui
 $(B):
 	mkdir -p $(B)
@@ -25,9 +25,10 @@ $(B)/vesper-ui: $(UI:%=$(B)/ui-%.o) $(B)/xdg-shell.c $(B)/common.o src/ui/keynam
 L = $(DESTDIR)/usr/lib/vesper
 S = $(DESTDIR)/usr/share/vesper
 install: all
-	install -d $(L) $(S)/art $(S)/fonts $(S)/library
+	install -d $(L) $(S)/art/case $(S)/fonts $(S)/library
 	install -m755 $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
 	install -m644 share/art/*.png $(S)/art/
+	install -m644 share/art/case/* $(S)/art/case/
 	install -m644 share/fonts/* $(S)/fonts/
 	install -m644 share/library/* $(S)/library/
 	install -m644 share/boot.html share/settings.default share/os $(S)/
