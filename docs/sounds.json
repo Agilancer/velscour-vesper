@@ -1,0 +1,94 @@
+{
+  "console": "Velscour Vesper",
+  "format": {
+    "sample_rate_hz": 48000,
+    "bit_depth": 16,
+    "channels": 2,
+    "codec": "PCM WAV"
+  },
+  "sounds": [
+    {
+      "slot": "start-up",
+      "file": "start-up.wav",
+      "duration_sec": 7.2,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.79,
+      "description": "Full-screen boot animation startup sound: cavernous 808 boom with ringing stereo delay/reverb, silky D minor 9 harmonic swell, and radiant crystalline Vesper chime lock-in.",
+      "animation_cues_ms": {
+        "power_ignition": 0,
+        "logo_swell_start": 220,
+        "logo_lock_in_impact": 2150,
+        "chime_shimmer_peak": 2360,
+        "fade_complete": 7150
+      }
+    },
+    {
+      "slot": "move",
+      "file": "move.wav",
+      "duration_sec": 0.14,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -19.9,
+      "description": "Moving between tiles: crisp, non-fatiguing obsidian-glass focus tick."
+    },
+    {
+      "slot": "select",
+      "file": "select.wav",
+      "duration_sec": 0.42,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.86,
+      "description": "Pressing A: decisive crystalline rising fifth (D5 -> A5) confirmation."
+    },
+    {
+      "slot": "back",
+      "file": "back.wav",
+      "duration_sec": 0.36,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -13.97,
+      "description": "Pressing B: warm, smooth descending fifth (A4 -> D4) step-back."
+    },
+    {
+      "slot": "open",
+      "file": "open.wav",
+      "duration_sec": 0.58,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -14.02,
+      "description": "Panel or menu opening: sleek upward air-sweep into rolled glass chord."
+    },
+    {
+      "slot": "launch",
+      "file": "launch.wav",
+      "duration_sec": 2.1,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.35,
+      "description": "Game starting: punchy sub-impact into soaring Vesper arpeggio and warp-in bloom.",
+      "animation_cues_ms": {
+        "launch_impact": 0,
+        "arpeggio_peak": 195,
+        "bloom_peak": 240,
+        "fade_complete": 2080
+      }
+    },
+    {
+      "slot": "error",
+      "file": "error.wav",
+      "duration_sec": 0.42,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -16.7,
+      "description": "Something that can't be done: refined, tactile muted double-thud."
+    },
+    {
+      "slot": "power-off",
+      "file": "power-off.wav",
+      "duration_sec": 2.8,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -16.97,
+      "description": "Turning off: poetic descending Vesper farewell chime settling into quiet rest.",
+      "animation_cues_ms": {
+        "chime_start": 20,
+        "final_note": 440,
+        "soft_relay_rest": 1900,
+        "fade_complete": 2760
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+#!/bin/bash
+# tests/home_test.sh: the whole console on a virtual screen, driven by its buttons: a game started from its tile, held, let go, ended; and home with the last played game first.
+# Needs what tools/desk.sh needs, and both native games packed (build/aces, build/jwj). About half a minute.
+cd "$(dirname "$0")/.." || exit 2; DESK=$(mktemp -d); export DESK; bad=0; trap 'tools/desk.sh stop; sleep 1; rm -rf "$DESK"' EXIT
+ok() { if [ "$2" = 1 ]; then echo "ok    $1"; else echo "FAULT $1   ($(tools/desk.sh do state 2>&1))"; tail -15 "$DESK/log"; bad=$((bad + 1)); fi; }
+press() { for k in "$@"; do tools/desk.sh do press "$k" >/dev/null 2>&1; sleep .4; done; }
+until_() { for _ in $(seq "${2:-60}"); do tools/desk.sh do state 2>/dev/null | grep -qE "$1" && { echo 1; return; }; sleep .5; done; echo 0; }
+[ -f build/aces/names.txt ] && [ -f build/jwj/map.png ] || { echo "the native games are not packed: docs/DEVELOPING.md says how"; exit 2; }
+tools/desk.sh start 1280x720 >/dev/null 2>&1; ok "home is up" "$(until_ 'home - ui=[1-9]')"; sleep 14      # (the start-up film; a button would only skip it)
+press right a; ok "the second tile, Jump World Jamie, is started with A, and the screens leave" "$(until_ 'playing jwj ui=0')"; sleep 1
+press guide; ok "the guide button holds it under the menu" "$(until_ 'held jwj ui=[1-9]')"; sleep 1.5
+press a; ok "Resume lets it go on" "$(until_ 'playing jwj ui=0')"; tools/desk.sh do quit >/dev/null; ok "it ends, and home is back" "$(until_ 'home jwj ui=[1-9]')"; sleep 4
+grep -qs '^played=[0-9]' "$DESK/data/library/jwj.game"; ok "it is remembered as played" $((!$?))
+press right a; ok "so it stands first now, and Aces of the Hollow second" "$(until_ 'playing aces ui=0')"; tools/desk.sh do quit >/dev/null; ok "that ends as well" "$(until_ 'home aces ui=[1-9]')"
+echo "$bad faults"; exit $((bad > 0))

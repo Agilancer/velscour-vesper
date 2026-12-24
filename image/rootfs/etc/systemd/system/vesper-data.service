@@ -1,0 +1,12 @@
+[Unit]
+Description=The card's writable part
+DefaultDependencies=no
+Before=local-fs.target systemd-tmpfiles-setup.service systemd-journal-flush.service systemd-timesyncd.service iwd.service bluetooth.service
+Conflicts=umount.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/vesper/vesper-data
+TimeoutSec=300
+[Install]
+WantedBy=local-fs.target

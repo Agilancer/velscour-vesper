@@ -1,0 +1,117 @@
+# Working on it
+
+How to get a working copy, try the console with no Raspberry Pi, and run every test. What the parts are: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Set up
+
+```sh
+tools/setup.sh games
+```
+
+On an empty Debian 13 or Ubuntu 24.04 (a Claude session in the cloud is one) this installs what is needed, builds the six
+programs and packs both native games. It took 25 seconds in a container that had most of the packages, and a few minutes on an empty one is
+normal. Without `games` it leaves the native games out: the console still runs, but their tiles cannot start.
+
+- It needs the network: Debian's or Ubuntu's packages and `codeload.github.com` for the two games.
+- On Ubuntu 24.04 it also builds its own `cage` into `/usr/local/bin`. Ubuntu's (0.1.5) falls over when the picture changes size, and
+  the console does that at every start. The card has 0.3 and needs nothing of the kind.
+- The browser for web games on the desk is Chromium at `/opt/pw-browsers/chromium`, or whatever `$BROWSER` names.
+- `make clean` throws away `build/`, **the packed games too**. Run `tools/setup.sh games` again afterwards.
+
+## The desk: the whole console on a virtual screen
+
+The real supervisor, compositor and screens, drawn in memory. No Pi, no monitor, no root.
+
+```sh
+tools/desk.sh start 1280x720            # or 1920x1080. Builds first
+tools/press.sh =14 right a =3 +/tmp/x.png     # =n waits, a name presses, +file takes a picture, "type words" types
+tools/desk.sh do state                  # any words of the socket
+tools/desk.sh shot /tmp/now.png
+tail /tmp/vesper-desk/log               # what the programs say
+tools/desk.sh stop
+```
+
+- The start-up film takes about 7 seconds, and the first button only skips it: wait `=14` before pressing.
+- Everything it keeps is under `$DESK` (`/tmp/vesper-desk`): settings, library, saves. Delete that folder for a first start.
+- `SANE=1 tools/desk.sh start` builds with the address and undefined-behaviour sanitizers; faults land in the log.
+- Buttons: `a b x y lb rb lt rt back start guide l3 r3 up down left right`.
+- Pretend to be a small machine with `VV_RAM=900`, or another model with `VV_MODEL=<a file holding its name>`.
+- Wi-Fi and Bluetooth pages: start `tests/fake_radio.py` first (its header says how); its networks' password is `lantern99`.
+
+**Look at what you changed**, every time, at 1280 x 720: that is what a Pi 3 shows. `tools/film.sh out.png 16 .1` puts sixteen
+moments of the screen on one sheet; `tools/sheet.py` puts pictures side by side.
+
+**Filming** in full speed, however slow the machine, with sound:
+
+```sh
+tools/desk.sh start 1920x1080
+tools/movie.sh build/start.mp4 boot 10
+tools/movie.sh build/home.mp4 home 8 "2:right 3:right 4:a"
+```
+
+## Tests
+
+All of them end with `0 faults`. "GitHub" says whether they run there on every push.
+
+| Test | What it proves | Takes | GitHub |
+| --- | --- | --- | --- |
+| `python3 tests/web_test.py` | The Web Player against a made-up GitHub: add, play, update, keep, offline, hash checks | seconds | yes |
+| `sudo tests/system_test.sh` | The scripts: updating and going back, choosing the sound card, starting, reporting | seconds | yes |
+| `tests/home_test.sh` | The whole console by its buttons: start, hold, resume, end, last played first | 30 s | yes |
+| `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
+| `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
+| `build/jwj-rows` (from `tests/jwj_rows.c`) | The canvas's fast row loops against the plain ones | seconds | yes |
+| `python3 tests/jwj_play.py 12` | Jamie: 65 places under a mashed pad: no script fault, no still picture, no leak | 2 min | yes |
+| `node tests/jwj_parity.mjs build/jwj-src 1/16` to `16/16` | Jamie's pictures against Chromium's, dot for dot | 16 parts; run several at once | no |
+| `node tests/jwj_sound.mjs build/jwj-src` | Jamie's sound against Chromium's | 1 min | no |
+| `shellcheck` on `system/bin/*` | As in `.github/workflows/console.yml` | seconds | yes |
+| `tests/card_test.py` | The finished card read the way a Pi 3's firmware reads it | seconds | yes |
+| `tests/pi_boot.py` | The finished card started in an emulated Pi 3 (below) | 10 to 15 min | yes |
+
+`gcc -O2 -w tests/jwj_rows.c build/common.o -o build/jwj-rows -lm -lpthread` builds that one.
+
+Which to run: anything in `src/web.c`, the first. Scripts in `system/bin`, the second and shellcheck. Anything else in `src/`, `home_test` and your own
+eyes. `games/aces`: parity and play. `games/jwj`: rows, play, parity, sound. `image/`: push and wait. Always build with `make CFLAGS="-O2 -Werror"`: GitHub does.
+
+### The emulated Pi
+
+QEMU's `raspi3b` runs the card's own kernel, device tree and system. It checks that the services come up, `/data` is made, the root cannot be
+written to, a made-up controller is taken up and given to a game, both native games start and take a button, a report is written, the console
+turns off, and a second start still has everything. It loads every driver a real board needs.
+
+It has **no graphics chip, sound, Wi-Fi or Bluetooth**, and its clock says nothing about a real Pi's speed. Its pictures and the whole
+serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at the serial port before a shell listens there. The port goes deaf for good, and the Pi looks frozen though it runs.
+
+## The tools
+
+| Tool | |
+| --- | --- |
+| `setup.sh`, `desk.sh`, `press.sh`, `film.sh`, `movie.sh`, `sheet.py` | Above |
+| `ci.sh [commit]` | Waits for GitHub's run of a commit and says how it went; logs in `build/ci/`. `JOBS_ONLY=1` does not wait |
+| `beats.py <wav>` | A sound as numbers, to cut a film to it |
+| `game_fetch.sh`, `aces_*`, `jwj_*` | The native games: [NATIVE_GAMES.md](NATIVE_GAMES.md) |
+| `make_art.py`, `make_backgrounds.py`, `bake_thumbs.sh` | Paint what is in `share/art` and `share/backgrounds` |
+| `warm.py`, `no_llvm.sh` | Used by `image/build.sh`: what is read ahead; the stand-in for LLVM |
+
+`make_backgrounds.py` and some of `make_art.py` need a checkout of `Agilancer/vesperwrithe`, which they only read.
+
+## Recipes
+
+- **A setting**: a line in `share/settings.default`, a row in the settings page of `pages.c`, and `apply` if a script has to act on it (`vesper-apply`).
+- **A background**: a line in `S` of `src/ui/scene.c`; `python3 tools/make_backgrounds.py <vesperwrithe>`; with the desk running, `tools/bake_thumbs.sh <id>`. Look at it on home and behind a page.
+- **A sound**: replace the file in `share/sounds` (48 kHz, stereo, 16 bit). The owner makes these; what each is for is in [sounds.json](sounds.json), as they described it. If the start-up track changes, change `start-up.cues` with it and film the start.
+- **A page**: a `Page` in `pages.c`: `open`, `draw`, `key`, `tick`. Draw in 1080 units, set `moving` while something is on its way, put its buttons in `hints`.
+- **A web game that ships**: `share/library/<id>.game` with its pictures beside it ([GAMES.md](GAMES.md)).
+- **A native game**: [NATIVE_GAMES.md](NATIVE_GAMES.md#another-native-game).
+- **A Debian package on the card**: the list `P` in `image/build.sh`. Raise `share/os`, since an update cannot bring it.
+- **A service**: a unit in `image/rootfs/etc/systemd/system`, wanted by `vesper-later.target`, never by the start.
+- **Something new said while waiting**: `note "..."` in a script, `note()` in `vesperd`, `step()` in `web.c`, `stage` in `boot.c`.
+
+## How the code is written
+
+- C11, no libraries beyond those in the `Makefile`. Long, dense lines are the house style; keep to it rather than reformat.
+- **A `//` comment goes at the end of its line.** One in the middle takes the code after it along, silently: that is how the console forgot which game was played last, from its first commit on ([LESSONS.md](LESSONS.md)).
+- `-Wall -Wextra -Werror`. Files are written whole beside the old one and renamed (`write_atomic`, `kv_save`).
+- A pointer from `kv_get` dies at the next `kv_set` or `kv_free`.
+- Nothing in the screens' loop may wait: network, Bluetooth and disk go through threads or non-blocking calls.
+- Scripts are plain `sh` for what is on the card (there is no bash to rely on there), `bash` in `tools/` and `tests/`.

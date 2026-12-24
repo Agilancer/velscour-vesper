@@ -1,0 +1,8 @@
+# A game sees the console's own pads and no others (src/pads.c): the real ones stay with vesperd, which has them first
+# and keeps the guide button to itself. The player is in no group that may open anything else here.
+SUBSYSTEM=="input", KERNEL=="js*", MODE="0660"
+SUBSYSTEM=="input", KERNEL=="event*|js*", ATTRS{name}=="Velscour Vesper Pad*", GROUP="vesper", MODE="0660"
+KERNEL=="uinput", MODE="0600"
+# which way the sound goes is settled whenever a sound card turns up
+SUBSYSTEM=="sound", KERNEL=="controlC*", ACTION=="add", RUN+="/usr/lib/vesper/vesper-sound"
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ACTION=="add|change", RUN+="/usr/lib/vesper/vesper-sound"

@@ -1,0 +1,7 @@
+[Unit]
+Description=And if there is no picture, then all the same
+[Timer]
+OnBootSec=40
+Unit=vesper-later.target
+[Install]
+WantedBy=timers.target

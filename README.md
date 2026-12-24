@@ -1,2 +1,111 @@
-# velscour-vesper
-VELSCOUR-VESPER MICRO GAMING CONSOLE
+# Velscour Vesper
+
+**VV** is a games console made of a Raspberry Pi. It switches on into its own screens, is driven with a controller from the
+first moment, plays games straight out of their GitHub repositories, and gets out of the way while they run.
+
+![The home screen: the games in a row over Castle Velscour](docs/home.jpg)
+
+![Switching on: the black hole, the V V in its black sun, and through it into home](docs/start-up.jpg)
+
+Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 B, 400, 5, 500** and the matching compute modules.
+
+## Putting it on a card
+
+1. Get `vesper-<version>.img.xz` from the [newest release](../../releases/latest). Do not unzip it. (What is being worked on is at the foot of the newest
+   green run under [Actions](../../actions), for whoever is signed in to GitHub.)
+2. Write it to a microSD card of 8 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS*, *Use custom*.
+   When Imager asks about customisation settings, say no: they are for Raspberry Pi OS. Written right, the card shows up on a computer as a small
+   drive named `VESPER` with `bootcode.bin` in it. If it holds a file ending in `.img.xz` instead, the file was copied, not written: a Pi shows only its red light.
+3. No cable for the network? Open the card on the computer (the small part named `VESPER`) and fill in `vesper.txt`, or do it later on
+   the console with a controller.
+4. Card in, screen and controller on, power last. The first start takes a little longer: it makes room for games out of the rest of the card.
+
+Writing a newer image over an old card keeps games, saves, Wi-Fi and paired controllers, as long as the card is not erased first.
+
+## Controllers
+
+| Controller | How |
+| --- | --- |
+| Xbox 360, Xbox One, Xbox Series, by USB cable | Plug it in |
+| Xbox One S / Series, by Bluetooth | Settings, Controllers, *Add a controller*, then hold the small pairing button until the X flashes fast |
+| PlayStation 4 and 5, Switch Pro, 8BitDo and most others | Cable or Bluetooth |
+| Anything else with buttons | Plug it in; *Set up a controller's buttons* teaches it to the console |
+| Xbox Wireless **USB adapter** (the dongle for One/Series) | Not supported: it needs firmware that may not be handed out. Use Bluetooth or a cable |
+
+The **guide button** (the Xbox or PS button) holds the game and brings up the menu; Back and Start held together do the same on a pad
+that has none. Up to four can play. A keyboard works everywhere too: arrows, Enter, Escape, and the Windows key for the menu.
+
+## Backgrounds
+
+Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
+the cloister, the northern lights, a black sun, and one that shows whichever game is in hand.
+
+## The Web Player
+
+Vesperwrithe is there from the start. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*
+takes `owner/repository` or any web address. A game is
+
+- **pinned** to one commit while it is played, and looks for a newer one each time it starts;
+- **fetched once**: what it has loaded stays on the card and starts from there, even with no network. *Keep on this console* fetches the rest ahead of time;
+- **checked**: every file against git's own hash of it.
+
+Saves belong to the game's place on the console and stay through updates. To make a game feel at home here, see [docs/GAMES.md](docs/GAMES.md).
+
+## Aces of the Hollow
+
+The console's own game comes on the card: [Aces of the Hollow](https://github.com/Agilancer/aces), the poker battle game, made again as a program for the
+Pi's graphics chip, 1920 x 1080, across the whole screen and played with a controller. Same rules, same foes, same five lands as the
+browser game (they are played against each other, event by event, when the card is built). No network needed.
+
+![A fight on the Slab](docs/aces.jpg)
+
+| | |
+| --- | --- |
+| D-pad or stick, LB / RB | Choose a card, a stone, a thing |
+| A / B | Lay it / take it back |
+| X / Y | Your calling's skill / a draught |
+| LT / RT | Redraw / end the turn |
+| Back / Start | Your foe's notes / menu |
+
+It saves by itself, in the middle of a fight too.
+
+## Jump World Jamie
+
+[Jump World Jamie](https://github.com/Agilancer/jwj) is on the card as well: all of its levels, lords and side games, and no browser. The game's own code runs in a
+small player made for it (`games/jwj`), which draws, sounds and saves as a browser would, dot for dot, and leaves out the rest of the browser. No network needed.
+
+![Jump World Jamie](share/library/jwj-wide.png)
+
+A jumps, X and Y use the two items, Start pauses.
+
+## What it costs
+
+The point of the console is that games get the machine. While one runs, what is left of the console is the supervisor (`vesperd`, about 1 MB),
+the compositor and the file server; the screens are gone from memory until the guide button is pressed, and a held game uses no processor time at all.
+There is no desktop, no login, no sound server and nothing that wakes up by itself. On machines with 1 GB the unused part of a game's memory is
+squeezed (zram), games that know how are asked to be lean, and the picture is 1280 x 720, which the television makes large again for nothing.
+
+The start waits for nothing it does not need: the screens come as soon as the card's writable part has been looked over, while their programs are already being read;
+the radios and the network come a moment after the first picture. With the home screen up and nothing to do, the games are read into free memory, so that they start at once.
+
+## When something is wrong
+
+*Settings, System, Write a report to the card* leaves `vesper-report.txt` on the part of the card any computer can read. If the screens cannot start at
+all, the console writes it by itself. It holds no passwords, network names or hardware addresses.
+
+## Working on it
+
+**Start with [docs/HANDOFF.md](docs/HANDOFF.md)**: where everything stands, what is proven and what is not, and what comes next.
+
+| | |
+| --- | --- |
+| [docs/DEVELOPING.md](docs/DEVELOPING.md) | One command to set up, the whole console on a virtual screen, every test and tool |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it all works: programs, start, messages, files |
+| [docs/RELEASING.md](docs/RELEASING.md) | How a card is made and a version put out |
+| [docs/NATIVE_GAMES.md](docs/NATIVE_GAMES.md) | Aces of the Hollow, Jump World Jamie, and the next one |
+| [docs/GAMES.md](docs/GAMES.md) | Making a web game feel at home |
+| [docs/LESSONS.md](docs/LESSONS.md) | Every fault so far and its cause |
+| [CLAUDE.md](CLAUDE.md) | The short rules, for Claude |
+
+Fonts: Marcellus and Barlow on the console's screens, Cinzel and Alegreya Sans in Aces (all SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
+Chromium packages under their own licences.

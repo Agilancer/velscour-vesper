@@ -1,0 +1,16 @@
+#!/bin/sh
+# vesper-screen: the picture's size, settled before anything is drawn. A game drawn at 1280x720 costs a Pi 3 less than
+# half of what 1920x1080 does, and a television makes it large again for nothing; a Pi 4 or 5 has 1080 to spare. Never 4K.
+#   vesper-screen [size]     a game that has said which size it is made for (picture= in its .game) has it for as long as it is played;
+#                            what the owner has set comes before both
+data=${VV_DATA:-/data/vesper}
+want=$(sed -n 's/^screen=//p' "$data/settings.conf" 2>/dev/null | tail -1)
+case $want in 720|1080) ;; *) want=$1 ;; esac
+case $want in 720|1080) ;; *) case $(cat /proc/device-tree/model 2>/dev/null | tr -d '\0') in *"Pi 3"*|*"Zero 2"*|*"Module 3"*) want=720 ;; *) want=1080 ;; esac ;; esac
+# the tallest size no taller than that, wide (not 4:3) if it can be, nearest to 60 Hz
+timeout 8 wlr-randr | awk -v want="$want" '
+  function done() { if (out != "" && best != "" && best != now) printf "timeout 8 wlr-randr --output %s --mode %s\n", out, best }
+  /^[^ ]/ { done(); out = $1; best = now = ""; score = -1e9 }
+  / px, / { split($1, s, "x"); w = s[1]; h = s[2] + 0; hz = $3 + 0; if (/current/) now = w "x" h "@" $3; if (h > want || hz < 23) next
+            d = hz - 60; if (d < 0) d = -d; v = h * 100 - d * 3 - (w / h < 1.5 ? 20000 : 0); if (v > score) { score = v; best = w "x" h "@" $3 } }
+  END { done() }' | while read -r line; do echo "vesper-screen: $line" >&2; $line || true; done
