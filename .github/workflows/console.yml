@@ -31,7 +31,7 @@ jobs:
       - name: start it on a Raspberry Pi 3 that is not there
         timeout-minutes: 30
         run: |
-          apt-get install -y -qq --no-install-recommends qemu-system-arm grim >/dev/null; mkdir -p build; gcc -static -O2 tests/fakepad.c -o build/fakepad
+          apt-get install -y -qq --no-install-recommends qemu-system-arm device-tree-compiler grim >/dev/null; mkdir -p build; gcc -static -O2 tests/fakepad.c -o build/fakepad
           python3 tests/pi_boot.py /tmp/vesper-image/vesper-*.img seen build/fakepad "$(command -v grim)"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -10,12 +10,14 @@ def ok(what, cond, extra=''):
 W = os.path.join(out, 'work'); os.makedirs(W, exist_ok=True); card = f'{W}/card.img'; sh('cp', '--sparse=always', img, card); os.truncate(card, 8 << 30); fat = f'{card}@@4M'
 for f in ('kernel8.img', 'bcm2710-rpi-3-b.dtb', 'splash.cpio', 'cmdline.txt'): sh('mcopy', '-n', '-o', '-i', fat, f'::/{f}', f'{W}/{f}')
 for f in extra: sh('mcopy', '-o', '-i', fat, f, f'::/{os.path.basename(f)}')
-args = open(f'{W}/cmdline.txt').read().strip().replace('console=tty3', '').replace('quiet', '')
+args = open(f'{W}/cmdline.txt').read().strip().replace('console=tty3', '').replace('quiet', '').replace('loglevel=3', '')
+# the one good serial port belongs to the Bluetooth chip on a real board: here there is no such chip, and the port is our way in
+sh('fdtput', '-t', 's', f'{W}/bcm2710-rpi-3-b.dtb', '/soc/serial@7e201000/bluetooth', 'status', 'disabled')
 class Pi:
     def __init__(s, n):
         s.log = open(f'{out}/serial-{n}.txt', 'wb'); s.buf = b''; s.n = 0
         s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=multi', '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-display', 'none', '-serial', 'stdio', '-monitor', 'none', '-no-reboot',
-            '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 console=ttyAMA0,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA0 systemd.default_debug_tty=ttyAMA0 systemd.log_target=kmsg'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA1 systemd.default_debug_tty=ttyAMA1 systemd.log_target=kmsg'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def read(s, until, secs):
         end = time.time() + secs
         while time.time() < end:
@@ -53,7 +55,7 @@ def until(pi, cmd, want, secs):
 
 pi = Pi(1)
 try:
-    if not pi.shell(420): ok('it starts, and a shell answers', False, pi.buf[-3000:].decode(errors='replace')); raise SystemExit(1)
+    if not pi.shell(420): ok('it starts, and a shell answers', False, open(f'{out}/serial-1.txt', 'rb').read()[-5000:].decode(errors='replace')); raise SystemExit(1)
     ok('it starts, and a shell answers', True)
     t = until(pi, 'systemctl is-active vesper-data vesper seatd dbus | tr "\\n" " "', r'^active active active active', 240); ok('the services are up', bool(t))
     print('---- how long, and what failed'); print(pi.do('systemd-analyze; systemctl --failed --no-pager; systemd-analyze blame --no-pager | head -25')[1])
