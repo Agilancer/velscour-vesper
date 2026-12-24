@@ -97,7 +97,7 @@ try:
     pi.do(ctl + 'launch aces'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing aces ui=0', 420); ok('the console\'s own game comes up, and the screens go', bool(t), f'{time.time() - t0:.0f} s')
     if t:
         print(pi.do('ps -eo rss,comm --sort=-rss | head -8; journalctl -b --no-pager -o cat -u vesper | tail -4')[1])
-        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad; sleep 15')
+        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches the game', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "aces: "', 'the first button', 60))); time.sleep(15)
         if any('grim' in e for e in extra): shot('aces')
         pi.do(ctl + 'quit'); ok('and leaves again for home', bool(until(pi, ctl + 'state', r'home aces ui=[1-9]', 120)))
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)

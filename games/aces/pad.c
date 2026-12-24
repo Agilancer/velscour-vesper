@@ -31,7 +31,7 @@ extern void shot(const char *path); extern void trick(const char *line);
 void pad_poll(void) {
   char b[4096]; if (nw >= 0 && read(nw, b, sizeof b) > 0) look();
   for (int i = 0; i < 8; i++) { if (P[i].fd <= 0) continue; struct input_event e; ssize_t r; while ((r = read(P[i].fd, &e, sizeof e)) == sizeof e) { bool d = e.value != 0;
-      if (e.type == EV_KEY) { static const struct { short c, b; } K[] = {{BTN_SOUTH, B_A}, {BTN_EAST, B_B}, {BTN_NORTH, B_X}, {BTN_WEST, B_Y}, {BTN_TL, B_LB}, {BTN_TR, B_RB}, {BTN_SELECT, B_BACK}, {BTN_START, B_START}}; pad_seen = true; for (int k = 0; k < 8; k++) if (K[k].c == e.code) set(K[k].b, d); }
+      if (e.type == EV_KEY) { static const struct { short c, b; } K[] = {{BTN_SOUTH, B_A}, {BTN_EAST, B_B}, {BTN_NORTH, B_X}, {BTN_WEST, B_Y}, {BTN_TL, B_LB}, {BTN_TR, B_RB}, {BTN_SELECT, B_BACK}, {BTN_START, B_START}}; if (!pad_seen) vlog("aces: the first button, on pad %d", i + 1); pad_seen = true; for (int k = 0; k < 8; k++) if (K[k].c == e.code) set(K[k].b, d); }
       else if (e.type == EV_ABS) { if (e.code == ABS_HAT0X) { set(B_LEFT, e.value < 0); set(B_RIGHT, e.value > 0); } else if (e.code == ABS_HAT0Y) { set(B_UP, e.value < 0); set(B_DOWN, e.value > 0); }
         else if (e.code == ABS_X || e.code == ABS_Y) { int a = e.code == ABS_Y, lo = a ? B_UP : B_LEFT; for (int s = 0; s < 2; s++) { int v = s ? e.value : -e.value; bool *q = &P[i].st[a * 2 + s]; bool on = v > (*q ? 12000 : 19000); if (on != *q) { *q = on; set(lo + s, on); } } }      // a stick counts as pushed until it is well back
         else if (e.code == ABS_Z || e.code == ABS_RZ) { int a = e.code == ABS_RZ; bool on = e.value > (P[i].tr[a] ? 60 : 110); if (on != P[i].tr[a]) { P[i].tr[a] = on; set(a ? B_RT : B_LT, on); } } } }
