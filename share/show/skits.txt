@@ -1,0 +1,627 @@
+// The Vesper Theatre: what the screensaver plays (src/ui/show.c reads it). Anyone can write another: it is only text.
+//   act <short name> "<its title>" <the background it is played before: src/ui/scene.c names them>
+//   <seconds after the line before> <who> <verb> ...; <verb> ...; <somebody else> <verb> ...
+// Who: somebody of the cast (share/show/cast.txt, baked by tools/show_bake.py); `rat#2` is a second rat; `*` is the stage itself.
+// The stage is -320 to 320 across, 0 at the floor; Lord Straker stands 67 high. Off stage is 400.
+//   at x [y] | go x [speed] [move] | back x [speed] (without turning) | fly x y [seconds] [arc] | knock [vx] [vy] [seconds until he is dust] | with <who> [dx] [dy], free | face left, right or turn | layer -2 to 3, or -3 behind the stage
+//   do <move> [then] | hold <move> (stays at its end) | loop <move> | rate n | spin [degrees a second], turn n, tip n [seconds] (falls over, on its foot) | squash [n] | grow n [seconds], size n | fade n [seconds] | form [s], scatter [s] | off
+//   say "..." [seconds] | burst <speck> [how many] [dx] [dy] [force] | trail <speck> [a second] [seconds], trail off
+//   * shake n | flash <rrggbb> [n] | dark n [s] | zoom n x [s] | slow n [s] | rain <speck> [a second] | bolt x | burst <speck> n x y [force] | spot <who>, spot off | card "..." | end
+// Specks: spark ember dust smoke star heart note leaf petal feather crowfeather snow confetti soul magic bone ring slime water mote card coin gem
+
+act goose "The Goose" bellmourn
+0.0 * rain mote 5; goose at 60; goose face left
+0.8 straker at -400; go -60 120
+3.4 goose do honk; say "HONK." 1
+1.3 straker say "...Good evening."
+2.0 goose do honk; squash .7; say "HONK." 1
+1.2 straker say "I would like to pass."
+2.2 goose go 30 40; say "HONK!" 1
+1.4 straker do slash; say ""
+0.1 * flash fff0d0 .5; shake 9; slow .3 .7
+0.1 goose burst feather 26 0 24; burst star 8 0 24
+1.6 straker burst dust 4 0 2
+0.9 goose say "..." 1.4
+1.9 goose do honk; squash .5; say "HONK!!!" 1.2; burst ring 1 0 26; grow 1.5 .5
+0.2 * shake 14
+0.5 straker face left; do jump; fly -70 0 .5 24
+0.6 straker go -420 230; trail dust 26 2
+0.1 goose go -420 215; rate 2; trail feather 14 2
+0.7 goose say "HONK HONK HONK" 1.4
+2.4 velscour at 400; go 90 55
+1.6 velscour say "WHO makes that noise in MY castle?" 2.4
+3.0 goose at -400; size 1.5; rate 1; go -40 90
+4.25 goose do honk; say "Honk." 1
+1.3 velscour do hop; burst dust 6 0 2
+1.1 velscour do huff; say "I was just leaving." 1.8
+2.0 velscour face right; go 420 120; rate 1.8
+0.5 goose go 0 60
+2.0 * spot goose; dark .55 .8
+0.4 goose face left; burst heart 5 0 44
+0.9 goose do honk; squash .7; say "Honk." 1.6
+2.4 * dark 0 .4
+
+act chair "Take a Seat" castle
+0.0 * rain ember 6; chair at 70; chair face left
+0.6 straker at -400; go -40 105
+3.8 straker say "At last. A chair." 1.8
+2.0 straker go 44 60
+1.6 straker face right; do crouch
+0.35 chair go 150 200 gallop; burst dust 5 0 2
+0.5 straker do hurt; squash .6; burst dust 7 0 3; * shake 4
+0.9 straker face right; say "..." 1.2
+1.5 straker go 130 100
+0.9 chair go -40 230 gallop; layer 1; trail dust 20 1
+0.9 chair face right; do skid
+0.4 straker face left; say "Stay." 1
+1.4 chair do scrape; burst dust 5 12 2
+0.7 straker say "Good chair..." 1.2
+1.2 chair go 118 330 gallop; trail dust 30 1; * slow .45 .5
+0.5 straker do hurt; with chair -2 26; layer 2; say "WHOA" .9; * shake 9
+0.1 chair go 420 300 gallop
+1.5 chair face left; go -420 320 gallop; trail dust 30 2
+0.6 straker say "HOW DOES IT STOP" 1.6
+2.4 velscour at -400; go -30 60
+6.45 velscour do point; say "Bring me my throne!" 1.8
+2.0 straker off; chair at 400; go 20 260 gallop; trail dust 20 1
+1.5 chair do skid; velscour face right
+0.8 velscour do grand; say "You see? Obedience." 1.6
+1.8 velscour with chair -4 24; layer 2; loop talk
+1.1 chair do buck
+0.35 velscour free; knock -190 330; spin -520; * shake 10
+0.1 chair burst star 9 0 60
+1.7 chair do scrape; say "Hm." 1.2
+1.0 straker at 400; go 90 110
+2.0 straker say "Good chair." 1.6; chair burst heart 7 0 60
+2.2 * dark 0
+
+act big "The Big One" cloister
+0.0 * rain petal 7
+0.8 jamie at -400; go -80 95
+2.0 * shake 3
+1.65 * shake 5; jamie do lookup; say "?" .8
+0.8 * shake 7
+0.6 warden at 440; face left; go 90 48; trail dust 10 7
+0.7 * shake 8
+0.7 * shake 9; jamie face right
+0.7 * shake 9
+0.7 * shake 10
+0.7 * shake 10
+0.7 * shake 11
+0.7 * shake 11
+0.9 warden say "KNEEL." 1.6
+1.9 jamie do crouch; say "I am kneeling?" 1.4
+1.0 jamie loop crouch
+0.9 jamie do idle; say "I'm just like this." 1.6
+2.0 warden hold cleaveUp; * zoom 1.12 0 .6
+0.7 warden loop cleaveHold; jamie loop lookup; say "uh oh" .7
+0.7 jamie do dash; fly -150 0 .22; burst dust 6 0 2; warden hold cleave
+0.13 * shake 22; flash e8f0ff .7; zoom 1 0 .3; * burst dust 24 20 4 1.6; * burst spark 40 10 6 1.4; warden loop cleaveStuck
+1.0 warden say "...it is stuck." 1.6
+1.7 jamie go -30 90
+1.3 jamie do win; say "need a hand?" 1.2
+1.4 jamie loop throw
+0.3 pheart at -26 18; fly 74 120 .5 30; spin 500; layer 2; jamie do idle
+0.5 pheart off; * burst star 6 74 120; * slow .15 1.2; warden hold stagger; say "tink." .8
+1.3 * shake 5
+0.7 warden say "Oh no." 1
+1.1 warden scatter 1.4; * shake 24; flash fff0c0 .8; * burst coin 40 90 70 1.5; * burst dust 30 90 40 2; * burst gem 12 90 80 1.4; * burst star 24 90 90 1.7
+0.3 jamie loop lookup; say "!!!" 1
+1.5 jamie go 90 170
+0.7 * burst star 10 40 20; jamie trail star 14 .7
+1.0 jamie loop win; burst star 14 0 30; say "JACKPOT!" 1.8
+2.4 jamie loop dance; * burst confetti 70 90 90 1.4
+2.4 * dark 0
+
+act manners "After You" road
+0.6 straker at -400; go -42 100; jamie at 400; go 42 95
+3.8 straker say "After you." 1.2
+1.4 jamie say "No, after YOU." 1.3
+1.5 straker go -30 60
+0.1 jamie go 30 60
+0.5 straker do idle; squash .85; jamie do hurt; squash .7; burst star 5 -8 20; * shake 3
+0.7 straker back -46 60; jamie back 46 60
+0.8 straker say "I insist." 1
+1.0 jamie say "I insist MORE." 1.1
+1.2 straker go -28 70; jamie go 28 70
+0.45 * burst star 8 0 30; shake 4; straker back -50 60; jamie back 50 60
+0.9 rat at -400; go 420 130
+1.4 rat say "'scuse me" 1; layer 2
+1.3 straker face right; jamie face right
+0.6 penguin at -400; go 420 100; layer 2
+0.7 crab at 420; go -420 110; layer 2
+0.7 butler at -400; go 420 120; layer -1; rate 1.7; say ""
+0.7 maid at 420; go -420 130; layer -1; rate 1.7
+0.5 chair at -420; go 420 270 gallop; trail dust 20 3; layer 1
+0.8 wolf at 420; go -420 240; layer 1
+0.9 straker face right; say "Busy road." 1.2; jamie face left
+1.8 warden at -470; go 480 130; layer -2; rate 2; trail dust 16 8; * shake 10
+1.0 * shake 12; straker face left
+1.0 * shake 14; jamie do crouch; straker do crouch
+1.0 * shake 12
+1.0 * shake 10
+1.3 straker face right; say "Together?" 1
+1.2 jamie loop thumbsup; burst star 6 6 28; say "together!" 1
+1.3 straker do jump; fly 0 0 .5 26; jamie do jump; fly 0 0 .5 26
+0.5 * burst star 34 0 34 1.4; flash ffffff .6; shake 13; straker knock -150 210; spin -400; jamie knock 150 230; spin 500
+2.0 goose at -400; go 0 90; layer 3
+4.65 goose do honk; squash .6; say "Honk." 1.4
+0.4 * spot goose; dark .5 .4
+2.2 * dark 0
+
+act dinner "Dinner is Served" castle
+0.0 * rain ember 5; supper at 40; layer 1
+0.7 straker at -400; go -60 110
+3.2 straker say "I could eat." 1.2
+0.7 butler at 400; go 130 58
+4.95 butler face left; do serve; say "The soup, sir." 1.5
+1.2 toad at 50 42; layer 2; face left
+0.9 toad do croak; burst ring 1 0 12
+0.3 straker do hurt; squash .8; say "It moved." 1.3
+1.8 toad do attack; * burst slime 14 -20 60; straker face left
+0.4 straker face right; say "It LICKED me." 1.4
+1.6 toad do jump; fly 420 0 1.2 90
+0.9 butler say "Overdone. Forgive me." 1.6
+1.9 butler do serve; say "The fish, sir." 1.4
+0.7 penguin at 50 42; layer 2; face left; burst water 14 0 10
+1.1 penguin say "hi" .8
+1.1 straker say "Is there bread?" 1.3
+1.6 penguin do slide; fly 420 0 1 60; spin 300
+0.7 butler do serve; say "The chef's surprise." 1.7
+0.7 jackbox at 40 42; layer 2; face left; burst smoke 8 0 8
+1.6 straker go -34 40; say "It's a box." 1.2
+1.7 straker say "...What's the surprise?" 1.5
+1.5 * slow .5 .5; jackbox hold pop
+0.35 jackbox loop out; straker knock -210 260; spin -560; * shake 16; flash fff0c0 .6; * burst confetti 80 20 100 1.3; * burst star 18 0 60 1.4
+0.5 jackbox do snap out; say "HA!" 1
+1.6 butler do serve; say "Served." 1.6
+1.5 jester at 400; go 200 90
+2.45 jester loop fan; say "Bravo, chef!" 1.6; burst note 6 0 60
+2.3 * dark 0
+
+act cards "A House of Cards" phobos
+0.0 * dark .35 .3; * rain card 7
+0.8 joker at 0 340; paper; fly 0 20 1.6 0; trail magic 26 3
+1.8 joker say "Pick a card." 1.4; * shake 3
+1.8 joker scatter .9; * flash c08aff .5; * burst magic 60 0 90 1.6; * burst card 34 0 90 1.5
+0.6 templar at -198; paper; form 1.1; layer -1
+0.25 reaver at -114; paper; form 1.1; layer -1
+0.25 shade at -30; paper; form 1.1; layer -1
+0.25 warlock at 54; paper; form 1.1; layer -1
+0.25 monk at 138; paper; form 1.1; layer -1
+0.25 ranger at 222; paper; form 1.1; layer -1
+1.4 * dark .1 .4; * rain card 2; * shake 8; * burst ember 50 0 20 2
+1.0 rat at -400; go -300 70
+1.65 straker at -420; go -280 100; rat go -180 60
+1.7 straker say "You six are very... still." 1.8
+2.2 straker go -262 40
+0.8 straker say "Are you made of paper?" 1.6
+1.9 straker face right; do idle; burst dust 2 14 40
+0.5 templar tip 81 .9
+0.62 reaver tip 81 .62
+0.26 * shake 5; burst dust 9 -170 3 1.4
+0.16 shade tip 81 .5
+0.2 * shake 6; burst dust 9 -78 3 1.4
+0.12 warlock tip 81 .42
+0.2 * shake 7; burst dust 9 14 3 1.4
+0.06 monk tip 81 .38
+0.2 * shake 9; burst dust 9 106 3 1.4
+0.04 ranger tip 84 .4
+0.38 * shake 18; burst dust 26 250 3 1.9; burst card 34 230 30 1.3
+1.3 straker say "...Nobody saw that." 1.6
+1.4 joker at 180; paper; turn 0; form .8; layer 1
+1.0 joker say "I saw that." 1.5
+1.7 straker face left; go -430 230; trail dust 24 1.5
+0.8 joker burst card 60 0 40 1.7; scatter .8; * burst magic 40 180 60 1.4
+1.6 rat go 0 80
+2.4 rat face left; say "Snap." 1.4
+2.0 * dark 0
+
+act ballet "Swan Lake, More or Less" lights
+0.0 * rain snow 26; dark .5 .2
+0.8 ballerina at -400; go -30 100 spin; trail magic 16 4; * spot ballerina
+3.8 ballerina loop spin
+1.0 ballerina do leap spin; fly 60 0 .6 34; burst star 9 0 30
+0.8 ballerina do leap spin; fly -40 0 .6 34; burst star 9 0 30
+1.0 ballerina do kick idle; burst petal 14 0 50
+1.0 shroom at -400; go -110 70; layer 1
+2.6 ballerina face left
+1.75 shroom do jump; fly -80 0 .4 14; squash .7
+0.5 shroom do root; spin 0; say "la la la" 1.2
+1.2 ballerina do kick idle; shroom do attack; squash .8
+0.9 ballerina loop spin; shroom loop walk; rate 2
+0.7 wolf at 400; go 110 90
+3.45 wolf do howl; burst note 9 -20 52
+0.5 wolf burst note 7 -20 52
+0.8 butler at -400; go -200 90; rate 1.4; layer -1; maid at 400; go 200 90; rate 1.4; layer -1
+1.0 ballerina do leap spin; fly 40 0 .6 40; burst star 12 0 40
+1.2 butler do serve; maid do curtsy
+0.9 ballerina do kick idle; shroom do jump; fly -100 0 .5 20; wolf do howl; butler do throw; maid do sweep; * rain note 10
+1.1 ballerina loop spin; shroom loop walk; rate 3; wolf do jump; fly 130 0 .5 18; butler do serve; maid do curtsy
+1.1 warden at 0 0; form 1.6; layer -2
+0.8 * rain petal 18; * spot off; dark .2 .5
+1.2 ballerina face right; do leap idle; fly 30 0 .6 30; warden face right
+1.0 warden say "I also dance." 1.6
+1.4 warden do stamp; * slow .5 .4
+0.45 * shake 26; flash e0f0ff .5; * burst snow 60 0 10 6; ballerina knock 120 330; spin 600; shroom knock -150 300; spin -500; wolf knock 200 250; spin 400; butler knock -160 280; spin -420; maid knock 190 300; spin 460
+2.0 warden say "..." 1.2
+1.6 warden do idle; say "Was it the shoes?" 1.8
+2.6 * dark 0
+
+act rise "Rise!" castle
+0.0 * rain ember 4; dark .25 .2; tomb at 70; layer -1
+0.8 necromancer at -400; go -60 55; trail soul 5 7
+6.45 necromancer face right; do cast; say "RISE, MY CHAMPION!" 1.6
+0.8 * bolt 70; shake 13; * burst soul 24 70 30 1.3; * burst smoke 10 70 6
+0.3 ducky at 70; face left; burst smoke 6 0 4; layer 1
+1.1 ducky squash .7; say "quack" 1
+1.5 necromancer do idle; say "..." 1
+1.3 necromancer say "No." .8
+1.1 ducky go 420 60; layer 1
+0.4 necromancer do summon; say "RISE, HORROR OF THE PIT!" 1.8
+0.9 * bolt 70; shake 15; * burst soul 30 70 30 1.5; * burst smoke 12 70 6
+0.3 jamie at 70 0; layer 1; burst smoke 6 0 4; loop front
+0.9 jamie do lookup; say "wrong pipe" 1.3
+1.6 jamie go 420 120; necromancer say "WHO IS ANSWERING THESE" 1.7
+2.0 necromancer do cast; say "ANYTHING. PLEASE. RISE!" 1.8
+0.7 * bolt 70; shake 18; * burst soul 40 70 30 1.7
+0.2 * bolt 20; * bolt 120
+0.4 * dark .7 .1; * shake 24
+0.5 * flash 60ffb0 .8; dark .3 .5; goose at 70; size 1.3; face left; layer 1; burst feather 30 0 20 1.4; trail soul 12 9
+0.9 goose do honk; squash .6; say "HONK." 1.3
+0.8 necromancer do hurt; back -90 70
+1.1 goose go -40 60
+0.4 necromancer say "Send it back. SEND IT BACK." 1.8
+1.65 necromancer face left; go -430 150; rate 2; goose go -430 120
+1.6 risen at 400; go 60 45
+3.6 risen face left; say "Sorry. Traffic." 1.7
+2.2 risen face right; say "Hello?" 1.2
+1.6 risen do reel; * spot risen; dark .6 .5
+2.0 * dark 0
+
+act duel "The Duel" road
+0.0 * rain petal 9
+0.6 straker at -400; go -110 100; ormolu at 400; go 110 70
+4.2 ormolu do boast; say "I am ORMOLU, Lord of the Golden Hair!" 2.2
+2.4 ormolu do boast; say "Winner of nine hundred duels!" 1.9
+2.0 straker loop idle; say "." .7
+0.9 ormolu do laugh; say "My blade has a NAME!" 1.6
+1.7 ormolu do boast; say "It is also Ormolu!" 1.6
+1.7 straker face left; burst dust 1 0 60
+0.7 crow at 400 150; loop fly; fly -110 68 1.7 -10; layer 2; face left
+0.8 ormolu do boast; say "Do you know who TAUGHT me?" 1.6
+1.0 straker face right; crow do land idle
+0.8 ormolu say "I did!" 1
+1.4 straker say "Finished?" 1.1
+0.6 ormolu loop ready; say "...I had more." 1.1
+1.4 crow loop fly; fly 420 190 1.4 0
+0.2 * dark .55 .3; zoom 1.18 0 1.2; straker do crouch; ormolu loop ready
+1.3 * slow .16 1.4
+0.1 straker do slash; fly 90 0 .24; trail star 60 .4; ormolu do swing; fly -90 0 .24
+0.16 * flash ffffff 1; * burst spark 60 0 40 1.7; * burst ring 1 0 40; shake 14
+0.3 straker hold crouch; ormolu hold swing
+0.9 * dark .3 .6; zoom 1 0 1.5
+1.2 ormolu do laugh; face right; say "HA! You missed!" 1.4
+1.6 straker loop idle; face right; say "Did I?" 1.2
+1.4 ormolu say "..." 1
+0.9 hat at -90 74; layer 2; fly -84 0 1.4 6; spin 200
+0.6 ormolu burst hair 70 0 60 1.5; say "MY HAIR!" 1.3
+1.5 ormolu do fall still; hold fall; burst dust 12 0 3; * shake 6
+1.8 straker go 420 100
+1.0 ormolu say "Nine hundred... and none." 2.2
+2.8 * dark 0
+
+act brawl "Everybody at Once" phobos
+0.0 * rain ember 14; dark .2 .2
+0.6 straker at -400; go 0 120
+3.4 bones at 420; go 90 90; bones#2 at -420; go -90 90; risen at 420; go 150 80; risen#2 at -420; go -150 80; gremlin at 420; go 60 100; gremlin#2 at -420; go -60 100
+2.6 straker face left; say "Six of you." 1
+1.2 straker face right; say "Bad evening for you." 1.3
+1.4 bones do lunge; gremlin do attack; * zoom 1.1 0 .5
+0.35 straker do dash; fly 62 0 .18; trail crowfeather 40 .3
+0.18 straker do slash; * slow .3 .5; * flash ffffff .45; shake 11
+0.1 gremlin knock 160 260 .3; spin 500; burst spark 24 0 20; bones knock 210 200 .9; spin 380; burst bone 9 0 30; burst spark 30 0 34
+0.7 straker face left; do gallowsHeel; fly -40 0 .4 34
+0.25 gremlin#2 knock -190 330 .3; spin -620; burst star 16 0 24; * shake 10
+0.35 bones#2 do slash
+0.2 straker do bellguard; * flash ffe090 .5; shake 9; * burst ring 1 -50 34; * burst spark 40 -56 34 1.3
+0.35 bones#2 do hurt; fly -110 0 .2
+0.25 straker do murderStep; fly -170 0 .22; trail crowfeather 90 .4
+0.2 * slow .3 .5; * flash 8a7aff .4; * burst crowfeather 30 -110 34 1.2; bones#2 knock 90 300 1; spin 460; burst bone 10 0 30; risen#2 knock 130 260 .3; spin 380; burst spark 26 0 34
+0.8 straker face right; do doubleJump; fly 60 0 .9 90; burst crowfeather 16 0 40
+0.5 risen face left; say "Oh, come on." .9
+0.4 straker do silverToss; * burst star 14 70 60
+0.5 risen knock 230 220 .3; spin 420; burst spark 34 0 34; * shake 12
+0.9 straker go 0 90; * zoom 1 0 1
+0.6 bones#3 at 420; go 60 200 walk; bones#4 at -420; go -60 200 walk; risen#3 at 420; go 110 170 rush; risen#4 at -420; go -110 170 rush; gremlin#3 at 420; go 90 190; gremlin#4 at -420; go -90 190; butler at 420; go 170 180; jester at -420; go -170 170; chair at 420; go 210 220 gallop; wolf at -420; go -210 230
+1.7 * shake 6; straker face right; say "...Fine." .9
+1.0 straker hold crouch; * dark .75 .4; zoom 1.22 0 1; * burst magic 30 0 30 .8
+0.5 straker trail magic 90 .8
+0.6 straker hold vesperOath; * flash c890ff .9; shake 22; * slow .22 1.1; * burst magic 90 0 40 2.4; * burst star 40 0 50 2; * burst ring 1 0 40
+0.12 * burst ring 1 0 40; bones#3 knock 260 330; spin 520; bones#4 knock -260 330; spin -520; risen#3 knock 300 260; spin 400; risen#4 knock -300 260; spin -400; gremlin#3 knock 220 420; spin 700; gremlin#4 knock -220 420; spin -700
+0.1 butler knock 330 300; spin 360; jester knock -330 300; spin -360; chair knock 360 260; spin 300; wolf knock -360 260; spin -300; * burst bone 30 0 50 2; * burst spark 80 0 40 2.4
+1.0 * dark .1 .6; zoom 1 0 1
+1.0 straker do idle; * rain crowfeather 7
+1.2 jamie at -400; go -60 150
+2.2 jamie loop lookup; say "did I miss it?" 1.4
+1.7 straker face left; say "A little." 1.2
+1.5 goose at 400; go 60 70; layer 2
+5.15 goose do honk; say "HONK." 1.1
+0.6 straker do hurt; jamie do hurt; say "RUN" .8
+0.5 straker go -430 230; jamie go -430 220; goose go -430 205; trail feather 12 3
+3.0 * dark 0
+
+act bowling "Dust to Dust" castle
+0.6 maid at -400; go -170 60
+4.05 maid do sweep; burst dust 12 34 6
+0.9 maid do sweep; burst dust 12 34 6
+1.0 skull at 400; layer 1; go -110 120 walk; spin -400; gremlin at 420; face left
+4.55 skull spin 0; turn 0; do leap idle
+0.6 maid say "I just did this floor." 1.6
+1.7 maid do swat
+0.4 skull fly 180 0 .9 60; spin 700; burst star 10 0 10; * shake 6
+0.1 gremlin go 200 190
+1.45 gremlin face left; do attack; skull fly -120 6 .8 46; spin -800; burst star 8 0 10
+0.3 gremlin say "heh" .7
+0.5 maid do swat; skull fly 180 6 .7 40; spin 900; burst star 8 0 10; * shake 5
+0.7 gremlin do attack; skull fly -120 6 .55 30; spin -1000; burst star 8 0 10; * shake 5
+0.55 maid do swat; rate 1.4; skull fly 180 8 .45 22; spin 1200; trail star 40 3; * shake 6
+0.45 gremlin do attack; rate 1.4; skull fly -120 10 .36 16; spin -1400; * shake 6
+0.36 maid do swat; rate 2; skull fly 180 12 .3 12; spin 1600; * shake 7
+0.3 gremlin do attack; rate 2; skull fly -120 14 .24 8; spin -1800; * shake 7
+0.05 velscour at 30 0; form .5; layer -1
+0.2 maid do swat; rate 2; skull fly 180 14 .22 6; spin 2000; * shake 8
+0.22 gremlin do attack; rate 2; skull fly -120 16 .2 5; * shake 8
+0.2 velscour say "What is this rack" .8; maid do swat; * slow .12 1.3; skull fly 26 62 .1 0
+0.12 velscour knock 170 300; spin 640; burst star 30 0 60 1.5; * flash ffffff .7; shake 20; skull knock -60 210; spin -500
+1.5 maid rate 1; do curtsy; say "Strike." 1.3; gremlin rate 1
+1.4 gremlin do bowl; burst confetti 40 0 40
+1.4 skull say "ow" .9
+1.5 velscour say "You are all dismissed." 1.8
+2.4 * dark 0
+
+act spot "The Grand Speech" castle
+0.0 * dark .72 .1; velscour at -60; form 1; * spot velscour
+1.5 velscour do grand; say "TREMBLE!" 1.2
+1.5 velscour loop talk; say "For tonight, all eyes are upon me!" 2.2
+2.0 crab at 380; go 120 60; layer 1
+1.2 * spot crab
+0.8 velscour do huff; say "...Excuse me." 1.2
+1.4 velscour go 100 110; rate 1.6
+1.0 crab go -90 120
+0.3 velscour do snap; say "UPON ME, I said!" 1.4
+1.6 velscour go -80 130; rate 1.6
+0.9 crab go 150 230
+1.0 velscour do stamp; loop stamp; burst dust 10 0 2; say "HOLD STILL!" 1.3
+1.5 velscour go 140 190; rate 2.4
+0.9 crab go -160 260
+0.8 velscour rate 1; loop laugh; say "" ; do sigh; burst dust 3 0 60
+1.4 crab do idle; say "click click" 1.2; burst note 6 0 12
+1.3 crab burst heart 8 0 16; * burst petal 40 -160 200 1.2
+0.5 velscour say "They are THROWING FLOWERS" 1.7
+1.6 velscour go -120 60
+4.55 velscour do point; say "I will buy this crab." 1.7
+1.6 warden at 60 0; form .4; layer -2; * spot velscour; dark .4 .3
+0.8 velscour face right
+0.5 warden say "She is with me." 1.6
+1.8 velscour do hop; go -430 150; rate 2
+1.0 crab go 40 60; * spot crab
+1.4 crab burst heart 10 0 14; warden burst heart 10 0 120
+2.4 * dark 0
+
+act dog "Good Dog" willow
+0.0 * rain leaf 6
+0.6 straker at -400; go -90 100
+2.8 wolf at 400; go 130 60
+4.75 wolf do shy; say "GRRRR" 1.4; * shake 4
+1.6 straker say "Easy..." 1
+1.2 wolf go 50 80; say "GRRRRRR" 1.2
+1.2 mallet at -80 40; layer 2; straker say "Fetch!" .9; do slash; mallet fly 430 0 1.1 90; spin 800
+0.7 wolf face right; go 430 270; trail dust 26 2
+1.8 straker say "Works every time." 1.4
+1.9 wolf at 430; size 1; go 40 140; mallet at 0; with wolf 34 22; spin 0; turn 0; layer 2
+2.7 mallet free; fly 14 0 .3 10; wolf do shy
+0.7 wolf burst heart 6 0 40; straker say "Oh no." 1
+1.3 straker do slash; mallet fly 430 0 1.1 120; spin 800
+0.4 wolf go 430 290; trail dust 26 2
+2.6 bones at 430; go -430 235 walk; rate 2.4; say "NOT THE STICK! NOT THE STICK!" 2.2; layer 1
+0.5 wolf at 430; go -430 250; trail dust 26 3; layer 1; wolf burst heart 4 0 40
+0.9 straker face left
+2.6 straker face right; say "..." 1.1
+1.2 wolf at -430; go -130 120
+0.8 straker face left
+1.6 wolf do howl; burst note 9 0 60
+0.6 straker say "All right. You can stay." 1.8; wolf burst heart 14 0 50 1.4
+2.4 bones at 430; go 190 70; wolf face right
+2.6 bones say "Has it gone?" 1.2
+1.2 wolf face right; do shy; * shake 3
+0.6 bones say "Ah." .7
+0.7 bones go 430 260; rate 2.6; trail dust 20 2; wolf go 430 280; trail dust 20 2
+2.6 * dark 0
+
+act danceoff "The Dance-Off" dawn
+0.0 * rain note 5; velscour at 250; face left; stevie at -260
+1.0 velscour do grand; say "Dance! Or be dull!" 1.6
+1.4 jamie at -400; go 0 110; * dark .35 .6; spot jamie
+3.8 jamie loop dance; burst note 6 0 40
+1.0 jamie burst star 8 0 30
+1.0 jamie loop win; stevie do laugh; say "He is good!" 1.2
+1.2 jamie go -170 110; jester at 400; go 0 120; * spot jester
+3.55 jester do flip; fly -30 0 .5 24; burst star 10 0 40
+0.6 jester do flip; fly 30 0 .5 24; burst star 10 0 40
+0.7 jester do bauble; burst confetti 26 0 60
+1.0 jester do fan; velscour do snap; say "Seen it." 1.1
+1.2 jester go 170 100; ballerina at -400; go 0 130 spin; * spot ballerina
+3.0 ballerina do leap spin; fly 0 0 .6 46; burst star 16 0 50
+0.9 ballerina do kick idle; burst petal 20 0 40; velscour say "Hmm. Hm!" 1.1
+1.4 ballerina go -90 100; chair at 420; go 0 200 gallop; * spot chair
+2.3 chair do buck; burst dust 8 0 2
+0.8 chair do scrape; burst dust 8 0 2
+0.7 chair do buck; stevie say "Is that a chair?" 1.3
+1.2 chair go 90 120 gallop; straker at -420; go 0 110; * spot straker
+3.8 straker say "I don't dance." 1.3
+1.7 straker loop idle; velscour do huff; say "COWARD!" 1
+1.2 * slow .5 .6; straker do gallowsHeel; fly 0 0 .5 30; burst magic 20 0 40
+0.55 straker do doubleJump; fly 0 0 .8 70; burst crowfeather 20 0 40; * shake 5
+0.8 straker do silverToss; burst star 24 0 70; * flash fff0d0 .4
+1.0 straker do vesperOath; * burst magic 60 0 50 1.8; * flash c890ff .5; shake 9
+0.9 straker do idle; say "Much." 1.2
+1.5 stevie do laugh; jamie loop dance; jester do flip; * rain confetti 60
+1.0 velscour loop laugh; say "And the winner is..." 1.6
+1.8 toad at 0 340; fly 0 0 .6 0; layer 3; straker go -44 90; * spot toad
+0.6 toad squash .4; do land; * shake 8; * burst dust 12 0 3
+1.0 toad do croak; burst ring 1 0 14; burst note 10 0 24
+1.4 velscour do grand; say "THE TOAD!" 1.8; * burst confetti 120 0 130 1.7
+0.5 ballerina loop spin; chair do buck; jester do flip; stevie do hug; straker do hurt; * rain confetti 90
+1.4 jamie say "fair enough" 1.4; jester do flip; chair do buck
+2.6 * dark 0
+
+act spring "Spring is Here" oak
+0.0 * rain leaf 7; spring at 0; layer 1
+0.8 jamie at -400; go -60 110
+3.0 jamie say "ooh" .8
+0.9 jamie do jump; fly 0 14 .5 30
+0.5 spring do up; jamie do jump; fly 0 340 .5 0; burst star 8 0 6; say "weee" .6
+1.6 jamie hold fall; fly 0 14 .5 0
+0.5 spring do up; jamie do jump; fly 70 0 .8 110; burst star 8 0 6
+0.9 jamie loop win; say "you try!" 1.1; face left; straker at -400; go -60 110
+3.2 straker say "I have dignity." 1.5
+1.7 jamie loop sad; say "aww" 1
+1.3 straker say "...One go." 1.1
+1.2 straker do jump; fly 0 12 .5 26
+0.5 spring do up; straker do doubleJump; fly 0 360 .6 0; trail crowfeather 50 .7; * shake 6
+1.2 jamie loop lookup
+0.9 * burst crowfeather 16 0 330 .6; * shake 5
+0.6 straker hold hurt; fly -90 0 .55 0; spin 300
+0.55 straker spin 0; turn 0; hold deathLand; * shake 9; burst dust 14 0 3
+0.9 straker say "Again." 1.2; jamie face left
+1.8 * shake 6
+0.7 * shake 8; warden at 460; face left; go 40 60; layer -1; jamie face right; straker do idle
+0.7 * shake 9
+0.7 * shake 9
+0.7 * shake 10
+0.7 * shake 10
+0.7 * shake 11
+0.7 * shake 11
+1.2 warden say "Me now." 1.4
+0.9 jamie go 150 150; straker go -160 110
+1.4 warden hold cleaveHold; fly 0 0 .5 24
+0.5 spring squash .1; off; * shake 26; flash fff0d0 .4; * burst dust 30 0 4 2
+0.9 warden loop idle; say "..." 1.4
+1.4 warden say "It is brok" .6
+0.55 spring at 0; do up; warden hold stagger; fly 0 460 .4 0; * shake 20; * burst star 30 0 20 2; * burst dust 24 0 4 1.6; burst smoke 10 0 5
+1.2 jamie loop lookup; face left; straker face right
+1.2 jamie say "should we move?" 1.4
+1.6 straker say "Probably." 1
+0.9 straker go -420 200; jamie go 420 190
+0.9 * dark .3 .5
+0.6 warden hold cleaveStuck; at 0 460; fly 0 0 .28 0
+0.28 * shake 40; flash ffffff .9; * burst dust 60 0 6 3; * burst leaf 60 0 60 3; * burst star 24 0 20 2.4; spring off; warden squash .5
+1.6 warden loop idle; say "Again." 1.6
+2.4 * dark 0
+
+act stone "The Sword in the Stone" oak
+0.0 * rain mote 7; * dark .3 .2; sword at 0; layer 1; * spot sword; sword trail star 6 60
+1.0 * card "Whoever draws this sword shall be king."
+3.2 straker at -400; go -34 110
+3.4 straker face right; do slash; say "Hnnng!" 1
+0.9 straker do crouch; burst dust 5 20 2; * shake 3
+0.8 straker say "It is glued." 1.2
+1.4 straker go -170 100
+0.6 ormolu at 400; go 40 80
+4.75 ormolu do boast; say "Stand back. It knows me." 1.6
+1.8 ormolu do swing; * shake 5; sword turn 4
+0.7 sword turn 0; ormolu do sad; say "It does NOT know me." 1.6
+1.8 ormolu go 170 80; warden at -470; go -76 70; layer -1; * shake 8
+0.8 * shake 9
+0.8 * shake 10
+0.8 * shake 11
+0.8 * shake 12
+0.8 * shake 12
+1.4 warden hold cleaveUp; say "HRRRRRR" 1.4; * shake 9
+0.7 * shake 14; sword turn -5; * burst dust 14 0 3
+0.4 sword turn 5; * shake 16
+0.4 sword turn 0; warden hold stagger; say "My back." 1.5
+2.0 warden go -230 60; layer -2
+1.4 velscour at 400; go 40 90; rate 1.3
+4.25 velscour do point; say "I COMMAND you, sword!" 1.5
+1.8 velscour do stamp; loop stamp; say "OUT! OUT! OUT!" 1.4; * shake 5
+1.6 velscour do huff; say "It is a stupid sword." 1.4
+1.6 velscour go 110 80
+1.0 rat at 400; go 14 70; layer 2
+5.75 rat do attack; squash .8
+0.7 rat say "squeak" .8
+0.7 sword with rat 8 10; turn 70; layer 3; * flash fff0c0 .9; shake 10; * burst star 60 0 40 2; * burst magic 40 0 40 1.6; * dark 0 .4
+0.5 straker do hurt; ormolu do sad; velscour do hop; say "WHAT" 1.2; warden do stagger
+1.6 rat go -430 45; * spot rat; sword trail star 24 9
+1.0 ormolu hold fall; burst dust 8 0 2
+1.2 warden say "Hail the king." 1.8; straker hold crouch; * rain petal 24
+2.0 velscour do sigh; say "...Hail." 1.4
+1.6 * burst confetti 90 0 150 1.8
+2.2 * dark 0
+
+act chase "The Great Chase" bellmourn
+0.0 * rain mote 4
+0.8 straker at -430; go 430 210; trail dust 14 4
+0.9 goose at -430; go 430 200; rate 2; say "HONK HONK" 1.4; trail feather 9 4
+2.8 jamie at 430; go -430 190; say "goose goose goose" 1.6; trail dust 14 4
+0.5 straker at 430; go -430 190; trail dust 14 4; layer -1
+1.0 goose at 430; go -430 185; trail feather 9 4; say "HONK" 1
+3.2 butler at -430; go 430 200; rate 2.4; layer -1; say "The bill, sir!" 1.5; maid at -480; go 430 190; rate 2.4
+0.5 straker at -430; go 430 190; layer 1; jamie at -460; go 430 200; layer 2
+0.8 velscour at -430; go 430 185; rate 2.6; say "WAIT FOR ME" 1.5
+0.8 goose at -430; size 1.4; go 430 180; trail feather 14 4
+3.0 chair at 430; go -430 250 gallop; velscour with chair -4 24; layer 2; say "MUSH!" 1.2; trail dust 20 4
+0.7 wolf at 430; go -430 240; layer 1; jamie with wolf -4 28; face left; loop surf
+0.6 penguin at 430; loop slide; fly -430 0 3 0; trail snow 20 3; layer 2
+0.4 goose at 430; size 1.8; go -430 220; trail feather 20 4; say "HONK!!" 1.2; * shake 4
+3.4 rat at -430; go 430 260; rat#2 at -460; go 430 255; rat#3 at -495; go 430 262
+0.4 toad at -430; fly -220 0 .5 40; loop air; straker at -430; go 430 185
+0.5 toad fly 0 0 .5 40; crab at -430; go 430 200
+0.5 toad fly 220 0 .5 40; bones at -430; go 430 200; rate 2.4; layer -1
+0.5 toad fly 440 0 .5 40; warden at -480; go 480 230; rate 3; layer -2; say "TOO MANY" 1.4; * shake 12
+0.7 * shake 13
+0.7 * shake 13; goose at -470; size 3; go 470 210; trail feather 40 5; layer 2; say "HONK!!!" 2
+0.7 * shake 16
+0.7 * shake 16
+0.7 * shake 16
+2.4 * burst feather 30 0 200 2
+1.4 straker at -430; back -200 60 run; face right
+0.1 jamie at 430; back 40 80; face right
+5.1 straker go -10 60; rate .7; jamie back 14 24; face right
+3.45 * burst star 14 2 30; straker do hurt; fly -40 0 .3 20; jamie do hurt; fly 44 0 .3 20; * shake 6
+0.7 jamie face left; say "oh. it's you" 1.3
+1.5 straker rate 1; do idle; say "Is it gone?" 1.2
+1.5 goose at 0 340; size 1; fly 0 0 1.4 0; trail feather 12 1.4; layer 3
+1.5 goose do honk; squash .5; burst ring 1 0 24; say "Honk." 1.5
+0.9 * spot goose; dark .7 .4; straker hold deathLand; jamie loop sad
+2.2 * dark 0
+
+act strings "No Strings Attached" cloister
+0.0 * rain petal 4; dark .3 .2
+0.8 puppet at -400; go 0 75; * spot puppet
+5.55 puppet do kick; burst note 6 0 60
+1.0 puppet do kick; burst note 6 0 60
+1.0 puppet do jump; fly 0 0 .6 26
+0.6 puppet do land; squash .7; burst star 8 0 6
+0.9 straker at 400; go 130 110
+2.6 straker say "Who holds the strings?" 1.6
+2.0 puppet say "Strings? What strings?" 1.6
+1.9 straker say "Those strings." 1.1
+1.4 puppet face left; say "..." 1
+1.2 puppet face right; say "Oh no." 1
+1.2 * spot off; dark .45 .4; shake 9
+0.8 * shake 11; straker face right
+0.8 * shake 13; straker face left; jamie at -10 -260; size 6; layer -3; loop front
+0.3 jamie fly -10 -44 1.7 0; * shake 16
+0.9 * shake 14
+1.1 jamie say "hi!" 1.2
+0.5 straker do hurt; squash .7; puppet do hurt; squash .8
+1.6 jamie loop thumbsup; say "you dance good" 1.6
+2.0 puppet say "...Thank you?" 1.4
+1.7 puppet do kick; burst heart 7 0 60; jamie loop dance; * rain confetti 34; dark .1 .6
+1.0 puppet do kick; burst heart 7 0 60
+0.4 straker say "I need to sit down." 1.7
+0.7 puppet do jump; fly 0 0 .6 26
+1.0 puppet do kick; burst note 8 0 60
+1.4 * dark 0

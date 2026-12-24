@@ -8,3 +8,6 @@
 
 # Your country, in two letters, so that the right Wi-Fi channels are used:
 country=US
+
+# Sounds of your own for the console's menus: make a folder named sounds beside this file, put .wav files in it,
+# and choose them on the console: Settings, Sound, Choose each of the console's sounds.

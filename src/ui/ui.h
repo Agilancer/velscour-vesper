@@ -26,6 +26,8 @@ enum { I_WIFI0, I_WIFI1, I_WIFI2, I_WIFI3, I_CABLE, I_PAD, I_BLUE, I_LOCK, I_SOU
 
 // ---- sound.c ----
 enum { S_MOVE, S_OK, S_BACK, S_NO, S_OPEN, S_LAUNCH, S_OFF, S_BOOT, S_N };
+const char *sound_key(int s); const char *sounds_own(void); void sounds_chosen(void); void sound_try(int s, const char *id);      // which sound each of them is: settings `sound_move=...`; the folder of somebody's own; read the settings again; hear one
+extern bool rows_hush;
 void sound_open(void); void sound_follow(void); void sound_close(void); void sound(int which); void volume_set(int percent);
 void sound_ready(int s); bool sound_awake(void); float sound_heard(void); void sound_shape(int s, float low[], float high[], int n); void sound_film(int16_t *o, int n); bool filming(void);
 
@@ -52,7 +54,7 @@ void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void dra
 pid_t run_web(const char *verb, const char *arg); bool kept_child(pid_t p, int code); void fetch_first(Game *g); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); int deep; float blur, head, foot, from; bool bar, own; } Page;   // deep: how far from home, so that what comes slides in from the right side; then how the background lies under it (gfx.h, back_lay); bar: with the clock over it; own: it sees to its own coming
-extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
+extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
 void go(const Page *p); void start(Game *g);
 
 // ---- scene.c: the living backgrounds ----
@@ -61,11 +63,12 @@ void scene_set(int i, Game *g); bool scene_ready(void); bool scene_warm(void);  
 void scene_cam(float x, float y);                      // where one looks: what is near slides further than what is far
 void scene_draw(float blur, float head, float foot, float from); Col scene_tone(float a);    // the light its sky throws on things
 Col tint_col(const float t[3], float a);
+bool show_begin(void); bool show_ready(void); void show_end(void); void show_draw(float light);      // show.c: the screensaver
 void boot_over(void);                                  // the last of the start-up, over the home it opens on
 
 // ---- widgets.c ----
 typedef struct { int icon; char label[100], value[90]; int id, arg; enum { R_ACT, R_PICK, R_SLIDE, R_INFO, R_HEAD } kind; float at; Col tone; } Row;   // PICK: < value >; SLIDE: at 0..1
-typedef struct { Row r[80]; int n, sel; float y, glow; } Rows;
+typedef struct { Row r[160]; int n, sel; float y, glow; } Rows;
 Row *row(Rows *l, int kind, int id, int icon, const char *label, const char *fmt, ...) __attribute__((format(printf, 6, 7)));
 void rows_draw(Rows *l, float x, float y, float w, float h, bool lit); int rows_key(Rows *l, int k);      // the id acted on: +1000 with RIGHT, +2000 with LEFT, +3000 with X; -1 none
 void topbar(const char *title); void status(float a); extern float hint_y; void hints(const char *const *h);       // pairs: button, what it does; NULL ends

@@ -29,6 +29,8 @@ step "its own games: Aces of the Hollow, out of the browser game's art; Jump Wor
 tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)
 tools/game_fetch.sh jwj "$W/jwj-src"; python3 tools/jwj_pack.py "$W/jwj-src" build/jwj; python3 tools/jwj_bake.py build/jwj; du -sh build/jwj
 tools/esbuild.sh build/esbuild; tools/game_fetch.sh vesperwrithe "$W/vw-src"; tools/vw_pack.sh "$W/vw-src" build/vesperwrithe
+step "the screensaver's cast, and the sounds there are to choose from, out of those three games"
+python3 tools/show_bake.py build/vesperwrithe build/jwj build/show build/aces; python3 tests/show_test.py build/show/cast.txt; python3 tools/sound_bake.py build/vesperwrithe build/jwj build/aces build/sounds
 
 step "the system"
 P=systemd,systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,libnss-resolve,kmod,util-linux,mount,fdisk,e2fsprogs,procps,iwd,bluez,seatd,cage,wlr-randr

@@ -40,7 +40,9 @@ The first report of a start that worked: kernel 4.1 s, the rest 17.2 s. The long
 - The compositor draws an arrow of its own wherever a program has not hidden it, as soon as anything with a pointer is there; the touchpad of a PlayStation pad is enough. Now every arrow it or the browser can find is an empty
   picture (`share/cursors`).
 - A web game that was ready sooner than its loading page was drawn stayed hidden behind "loading". `share/boot.html` now says that it is up before it leaves.
-- `make clean` also deletes the packed games (`build/aces`, `build/jwj`, `build/vesperwrithe`); the desk then shows their tiles, but they cannot start.
+- A window behind another gets no pictures to draw: a second `vesper-ui` on the desk stands still for ever unless it films (`VV_FILM`). To measure one, let the desk start it.
+- Letting go of a button is a word of its own. *See it now* was ended by the release of the very A that had called for it; a test that only looked at the page would not have seen it.
+- `make clean` also deletes the packed games (`build/aces`, `build/jwj`, `build/vesperwrithe`) and what is baked out of them (`build/show`, `build/sounds`); the desk then shows their tiles, but they cannot start.
 - A script that runs `make` with errors hidden goes on with the **old** program. Look at the build's own output before believing a test.
 - A quick native game was up before its tile had opened. It is started after that now (`send_at` in `pages.c`).
 - A compound literal given to an effect in Aces dies when the call returns; the sanitizers found it.

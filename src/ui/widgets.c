@@ -46,8 +46,9 @@ void rows_draw(Rows *l, float x, float y, float w, float h, bool on) {
         if (r->label[0]) text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } } q += rh; }
   pop(); unclip();
 }
+bool rows_hush;                                          // whoever draws the list makes its own sounds
 int rows_key(Rows *l, int k) {
-  settle(l); if (!l->n) return -1; if (k == K_UP || k == K_DOWN) { int d = k == K_UP ? -1 : 1, i = l->sel + d; while (i >= 0 && i < l->n && !stops(&l->r[i])) i += d; if (i >= 0 && i < l->n) { l->sel = i; sound(S_MOVE); } return -1; }
+  settle(l); if (!l->n) return -1; if (k == K_UP || k == K_DOWN) { int d = k == K_UP ? -1 : 1, i = l->sel + d; while (i >= 0 && i < l->n && !stops(&l->r[i])) i += d; if (i >= 0 && i < l->n) { l->sel = i; if (!rows_hush) sound(S_MOVE); } return -1; }
   Row *r = &l->r[l->sel]; if (!stops(r)) return -1; if (k == K_A) return r->kind == R_SLIDE ? -1 : r->kind == R_PICK ? r->id + 1000 : r->id; if (k == K_X) return r->id + 3000; if (r->kind != R_ACT && (k == K_LEFT || k == K_RIGHT)) { sound(S_MOVE); return r->id + (k == K_RIGHT ? 1000 : 2000); } return -1;
 }
 

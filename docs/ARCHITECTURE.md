@@ -189,14 +189,15 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 
 | File | What is in it |
 | --- | --- |
-| `main.c` | The loop, the library (`games_load`), what comes over the socket (`hear`), page changes (`draw`), dimming, the film machine for tests |
+| `main.c` | The loop, the library (`games_load`), what comes over the socket (`hear`), page changes (`draw`), when the screensaver comes and goes (`resting`), the film machine for tests |
 | `pages.c` | Home, backgrounds, library, find, loading, menu, settings. Each is a `Page`: `open`, `draw`, `key`, `tick`, and how the background lies under it |
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
 | `boot.c` | The start-up film |
+| `show.c` | The screensaver: the stage, its people, its specks, and the reader of `share/show/skits.txt` |
 | `gfx.c`, `gfx.h` | Drawing: a batch of quads, rounded boxes, glows, pictures, letters (`stb_truetype`), the background's canvas and its effects. The native games draw with it too |
 | `window.c` | The Wayland window and its EGL context, shared with the games |
-| `sound.c` | The console's sounds, and the clock the film runs on |
+| `sound.c` | The console's sounds, those chosen in their place, and the clock the film runs on |
 | `net.c` | Wi-Fi and Bluetooth over the system bus; nothing in it ever waits |
 | `keynames.c` | The names of keys |
 
@@ -204,6 +205,9 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 - **The background** is drawn 360 rows high, pixel on pixel, and laid over the screen enlarged; `back_lay` frosts and darkens it as each page wants.
 - **The film** follows the sound card's clock, not the wall's: `sound_heard()` says how far the ear is. Its beats are in `share/sounds/start-up.cues`. With no sound it runs on the ordinary clock.
 - **The loading screen exists twice**, in `load_draw` and in `share/boot.html`. They must stay the same to the pixel: the browser takes over from the screens with that picture.
+- **The screensaver** (the Vesper Theatre) begins after `rest` minutes on any page but the loading screen and a game's menu. Everybody on its stage, the curtain and every speck is a piece of one picture (`show/cast.png`, 2048 wide), so a frame is a few
+  batches. That picture is loaded when the lights have gone down, and given back when a button wakes the console; the button does nothing else. Where pictures come slower than 24 a second it halves its specks, up to three times, and leaves out the reflections. After an hour, or
+  with `saver=mark`, or where the cast was never baked, the mark alone wanders in the dark.
 - A new picture for the screens comes from `tools/make_art.py`, a new background from `tools/make_backgrounds.py`. Never by hand.
 
 ## Sound
@@ -216,6 +220,9 @@ There is no sound server: whoever plays has the ALSA device to itself. `vesper-s
 - it runs when a sound card or a screen appears (udev), before `vesperd` starts, and when the setting changes. Running screens notice and move over (`sound_follow`).
 
 The screens' volume is the card's own mixer control where it has one, else a software one (`mixer_volume`). Sounds are 48 kHz, stereo, 16 bit WAV files.
+
+**Which sound is whose choice**: `sound_move`, `sound_select`, `sound_back`, `sound_error`, `sound_open`, `sound_launch`, `sound_power-off`, `sound_start-up` in the settings. Empty: the console's own. `none`: silence. A name: `share/sounds/more/<name>.wav`, out of a game, in one
+(`more/list.txt` says what they are called). `mine/<file>`: a `.wav` from the folder `sounds` on the small part of the card, of any rate, 8, 16, 24 or 32 bits, up to eight seconds of it. If a chosen file is gone, the console's own is heard. The start-up can only be its own or silent: its film is cut to it.
 
 ## Network and Bluetooth
 
@@ -261,7 +268,9 @@ journal, is checked at each start, and to which whole files are written beside a
 | `ui_sounds`, `motion` | `on` `off` | The console's own sounds; moving backgrounds |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |
 | `low_memory` | `auto` `on` `off` | Adds a web game's `query_low`; `auto`: under 1.5 GB |
-| `rest` | minutes, 0 never | Dims the picture |
+| `rest` | minutes, 0 never | When the screensaver begins |
+| `saver` | `show` `mark` | The Vesper Theatre, or the mark in the dark |
+| `sound_move` and seven more | empty, `none`, a name, `mine/<file>` | See *Sound* |
 | `clock`, `zone` | `12` `24`; `Europe/Paris` ... | |
 | `github` | a GitHub name | Whose games *Find games on GitHub* lists, in the Web Player |
 | `updates` | `owner/repo` | Where `vesper-update` looks |

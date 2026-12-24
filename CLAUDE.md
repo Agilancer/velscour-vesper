@@ -11,7 +11,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
   pads; holds the game in its own cgroup under the menu. Its header lists the socket's words. Keep it about a megabyte.
 - `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
-  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files).
+  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files, or what somebody chose instead), `show.c` the screensaver.
 - `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop|renew|back <id>`, `add <where>`, `scan <name>`.
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
@@ -37,7 +37,10 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - **The backgrounds** are `src/ui/scene.c`: Vesperwrithe's own skies, drawn 360 rows high and laid over the screen, layer by layer. A new one is a line in `S`; then
   `python3 tools/make_backgrounds.py <vesperwrithe checkout>` gathers its pictures and, with the desk running, `tools/bake_thumbs.sh <id>` takes its small one.
 - **The start-up film** (`src/ui/boot.c`) is cut to the owner's own track (`share/sounds/start-up.wav`; its beats are `start-up.cues`) and runs on the sound card's clock.
-  The other sounds are the owner's too: replace a file, never synthesise one. 48 kHz, stereo, 16 bit.
+  The other sounds are the owner's too: replace a file, never synthesise one. 48 kHz, stereo, 16 bit. What may be chosen in their place comes out of the owner's games (`tools/sound_bake.py`) or off the card (`sounds/*.wav` on its small part).
+- **The Vesper Theatre** (the screensaver; the owner's: impressive, full of particles, the games' own people fooling about and fighting): the acts are written in `share/show/skits.txt` (its head explains the language), played by `src/ui/show.c`,
+  with a cast baked out of the three games by `tools/show_bake.py` (never committed). After a change: `python3 tests/show_test.py build/show/cast.txt`, `tests/show_play.sh <act>`, and **look at it**: `tools/show_film.sh <act> 60 out.png`.
+  Vesperwrithe's own rules hold on this stage too: nobody says that Velscour is small, and nothing of Tessariel's stands beside him.
 - **While it starts** (`src/ember.c`, on the kernel's own picture) and while anything loads, the screen says in words what is being done: `note "..."` in a script,
   `note()` in vesperd, `stage` in `boot.c`, `step()` in `web.c`. A start that shows no picture is counted however long it took; four, or 75 seconds of nothing, leave a report.
 - **What a Pi 3 can draw**: a batch gets a new buffer (`flush`; writing over one makes the chip finish all it has first), a program is made when first used, and a full-screen effect
@@ -52,7 +55,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - The version is `VV_VERSION` in `src/common.h`: a merge into `main` with a new one puts it out under Releases (`docs/RELEASING.md`), so write `docs/RELEASE_NOTES.md` with it. Raise `share/os` when the programs need something a card written before does not have.
 
 ## Trying it
-- `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
+- `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && python3 tests/show_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
 - **A `//` comment goes at the END of its line**: in the middle it takes the code after it along (home forgot what was last played that way, from the first commit on).
 - Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
   (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with

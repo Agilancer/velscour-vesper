@@ -38,7 +38,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.2.0, December 2026)
+## Where it stands (version 0.2.1, December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -53,6 +53,8 @@ Everything the owner has asked for is built and on the card:
 | Consoles that are out there take each version through their own updater | Done, tried on a card of 0.1.0 in a container |
 | No mouse arrow; no "Find games" on home; "Restart" | Done |
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
+| A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
+| A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
 | Every performance improvement that could be found | Done for now; what is left is listed below |
@@ -96,7 +98,8 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
 4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
-5. **Asked for, not made yet**, in this order: a screensaver with particles and the games' characters in little skits (they fight, they fool about); a sound of the owner's choice for each thing in the interface; emulators (Game Boy, Game Boy
+5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
+6. **Asked for, not made yet**, in this order: emulators (Game Boy, Game Boy
    Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn), each its own app on home with an icon in the manner of its console, no ROMs, an easy place to put the owner's; then a list of other open source games
    whose art and sound may be handed out.
 
@@ -110,7 +113,7 @@ Kept from what they have said while this was made; they outrank anybody's own id
   slightly retro air. Never beveled, never "nineties", never a picture of the 3D-printed case: a first interface made out of the
   case's own parts was thrown out. The case is inspiration at most.
 - **The start-up** is to be spectacular and unlike any other console's, cut to their own track.
-- **Sounds** are theirs (`share/sounds/`). Replace a file when they hand over a new one; never make one up.
+- **Sounds** are theirs (`share/sounds/`). Replace a file when they hand over a new one; never make one up. They asked that each can be changed for another: those come out of their own games, or from the card.
 - **Loading** always says what is going on, in plain words.
 - **Performance** matters everywhere: the machine is small, and games come first.
 - They test on real hardware, are quick to try things, and like to be told plainly what to do: short steps, the download
