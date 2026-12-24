@@ -51,6 +51,7 @@ ln -sf /run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"; mkdir -p "$R/
 in_root systemctl -q enable vesper-data vesper seatd iwd bluetooth systemd-networkd systemd-resolved systemd-timesyncd
 in_root systemctl -q mask systemd-logind getty@tty1 console-getty getty.target systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer e2scrub_all.timer e2scrub_reap systemd-pcrlock-make-policy ldconfig systemd-hwdb-update systemd-update-done systemd-journal-catalog-update systemd-machine-id-commit systemd-firstboot first-boot-complete.target plymouth-start 2>/dev/null || true
 in_root systemctl set-default -q multi-user.target
+if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-data.service vesper.service seatd.service iwd.service bluetooth.service 2>&1 | tee /dev/stderr | grep -E 'is not executable|Unknown|not found'; then exit 1; fi   # (a service whose program is elsewhere is a console with no picture)
 
 step "what a console has no use for"
 rm -rf "$R"/var/lib/apt/* "$R"/var/cache/* "$R"/var/log/* "$R"/usr/share/{doc,man,info,locale,lintian,bug,pixmaps,gtk-doc,applications,bash-completion,zoneinfo/right,zoneinfo/posix} "$R"/usr/lib/apt "$R"/etc/apt "$R"/usr/bin/apt* "$R"/boot/{vmlinuz,initrd,config,System}* "$R"/usr/lib/python3* "$R"/usr/share/python3 "$R"/etc/chromium/master_preferences

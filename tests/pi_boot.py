@@ -58,10 +58,11 @@ try:
     if not pi.shell(420): ok('it starts, and a shell answers', False, open(f'{out}/serial-1.txt', 'rb').read()[-5000:].decode(errors='replace')); raise SystemExit(1)
     ok('it starts, and a shell answers', True)
     t = until(pi, 'systemctl is-active vesper-data vesper seatd dbus | tr "\\n" " "', r'^active active active active', 240); ok('the services are up', bool(t))
+    if not t: print(pi.do('for u in vesper-data vesper seatd dbus; do echo "== $u"; systemctl show -p ActiveState,Result,ExecMainStatus $u | tr "\\n" " "; journalctl -b --no-pager -o cat -u $u | head -25; done')[1])
     print('---- how long, and what failed'); print(pi.do('systemd-analyze; systemctl --failed --no-pager; systemd-analyze blame --no-pager | head -25')[1])
     print('---- memory'); print(pi.do('free -m; ps -eo rss,comm --sort=-rss | head -14; swapon --show; cat /sys/block/zram0/comp_algorithm')[1])
     r, t = pi.do('findmnt -no FSTYPE,SIZE,OPTIONS /data; findmnt -no OPTIONS /; ls /data /data/vesper /data/var; touch /x'); ok('/data is the rest of the card', bool(re.search(r'ext4 +5\.', t)), t); ok('the system cannot be written to', r != 0 and 'Read-only' in t, t)
-    print('---- the log'); print(pi.do('journalctl -b --no-pager -o cat -u vesper -u vesper-data -u seatd -u iwd -u bluetooth -u systemd-networkd -u systemd-modules-load | tail -70')[1])
+    print('---- the log'); print(pi.do('for u in vesper-data seatd vesper iwd bluetooth systemd-networkd systemd-modules-load; do echo "== $u"; journalctl -b --no-pager -o cat -u $u | tail -14; done')[1])
     print('---- modules'); print(pi.do('lsmod | cut -c1-60 | head -50; ls /dev/uinput /dev/uhid /dev/input /dev/snd; cat /proc/asound/cards')[1])
     # the screens, drawn into memory
     pi.do('mkdir -p /run/vesper-etc; echo "export WLR_BACKENDS=headless WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe XDG_CACHE_HOME=/tmp" >/run/vesper-etc/env; systemctl restart vesper')
@@ -81,10 +82,12 @@ try:
         ok('a game may read the console\'s own pad', 'open: Velscour Vesper Pad 1' in t); ok('and nothing else', all('Velscour Vesper Pad' in l for l in t.splitlines() if l.startswith('open:')) and 'shut: Xbox Wireless Controller' in t, t)
         pi.do('echo "hx 1" >/tmp/pad; sleep .3; echo "hx 0" >/tmp/pad; sleep 6'); 
         if any('grim' in e for e in extra): shot('moved')
-    r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; head -c 1500 /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
+    r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')
-    pi = Pi(2); ok('it starts again', pi.shell(420)); until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t); pi.off(); pi.wait(90)
+    pi = Pi(2); up = pi.shell(300); ok('it starts again', up, open(f'{out}/serial-2.txt', 'rb').read()[-4000:].decode(errors='replace') if not up else '')
+    if not up: raise SystemExit(1)
+    until(pi, 'systemctl is-active vesper-data', '^active', 120); r, t = pi.do('cat /data/mark; findmnt -no FSTYPE /data; journalctl -b -o cat -u vesper-data --no-pager'); ok('what was kept is still there', 'stays' in t and 'first start' not in t, t); pi.off(); pi.wait(90)
 finally:
     pi.p.kill(); subprocess.run(['rm', '-rf', W])
 print(f'{bad} faults'); sys.exit(bad > 0)

@@ -3,7 +3,7 @@
 # that pulling the plug can do it no harm; games, saves, settings, Wi-Fi and paired controllers live in /data.
 #   The first start makes /data out of all that is left of the card. A card that is flashed again keeps it.
 . /usr/lib/vesper/vesper-lib
-root=$(readlink -f "/sys/dev/block/$(findmnt -no MAJ:MIN /)"); part=${root##*/}; disk=${root%/*}; disk=${disk##*/}; dev=/dev/${part%2}3; new=
+root=$(readlink -f "/sys/dev/block/$(findmnt -rno MAJ:MIN /)"); part=${root##*/}; disk=${root%/*}; disk=${disk##*/}; dev=/dev/${part%2}3; new=
 mkdir -p "$ETC" /var/lib
 if [ "${part%2}2" != "$part" ]; then say "the root is $part: not a card of ours, nothing is kept"; dev=
 elif [ ! -b "$dev" ]; then
@@ -14,7 +14,7 @@ fi
 if [ -n "$dev" ] && [ -b "$dev" ]; then
   if [ "$(blkid -p -s LABEL -o value "$dev" 2>/dev/null)" = VVDATA ]; then e2fsck -p "$dev" >&2; [ $? -lt 4 ] || e2fsck -y "$dev" >&2
   elif [ -z "$new" ] && e2fsck -y -b 32768 "$dev" >&2; [ -z "$new" ] && [ "$(blkid -p -s LABEL -o value "$dev")" = VVDATA ]; then say "$dev was mended from its second copy"
-  else mkfs.ext4 -q -F -L VVDATA -m 1 -E lazy_itable_init=1,lazy_journal_init=1 "$dev" >&2; fi
+  else mkfs.ext4 -q -F -L VVDATA -m 1 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 "$dev" >&2; fi
   mount -o noatime,commit=10 "$dev" /data || dev=
 fi
 [ -n "$dev" ] && mountpoint -q /data || { say "NOTHING WILL BE KEPT: /data is only memory"; mount -t tmpfs -o size=60% vvdata /data; }
