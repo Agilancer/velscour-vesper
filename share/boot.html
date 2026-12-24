@@ -1,27 +1,22 @@
 <!doctype html><meta charset=utf-8><title>%TITLE%</title><meta name=color-scheme content=dark>
 <style>
-@font-face{font-family:R;src:url(font)}
-html,body{margin:0;height:100%;background:#0b0712;overflow:hidden;cursor:none;color:#e9e0ef}
-/* the measure is the console's own: 1080 units from top to bottom, 0 across at the middle (src/ui/pages.c, load_draw) */
+@font-face{font-family:M;src:url(font)}
+html,body{margin:0;height:100%;background:#05030a;overflow:hidden;cursor:none;color:#f3eef0}
+/* the measure is the console's own: 1080 units from top to bottom (src/ui/pages.c, load_draw) */
 :root{--u:calc(100vh/1080)}
-img,div,h1,p{position:absolute;margin:0;left:calc(50vw + var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
-#lid{left:50%;top:50%;width:max(100vw,calc(1920*var(--u)));height:auto;transform:translate(-50%,-50%)}
-.dark{left:0;top:0;width:100%;height:100%}
-#face{border-radius:50%;object-fit:cover;background:#0a0514}
-#sun{will-change:transform;animation:round 2.4166s linear infinite;background:radial-gradient(circle at 50% 14.2%,#ffe2a0,#ffb04cbb 2.2%,#c0301c66 5.5%,transparent 10%)}
-@keyframes round{to{transform:rotate(1turn)}}
-h1{font:400 calc(100*var(--u))/1 R,serif;text-align:center;white-space:nowrap;color:#e2b050;background:linear-gradient(#fbe6a2 18%,#b67a26 82%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 calc(2.6*var(--u)) 0 #4a2c0c) drop-shadow(calc(3*var(--u)) calc(5*var(--u)) 0 #05020ca0)}
-h1 span{display:inline-block}
-p{font:500 calc(27*var(--u)) sans-serif;text-align:center}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:%DOTS%}
+b{position:absolute;inset:0;background:linear-gradient(#05030a00 43.5%,#05030aeb),#05030a2e}
+h1{position:absolute;left:calc(92*var(--u));top:calc(908*var(--u));margin:0;font:400 calc(104*var(--u))/0 M,serif;white-space:nowrap}
+h1 span{position:relative;top:calc(-34*var(--u))}
+p{position:absolute;left:calc(96*var(--u));top:calc(1000*var(--u));margin:0;font:500 calc(28*var(--u))/0 sans-serif;color:#e9e0efb0}
+i{position:absolute;left:calc(96*var(--u));top:calc(962*var(--u));width:calc(520*var(--u));height:calc(4*var(--u));background:#ffffff26;border-radius:2px;overflow:hidden}
+i::after{content:'';position:absolute;inset:0 68% 0 0;background:#e8bc55;animation:g 2.3s linear infinite}
+@keyframes g{from{transform:translateX(-100%)}to{transform:translateX(312.5%)}}
 </style>
-<img id=lid src=case/lid.jpg alt=""><div class=dark style="background:#07040dcc"></div>
-<img src=case/crescent_l.png style="--x:-808;--y:65;--w:484;--h:989" alt=""><img src=case/crescent_r.png style="--x:323;--y:65;--w:484;--h:989" alt=""><div class=dark style="background:#07040d70"></div>
-<img id=face src=face style="--x:-286;--y:166;--w:572;--h:572" alt=""><img src=case/ring.png style="--x:-360;--y:92;--w:720;--h:720" alt=""><div id=sun style="--x:-436;--y:16;--w:872;--h:872"></div>
-<h1 style="--x:-700;--y:837;--w:1400;--h:110"><span>%TITLE%</span></h1><p style="--x:-700;--y:955;--w:1400;--h:40"></p>
+<img src=wide alt=""><b></b><h1><span>%TITLE%</span></h1><i></i><p></p>
 <script>
-// One light goes round (the compositor's work alone); all else is drawn once and left still. Then the game takes the page's place.
+// One bar slides (the compositor's work alone); all else is drawn once and left still. Then the game takes the page's place.
 const up = () => requestAnimationFrame(() => requestAnimationFrame(() => fetch('up')));
-const fit = () => { const s = document.querySelector('h1 span'), k = 930 * innerHeight / 1080 / s.offsetWidth; if (k < 1) s.style.transform = `scale(${k})`; };
-Promise.race([Promise.all([document.fonts.load('10px R').then(fit), ...[...document.images].map((i) => i.decode())]), new Promise((r) => setTimeout(r, 1500))]).then(up, up);
+Promise.race([Promise.all([document.fonts.load('10px M'), document.images[0].decode()]), new Promise((r) => setTimeout(r, 1500))]).then(up, up);
 fetch('ready').then(async (r) => { const t = await r.text(); if (r.ok) location.replace(t); else document.querySelector('p').textContent = t; });
 </script>

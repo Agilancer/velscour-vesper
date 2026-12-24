@@ -4,6 +4,7 @@ type=native
 exec=exec "$VV_LIB/aces"
 cover=aces.png
 face=aces-round.png
+hero=aces-wide.png
 tint=#a8521c
 picture=1080
 added=2

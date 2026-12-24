@@ -18,12 +18,16 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
 - `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
 - `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
 - `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.
-- **The screens are the console's own case** (Agilancer/vesperwrithe, `hardware/vesper/stl`), its lid seen from above: grey crescents, a violet
-  deck, a dark red eclipse in a gold ring, the thorned V, blackletter in gold. `tools/make_case_art.py <the stl folder> [part ...]` lights the
-  real parts into `share/art/case/` (`SS=1 HALF=.5` for a quick look); `tools/make_art.py [<a vesperwrithe checkout>]` paints the rest. Never by hand.
-  `src/ui/lid.c` lays them out. On home the crescents stand close and the game in hand shows in the eclipse; other pages draw them back; a side
-  panel is a dark moon with a crescent for its limb; what is chosen in a list is a vent with the fire behind it (`vent`); names are in `gold`.
-  A game's `.game` file may name a square `face=` for the eclipse (its corners are not seen); without one its icon or cover is used.
+- **The look** (the owner's: "a modern console interface, like the Xbox Series X", with Vesperwrithe's own air; sleek, never a picture of the case's parts, nothing bevelled):
+  big tiles on a living background, glass over it (`glass`, `panel`, `lit`), Marcellus for names, Barlow for the rest, gold hairlines, one slanted lit edge. Everything
+  moves on springs (`spr`) and pages slide past each other (`draw` in `main.c`; a `Page` says how the background lies under it).
+- **The backgrounds** are `src/ui/scene.c`: Vesperwrithe's own skies, drawn 360 rows high and laid over the screen, layer by layer. A new one is a line in `S`; then
+  `python3 tools/make_backgrounds.py <vesperwrithe checkout>` gathers its pictures and, with the desk running, `tools/bake_thumbs.sh <id>` takes its small one.
+- **The start-up film** (`src/ui/boot.c`) is cut to the owner's own track (`share/sounds/start-up.wav`; its beats are `start-up.cues`) and runs on the sound card's clock.
+  The other sounds are the owner's too: replace a file, never synthesise one. 48 kHz, stereo, 16 bit.
+- **Film the screens**: with the desk running, `VV_FILM=<file> VV_FOR=<seconds> VV_KEYS="2:right 3:a" build/vesper-ui home|boot` draws sixty pictures to the second however long they
+  take, into `<file>.mp4`, with the sound beside it in `<file>.raw` (s16le, 48000, stereo).
+- Other pictures: `tools/make_art.py [<a vesperwrithe checkout>]`. Never by hand.
 - `share/boot.html` must stay the same picture as `load_draw` in `src/ui/pages.c`: the browser takes over from the one with the other, unseen.
 - GLES 2.0 only (Pi 3): no VAOs, no instancing, no `texelFetch`. A frame is drawn only when something moves (`moving`), else the screen rests.
 - `vesper-ui` and games run as `vesper`, not in the `input` group. Only `vesperd` opens real controllers.

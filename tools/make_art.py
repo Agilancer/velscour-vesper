@@ -3,7 +3,7 @@
 
     python3 tools/make_art.py [path to a Vesperwrithe checkout]     (the checkout is only needed for Vesperwrithe's cover)
 
-The V, the ring and all else that comes from the console's own case is tools/make_case_art.py's; run that one first.
+mark.png, app_web.png and blank.png are kept as they were painted.
 """
 import math, os, sys
 import numpy as np
@@ -40,11 +40,6 @@ def noise_tile(n=128, seed=3):                 # seamless cloud, for the fog beh
     r = np.random.default_rng(seed); f = np.fft.fft2(r.normal(size=(n, n))); k = np.hypot(*np.meshgrid(np.fft.fftfreq(n) * n, np.fft.fftfreq(n) * n))
     v = np.real(np.fft.ifft2(f / np.maximum(k, 1.5) ** 1.75 * (k > 0))); v = (v - v.mean()) / v.std(); fine = r.random((n, n))
     return Image.fromarray(np.dstack([np.clip(v * 48 + 128, 0, 255), fine * 255]).astype(np.uint8), 'LA')
-
-def blank():                                   # a game with no cover of its own: the deck, and a ring with nothing in it yet (640 x 360)
-    W, H = 640, 360; y, x = np.mgrid[0:H, 0:W].astype(np.float32); base = grad(H, W, [(0, (52, 28, 92)), (1, (20, 10, 42))]) / 255; r = np.hypot(x - 320, y - 150)
-    for R, w, k, c in ((104, 5, .55, BRONZE), (104, 1.4, .9, GOLD)): base += (np.clip(w - np.abs(r - R), 0, 1) * k)[..., None] * (np.array(c) / 255 - base)
-    base += (np.exp(-((r - 104) / 26) ** 2) * .10)[..., None] * np.array((190, 60, 60)) / 255; f = np.random.default_rng(1).random((H, W, 1)); Image.fromarray((np.clip(base, 0, 1) * 254 + f).astype(np.uint8), 'RGB').save(os.path.join(OUT, 'blank.png'), optimize=True)
 
 def cover_vesperwrithe(root):                  # his own title art, doubled pixel for pixel, never smoothed
     t = lambda n: Image.open(f'{root}/assets/title/{n}.png').convert('RGBA'); W, H = 320, 180; im = Image.new('RGBA', (W, H), (4, 3, 12, 255))
@@ -96,15 +91,19 @@ def icons():
     def find(d): arc(d, 27, 27, 16, 0, 360); ln(d, [(39, 39), (53, 53)], 5.4)
     def meter(d): arc(d, 32, 40, 24, 180, 360); ln(d, [(32, 40), (43, 25)]); dot(d, 32, 40, 4)
     def leaf(d): d.pieslice([P(10), P(10), P(54), P(54)], 0, 360, outline=255, width=int(P(W))); ln(d, [(32, 18), (32, 33), (42, 39)], 4)
-    for f in (cable, pad, blue, lock, speaker, screen, chip, power, plus, globe, down, check, warn, chev, bksp, shift, trash, refresh, play, out, find, meter, leaf): cell(f)
+    def gear(d):
+        for k in range(8): a = k * math.pi / 4; ln(d, [(32 + 17 * math.cos(a), 32 + 17 * math.sin(a)), (32 + 23 * math.cos(a), 32 + 23 * math.sin(a))], 7)
+        arc(d, 32, 32, 18, 0, 360, 5); arc(d, 32, 32, 8, 0, 360, 4)
+    def picture(d): rr(d, 8, 12, 48, 40, 5); dot(d, 43, 24, 4.2); ln(d, [(13, 46), (26, 30), (35, 40), (41, 34), (51, 46)], 4)
+    for f in (cable, pad, blue, lock, speaker, screen, chip, power, plus, globe, down, check, warn, chev, bksp, shift, trash, refresh, play, out, find, meter, leaf, gear, picture): cell(f)
     strip = Image.new('L', (512, 256))
     for i, c in enumerate(cells): strip.paste(c, (i % 8 * 64, i // 8 * 64))
     strip.save(os.path.join(OUT, 'icons.png'), optimize=True); print(len(cells), 'icons')
 
-def splash():                                  # the kernel's own first picture: at most 224 colours, 24-bit, uncompressed. The V stands where the start-up takes it over (src/ui/pages.c, boot_draw)
-    im = Image.new('RGB', (1280, 720), (0, 0, 0)); m = Image.open(os.path.join(OUT, 'case', 'v.png')).resize((480, 480), Image.LANCZOS); im.paste(m, (400, 61), m)
-    im.quantize(200, dither=Image.Dither.NONE).convert('RGB').save(os.path.join(OUT, 'splash.png'), optimize=True)
+def splash():                                  # the kernel's own first picture: the mark in cold iron, where the start-up takes it over (src/ui/boot.c). At most 224 colours, 24-bit, uncompressed
+    m = np.asarray(Image.open(os.path.join(OUT, 'mark.png')).convert('RGBA'), np.float32) / 255; l = (m[..., :3] * (.40, .45, .15)).sum(-1, keepdims=True); c = np.clip(np.array((.90, .92, 1.15)) * l * l * .34 + .008, 0, 1); a = Image.fromarray((np.dstack([c, m[..., 3:]]) * 255).astype(np.uint8), 'RGBA').resize((293, 293), Image.LANCZOS)
+    im = Image.new('RGB', (1280, 720), (0, 0, 0)); im.paste(a, (640 - 147, round(288 - .459 * 293)), a); im.quantize(200, dither=Image.Dither.NONE).convert('RGB').save(os.path.join(OUT, 'splash.png'), optimize=True)
 
 if __name__ == '__main__':
-    noise_tile().save(os.path.join(OUT, 'noise.png')); icons(); splash(); blank()
+    noise_tile().save(os.path.join(OUT, 'noise.png')); icons(); splash()
     if len(sys.argv) > 1: cover_vesperwrithe(sys.argv[1])

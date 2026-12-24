@@ -24,4 +24,6 @@ t = pic('title'); t = t.crop(t.getbbox()); w = 520 * K; t = t.resize((w, round(w
 im.convert('RGB').resize((640, 360), Image.LANCZOS).quantize(160, dither=Image.Dither.NONE).save(f'{out}/aces.png', optimize=True)
 im = wall(1024, 1024, 512, 520, 620, 1.15, .06).convert('RGBA'); fan(im, ['joker_big', 'embers_a', 'blades_a'], 500, 850, 400, 17)
 im.convert('RGB').resize((512, 512), Image.LANCZOS).quantize(160, dither=Image.Dither.NONE).save(f'{out}/aces-round.png', optimize=True)
-print({f: os.path.getsize(f'{out}/{f}') for f in ('aces.png', 'aces-round.png')})
+im = wall(1920, 1080, 960, 470, 1050, 1.0).convert('RGBA'); fan(im, ['graves_a', 'tides_a', 'joker_big', 'embers_a', 'blades_a'], 1080, 900, 430, 15)
+im.convert('RGB').resize((1280, 720), Image.LANCZOS).quantize(200, dither=Image.Dither.NONE).save(f'{out}/aces-wide.png', optimize=True)   # the same with no name on it: behind the loading screen, and behind home if one likes
+print({f: os.path.getsize(f'{out}/{f}') for f in ('aces.png', 'aces-round.png', 'aces-wide.png')})

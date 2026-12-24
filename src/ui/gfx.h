@@ -24,11 +24,28 @@ Col mix(Col a, Col b, float t); Col alpha(Col c, float a);
 void box(float x, float y, float w, float h, float r, Col c);
 void box2(float x, float y, float w, float h, float r, Col top, Col bottom);
 void rule(float x, float y, float w, float h, float r, float thick, Col c);    // its outline
+void rule2(float x, float y, float w, float h, float r, float thick, Col top, Col bottom);
 void soft(float x, float y, float w, float h, float r, float spread, Col c);   // a shadow or a glow round it; a glow's alpha may be 0 (it then only adds light)
 void soft2(float x, float y, float w, float h, float r, float spread, Col top, Col bottom);
 Col glow(Col c, float a);
 Tex tex_load(const char *path); void tex_free(Tex *t);  // PNG or JPEG; halved until it is no more than 1024 on a side
 Tex tex_load_full(const char *path);                    // as it is (2048 is the most an old Pi's chip takes)
+Tex tex_dots(const char *path);                         // the same, its pixels left square however large it is drawn
+unsigned char *pic_dots(const char *path, int *w, int *h);                             // a picture's own dots, to be read (then freed)
+void tex_ahead(const char *path, int most); bool tex_waiting(const char *path);        // read and unpacked meanwhile, on another core; the tex_load that follows then takes no time
+
+// ---- the background, and what is made of light ----
+float back_begin(int h, float tall, bool dots); void back_end(void);                   // what is drawn between the two is the background, `tall` units high, h pixels
+void back_keep(void); void back_old(float a);                                          // the one there was, for a cross-fade
+void back_lay(float blur, float head, float foot, float from, Col under);              // over the screen: 0 sharp to 1 frosted; how bright at its head and its foot, from where down it darkens, into what
+void glass(float x, float y, float w, float h, float r, Col tint);                     // a pane over the background
+void sun(float cx, float cy, float r, float t, float fire, float dusk);                // a black sun and its corona, over the whole canvas
+void forged(const Tex *t, float x, float y, float w, float h, float ax, float ay, float line, float tail, float heat, float gold, Col c);   // a picture as metal: hot up to `line` along (ax, ay) from its middle
+void iris(float cx, float cy, float r, float r0, float spread, Col rim);               // the canvas that was kept, its middle r0 wide grown to r, and there a hole
+void light_dart(float x0, float y0, float x1, float y1, float w, Col c); void whirl(float cy, float r, float t, float wide, float k);    // a point of light on its way; a whirlpool of fire round a hole
+typedef struct { float ring, force, width, bulge, part, light, flash, reach, t; } Film; void film_lay(float cx, float cy, Film f);      // the canvas with a wave going through it, and the light it throws
+extern float back_zoom; void gfx_read(unsigned char *rgba, int w, int h);
+void light_line(float cx, float cy, float w, float h, Col c);                              // a glow drawn out sideways
 void pic(const Tex *t, float x, float y, float w, float h, float r, Col tint);
 void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col tint);   // cut to fill the place, its shape kept
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col tint);

@@ -3,7 +3,9 @@
 **VV** is a games console made of a Raspberry Pi. It switches on into its own screens, is driven with a controller from the
 first moment, plays games straight out of their GitHub repositories, and gets out of the way while they run.
 
-![The home screen: the console's own lid, with a game in the eclipse](docs/home.jpg)
+![The home screen: the games in a row over Castle Velscour](docs/home.jpg)
+
+![Switching on: the black hole, the V V in its black sun, and through it into home](docs/start-up.jpg)
 
 Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 B, 400, 5, 500** and the matching compute modules.
 
@@ -31,6 +33,11 @@ Writing a newer image over an old card keeps games, saves, Wi-Fi and paired cont
 
 The **guide button** (the Xbox or PS button) holds the game and brings up the menu; Back and Start held together do the same on a pad
 that has none. Up to four can play. A keyboard works everywhere too: arrows, Enter, Escape, and the Windows key for the menu.
+
+## Backgrounds
+
+Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
+the cloister, the northern lights, a black sun, and one that shows whichever game is in hand.
 
 ## The Web Player
 

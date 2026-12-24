@@ -47,8 +47,8 @@ class H(http.server.BaseHTTPRequestHandler):
         self.say(404)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{srv.server_port}'
 free = socket.socket(); free.bind(('127.0.0.1', 0)); PORT = free.getsockname()[1]; free.close()
-os.makedirs(T + '/share/library'); os.makedirs(T + '/share/art/case'); os.makedirs(T + '/share/fonts'); os.makedirs(T + '/data')
-[shutil.copy(os.path.join(ROOT, 'share', f), f'{T}/share/{f}') for f in ('boot.html', 'fonts/NewRocker.ttf', 'art/blank.png', 'art/case/ring.png', 'art/case/grille.png')]
+os.makedirs(T + '/share/library'); os.makedirs(T + '/share/art'); os.makedirs(T + '/share/fonts'); os.makedirs(T + '/data')
+[shutil.copy(os.path.join(ROOT, 'share', f), f'{T}/share/{f}') for f in ('boot.html', 'fonts/Marcellus.ttf', 'art/blank.png')]
 ENV = {k: v for k, v in os.environ.items() if 'proxy' not in k.lower()} | {'VV_DATA': T + '/data', 'VV_RUN': T + '/run', 'VV_SHARE': T + '/share', 'VV_API': BASE + '/api', 'VV_RAW': BASE + '/raw', 'VV_PACK': BASE + '/pack', 'VV_PAGES': BASE + '/pages', 'VV_PORT': str(PORT), 'VV_RAM': '4000', 'VV_LIB': T + '/lib'}
 def web(*a, **env): return subprocess.run([WEB, *a], env=ENV | env, capture_output=True, text=True, timeout=40)
 def status(i): return dict(l.split('=', 1) for l in open(f'{T}/run/web/{i}.status').read().splitlines() if '=' in l)
@@ -75,7 +75,7 @@ try:
         ok('play: files as they are in the commit', all(s.get(B + k)[1] == v for k, v in FILES.items() if k.isascii() and not k.startswith(('docs', '.'))), [k for k, v in FILES.items() if k.isascii() and s.get(B + k)[1] != v])
         ok('play: scripts say they are scripts', s.get(B + 'src/main.js')[2].get('Content-Type', '').startswith('text/javascript')); ok('play: a name in other letters', s.get(B + 'art/%C3%BC.txt')[1] == b'umlaut'); ok('play: what is not there', s.get(B + 'no.png')[0] == 404)
         a = s.get(B + 'src/main.js', Range='bytes=2-5'); ok('play: a part of a file', a[0] == 206 and a[1] == FILES['src/main.js'][2:6], a); ok('play: no way out of the folder', s.get(B + '../../../../etc/passwd')[0] == 404 and s.get(B + '%2e%2e/%2e%2e/%2e%2e/etc/passwd')[0] == 404); ok('play: no other name gets in', s.get(B, Host='evil.example')[0] == 403)
-        ok('play: the pieces it is made of', s.get('/.vesper/case/ring.png')[0] == 200 and s.get('/.vesper/face')[0] == 200 and s.get('/.vesper/font')[0] == 200 and s.get('/.vesper/case/../../settings.default')[0] == 404 and s.get('/.vesper/case/none.png')[0] == 404)
+        ok('play: the pieces it is made of', s.get('/.vesper/wide')[0] == 200 and s.get('/.vesper/cover')[0] == 200 and s.get('/.vesper/font')[0] == 200 and s.get('/.vesper/../settings.default')[0] == 404)
         ok('play: the loading page', b'Tomb &amp; Lantern' in s.get('/.vesper/boot')[1] and b'%T' not in s.get('/.vesper/boot')[1] and s.get('/.vesper/ready')[1] == b'/pages/ann/tomb/?console=1')
     with serving('tomb', VV_RAM='900') as s: ok('play: little memory is told to the game', s.go.endswith('?console=1&lean=1'), s.go)
     S['files']['src/b.js'] = b'// two, made better'; S['hits'].clear()
