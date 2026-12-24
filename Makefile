@@ -5,7 +5,7 @@ W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -W
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
 UI = main scene boot pages widgets gfx window sound net
-all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game
+all: $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game
 $(B):
 	mkdir -p $(B)
 $(B)/xdg-shell.h: protocol/xdg-shell.xml | $(B)
@@ -30,12 +30,20 @@ $(B)/aces-%.o: games/aces/%.c games/aces/aces.h games/aces/rules.h games/aces/da
 	$(CC) $(CFLAGS) $(W) -c $< -o $@
 $(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
+# Jump World Jamie, the browser game itself, in a small player of its own (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
+$(B)/browser.c: games/jwj/browser.js | $(B)
+	{ echo 'const char browser_js[] = {'; od -An -v -tu1 $< | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; } > $@
+$(B)/jwj-%.o: games/jwj/%.c games/jwj/jwj.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
+	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $< -o $@
+$(B)/jwj-game: $(B)/jwj-main.o $(B)/jwj-canvas.o $(B)/jwj-synth.o $(B)/browser.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
+	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa) -lm -lpthread
 L = $(DESTDIR)/usr/lib/vesper
 S = $(DESTDIR)/usr/share/vesper
 install: all
 	install -d $(L) $(S)/art $(S)/fonts $(S)/library $(S)/sounds $(S)/backgrounds/thumb
 	install -m755 $(B)/vesper-ember $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui system/bin/* $(L)/
 	install -m755 $(B)/aces-game $(L)/aces
+	install -m755 $(B)/jwj-game $(L)/jwj
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/sounds/* $(S)/sounds/
 	install -m644 share/backgrounds/*.png $(S)/backgrounds/

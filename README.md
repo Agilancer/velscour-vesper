@@ -69,12 +69,24 @@ browser game (they are played against each other, event by event, when the card 
 
 It saves by itself, in the middle of a fight too.
 
+## Jump World Jamie
+
+[Jump World Jamie](https://github.com/Agilancer/jwj) is on the card as well: all of its levels, lords and side games, and no browser. The game's own code runs in a
+small player made for it (`games/jwj`), which draws, sounds and saves as a browser would, dot for dot, and leaves out the rest of the browser. No network needed.
+
+![Jump World Jamie](share/library/jwj-wide.png)
+
+A jumps, X and Y use the two items, Start pauses.
+
 ## What it costs
 
 The point of the console is that games get the machine. While one runs, what is left of the console is the supervisor (`vesperd`, about 1 MB),
 the compositor and the file server; the screens are gone from memory until the guide button is pressed, and a held game uses no processor time at all.
 There is no desktop, no login, no sound server and nothing that wakes up by itself. On machines with 1 GB the unused part of a game's memory is
 squeezed (zram), games that know how are asked to be lean, and the picture is 1280 x 720, which the television makes large again for nothing.
+
+The start waits for nothing it does not need: the screens come as soon as the card's writable part has been looked over, while their programs are already being read;
+the radios and the network come a moment after the first picture. With the home screen up and nothing to do, the games are read into free memory, so that they start at once.
 
 ## When something is wrong
 

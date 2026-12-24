@@ -2,9 +2,10 @@
 # vesper-data: before anything else, the part of the card that is written to. The system itself is only ever read, so
 # that pulling the plug can do it no harm; games, saves, settings, Wi-Fi and paired controllers live in /data.
 #   The first start makes /data out of all that is left of the card. A card that is flashed again keeps it.
+#   Everything waits for this, so it waits for nothing: it runs beside the rest of the start, and mounts the small part of the card itself.
 . /usr/lib/vesper/vesper-lib
 root=$(readlink -f "/sys/dev/block/$(findmnt -rno MAJ:MIN /)"); part=${root##*/}; disk=${root%/*}; disk=${disk##*/}; dev=/dev/${part%2}3; new=
-mkdir -p "$ETC" /var/lib
+mkdir -p "$ETC"
 if [ "${part%2}2" != "$part" ]; then say "the root is $part: not a card of ours, nothing is kept"; dev=
 elif [ ! -b "$dev" ]; then
   start=$(($(cat "$root/start") + $(cat "$root/size"))); say "first start: making $dev from block $start on"; note "First start: making room for your games"; new=1
@@ -14,15 +15,17 @@ fi
 if [ -n "$dev" ] && [ -b "$dev" ]; then
   if [ "$(blkid -p -s LABEL -o value "$dev" 2>/dev/null)" = VVDATA ]; then note "Looking over the card"; e2fsck -p "$dev" >&2; [ $? -lt 4 ] || e2fsck -y "$dev" >&2
   elif [ -z "$new" ] && e2fsck -y -b 32768 "$dev" >&2; [ -z "$new" ] && [ "$(blkid -p -s LABEL -o value "$dev")" = VVDATA ]; then say "$dev was mended from its second copy"
-  else mkfs.ext4 -q -F -L VVDATA -m 1 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 "$dev" >&2; fi
-  mount -o noatime,commit=10 "$dev" /data || dev=
+  else mkfs.ext4 -q -F -L VVDATA -m 1 -i 65536 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 "$dev" >&2; fi
+  mount -t ext4 -o noatime,commit=10,noinit_itable "$dev" /data || dev=      # (without that last word the kernel spends the first minutes writing 430 MB of noughts to the card, and everything else that wants the card waits)
 fi
 [ -n "$dev" ] && mountpoint -q /data || { say "NOTHING WILL BE KEPT: /data is only memory"; mount -t tmpfs -o size=60% vvdata /data; }
+c=/data/var/systemd/timesync/clock; [ -e $c ] && c=$(stat -c %Y $c) && [ "$c" -gt "$(date +%s)" ] && date -s "@$c" >/dev/null      # (it was at least as late as this when it was last on)
+n=0; until mountpoint -q /var || [ $n -ge 200 ]; do sleep .05; n=$((n + 1)); done
 for d in bluetooth iwd systemd/timesync; do mkdir -p "/data/var/$d" "/var/lib/$d"; mount --bind "/data/var/$d" "/var/lib/$d"; done; chmod 700 /data/var/bluetooth /data/var/iwd
 
 note "Starting the console"
 # ---- what vesper.txt says (see image/boot/vesper.txt) ----
-mountpoint -q "$BOOT" || mount -o ro "$BOOT" 2>/dev/null
+boot_in
 country=$(card country); case $country in [A-Za-z][A-Za-z]) ;; *) country=US ;; esac
 printf '[General]\nCountry=%s\nEnableNetworkConfiguration=false\n[DriverQuirks]\nPowerSaveDisable=brcmfmac\n' "$country" >"$ETC/iwd.conf"
 name=$(card wifi_name) word=$(card wifi_password); sum=$(printf %s "$name/$word" | cksum)
@@ -33,10 +36,12 @@ if [ -n "$name" ] && [ "$sum" != "$(cat /data/var/wifi.seen 2>/dev/null)" ]; the
 fi
 
 # ---- memory: what a game does not use is squeezed, not thrown out to the card ----
+(
 kb=$(awk '/MemTotal/{print $2}' /proc/meminfo)
 if modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
-  for a in zstd lz4 lzo-rle; do echo $a >/sys/block/zram0/comp_algorithm 2>/dev/null && break; done; [ "$kb" -lt 2200000 ] && s=$((kb * 3 / 4)) || s=$((kb / 4))
+  for a in lz4 lzo-rle zstd; do echo $a >/sys/block/zram0/comp_algorithm 2>/dev/null && break; done; [ "$kb" -lt 2200000 ] && s=$((kb * 3 / 4)) || s=$((kb / 4))
   echo "${s}K" >/sys/block/zram0/disksize && mkswap -q /dev/zram0 >/dev/null && swapon -p 100 --discard /dev/zram0
 fi
 echo y >/sys/kernel/mm/lru_gen/enabled 2>/dev/null; echo 500 >/sys/kernel/mm/lru_gen/min_ttl_ms 2>/dev/null
+) </dev/null &      # (nobody waits for it. lz4: a page is back four times as fast as from zstd, and a game feels that)
 exit 0

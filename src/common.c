@@ -3,11 +3,16 @@
 #include <ctype.h>
 #include <errno.h>
 #include <glob.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/sysinfo.h>
 #include <time.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -95,6 +100,14 @@ bool tell_console(const char *m) {
   bool ok = !connect(s, (struct sockaddr *)&a, sizeof a) && send(s, m, strlen(m), MSG_NOSIGNAL) >= 0; close(s); return ok;
 }
 void note(const char *s) { char p[400], b[200]; int n = snprintf(b, sizeof b, "%s\n", s); write_atomic(getenv("VV_DEV") ? fmts(p, sizeof p, "%s/note", dir_run()) : NOTE, b, n < (int)sizeof b ? (size_t)n : sizeof b - 1); }
+pid_t read_ahead(const char *list) {                     // (made by tools/warm.py: "offset length path" in the order of need. It stops while there is still room: what is read must never push anything out)
+  char p[400]; char *t = read_all(fmts(p, sizeof p, "/usr/share/vesper/%s", list), NULL); if (!t || getenv("VV_DEV")) { free(t); return 0; } pid_t k = fork(); if (k) { free(t); return k; }
+  prctl(PR_SET_PDEATHSIG, SIGKILL); setpriority(PRIO_PROCESS, 0, 19); syscall(SYS_ioprio_set, 1, 0, 3 << 13); static char b[256 << 10]; char *sv = NULL; int64_t t0 = now_ms(), sum = 0;
+  for (char *l = strtok_r(t, "\n", &sv); l; l = strtok_r(NULL, "\n", &sv)) {
+    long long o, n; int at = 0; if (sscanf(l, "%lld %lld %n", &o, &n, &at) != 2 || !at) continue; struct sysinfo si; if (!sysinfo(&si) && (uint64_t)si.freeram * si.mem_unit < (uint64_t)(150 << 20) + (uint64_t)n) break; int f = open(l + at, O_RDONLY | O_CLOEXEC); if (f < 0) continue;
+    for (ssize_t r; n > 0 && (r = pread(f, b, n < (long long)sizeof b ? (size_t)n : sizeof b, (off_t)o)) > 0; o += r, n -= r) sum += r; close(f); }
+  vlog("%s: %d MB read ahead in %d ms", list, (int)(sum >> 20), (int)(now_ms() - t0)); _exit(0);
+}
 int low_power(void) {                                    // the firmware's own word: bit 0 now, bit 16 since it was switched on
   static char at[200]; static bool none, sensor; const char *own = getenv("VV_POWER"); if (own) snprintf(at, sizeof at, "%s", own); if (none) return -1;
   if (!*at) { glob_t g; if (!glob("/sys/devices/platform/soc*/soc*:firmware/get_throttled", 0, NULL, &g) && g.gl_pathc) snprintf(at, sizeof at, "%s", g.gl_pathv[0]); globfree(&g); if (!*at && !glob("/sys/class/hwmon/hwmon*/in0_lcrit_alarm", 0, NULL, &g)) for (size_t i = 0; i < g.gl_pathc && !*at; i++) { char n[200], w[20]; snprintf(n, sizeof n, "%.*s/name", (int)(strrchr(g.gl_pathv[i], '/') - g.gl_pathv[i]), g.gl_pathv[i]); if (read_line(n, w, sizeof w) > 0 && !strcmp(w, "rpi_volt")) { snprintf(at, sizeof at, "%s", g.gl_pathv[i]); sensor = true; } } if (!*at && now_ms() > 90000) none = true; globfree(&g); if (!*at) return -1; }

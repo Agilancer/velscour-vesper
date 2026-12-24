@@ -128,7 +128,7 @@ static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUID
 const Page LOADING = {load_open, load_draw, load_key, load_tick, -1, .5f, .5f, .2f, .3f, false, true};
 static bool restarting(void);
 void on_ended(const char *id, int code) {
-  snprintf(launched, sizeof launched, "%s", id); if (page == &MENU && restarting()) { net_open(); sound_open(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, id)) { start(&games[i]); return; } go(&HOME); return; } if (page != &LOADING) { games_load(); return; } out_at = 0; go(&HOME); if (!code) return; Kv s = {0}; web_status(id, &s); const char *e = kv_get(&s, "error", ""); if (*e) { char m[200]; snprintf(m, sizeof m, "%s", e); toast("%s", m); } else toast("It would not start"); sound(S_NO); kv_free(&s);
+  snprintf(launched, sizeof launched, "%s", id); if (page == &MENU && restarting()) { net_open(0); sound_open(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, id)) { start(&games[i]); return; } go(&HOME); return; } if (page != &LOADING) { games_load(); return; } out_at = 0; go(&HOME); if (!code) return; Kv s = {0}; web_status(id, &s); const char *e = kv_get(&s, "error", ""); if (*e) { char m[200]; snprintf(m, sizeof m, "%s", e); toast("%s", m); } else toast("It would not start"); sound(S_NO); kv_free(&s);
 }
 void say_fell(void) { toast("The game stopped unexpectedly"); }
 
@@ -144,7 +144,7 @@ static void again(void) { if (held_game) { ask("quit"); mdo = 3; } }   // (on_en
 static void menu_key(int k, bool rep) {
   if (mdo) return; if (!rep && (k == K_B || k == K_GUIDE || k == K_START)) { mdo = 1; return; } int a = rows_key(&mr, k); if (a == 1) mdo = 1; else if (a == 1002 || a == 2002) { int v = kv_int(&set, "volume", 70) + (a == 1002 ? 5 : -5); v = v < 0 ? 0 : v > 100 ? 100 : v; char t[8]; setting("volume", fmts(t, sizeof t, "%d", v)); volume_set(v); } else if (a == 3 && !rep) again(); else if (a == 4 && !rep) { ask("quit"); mdo = 4; }
 }
-static void menu_tick(void) { if (mdo != 4) return; mdo = 0; net_open(); sound_open(); go(&HOME); }   // home is there at once, over a game that is still putting its things away
+static void menu_tick(void) { if (mdo != 4) return; mdo = 0; net_open(0); sound_open(); go(&HOME); }   // home is there at once, over a game that is still putting its things away
 static bool restarting(void) { return mdo == 3; }
 const Page MENU = {menu_open, menu_draw, menu_key, menu_tick, -1, 0, 1, 1, 1, false, true};
 

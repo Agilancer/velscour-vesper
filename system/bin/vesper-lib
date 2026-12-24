@@ -1,5 +1,6 @@
 # (sourced by the other scripts)
 DATA=${VV_DATA:-/data/vesper} SHARE=${VV_SHARE:-/usr/share/vesper} LIB=${VV_LIB:-/usr/lib/vesper} RUN=${VV_RUN:-/run/vesper} ETC=/run/vesper-etc BOOT=/boot/firmware
+boot_in() { mountpoint -q "$BOOT" || mount -t vfat -o ro,noatime,umask=0022 "PARTUUID=$(sed -n 's/.*root=PARTUUID=\([^ ]*\)-02.*/\1/p' /proc/cmdline)-01" "$BOOT"; }    # the part of the card any computer can read
 note() { printf '%s\n' "$*" >"${VV_NOTE:-/run/vesper-note}"; }    # what is shown under the V V while the console starts
 say() { echo "${0##*/}: $*" >&2; }
 setting() { for f in "$DATA/settings.conf" "$SHARE/settings.default"; do v=$(sed -n "s/^$1=//p" "$f" 2>/dev/null | tail -1); [ -n "$v" ] && break; done; echo "${v:-$2}"; }

@@ -1,9 +1,6 @@
 [Unit]
 Description=The card's writable part
 DefaultDependencies=no
-RequiresMountsFor=/var
-After=systemd-remount-fs.service boot-firmware.mount
-Wants=boot-firmware.mount
 Before=local-fs.target systemd-tmpfiles-setup.service systemd-journal-flush.service systemd-timesyncd.service iwd.service bluetooth.service
 Conflicts=umount.target
 [Service]

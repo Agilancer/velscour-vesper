@@ -8,6 +8,7 @@
 #include <linux/fb.h>
 #include <linux/kd.h>
 #include <math.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -57,6 +58,7 @@ int main(int argc, char **argv) {
   else {
     for (int i = 0; i < 1200 && !screen(); i++) usleep(50000); if (!fb) { vlog("no picture of the kernel's to draw on"); return 0; } tty = open("/dev/tty0", O_RDWR | O_CLOEXEC | O_NOCTTY);
   }
+  signal(SIGCHLD, SIG_IGN); if (!desk) read_ahead("warm");      // while the card is looked over, the screens' programs are fetched
   if (!ready()) return 1; char p[400]; char *ttf = read_all(fmts(p, sizeof p, "%s/fonts/Barlow-Medium.ttf", dir_share()), NULL); letters = ttf && stbtt_InitFont(&font, (unsigned char *)ttf, 0);
   bool fresh = true, weak = false; int long_ = 0; int64_t t0 = now_ms(), since = t0, asked = 0; bool whole = true; float in = 0;
   for (;;) {

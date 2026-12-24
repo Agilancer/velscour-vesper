@@ -1,0 +1,4 @@
+[Unit]
+Description=What can wait until there is a picture: the radios, the network, the clock
+# vesperd starts it a moment after the first picture; vesper-later.timer if there never is one
+Wants=bluetooth.service iwd.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service

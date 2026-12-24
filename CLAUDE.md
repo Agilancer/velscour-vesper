@@ -13,8 +13,15 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
   Slab, `fx.c` the blows, `look.c` its pictures, `snd.c`, `pad.c`. The story runs as a coroutine: `frame()` hands the turn to the loop. Its art is never in
-  this repository: `tools/aces_fetch.sh` gets the browser game at the commit in `games/aces/SOURCE`, `tools/aces_pack.py` packs it into `/usr/share/aces`.
+  this repository: `tools/game_fetch.sh aces` gets the browser game at the commit in `games/aces/SOURCE`, `tools/aces_pack.py` packs it into `/usr/share/aces`.
   Raising that commit: `node tools/aces_data.mjs <aces> >games/aces/data.inc`, then parity, and raise `share/os` if the pack has changed.
+- `games/jwj/` (`jwj-game`, installed as `<lib>/jwj`): Jump World Jamie, the game's own scripts in JavaScriptCore with no browser round them. `browser.js` is the page they
+  think they are in, `canvas.c` the 2D canvas (a thread of its own, no graphics chip), `synth.c` Web Audio, `main.c` window, pads, saves. The scripts are never in this repository:
+  `tools/game_fetch.sh jwj` gets them at the commit in `games/jwj/SOURCE`, `tools/jwj_pack.py` packs them (and hands its slowest loops to C: each replacement must match exactly
+  once, so a raised commit says itself what has moved), `tools/jwj_bake.py` paints the world map once. Raise `share/os` if the pack has changed.
+- **The start** (the first real Pi 3 took 17 s to its screens): `vesper-data` and `vesper.service` wait for no target; `vesper-later.target` (radios, network, clock) is started by
+  vesperd after the first picture; `tools/warm.py` lists what vesper-ember reads ahead meanwhile (`warm`) and what vesperd does once home is idle (`warm-2`). A new service goes to
+  `vesper-later.target`, not to the start. `/data` is mounted `noinit_itable`: without it ext4 writes 430 MB of noughts in the first minutes. `kpti=0`: no Pi has Meltdown.
 - `share/boot.html` is the loading screen again, in the browser's hands: change it together with `load_draw` in `pages.c`, to the pixel.
 - `system/bin/`: small `sh` scripts for what happens seldom (first start, sound card, picture size, browser flags, update, report).
 - `image/`: `build.sh` makes the card, `rootfs/` is laid over it, `boot/` goes on the small part. The root is read-only; everything kept is in `/data`.
@@ -41,9 +48,12 @@ A games console for 64-bit Raspberry Pis (3 and later, one card for all). `READM
 
 ## Trying it
 - `make && python3 tests/web_test.py && sudo tests/system_test.sh` must report 0 faults.
-- Aces: `tools/aces_fetch.sh build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
+- Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
   (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with
   `tools/aces_desk.sh 1920x1080 "run 3 7 0 0 200" 1 a 3 shot:/tmp/x.png`. A `Ramp` or other thing an effect keeps must outlive the call (no compound literals).
+- Jamie: `tools/game_fetch.sh jwj build/jwj-src && make && python3 tools/jwj_pack.py build/jwj-src build/jwj && python3 tools/jwj_bake.py build/jwj`, then
+  `node tests/jwj_parity.mjs build/jwj-src 1/16` (to 16/16: its pictures against Chromium's), `node tests/jwj_sound.mjs build/jwj-src`, `tests/jwj_rows.c` and
+  `tests/jwj_play.py 12` (every level, lord and side game under a mashed pad) must report 0 faults. `make clean` throws the packed games away.
 - Nothing may be typed at the emulated Pi's serial port before its shell listens: the port goes deaf for good, and the Pi looks frozen though it runs.
 - `tools/desk.sh start 1280x720`, `tools/press.sh right a =1 +/tmp/x.png`, `tools/film.sh out.png 16 .5`, `tools/desk.sh stop`: the whole console on a virtual
   screen (needs cage 0.2 or later, grim, wlr-randr, a Chromium in `$BROWSER`). `SANE=1` builds it with the sanitizers. Look at what you changed.

@@ -34,7 +34,7 @@ typedef struct { char path[160], name[70], type[12]; int dbm; bool on, known; } 
 typedef struct { char path[100], name[80], icon[30], addr[20]; bool paired, on, pad, busy; int rssi; } BtDev;
 typedef struct { bool wifi, bt, scanning, finding, wired, online; char state[24], ip[48], ssid[70]; WifiNet nets[48]; int nnets; BtDev devs[32]; int ndevs; char note[120]; } Net;
 extern Net N;
-void net_open(void); void net_close(void); int net_poll(struct pollfd *p); void net_pump(void);
+void net_open(int in); void net_close(void); int net_poll(struct pollfd *p); void net_pump(void);
 void wifi_scan(void); void wifi_join(const WifiNet *w, const char *pass); void wifi_forget(const WifiNet *w);
 void bt_find(bool on); void bt_join(const BtDev *d); void bt_forget(const BtDev *d);
 

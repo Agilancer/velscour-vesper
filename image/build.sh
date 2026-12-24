@@ -12,7 +12,7 @@ step() { echo; echo "==== $* ($(date +%T))"; }
 rm -rf "$W"; mkdir -p "$W" "$R"; VERSION=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)
 
 step "tools"
-apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev nodejs python3-fonttools git >/dev/null
+apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
 
 step "Raspberry Pi's packages, and the key they are signed with"
 RPI=https://archive.raspberrypi.com/debian KEY=CF8A1AF502A2AA2D763BAE7E82B129927FA3303E
@@ -23,14 +23,15 @@ printf 'Package: *\nPin: origin archive.raspberrypi.com\nPin-Priority: 600\n' >/
 apt-cache policy linux-image-rpi-v8 linux-image-rpi-2712 chromium cage libgl1-mesa-dri raspi-firmware | grep -E '^[a-z]|Candidate'
 
 step "the console's own programs"
-make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game
+make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game build/jwj-game
 
-step "its own game: Aces of the Hollow, out of the browser game's art"
-tools/aces_fetch.sh "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)
+step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie, whole, for the player of its own"
+tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)
+tools/game_fetch.sh jwj "$W/jwj-src"; python3 tools/jwj_pack.py "$W/jwj-src" build/jwj; python3 tools/jwj_bake.py build/jwj; du -sh build/jwj
 
 step "the system"
 P=systemd,systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,libnss-resolve,kmod,util-linux,mount,fdisk,e2fsprogs,procps,iwd,bluez,seatd,cage,wlr-randr
-P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,firmware-brcm80211,wireless-regdb,bluez-firmware
+P+=,libgl1-mesa-dri,libegl1,libegl-mesa0,libgles2,libwayland-egl1,libgbm1,chromium,chromium-sandbox,fonts-dejavu-core,ca-certificates,curl,xz-utils,tzdata,libasound2t64,libasound2-data,libcurl4t64,libsystemd0,libmpg123-0t64,libjavascriptcoregtk-4.1-0,firmware-brcm80211,wireless-regdb,bluez-firmware
 mmdebstrap --mode=root --variant=essential --architectures=arm64 --components="main contrib non-free non-free-firmware" --include="$P" \
   --aptopt='APT::Install-Recommends "false"' --aptopt='Acquire::Languages "none"' --dpkgopt='path-exclude=/usr/share/man/*' --dpkgopt='path-exclude=/usr/share/doc/*' --dpkgopt='path-exclude=/usr/share/locale/*' --dpkgopt='path-exclude=/usr/share/info/*' --dpkgopt='path-exclude=/usr/share/lintian/*' --dpkgopt='path-exclude=/usr/share/bash-completion/*' \
   --setup-hook='mkdir -p "$1/etc/apt/preferences.d" "$1/usr/share/keyrings"; cp /etc/apt/preferences.d/rpi "$1/etc/apt/preferences.d/"; cp /usr/share/keyrings/raspberrypi.pgp "$1/usr/share/keyrings/"' \
@@ -44,17 +45,20 @@ mods=$(find "$W/k" -type d -path "*lib/modules" | head -1); mkdir -p "$R/usr/lib
 B=$W/boot; mkdir -p "$B/overlays"; v8=$(sed -n 1p "$W/kernels" | sed 's/^linux-image-//') v5=$(sed -n 2p "$W/kernels" | sed 's/^linux-image-//')
 cp "$W/k/boot/vmlinuz-$v8" "$B/kernel8.img"; cp "$W/k/boot/vmlinuz-$v5" "$B/kernel_2712.img"; dt=$W/k/usr/lib/linux-image-$v8; cp "$dt"/broadcom/bcm27*.dtb "$B/"; cp "$dt"/overlays/* "$B/overlays/"; cp -n "$W/k/usr/lib/linux-image-$v5"/broadcom/bcm27*.dtb "$B/" || true
 fw=$(dirname "$(find "$W/k" -name start4.elf | head -1)"); cp "$fw"/{bootcode.bin,start.elf,start4.elf,start_cd.elf,start4cd.elf,fixup.dat,fixup4.dat,fixup_cd.dat,fixup4cd.dat} "$B/"; cp "$fw"/LICENCE* "$B/" 2>/dev/null || true
-grep -hE '^CONFIG_(LOGO|FRAMEBUFFER_CONSOLE|EXT4_FS|INPUT_UINPUT|UHID|INPUT_JOYDEV|JOYSTICK_XPAD|JOYSTICK_XPAD_FF|HID_MICROSOFT|HID_PLAYSTATION|HID_SONY|HID_NINTENDO|HID_STEAM|ZRAM|LRU_GEN|LRU_GEN_ENABLED|MMC_BCM2835|MMC_SDHCI_IPROC|MMC_SDHCI_BRCMSTB|BLK_DEV_NVME|USB_STORAGE|DRM_VC4|DRM_V3D|CGROUP_FREEZER|MAC80211_HWSIM|BT_HCIVHCI|USER_NS)=' "$W/k/boot/config-$v8" | tr '\n' ' '; echo; ls "$W/k/usr/share/rpi-splash-screen-support" "$W/k/usr/bin" 2>/dev/null || true; find "$W/k" -name 'configure-splash' -exec cat {} \; | head -80 || true
+grep -hE '^CONFIG_(LOGO|FRAMEBUFFER_CONSOLE|EXT4_FS|INPUT_UINPUT|UHID|INPUT_JOYDEV|JOYSTICK_XPAD|JOYSTICK_XPAD_FF|HID_MICROSOFT|HID_PLAYSTATION|HID_SONY|HID_NINTENDO|HID_STEAM|ZRAM|LRU_GEN|LRU_GEN_ENABLED|MMC_BCM2835|MMC_SDHCI_IPROC|MMC_SDHCI_BRCMSTB|BLK_DEV_NVME|USB_STORAGE|DRM_VC4|DRM_V3D|CGROUP_FREEZER|MAC80211_HWSIM|BT_HCIVHCI|USER_NS|CPU_FREQ_DEFAULT_GOV[A-Z_]*|ARM_RASPBERRYPI_CPUFREQ|HZ|PREEMPT|CRYPTO_LZ4|ZRAM_BACKEND_LZ4)=' "$W/k/boot/config-$v8" | tr '\n' ' '; echo; ls "$W/k/usr/share/rpi-splash-screen-support" "$W/k/usr/bin" 2>/dev/null || true; find "$W/k" -name 'configure-splash' -exec cat {} \; | head -80 || true
 
 step "our own on top"
-make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; cp -r build/aces "$R/usr/share/aces"; sed -i "s/@DISK@/$ID/" "$R/etc/fstab"
+make -s install DESTDIR="$R"; cp -rT image/rootfs "$R"; cp -r build/aces "$R/usr/share/aces"; cp -r build/jwj "$R/usr/share/jwj"; sed -i "s/@DISK@/$ID/" "$R/etc/fstab"
 in_root useradd --system --user-group --uid 1000 --home-dir /data/vesper/home --no-create-home --shell /usr/sbin/nologin vesper; for g in video render audio; do in_root usermod -aG $g vesper; done; in_root passwd -l root >/dev/null
 echo vesper >"$R/etc/hostname"; printf '127.0.0.1 localhost vesper\n::1 localhost\n' >"$R/etc/hosts"; : >"$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id"
 ln -sf /run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"; mkdir -p "$R/etc/iwd" "$R/data"; ln -sf /run/vesper-etc/iwd.conf "$R/etc/iwd/main.conf"; ln -sf /run/vesper-etc/asound.conf "$R/etc/asound.conf"; echo "Velscour Vesper $VERSION" >"$R/etc/issue"
-in_root systemctl -q enable vesper-ember vesper-data vesper seatd iwd bluetooth systemd-networkd systemd-resolved systemd-timesyncd
-in_root systemctl -q mask systemd-logind getty@tty1 console-getty getty.target systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer e2scrub_all.timer e2scrub_reap systemd-pcrlock-make-policy ldconfig systemd-hwdb-update systemd-update-done systemd-journal-catalog-update systemd-machine-id-commit systemd-firstboot first-boot-complete.target plymouth-start 2>/dev/null || true
+in_root systemctl -q enable vesper-ember vesper-data vesper seatd vesper-later.timer; in_root systemctl -q disable iwd bluetooth systemd-networkd systemd-resolved systemd-timesyncd 2>/dev/null || true   # (these five come with vesper-later.target)
+mkdir -p "$R/etc/systemd/system-generators"; for g in "$R"/usr/lib/systemd/system-generators/*; do case ${g##*/} in systemd-fstab-generator|systemd-debug-generator) ;; *) ln -s /dev/null "$R/etc/systemd/system-generators/${g##*/}" ;; esac; done
+in_root systemctl -q mask systemd-logind getty@tty1 console-getty getty.target systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer e2scrub_all.timer e2scrub_reap systemd-pcrlock-make-policy ldconfig systemd-hwdb-update systemd-update-done systemd-journal-catalog-update systemd-machine-id-commit systemd-firstboot first-boot-complete.target plymouth-start \
+  systemd-hostnamed.service systemd-hostnamed.socket systemd-rfkill.service systemd-rfkill.socket systemd-random-seed systemd-pstore systemd-user-sessions systemd-network-generator systemd-networkd-persistent-storage systemd-udev-load-credentials systemd-journal-flush systemd-binfmt systemd-sysext.service systemd-sysext.socket systemd-confext systemd-tpm2-setup systemd-tpm2-setup-early systemd-pcrmachine systemd-pcrphase systemd-pcrphase-sysinit systemd-hibernate-clear \
+  systemd-ask-password-console.path systemd-ask-password-wall.path systemd-creds.socket systemd-bootctl.socket modprobe@.service proc-sys-fs-binfmt_misc.automount proc-sys-fs-binfmt_misc.mount sys-kernel-config.mount sys-kernel-debug.mount sys-kernel-tracing.mount sys-fs-fuse-connections.mount dev-hugepages.mount dev-mqueue.mount systemd-tmpfiles-clean.timer fstrim.timer 2>/dev/null || true
 in_root systemctl set-default -q multi-user.target
-if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-ember.service vesper-data.service vesper.service seatd.service iwd.service bluetooth.service 2>&1 | tee /dev/stderr | grep -E 'is not executable|Unknown|not found'; then exit 1; fi   # (a service whose program is elsewhere is a console with no picture)
+if in_root systemd-analyze verify --man=no --recursive-errors=no vesper-ember.service vesper-data.service vesper.service vesper-later.target seatd.service iwd.service bluetooth.service 2>&1 | tee /dev/stderr | grep -E 'is not executable|Unknown|not found'; then exit 1; fi   # (a service whose program is elsewhere is a console with no picture)
 
 step "what a console has no use for"
 rm -rf "$R"/var/lib/apt/* "$R"/var/cache/* "$R"/var/log/* "$R"/usr/share/{doc,man,info,locale,lintian,bug,pixmaps,gtk-doc,applications,bash-completion,zoneinfo/right,zoneinfo/posix} "$R"/usr/lib/apt "$R"/etc/apt "$R"/usr/bin/apt* "$R"/boot/{vmlinuz,initrd,config,System}* "$R"/usr/lib/python3* "$R"/usr/share/python3 "$R"/etc/chromium/master_preferences
@@ -74,7 +78,8 @@ P
 for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
 in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
 du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
-if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces | grep 'not found'; then exit 1; fi
+if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj | grep 'not found'; then exit 1; fi
+python3 tools/warm.py "$R"
 
 step "the card"
 python3 - "$SRC/share/art/splash.png" "$W/logo.tga" <<'P'

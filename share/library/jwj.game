@@ -1,0 +1,10 @@
+title=Jump World Jamie
+by=Agilancer
+type=native
+exec=exec "$VV_LIB/jwj"
+cover=jwj.png
+face=jwj-round.png
+hero=jwj-wide.png
+tint=#d9541e
+picture=1080
+added=3

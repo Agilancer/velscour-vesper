@@ -1,4 +1,4 @@
 # / is only read. /data is mounted by vesper-data.service (it is made on the first start).
 tmpfs /var tmpfs mode=0755,nosuid,nodev,size=64M 0 0
 tmpfs /tmp tmpfs mode=1777,nosuid,nodev,size=50% 0 0
-PARTUUID=@DISK@-01 /boot/firmware vfat ro,noatime,nofail,umask=0022 0 0
+# /boot/firmware is mounted by it too, at once: a line here would wait for the card to be found a second time.

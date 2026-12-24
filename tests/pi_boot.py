@@ -17,7 +17,7 @@ class Pi:
     def __init__(s, n):
         s.log = open(f'{out}/serial-{n}.txt', 'wb'); s.buf = b''; s.n = 0; s.no = n
         s.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'raspi3b', '-accel', 'tcg,thread=' + os.environ.get('PI_THREADS', 'single'), '-kernel', f'{W}/kernel8.img', '-dtb', f'{W}/bcm2710-rpi-3-b.dtb', '-initrd', f'{W}/splash.cpio', '-drive', f'file={card},format=raw,if=sd', '-display', 'none', '-serial', 'stdio', '-monitor', f'unix:{W}/mon-{n},server=on,wait=off', '-no-reboot',
-            '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA1 systemd.default_debug_tty=ttyAMA1 systemd.log_target=kmsg'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            '-netdev', 'user,id=n', '-device', 'usb-net,netdev=n', '-device', 'usb-kbd', '-append', args + ' console=ttyAMA1,115200 dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 systemd.debug_shell=ttyAMA1 systemd.default_debug_tty=ttyAMA1 systemd.log_target=kmsg' + (' initcall_debug log_buf_len=4M' if n == 1 else '')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def where(s):                                        # a Pi gone silent: where each of its processors stands, twice, a second apart (the same place, halted: it waits for an interrupt that never came)
         try:
             m = socket.socket(socket.AF_UNIX); m.settimeout(5); m.connect(f'{W}/mon-{s.no}'); t = b''
@@ -72,6 +72,9 @@ try:
     t = until(pi, 'systemctl is-active vesper-data vesper seatd dbus | tr "\\n" " "', r'^active active active active', 240); ok('the services are up', bool(t))
     if not t: print(pi.do('for u in vesper-data vesper seatd dbus; do echo "== $u"; systemctl show -p ActiveState,Result,ExecMainStatus $u | tr "\\n" " "; journalctl -b --no-pager -o cat -u $u | head -25; done')[1])
     print('---- how long, and what failed'); print(pi.do('systemd-analyze; systemctl --failed --no-pager; systemd-analyze blame --no-pager | head -25')[1])
+    print('---- what the kernel itself takes its time over (microseconds)'); print(pi.do("dmesg | sed -n 's/.*initcall \\([^ ]*\\) returned [-0-9]* after \\([0-9]*\\) usecs.*/\\2 \\1/p' | sort -rn | head -24; dmesg | grep -iE 'isolation|governor|cpufreq' | head; cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor")[1])
+    print('---- in what order'); print(pi.do("journalctl -b --no-pager -o short-monotonic | grep -E 'read ahead|drawing on|vesper-data|seatd started|vesper-start|vesper-later|Reached target|mmcblk0p3' | cut -c1-150 | head -50")[1])
+    t = until(pi, 'systemctl is-active iwd systemd-networkd systemd-resolved systemd-timesyncd | tr "\\n" " "', r'^active active active active', 200); ok('the network comes as well, later', bool(t))
     print('---- memory'); print(pi.do('free -m; ps -eo rss,comm --sort=-rss | head -14; swapon --show; cat /sys/block/zram0/comp_algorithm')[1])
     r, t = pi.do('findmnt -no FSTYPE,SIZE,OPTIONS /data; findmnt -no OPTIONS /; ls /data /data/vesper /data/var; touch /x'); ok('/data is the rest of the card', bool(re.search(r'ext4 +5\.', t)), t); ok('the system cannot be written to', r != 0 and 'Read-only' in t, t)
     print('---- the log'); print(pi.do('for u in vesper-data seatd vesper iwd bluetooth systemd-networkd systemd-modules-load; do echo "== $u"; journalctl -b --no-pager -o cat -u $u | tail -14; done')[1])
@@ -100,6 +103,12 @@ try:
         if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches the game', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "aces: "', 'the first button', 60))); time.sleep(15)
         if any('grim' in e for e in extra): shot('aces')
         pi.do(ctl + 'quit'); ok('and leaves again for home', bool(until(pi, ctl + 'state', r'home aces ui=[1-9]', 120)))
+    pi.do(ctl + 'launch jwj'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing jwj ui=0', 420); ok('the other game comes up as well', bool(t), f'{time.time() - t0:.0f} s')
+    if t:
+        print(pi.do('ps -eo rss,comm --sort=-rss | head -5; journalctl -b --no-pager -o cat -u vesper | grep "jwj: "')[1])
+        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "jwj: "', 'the first button', 60))); time.sleep(20)
+        if any('grim' in e for e in extra): shot('jwj')
+        pi.do(ctl + 'quit'); ok('it leaves for home, and no fault in it', bool(until(pi, ctl + 'state', r'home jwj ui=[1-9]', 120)) and 'FAULT' not in pi.do('journalctl -b --no-pager -o cat -u vesper | grep "jwj: "')[1])
     r, t = pi.do('/usr/lib/vesper/vesper-report; echo "code $?"; grep "^== " /boot/firmware/vesper-report.txt; mount | grep firmware', 200); ok('a report is written to the card', 'code 0' in t and '== memory' in t, t)
     pi.do('echo volume=33 >>/data/vesper/settings.conf; echo stays >/data/mark'); pi.off(); ok('it turns off', pi.wait(120))
     sh('mcopy', '-n', '-o', '-i', fat, '::/vesper-report.txt', f'{out}/vesper-report.txt')

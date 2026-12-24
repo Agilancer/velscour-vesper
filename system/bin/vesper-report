@@ -2,7 +2,7 @@
 # vesper-report: what a person needs who is to say why something is wrong, written where any computer can read it:
 # vesper-report.txt on the small part of the card. No password, network name or hardware address goes into it.
 . "$(dirname "$0")/vesper-lib"
-o=${1:-$BOOT/vesper-report.txt}; [ -n "$1" ] || { mount -o remount,rw "$BOOT" || exit 1; }
+o=${1:-$BOOT/vesper-report.txt}; [ -n "$1" ] || { boot_in; mount -o remount,rw "$BOOT" || exit 1; }
 { echo "Velscour Vesper $(cat "$SHARE/version" 2>/dev/null)   $(date)"; tr -d '\0' </proc/device-tree/model 2>/dev/null; echo; uname -a; uptime
   echo; echo "== memory"; free -m; swapon --show 2>/dev/null; echo; echo "== temperature, and whether the power supply is too weak (0 is good)"; cat /sys/class/thermal/thermal_zone0/temp; cat /sys/devices/platform/soc*/soc*:firmware/get_throttled 2>/dev/null; for h in /sys/class/hwmon/hwmon*; do [ "$(cat "$h/name")" = rpi_volt ] && echo "too weak at some time: $(cat "$h/in0_lcrit_alarm")"; done
   echo; echo "== disk"; df -h / /data "$BOOT"; echo; echo "== screens"; for c in /sys/class/drm/card*-*; do echo "${c##*/} $(cat "$c/status") $(head -1 "$c/modes" 2>/dev/null)"; done

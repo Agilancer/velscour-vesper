@@ -18,6 +18,7 @@ bool tell_console(const char *m);        // one word to vesperd, from any progra
 
 #define NOTE "/run/vesper-note"     // one line: what the console is doing while it starts (vesper-ember shows it)
 void note(const char *s);            // ... written by whoever does it ("." when there is nothing more to say); $VV_DEV keeps it in dir_run()
+pid_t read_ahead(const char *list);  // a child that reads what share/<list> names into memory, out of everybody's way, and is gone
 int low_power(void);                 // is the supply too weak? 2 now, 1 it has been, 0 no, -1 nobody knows
 
 int64_t now_ms(void);                // a clock that only goes forward

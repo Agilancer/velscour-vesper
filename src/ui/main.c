@@ -81,7 +81,7 @@ static void draw(void) {
 static void stop(int s) { (void)s; _exit(0); }
 int main(int argc, char **argv) {
   const char *how = argc > 1 ? argv[1] : "home"; setvbuf(stderr, NULL, _IOLBF, 0); signal(SIGTERM, stop); signal(SIGPIPE, SIG_IGN); char p[400]; film = getenv("VV_FILM"); int64_t t0 = now_(), last = t0; kv_load(&set, fmts(p, sizeof p, "%s/settings.default", dir_share())); kv_load(&set, fmts(p, sizeof p, "%s/settings.conf", dir_data())); apply_zone(); reach();
-  bool menu = !strcmp(how, "menu"); if (!win_open(menu)) return 1; vlog("a window after %d ms", (int)(now_() - t0)); if (menu) { games_load(); page = &MENU; } else { net_open(); sound_open(); games_load(); page = !strcmp(how, "boot") && !getenv("VV_NOINTRO") ? &BOOT : &HOME; } if (page->open) page->open(); page_in = page == &BOOT ? 1 : 0; bool first = true; float drawn = -1;
+  bool menu = !strcmp(how, "menu"); if (!win_open(menu)) return 1; vlog("a window after %d ms", (int)(now_() - t0)); if (menu) { games_load(); page = &MENU; } else { net_open(!strcmp(how, "boot") ? 2500 : 0); sound_open(); games_load(); page = !strcmp(how, "boot") && !getenv("VV_NOINTRO") ? &BOOT : &HOME; } if (page->open) page->open(); page_in = page == &BOOT ? 1 : 0; bool first = true; float drawn = -1;
   const char *why = getenv("VV_WHY"); if (why && !strcmp(why, "fell")) { extern void say_fell(void); say_fell(); } else if (why && !strcmp(why, "again")) toast("The screens had to start again");
   while (!leaving) {
     struct pollfd f[4]; int n = 0; f[n++] = (struct pollfd){.fd = win_fd(), .events = POLLIN}; int ci = -1, bi = -1; if (ctl >= 0) { ci = n; f[n++] = (struct pollfd){.fd = ctl, .events = POLLIN}; } if (net_poll(&f[n])) bi = n++;
