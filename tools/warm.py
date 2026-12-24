@@ -18,6 +18,13 @@ def touched(pid, to):                                    # the pages of files th
                 if len(f) < 6 or not f[5].startswith(R + '/'): continue
                 a, b = (int(x, 16) for x in f[0].split('-')); pm.seek(a // PAGE * 8); q = array.array('Q', pm.read((b - a) // PAGE * 8)); first = int(f[2], 16) // PAGE; to.setdefault(f[5].strip()[len(R):], set()).update(first + i for i, e in enumerate(q) if e >> 63)
     except (OSError, ProcessLookupError): pass
+def children(pid):
+    out = []
+    for d in glob.glob('/proc/[0-9]*/stat'):
+        try: t = open(d).read()
+        except OSError: continue
+        if int(t.rsplit(')', 1)[1].split()[1]) == pid: out.append(int(d.split('/')[2]))
+    return out
 def watch():
     seen = {}; made = []
     for d in ('/proc', '/dev/shm', '/tmp'):
@@ -30,7 +37,7 @@ def watch():
             p = subprocess.Popen(['chroot', R or '/', '/usr/bin/cage', '--', V + 'vesper-ui', how], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True); end = time.time() + secs
             while time.time() < end and p.poll() is None:
                 time.sleep(.5); touched(p.pid, seen)
-                for k in subprocess.run(['pgrep', '-P', str(p.pid)], capture_output=True, text=True).stdout.split(): touched(int(k), seen)
+                for k in children(p.pid): touched(k, seen)
             fell = p.poll() is not None
             try: os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError: pass
