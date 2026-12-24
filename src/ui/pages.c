@@ -10,7 +10,7 @@
 #include <unistd.h>
 static pid_t adding, scanning; static char launched[104]; static float launch_t, from_[5]; static Game *cur; static bool grown;
 static float seg(float a, float b, float t) { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
-void start(Game *g) { cur = g; snprintf(launched, sizeof launched, "%s", g->id); if (*g->hero) tex_ahead(g->hero, 2048); sound(S_LAUNCH); ask("launch %s", g->id); go(&LOADING); }
+static float send_at; void start(Game *g) { cur = g; snprintf(launched, sizeof launched, "%s", g->id); if (*g->hero) tex_ahead(g->hero, 2048); sound(S_LAUNCH); send_at = g->web ? 0 : T + .95f; if (g->web) ask("launch %s", g->id); go(&LOADING); }   // (a game of the console's own is there in no time: its tile is let open, and its sound be heard, first)
 typedef struct { float v, d; } Spr;                       // a spring: k how stiff, z how much it is held back (1: it never passes its mark)
 static float spr(Spr *s, float to, float k, float z) { float c = 2 * z * sqrtf(k), h; int n = (int)(DT / .004f) + 1; h = DT / (float)n; if (fabsf(to - s->v) < .0008f && fabsf(s->d) < .02f) { s->v = to; s->d = 0; return to; } for (int i = 0; i < n; i++) { s->d += ((to - s->v) * k - s->d * c) * h; s->v += s->d * h; } moving = true; return s->v; }
 void busy(float cx, float cy, float r) { for (int i = 0; i < 16; i++) { float a = T * 3.4f - (float)i * .16f, f = 1 - (float)i / 16; float s = r * .07f * (.4f + .6f * f); soft(cx + cosf(a) * r - s, cy + sinf(a) * r - s, s * 2, s * 2, s, s * 2.5f, glow(mix(EMBER, PALE, f * f), f * f)); } moving = true; }
@@ -122,9 +122,9 @@ static void load_draw(void) {
   push(); fade(a); if (w > 6) { Kv s = {0}; if (web_status(cur->id, &s)) { double b = atof(kv_get(&s, "bytes", "0")); if (b > 1e5) { char c[60]; text(F_TEXT, 27, 96, 1010, LEFT, DIM, fmts(c, sizeof c, "%.1f MB fetched", b / 1e6)); } } kv_free(&s); } if (w > 2) { static const char *const h[] = {"B", "Cancel", NULL}; push(); fade(fminf(1, w - 2)); hints(h); pop(); } pop(); moving = true;
 }
 static float out_at; static void load_tick(void) {   // the browser stands ready with the same picture: go, and leave the memory to the game
-  static float looked; if (out_at) { if (T > out_at) { ask("shown"); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; if (cur->web && web_status(cur->id, &s) && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = fmaxf(T + .12f, launch_t + 1.05f); } else if ((T - launch_t > 3 && win_waiting() > 1500) || (!cur->web && T - launch_t > 10)) out_at = T; kv_free(&s);   // (a native game says "shown" itself; one that does not has covered us, or has had its ten seconds)
+  static float looked; if (send_at) { if (T < send_at) return; send_at = 0; ask("launch %s", launched); } if (out_at) { if (T > out_at) { ask("shown"); leave(0); } return; } if (T - looked < .1f || !cur) return; looked = T; Kv s = {0}; if (cur->web && web_status(cur->id, &s) && !strcmp(kv_get(&s, "phase", ""), "page")) { out_at = fmaxf(T + .12f, launch_t + 1.05f); } else if ((T - launch_t > 3 && win_waiting() > 1500) || (!cur->web && T - launch_t > 10)) out_at = T; kv_free(&s);   // (a native game says "shown" itself; one that does not has covered us, or has had its ten seconds)
 }
-static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUIDE)) { sound(S_BACK); ask("quit"); go(&HOME); } }
+static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUIDE)) { sound(S_BACK); if (send_at) send_at = 0; else ask("quit"); go(&HOME); } }
 const Page LOADING = {load_open, load_draw, load_key, load_tick, -1, .5f, .5f, .2f, .3f, false, true};
 static bool restarting(void);
 void on_ended(const char *id, int code) {

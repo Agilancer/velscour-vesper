@@ -27,7 +27,7 @@ static void mixer_volume(int p) {   // the card's own playback control: the head
 static void *run(void *u) {
   (void)u; snd_pcm_t *p = NULL; if (snd_pcm_open(&p, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0 || snd_pcm_set_params(p, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 70000) < 0) { if (p) snd_pcm_close(p); { static bool said; if (!said) { said = true; vlog("no sound device"); } } up = false; return NULL; } mixer_volume(vol); static int16_t o[FRAG * 2]; static float f[FRAG * 2]; up_ms = now_ms();
   while (on) { blend_(f, FRAG); for (int j = 0; j < FRAG * 2; j++) o[j] = loud(f[j]); snd_pcm_sframes_t r = snd_pcm_writei(p, o, FRAG), late = 0; if (r < 0 && snd_pcm_recover(p, (int)r, 1) < 0) break; if (snd_pcm_delay(p, &late) < 0) late = 0; pthread_mutex_lock(&mu); heard_ms = 0; for (int i = 0; i < 8; i++) if (play[i].s == S_BOOT + 1) { heard_at = play[i].at - (int)late; heard_ms = now_ms(); } pthread_mutex_unlock(&mu); }
-  snd_pcm_drop(p); snd_pcm_close(p); up = false; up_ms = 0; return NULL;
+  for (int i = 0; up_ms && i < 6; i++) { blend_(f, FRAG); for (int j = 0; j < FRAG * 2; j++) o[j] = loud(f[j] * (1 - ((float)i + (float)j / (FRAG * 2)) / 6)); if (snd_pcm_writei(p, o, FRAG) < 0) break; } snd_pcm_drain(p); snd_pcm_close(p); up = false; up_ms = 0; return NULL;   // (what is sounding dies away, it is not cut)
 }
 static void quiet(const char *f, int l, const char *fn, int e, const char *fmt, ...) { (void)f; (void)l; (void)fn; (void)e; (void)fmt; }
 void sound_open(void) { if (up || filming()) return; if (on) { on = false; pthread_join(th, NULL); } snd_lib_error_set_handler(quiet); vol = kv_int(&set, "volume", 70); on = up = true; if (pthread_create(&th, NULL, run, NULL)) on = up = false; }
