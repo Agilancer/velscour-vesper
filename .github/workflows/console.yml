@@ -28,8 +28,11 @@ jobs:
       - run: git config --global --add safe.directory "$PWD" && image/build.sh out
       - name: the console's own game plays itself, on this kind of processor
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
+      - run: python3 tests/card_test.py out/vesper-*.img.xz /tmp/vesper-image/boot
+      - uses: actions/upload-artifact@v7   # the card by itself and in no zip: Raspberry Pi Imager COPIES a zip of several files onto the card, says it went well, and the Pi shows a red light
+        with: { path: "out/vesper-*.img.xz", archive: false, retention-days: 30 }
       - uses: actions/upload-artifact@v4
-        with: { name: vesper-card, path: out/, compression-level: 0, retention-days: 30 }
+        with: { name: for-a-release, path: out/vesper-system-*, compression-level: 0, retention-days: 30 }
       - name: start it on a Raspberry Pi 3 that is not there
         timeout-minutes: 30
         run: |

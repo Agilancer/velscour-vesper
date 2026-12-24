@@ -12,9 +12,10 @@ Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 
 ## Putting it on a card
 
 1. Get `vesper-<version>.img.xz`: from the [releases](../../releases), or from the newest green run under
-   [Actions](../../actions) (the artifact `vesper-card`, a zip with the image in it).
+   [Actions](../../actions) (at the foot of its page). It should end in `.img.xz`; if yours ends in `.zip`, unzip it first and use the `.img.xz` inside.
 2. Write it to a microSD card of 8 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS*, *Use custom*.
-   When Imager asks about customisation settings, say no: they are for Raspberry Pi OS.
+   When Imager asks about customisation settings, say no: they are for Raspberry Pi OS. Written right, the card shows up on a computer as a small
+   drive named `VESPER` with `bootcode.bin` in it. If it holds a file ending in `.img.xz` instead, the file was copied, not written: a Pi shows only its red light.
 3. No cable for the network? Open the card on the computer (the small part named `VESPER`) and fill in `vesper.txt`, or do it later on
    the console with a controller.
 4. Card in, screen and controller on, power last. The first start takes a little longer: it makes room for games out of the rest of the card.
