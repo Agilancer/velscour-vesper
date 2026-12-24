@@ -1,0 +1,18 @@
+[Unit]
+Description=Velscour Vesper
+After=vesper-data.service seatd.service dbus.socket
+Wants=vesper-data.service seatd.service
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/usr/lib/vesper/vesper-start
+Restart=always
+RestartSec=1
+Delegate=yes
+KillMode=mixed
+TimeoutStopSec=6
+RuntimeDirectory=vesper
+OOMScoreAdjust=-900
+LimitNOFILE=65536
+LimitRTPRIO=20
+[Install]
+WantedBy=multi-user.target

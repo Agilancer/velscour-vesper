@@ -46,7 +46,9 @@ static pid_t spawn(char *const argv[], bool player, const char *cgroup, const ch
   pid_t p = fork(); if (p) { if (p < 0) vlog("fork: %s", strerror(errno)); return p; }
   sigset_t none; sigemptyset(&none); sigprocmask(SIG_SETMASK, &none, NULL); signal(SIGPIPE, SIG_DFL); setsid();
   char me[24]; if (cgroup && *cgroup) { char f[340]; put(fmts(f, sizeof f, "%s/cgroup.procs", cgroup), fmts(me, sizeof me, "%d", (int)getpid())); }
+  if (root) put("/proc/self/oom_score_adj", !player || !strcmp(argv[0], "cage") ? "-500" : "0");          // (vesperd itself is the last to go when memory runs out)
   if (player) { as_player(); char h[300]; setenv("HOME", fmts(h, sizeof h, "%s/home", dir_data()), 1); if (chdir(h)) { /* the root will do */ } setenv("USER", VV_USER, 1); setenv("XDG_RUNTIME_DIR", fmts(h, sizeof h, "%s/xdg", dir_run()), 1); if (*wdisplay) setenv("WAYLAND_DISPLAY", wdisplay, 1); }
+  if (player) { Kv st = {0}; char f[340]; kv_load(&st, fmts(f, sizeof f, "%s/settings.default", dir_share())); kv_load(&st, fmts(f, sizeof f, "%s/settings.conf", dir_data())); setenv("TZ", kv_get(&st, "zone", "UTC"), 1); }
   for (; env && *env; env += 2) if (env[1]) setenv(env[0], env[1], 1); else unsetenv(env[0]);
   execvp(argv[0], argv); vlog("cannot run %s: %s", argv[0], strerror(errno)); _exit(127);
 }
@@ -81,8 +83,9 @@ static void launch(const char *id) {
   else { char *a[] = {"/bin/sh", "-c", (char *)kv_get(&g, "exec", "false"), NULL}; V.game = spawn(a, true, V.cg, NULL); }   // a native game: any program that speaks Wayland
   kv_free(&g); if (V.game < 0) V.game = 0; V.mode = V.game ? M_LOADING : M_NONE; vlog("launch %s", id); if (!V.game) say("ended %s 1", id);
 }
-static void play(void) { hold(false); V.mode = M_PLAYING; pads_route(true); }
-static void menu(const char *why) { if (V.mode != M_PLAYING || V.ui || V.stopping) return; pads_route(false); hold(true); V.mode = M_HELD; start_ui("menu", why); }
+static void speed(const char *governor) { if (!root) return; for (int i = 0; i < 8; i++) { char p[100]; put(fmts(p, sizeof p, "/sys/devices/system/cpu/cpufreq/policy%d/scaling_governor", i), governor); } }   // full speed while a game is played, as needed otherwise
+static void play(void) { speed("performance"); hold(false); V.mode = M_PLAYING; pads_route(true); }
+static void menu(const char *why) { if (V.mode != M_PLAYING || V.ui || V.stopping) return; pads_route(false); hold(true); speed("ondemand"); V.mode = M_HELD; start_ui("menu", why); }
 
 static bool job(const char *what, const char *arg) {     // the console's own errands: update, report, display... each a script in <lib>
   if (V.job) return false; char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-%s", dir_lib(), what), (char *)arg, NULL}; if (access(p, X_OK)) { say("job %s 127", what); return true; } V.job = spawn(a, false, NULL, NULL); return V.job > 0;
@@ -107,14 +110,18 @@ static void on_message(int i, char *m) {
   else if (!strcmp(m, "state")) { static const char *const N[] = {"home", "loading", "playing", "held"}; char b[300]; int n = snprintf(b, sizeof b, "state %s %s ui=%d game=%d pads=%d", N[V.mode], V.id[0] ? V.id : "-", (int)V.ui, (int)V.game, pads_count()); if (send(cl[i], b, (size_t)n, MSG_NOSIGNAL) < 0) drop(i); }
 }
 
+static void lost_cause(void) {                           // the screens will not come up: say so in plain letters, and leave a report on the card
+  static bool said; if (said || (V.ui_falls < 4 && V.cage_falls < 4)) return; said = true; vlog("the screens do not come up"); job("report", NULL); if (!root) return;
+  int fd = open("/dev/tty1", O_WRONLY | O_CLOEXEC | O_NOCTTY); if (fd < 0) return; const char *t = "\033c\n\n   VELSCOUR VESPER\n\n   The screens could not be started. Trying again...\n\n   What went wrong is being written to the card, in vesper-report.txt:\n   turn the console off, put the card into a computer, and it is there.\n"; if (write(fd, t, strlen(t)) < 0) { /* no console to say it on */ } close(fd);
+}
 static void reaped(pid_t p, int st) {
   int code = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
-  if (p == V.cage) { V.cage = 0; V.cage_falls = now_ms() - V.cage_at < 8000 ? V.cage_falls + 1 : 0; vlog("the compositor ended (%d)", code); if (V.ui) kill(V.ui, SIGKILL); sweep_game(); }
+  if (p == V.cage) { V.cage = 0; V.cage_falls = now_ms() - V.cage_at < 8000 ? V.cage_falls + 1 : 0; vlog("the compositor ended (%d)", code); if (V.ui) kill(V.ui, SIGKILL); sweep_game(); lost_cause(); }
   else if (p == V.ui) {
-    V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && now_ms() - V.ui_at < 5000 ? V.ui_falls + 1 : 0;
+    V.ui = 0; if (code) vlog("the screens ended (%d)", code); V.ui_falls = code && now_ms() - V.ui_at < 5000 ? V.ui_falls + 1 : 0; lost_cause();
     if (V.mode == M_LOADING || V.mode == M_HELD) { if (V.stopping) return; play(); }                    // they went without a word: the game is what is left to look at
   } else if (p == V.game) {
-    alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
+    alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; speed("ondemand"); int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
     say("ended %s %d", V.id, asked ? 0 : code); if (!V.ui && was != M_NONE) start_ui("home", asked || !code ? "ended" : "fell");
   } else if (p == V.job) { V.job = 0; say("job done %d", code); }
 }

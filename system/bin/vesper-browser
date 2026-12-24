@@ -19,7 +19,7 @@ set -- --kiosk --app="$url" --user-data-dir="$profile" --ozone-platform=wayland 
   --disable-extensions --disable-component-extensions-with-background-pages --disable-default-apps --disable-sync \
   --disable-background-networking --disable-component-update --disable-domain-reliability --disable-client-side-phishing-detection \
   --disable-breakpad --disable-crash-reporter --metrics-recording-only --no-pings --disable-logging --disable-print-preview \
-  --disable-speech-api --disable-notifications --disable-search-engine-choice-screen --disable-dev-shm-usage \
+  --disable-speech-api --disable-notifications --disable-search-engine-choice-screen \
   --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows \
   --disk-cache-size=67108864 --media-cache-size=1048576 \
   --disable-features=Translate,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,DialMediaRouteProvider,AutofillServerCommunication,InterestFeedContentSuggestions,CalculateNativeWinOcclusion,HardwareMediaKeyHandling,GlobalMediaControls,BackForwardCache,SpareRendererForSitePerProcess,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LocalNetworkAccessChecks

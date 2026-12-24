@@ -1,0 +1,7 @@
+#!/bin/sh
+# vesper-apply: settings that something other than the screens has to be told of
+. "$(dirname "$0")/vesper-lib"
+"$LIB/vesper-sound"
+w=$(ls "$RUN"/xdg/wayland-? 2>/dev/null | tail -1); [ -n "$w" ] || exit 0
+if [ "$(id -u)" = 0 ] && id vesper >/dev/null 2>&1 && [ -z "$VV_DEV" ]; then as="setpriv --reuid=vesper --regid=vesper --init-groups"; else as=; fi
+XDG_RUNTIME_DIR=$RUN/xdg WAYLAND_DISPLAY=${w##*/} $as "$LIB/vesper-screen"

@@ -1,0 +1,37 @@
+name: console
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "console-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev libwayland-bin shellcheck >/dev/null
+      - run: make -j4 CFLAGS="-O2 -Werror"
+      - run: python3 tests/web_test.py
+      - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    container: { image: "debian:trixie", options: --privileged }
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$PWD" && image/build.sh out
+      - uses: actions/upload-artifact@v4
+        with: { name: vesper-card, path: out/, compression-level: 0, retention-days: 30 }
+      - name: start it on a Raspberry Pi 3 that is not there
+        timeout-minutes: 30
+        run: |
+          apt-get install -y -qq --no-install-recommends qemu-system-arm grim >/dev/null; mkdir -p build; gcc -static -O2 tests/fakepad.c -o build/fakepad
+          python3 tests/pi_boot.py /tmp/vesper-image/vesper-*.img seen build/fakepad "$(command -v grim)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: seen-on-the-pi, path: seen/, retention-days: 14, if-no-files-found: ignore }

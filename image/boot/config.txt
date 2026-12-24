@@ -1,0 +1,26 @@
+# Velscour Vesper: one card for every 64-bit Raspberry Pi (3, 3+, Zero 2, 4, 400, 5, 500 and the modules)
+[all]
+arm_64bit=1
+arm_boost=1
+boot_delay=0
+disable_splash=1
+disable_overscan=1
+disable_fw_kms_setup=1
+max_framebuffers=2
+dtoverlay=vc4-kms-v3d
+dtparam=audio=on
+camera_auto_detect=0
+display_auto_detect=1
+initramfs splash.cpio followkernel
+
+# With 1 GB or less, the firmware keeps only what it needs to start: 44 MB more for the game.
+[pi3]
+gpu_mem=32
+[pi02]
+gpu_mem=32
+
+[cm4]
+dtoverlay=dwc2,dr_mode=host
+[cm5]
+dtoverlay=dwc2,dr_mode=host
+[all]

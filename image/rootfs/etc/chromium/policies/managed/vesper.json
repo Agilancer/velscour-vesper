@@ -1,0 +1,5 @@
+{ "TranslateEnabled": false, "PasswordManagerEnabled": false, "AutofillAddressEnabled": false, "AutofillCreditCardEnabled": false, "SafeBrowsingProtectionLevel": 0,
+  "MetricsReportingEnabled": false, "BackgroundModeEnabled": false, "ComponentUpdatesEnabled": false, "SpellcheckEnabled": false, "SearchSuggestEnabled": false,
+  "NetworkPredictionOptions": 2, "DefaultBrowserSettingEnabled": false, "PromotionsEnabled": false, "DefaultNotificationsSetting": 2, "DefaultGeolocationSetting": 2,
+  "AudioCaptureAllowed": false, "VideoCaptureAllowed": false, "PrintingEnabled": false, "SigninAllowed": false, "SyncDisabled": true, "BrowserGuestModeEnabled": false,
+  "ExtensionInstallBlocklist": ["*"], "AutoplayAllowed": true, "AllowDinosaurEasterEgg": false, "DownloadRestrictions": 3, "MediaRecommendationsEnabled": false }

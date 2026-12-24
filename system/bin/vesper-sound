@@ -1,0 +1,13 @@
+#!/bin/sh
+# vesper-sound: which way the sound goes: the setting, or by itself to the screen's own speakers if a screen is plugged
+# in, else to the headphone socket. Run whenever a sound card appears, and when the setting is changed.
+. "$(dirname "$0")/vesper-lib"
+A=${VV_ASOUND:-/proc/asound/cards} D=${VV_DRM:-/sys/class/drm}
+idx() { sed -n "s/^ *\([0-9]*\) \[\($1\) *\]:.*/\1/p" "$A" | head -1; }
+phones=$(idx Headphones); hdmi=
+for n in 1 2; do for c in "$D"/card*-HDMI-A-$n; do [ "$(cat "$c/status" 2>/dev/null)" = connected ] && [ -z "$hdmi" ] && hdmi=$(idx "vc4hdmi$((n - 1))"); done; done
+[ -n "$hdmi" ] || { for c in "$D"/card*-HDMI-A-1; do [ "$(cat "$c/status" 2>/dev/null)" = connected ] && hdmi=$(idx vc4hdmi); done; }
+any=$(idx 'vc4hdmi[0-9]*'); usb=$(sed -n 's/^ *\([0-9]*\) \[.*USB-Audio.*/\1/p' "$A" | head -1)
+case $(setting sound_out auto) in headphones) c=${phones:-$usb} ;; hdmi) c=${hdmi:-$any} ;; *) c=${hdmi:-${usb:-${phones:-$any}}} ;; esac
+c=${c:-${hdmi:-${phones:-${usb:-0}}}}; mkdir -p "$ETC"
+printf 'defaults.pcm.card %s\ndefaults.ctl.card %s\n' "$c" "$c" >"$ETC/asound.new" && mv "$ETC/asound.new" "$ETC/asound.conf"; say "card $c (screen ${hdmi:--}, headphones ${phones:--}, USB ${usb:--})"

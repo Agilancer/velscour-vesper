@@ -1,0 +1,12 @@
+#!/bin/sh
+# vesper-start: runs the console. An update lies in /data/system/<version>; if it does not come up three times running,
+# it is put aside and the console on the card's own, read-only part is started again.
+S=/data/system own=/usr/lib/vesper; at=$own; share=/usr/share/vesper
+new=$(readlink "$S/current" 2>/dev/null); has=$(cat $share/version 2>/dev/null)
+if [ -n "$new" ] && [ -x "$S/$new/lib/vesperd" ] && [ "$new" != "$has" ] && [ "$(printf '%s\n%s\n' "$has" "$new" | sort -V | tail -1)" = "$new" ]; then
+  n=$(cat "$S/tries" 2>/dev/null); n=$((${n:-0} + 1)); echo $n >"$S/tries"
+  if [ $n -gt 3 ]; then echo "vesper-start: $new does not come up: back to $has" >&2; rm -f "$S/current" "$S/tries"; else at=$S/$new/lib share=$S/$new/share; fi
+fi
+export VV_LIB=$at VV_SHARE=$share; [ -r /run/vesper-etc/env ] && . /run/vesper-etc/env
+( sleep 25; case $("$at/vesperd" ctl state) in *ui=0\ game=0*|"") ;; *) rm -f "$S/tries" ;; esac ) 2>/dev/null &
+exec "$at/vesperd"

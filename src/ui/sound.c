@@ -31,13 +31,13 @@ static void mixer_volume(int p) {   // the card's own playback control: the head
     long lo, hi; snd_mixer_selem_get_playback_volume_range(e, &lo, &hi); long a, z; double v = p <= 0 ? 0 : (double)p / 100; if (!snd_mixer_selem_get_playback_dB_range(e, &a, &z) && z > a) { if (v <= 0) snd_mixer_selem_set_playback_volume_all(e, lo); else snd_mixer_selem_set_playback_dB_all(e, (long)(z + 4000 * log10(v) * 1.25), 0); } else snd_mixer_selem_set_playback_volume_all(e, lo + (long)((double)(hi - lo) * v)); if (snd_mixer_selem_has_playback_switch(e)) snd_mixer_selem_set_playback_switch_all(e, p > 0); break; } snd_mixer_close(m);
 }
 static void *run(void *u) {
-  (void)u; snd_pcm_t *p = NULL; if (snd_pcm_open(&p, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0 || snd_pcm_set_params(p, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 70000) < 0) { if (p) snd_pcm_close(p); vlog("no sound device"); up = false; return NULL; } mixer_volume(vol); static int16_t o[FRAG * 2]; static float f[FRAG * 2];
+  (void)u; snd_pcm_t *p = NULL; if (snd_pcm_open(&p, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0 || snd_pcm_set_params(p, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 70000) < 0) { if (p) snd_pcm_close(p); { static bool said; if (!said) { said = true; vlog("no sound device"); } } up = false; return NULL; } mixer_volume(vol); static int16_t o[FRAG * 2]; static float f[FRAG * 2];
   while (on) { memset(f, 0, sizeof f); pthread_mutex_lock(&mu); for (int i = 0; i < 8; i++) if (play[i].s) { int s = play[i].s - 1; pthread_mutex_unlock(&mu); if (!wave[s].d) build(s); pthread_mutex_lock(&mu); const Wave *w = &wave[s]; int k = w->n - play[i].at; if (k > FRAG) k = FRAG; for (int j = 0; j < k * 2; j++) f[j] += w->d[play[i].at * 2 + j]; play[i].at += k; if (play[i].at >= w->n) play[i].s = 0; } pthread_mutex_unlock(&mu);
     for (int j = 0; j < FRAG * 2; j++) { float v = f[j] / (1 + fabsf(f[j]) * .35f); o[j] = (int16_t)(v > 1 ? 32767 : v < -1 ? -32767 : v * 32767); } snd_pcm_sframes_t r = snd_pcm_writei(p, o, FRAG); if (r < 0 && snd_pcm_recover(p, (int)r, 1) < 0) break; }
   snd_pcm_drop(p); snd_pcm_close(p); up = false; return NULL;
 }
 static void quiet(const char *f, int l, const char *fn, int e, const char *fmt, ...) { (void)f; (void)l; (void)fn; (void)e; (void)fmt; }
-void sound_open(void) { if (up) return; snd_lib_error_set_handler(quiet); vol = kv_int(&set, "volume", 70); on = up = true; if (pthread_create(&th, NULL, run, NULL)) on = up = false; }
+void sound_open(void) { if (up) return; if (on) { on = false; pthread_join(th, NULL); } snd_lib_error_set_handler(quiet); vol = kv_int(&set, "volume", 70); on = up = true; if (pthread_create(&th, NULL, run, NULL)) on = up = false; }
 void sound_close(void) { if (!on) return; on = false; pthread_join(th, NULL); }
 void sound(int s) { if (!up || !strcmp(kv_get(&set, "ui_sounds", "on"), "off")) return; pthread_mutex_lock(&mu); int k = 0; for (int i = 0; i < 8; i++) { if (!play[i].s) { k = i; break; } if (play[i].at > play[k].at) k = i; } play[k].s = s + 1; play[k].at = 0; pthread_mutex_unlock(&mu); }
 void volume_set(int p) { vol = p; mixer_volume(p); }

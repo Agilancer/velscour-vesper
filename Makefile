@@ -30,7 +30,8 @@ install: all
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/fonts/* $(S)/fonts/
 	install -m644 share/library/* $(S)/library/
-	install -m644 share/boot.html share/settings.default $(S)/
+	install -m644 share/boot.html share/settings.default share/os $(S)/
+	sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h > $(S)/version
 clean:
 	rm -rf $(B)
 .PHONY: all install clean

@@ -1,0 +1,10 @@
+# VELSCOUR VESPER
+# Everything here can also be done on the console itself, with a controller. This is for doing it from a computer first.
+# Take away the # in front of a line to use it.
+
+# Wi-Fi, if there is no cable:
+#wifi_name=
+#wifi_password=
+
+# Your country, in two letters, so that the right Wi-Fi channels are used:
+country=US
