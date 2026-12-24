@@ -54,7 +54,7 @@ static void lib_draw(void) {
   pop(); unclip(); static const char *const g[] = {"A", "Play", "Y", "Options", "B", "Home", NULL}, *const o[] = {"A", "Open", "B", "Home", NULL}; hints(lsel < ngames ? g : o); if (adding) { text(F_TEXT, 27, 72, 1021, LEFT, GOLD, "Looking at it..."); moving = true; } pop();
 }
 static void add_at(const char *s) { if (!*s) return; adding = run_web("add", s); toast("Looking for %.80s", s); }
-static void scan_who(const char *s) { if (!*s) return; setting("github", s); scanning = run_web("scan", s); go(&FIND); }
+static void scan_who(const char *who) { char s[100]; snprintf(s, sizeof s, "%s", who); if (!*s) return; setting("github", s); scanning = run_web("scan", s); go(&FIND); }
 static void lib_key(int k, bool again) {
   int n = ngames + 2, was = lsel; if (k == K_LEFT && lsel % 4) lsel--; else if (k == K_RIGHT && lsel % 4 < 3 && lsel + 1 < n) lsel++; else if (k == K_UP && lsel >= 4) lsel -= 4; else if (k == K_DOWN && lsel / 4 < (n - 1) / 4) { lsel += 4; if (lsel >= n) lsel = n - 1; } if (lsel != was) sound(S_MOVE); if (again) return;
   if (k == K_B) { sound(S_BACK); go(&HOME); } else if (k == K_Y && lsel < ngames) sheet_open(&games[lsel]); else if (k == K_A) { if (lsel < ngames) start(&games[lsel]); else if (lsel == ngames) { const char *g = kv_get(&set, "github", ""); if (*g) scan_who(g); else ask_text("Whose games?", "A GitHub name", "", false, scan_who); } else ask_text("Add a game", "name/repository on GitHub, or any address", "", false, add_at); }
@@ -76,8 +76,8 @@ static void find_draw(void) {
 static void find_key(int k, bool again) { if (!again && k == K_B) { sound(S_BACK); go(&LIBRARY); return; } if (!again && k == K_Y) { ask_text("Whose games?", "A GitHub name", kv_get(&set, "github", ""), false, scan_who); return; } int a = rows_key(&fr, k); if (again || a < 10 || a >= 1000) return; int i = a - 10; if (hit[i].have) return; if (adding) { toast("One at a time"); return; } hit[i].have = 2; adding = run_web("add", hit[i].repo); sound(S_OK); }
 const Page FIND = {find_open, find_draw, find_key, NULL};
 void on_child(pid_t p, int code) {
-  Kv s = {0}; if (p == adding) { adding = 0; web_status("add", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "It could not be added"); for (char *c = m + 1; *c; c++) *c = (char)tolower((unsigned char)*c); toast("%s", m); sound(S_NO); for (int i = 0; i < nhit; i++) if (hit[i].have == 2) hit[i].have = 0; } else { games_load(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, e)) { toast("%s is in the library", games[i].title); if (page == &LIBRARY) lsel = i; } sound(S_OK); find_marks(); } }
-  else if (p == scanning) { scanning = 0; web_status("scan", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "GitHub gave no answer"); for (char *c = m + 1; *c; c++) *c = (char)tolower((unsigned char)*c); toast("%s", m); sound(S_NO); } else { find_read(); find_marks(); } } else { games_load(); if (code == 0) { } else toast("Not everything could be fetched"); } kv_free(&s); moving = true;
+  Kv s = {0}; if (p == adding) { adding = 0; web_status("add", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "It could not be added"); toast("%s", m); sound(S_NO); for (int i = 0; i < nhit; i++) if (hit[i].have == 2) hit[i].have = 0; } else { games_load(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, e)) { toast("%s is in the library", games[i].title); if (page == &LIBRARY) lsel = i; } sound(S_OK); find_marks(); } }
+  else if (p == scanning) { scanning = 0; web_status("scan", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "GitHub gave no answer"); toast("%s", m); sound(S_NO); } else { find_read(); find_marks(); } } else { games_load(); if (code == 0) { } else toast("Not everything could be fetched"); } kv_free(&s); moving = true;
 }
 
 // ==== the loading screen; share/boot.html is the same picture in the browser's hands ====
@@ -93,7 +93,7 @@ static void load_key(int k, bool again) { if (!again && (k == K_B || k == K_GUID
 const Page LOADING = {load_open, load_draw, load_key, load_tick};
 static bool restarting(void);
 void on_ended(const char *id, int code) {
-  snprintf(launched, sizeof launched, "%s", id); if (page == &MENU && restarting()) { net_open(); sound_open(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, id)) { start(&games[i]); return; } go(&HOME); return; } if (page != &LOADING) { games_load(); return; } out_at = 0; go(&HOME); if (!code) return; Kv s = {0}; web_status(id, &s); const char *e = kv_get(&s, "error", ""); if (*e) { char m[200]; snprintf(m, sizeof m, "%s", e); for (char *c = m + 1; *c; c++) *c = (char)tolower((unsigned char)*c); toast("%s", m); } else toast("It would not start"); sound(S_NO); kv_free(&s);
+  snprintf(launched, sizeof launched, "%s", id); if (page == &MENU && restarting()) { net_open(); sound_open(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, id)) { start(&games[i]); return; } go(&HOME); return; } if (page != &LOADING) { games_load(); return; } out_at = 0; go(&HOME); if (!code) return; Kv s = {0}; web_status(id, &s); const char *e = kv_get(&s, "error", ""); if (*e) { char m[200]; snprintf(m, sizeof m, "%s", e); toast("%s", m); } else toast("It would not start"); sound(S_NO); kv_free(&s);
 }
 void say_fell(void) { toast("The game stopped unexpectedly"); }
 

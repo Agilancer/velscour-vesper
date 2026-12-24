@@ -35,9 +35,9 @@ void rows_draw(Rows *l, float x, float y, float w, float h, bool lit) {
   float q = 0; for (int i = 0; i < l->n; i++) { Row *r = &l->r[i]; float rh = rowh(r); if (q + rh > l->y - 10 && q < l->y + h + 10) { bool s = lit && i == l->sel; float bx = x, m = q + 37;
       if (r->kind == R_HEAD) { track = .14f; text(F_BOLD, 21, x, q + 46, LEFT, alpha(GOLD, .8f), r->label); track = 0; } else {
         if (r->icon >= 0) { icon(r->icon, x, m - 18, 36, s ? GOLD : alpha(r->tone, .7f)); bx += 58; } float vw = 0; Col vc = s ? IVORY : DIM;
-        if (r->kind == R_SLIDE) { vw = 330; float sx = x + w - vw, f = r->at < 0 ? 0 : r->at > 1 ? 1 : r->at; box(sx, m - 4, vw - 80, 8, 4, HAIR); box2(sx, m - 4, (vw - 80) * f, 8, 4, GOLD, mix(GOLD, EMBER, .35f)); box(sx + (vw - 80) * f - 11, m - 11, 22, 22, 11, s ? IVORY : 0xbdb3a8ff); text(F_TEXT, 28, x + w, m + 10, RIGHT, vc, r->value); }
+        if (r->kind == R_SLIDE) { vw = r->label[0] || w - (bx - x) > 400 ? 330 : w - (bx - x) - 6; float sx = x + w - vw, f = r->at < 0 ? 0 : r->at > 1 ? 1 : r->at; box(sx, m - 4, vw - 80, 8, 4, HAIR); box2(sx, m - 4, (vw - 80) * f, 8, 4, GOLD, mix(GOLD, EMBER, .35f)); box(sx + (vw - 80) * f - 11, m - 11, 22, 22, 11, s ? IVORY : 0xbdb3a8ff); text(F_TEXT, 28, x + w, m + 10, RIGHT, vc, r->value); }
         else if (r->value[0]) { vw = textw(F_TEXT, 28, r->value); if (vw > w * .55f) vw = w * .55f; float vx = x + w; if (r->kind == R_PICK) { icon(I_CHEV, x + w - 26, m - 13, 26, s ? GOLD : FAINT); vx -= 36; push(); move(vx - vw - 36, 0); zoom(-1, 13, m); icon(I_CHEV, 0, m - 13, 26, s ? GOLD : FAINT); pop(); text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); vw += 80; } else text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); }
-        text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } } q += rh; }
+        if (r->label[0]) text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } } q += rh; }
   pop(); unclip();
 }
 int rows_key(Rows *l, int k) {
@@ -48,10 +48,12 @@ int rows_key(Rows *l, int k) {
 // ---- a word from the console, low on the screen ----
 static struct { char s[160]; float t; } tt; static float tshow;
 void toast(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(tt.s, sizeof tt.s, fmt, a); va_end(a); tt.t = T + 3.4f; moving = true; }
-void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(&tshow, T < tt.t ? 1 : 0, 12); if (tshow < .01f) return; float w = textw(F_TEXT, 28, tt.s) + 68, x = (SW - w) / 2, y = 922 + (1 - tshow) * 30; push(); fade(tshow); soft(x, y, w, 62, 31, 40, 0x000000aa); box(x, y, w, 62, 31, 0x1b1420f6); rule(x, y, w, 62, 31, 1.6f, alpha(GOLD, .5f)); text(F_TEXT, 28, SW / 2, y + 41, CENTER, IVORY, tt.s); pop(); }
+static bool typing(void);
+void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(&tshow, T < tt.t ? 1 : 0, 12); if (tshow < .01f) return; float w = textw(F_TEXT, 28, tt.s) + 68, x = (SW - w) / 2, y = typing() ? 150 - (1 - tshow) * 30 : 922 + (1 - tshow) * 30; push(); fade(tshow); soft(x, y, w, 62, 31, 40, 0x000000aa); box(x, y, w, 62, 31, 0x1b1420f6); rule(x, y, w, 62, 31, 1.6f, alpha(GOLD, .5f)); text(F_TEXT, 28, SW / 2, y + 41, CENTER, IVORY, tt.s); pop(); }
 
 // ---- what stands over a page until it is answered: a question, a keyboard, a game's sheet, a pad being taught ----
 enum { O_NONE, O_YES, O_KEYS, O_SHEET, O_LEARN }; static struct { int kind; float in; bool out; } O;
+static bool typing(void) { return O.kind == O_KEYS; }
 static struct { char title[90], body[300], yes[40]; void (*fn)(void); int sel; } Y; static struct { char title[90], hint[120], s[200]; bool secret, up, sym; int r, c; float x, y, w; void (*fn)(const char *); } E; static Game *sg; static Rows sr; static pid_t keeping; static char keep_id[104];
 bool modal(void) { return O.kind && !O.out; }
 static void shut(void) { O.out = true; moving = true; }
@@ -67,7 +69,7 @@ static void kb_del(void) { size_t n = strlen(E.s); while (n && (E.s[--n] & 0xC0)
 static int kb_slot(int c) { int a = 0; for (int i = 0; i < 5; i++) { if (c < a + span[i]) return i; a += span[i]; } return 4; }
 static void kb_done(void) { char t[200]; memcpy(t, E.s, sizeof t); shut(); void (*f)(const char *) = E.fn; if (f) f(t); }
 static void keys_draw(float in) {
-  float y0 = 500 + (1 - in) * 600, kw = 124, kh = 82, g = 12, w = kw * 10 + g * 9, x0 = (SW - w) / 2; box2(-10, y0 - 210, SW + 20, 900, 0, 0x150f1afa, 0x0a070efc); box2(0, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f), alpha(GOLD, .55f)); box(SW / 2, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f)); text(F_TITLE, 38, x0, y0 - 148, LEFT, IVORY, E.title); text_fit(F_TEXT, 25, x0 + w, y0 - 150, w * .6f, RIGHT, DIM, E.hint);
+  float y0 = 500 + (1 - in) * 600, kw = 124, kh = 82, g = 12, w = kw * 10 + g * 9, x0 = (SW - w) / 2; box2(-10, y0 - 210, SW + 20, 900, 0, 0x150f1aff, 0x0a070eff); box2(0, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f), alpha(GOLD, .55f)); box(SW / 2, y0 - 210, SW / 2, 2, 0, alpha(GOLD, .55f)); text(F_TITLE, 38, x0, y0 - 148, LEFT, IVORY, E.title); text_fit(F_TEXT, 25, x0 + w, y0 - 150, w * .6f, RIGHT, DIM, E.hint);
   box(x0, y0 - 118, w, 80, 14, 0x00000088); rule(x0, y0 - 118, w, 80, 14, 1.6f, alpha(GOLD, .45f)); char s[620]; s[0] = 0; if (E.secret && *E.s) { size_t k = strlen(E.s); for (size_t i = 0; i + 1 < k && i < 60; i++) strcat(s, "\xc2\xb7"); strcat(s, E.s + k - 1); } else snprintf(s, sizeof s, "%s", E.s); float tw = textw(F_TEXT, 38, s), mx = w - 60; clip(x0 + 20, y0 - 118, w - 40, 80); float tx = tw > mx ? x0 + 28 - (tw - mx) : x0 + 28; text(F_TEXT, 38, tx, y0 - 65, LEFT, IVORY, s); if (fmodf(T, 1) < .55f) box(tx + tw + 5, y0 - 100, 3, 44, 1, GOLD); unclip(); moving |= in < 1;
   float sx, sy, sw; if (E.r < 4) { sx = x0 + (float)E.c * (kw + g); sy = y0 + (float)E.r * (kh + g); sw = kw; } else { int a = 0, k = kb_slot(E.c); for (int i = 0; i < k; i++) a += span[i]; sx = x0 + (float)a * (kw + g); sy = y0 + 4 * (kh + g); sw = (float)span[k] * (kw + g) - g; } if (!E.w) { E.x = sx; E.y = sy - y0; E.w = sw; } ease(&E.x, sx, 26); ease(&E.y, sy - y0, 26); ease(&E.w, sw, 26);
   for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) { char k[8]; kb_at(r, c, k); float x = x0 + (float)c * (kw + g), y = y0 + (float)r * (kh + g); box(x, y, kw, kh, 12, 0xffffff0d); text(F_TEXT, 38, x + kw / 2, y + 54, CENTER, E.r == r && E.c == c ? IVORY : 0xf4ece0d0, k); }

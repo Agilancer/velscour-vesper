@@ -63,7 +63,7 @@ bool kv_load(Kv *kv, const char *path) {
 const char *kv_get(const Kv *kv, const char *k, const char *def) { for (int i = 0; i < kv->n; i++) if (!strcmp(kv->a[i].k, k)) return kv->a[i].v; return def; }
 int kv_int(const Kv *kv, const char *k, int def) { const char *v = kv_get(kv, k, NULL); return v && *v ? atoi(v) : def; }
 void kv_set(Kv *kv, const char *k, const char *v) {
-  for (int i = 0; i < kv->n; i++) if (!strcmp(kv->a[i].k, k)) { if (v) { char *q = strdup(v); free(kv->a[i].v); kv->a[i].v = q; } else { free(kv->a[i].k); free(kv->a[i].v); kv->a[i] = kv->a[--kv->n]; } return; }
+  for (int i = 0; i < kv->n; i++) if (!strcmp(kv->a[i].k, k)) { if (v && !strcmp(v, kv->a[i].v)) return; if (v) { char *q = strdup(v); free(kv->a[i].v); kv->a[i].v = q; } else { free(kv->a[i].k); free(kv->a[i].v); kv->a[i] = kv->a[--kv->n]; } return; }
   if (!v) return; if (kv->n == kv->cap) { int c = kv->cap ? kv->cap * 2 : 16; KvPair *q = realloc(kv->a, (size_t)c * sizeof *q); if (!q) return; kv->a = q; kv->cap = c; }
   kv->a[kv->n].k = strdup(k); kv->a[kv->n++].v = strdup(v);
 }
