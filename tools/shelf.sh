@@ -10,6 +10,7 @@
 set -euo pipefail; cd "$(dirname "$0")/.."; export R=$PWD B=$PWD/build; export LIBS=$B/shelf-sdl J; J=$(nproc); CPU=; [ "$(uname -m)" != aarch64 ] || CPU=-mcpu=cortex-a53; export SOURCE_DATE_EPOCH=1766620800 FLAGS="-O2 -pipe -w $CPU -I$LIBS/include -I$LIBS/include/SDL2 -D_REENTRANT"
 WRAP="-Wl,-s,--as-needed"; for f in PollEvent GetTicks GetTicks64 GetPerformanceCounter Delay CreateWindow CreateRenderer RenderPresent GL_SwapWindow GL_SetSwapInterval UpdateWindowSurface SetWindowFullscreen SetWindowSize CreateWindowAndRenderer NumJoysticks RenderReadPixels; do WRAP="$WRAP,--wrap=SDL_$f"; done; export WRAP
 get() { local t=$B/shelf-tgz/${2//\//-}-$3.tgz; mkdir -p "$B/shelf-tgz"; [ -s "$t" ] || { curl -fsSL --retry 4 -o "$t.part" "https://codeload.github.com/$2/tar.gz/$3"; mv "$t.part" "$t"; }; [ "$({ zcat "$t" 2>/dev/null || true; } | git get-tar-commit-id)" = "$3" ] || { echo "error: that is not $2 at $3"; rm -f "$t"; return 1; }; rm -rf "${1:?}"; mkdir -p "$1"; tar -xzf "$t" -C "$1" --strip-components=1 --no-same-owner; }      # (what has been fetched is kept in build/shelf-tgz)
+fetch() { local f=$1 sum=$2 at; mkdir -p "$B/shelf-tgz"; shift 2; for at in "$@"; do [ "$(sha256sum "$B/shelf-tgz/$f" 2>/dev/null | cut -d' ' -f1)" != "$sum" ] || break; curl -fsSL --retry 2 -o "$B/shelf-tgz/$f" "$at" || true; done; [ "$(sha256sum "$B/shelf-tgz/$f" | cut -d' ' -f1)" = "$sum" ] || { echo "error: $f: not to be had, or not the one it was"; return 1; }; cp "$B/shelf-tgz/$f" "$W/$f"; }      # <file> <its sha256> <address> ...: what is not to be had at a commit of a repository: into $W, whichever address still has it
 this() { awk -v f="$1" 'index($0, f "() {") == 1 || $1 == f || index($0, f "=") == 1 { on = 1 } on { print } on && /[^ ]/ && !/^libs\(\) \{/ && (f != "libs" || /^  find .*; }$/) { exit }' tools/shelf.sh; }      # one of the functions here, as it is written
 libs() {                                                                      # SDL (tools/sdl.sh), and what goes with it: pictures, letters, a network
   tools/sdl.sh "$B/sdl-src" "$B/sdl"; local at; at=$(cat "$B/sdl/.at" <(this libs) | sha256sum | cut -c1-40); [ "$(cat "$LIBS/.at" 2>/dev/null)" = "$at" ] && return; local w=$B/shelf-sdl-src; rm -rf "$w" "$LIBS"; mkdir -p "$w"; cp -R "$B/sdl" "$LIBS"; sed -i "s|$B/sdl\b|$LIBS|g" "$LIBS"/lib/pkgconfig/*.pc "$LIBS"/lib/cmake/*/*.cmake "$LIBS/bin/sdl2-config"
@@ -45,7 +46,7 @@ P
 }      # <file> <what stands there, once> <what is to>: a small change of a game
 share() { mkdir -p "$O/share"; cp -R "$@" "$O/share/"; }
 licence() { mkdir -p "$O/licences"; cp "$@" "$O/licences/"; }
-export CPU; export -f get src own lib compile oldgl openal swap share licence
+export CPU; export -f get fetch src own lib compile oldgl openal swap share licence
 build() {
   local id=$1 o=$B/shelf/$1 w=$B/shelf-src/$1 at; at=$(sum "$id"); [ "$(cat "$B/shelf/$id.at" 2>/dev/null)" = "$at" ] && { echo "$id: there already"; return; }; rm -rf "$o" "$w"; mkdir -p "$o/licences" "$w"
   ID=$id W=$w O=$o bash -euo pipefail -c '. "$R/shelf/$ID/build.sh"' >"$w.log" 2>&1 || { echo "$id: not built"; grep -m12 -iE 'error|undefined reference|no such file' "$w.log" || tail -20 "$w.log"; return 1; }

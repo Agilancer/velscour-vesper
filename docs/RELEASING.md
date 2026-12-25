@@ -9,6 +9,8 @@
 5. The run on `main` builds and tests once more, then puts out `v<version>` under Releases. Nothing is uploaded by hand.
 
 If `v<version>` is out already, the release step says so and leaves it as it is: a merge without a new number changes nothing under Releases.
+**While `main` is building a version, merge nothing that changes `.github/workflows`.** GitHub lets a run put out a tag only if the workflow files of its commit are those of `main` as it is by then; else its last step ends with `403: Resource not
+accessible by integration`, after everything was built and tested. 0.5.1 went that way (0.5.2 was merged on top of it, with one more test in `console.yml`), and never came out. Any other merge meanwhile does no harm: of the runs that wait, only the newest stays, and it puts out the same number.
 A merge that only touches `.md` files starts no run. To start one by hand: Actions, *console*, *Run workflow*, or
 `gh api -X POST repos/Agilancer/velscour-vesper/actions/workflows/console.yml/dispatches -f ref=main`.
 
@@ -16,8 +18,8 @@ A merge that only touches `.md` files starts no run. To start one by hand: Actio
 
 | File | For |
 | --- | --- |
-| `vesper-<version>.img.xz` (about 367 MB) | Writing a card with Raspberry Pi Imager |
-| `vesper-system-arm64.tar.xz` (about 5 MB) | The console's updater. **The name must not change** |
+| `vesper-<version>.img.xz` (about 750 MB) | Writing a card with Raspberry Pi Imager |
+| `vesper-system-arm64.tar.xz` (about 45 MB) | The console's updater. **The name must not change** |
 | the same names with `.sha256` | Checksums; the updater needs its own |
 
 The card cannot lie in the repository itself: GitHub refuses files over 100 MB. A run's artifacts are thrown away after 30 days; releases stay.
@@ -30,7 +32,7 @@ The card cannot lie in the repository itself: GitHub refuses files over 100 MB. 
 | `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, the native games' tests, a card of 0.1.0 taking the update, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
 | `release` | Ubuntu | Gathers the files `image` left and checks their checksums on every branch; on `main` puts them out |
 
-About twenty minutes in all. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
+About forty-five minutes in all, twenty-five of them the Pi that is not there. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
 `for-a-release` (the rest), `seen-on-the-pi` (pictures and serial log of the emulated Pi, also when it failed).
 
 The card is uploaded **by itself, in no zip** (`archive: false`). A zip of several files is *copied* onto the card by Raspberry Pi Imager instead
