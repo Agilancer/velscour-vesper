@@ -1,7 +1,7 @@
 # Other games that could ship with the console
 
-Asked for by the owner: open source games that are easy to bring over **and whose art and sound may be handed out with the console**. None is on it yet: they choose.
-Every licence here was read in the game's own repository in December 2026, at the commit named, unless it says otherwise. Read it again before shipping: licences and files change.
+Asked for by the owner: open source games that are easy to bring over **and whose art and sound may be handed out with the console**. They chose C-Dogs SDL first, then **all of them** (25 December 2026). What is done is in [PORTS.md](PORTS.md).
+Every licence here was read in the game's own repository in December 2026, at the commit named, unless it says otherwise (*packaged*: read in the copyright file Ubuntu and Debian keep for the game, file by file). Read it again before shipping: licences and files change.
 
 "May it be sold" matters if a console with it on the card is ever sold and not given away. (Snes9x and Genesis Plus GX, which are on the card already, may not: [OLD_CONSOLES.md](OLD_CONSOLES.md).)
 
@@ -9,9 +9,9 @@ Every licence here was read in the game's own repository in December 2026, at th
 
 | Game | For | What it is | Licence | Sold? |
 | --- | --- | --- | --- | --- |
-| [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) `048a22c` | Game Boy | A fast little jumping game | Code MIT, art and music CC BY 4.0 | yes |
-| [µCity](https://github.com/AntonioND/ucity) `71fb08e` | Game Boy Color | Build a city | Code GPL-3.0 or later, art and music CC BY-SA 4.0 | yes |
-| [Skyland](https://github.com/evanbowman/skyland-beta) `51a38c7` | Game Boy Advance | Castles in the sky at war | MPL-2.0 by its README; ask about the music before shipping | yes |
+| [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) `048a22c` | Game Boy | A fast little jumping game | Code MIT, art and music CC BY 4.0 | yes. **Not yet**: it is built with a compiler of 2002 (GBDK 2.96a) |
+| [µCity](https://github.com/AntonioND/ucity) `71fb08e` | Game Boy Color | Build a city | Code GPL-3.0 or later, art and music CC BY-SA 4.0 | yes. **On the console** since 0.4.0 |
+| [Skyland](https://github.com/evanbowman/skyland-beta) `51a38c7` | Game Boy Advance | Castles in the sky at war | MPL-2.0 by its README; ask about the music before shipping | yes. **Not yet**: the music, and it needs devkitARM |
 
 ## Easy
 
@@ -43,13 +43,56 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 | [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | the same |
 | [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | SDL2 linked in |
 
+## The second, wider search (December 2026)
+
+Where it looked: the homebrew databases of Game Boy, GBA and NES (`gbdev/database`, `gbadev-org/games`, `nesdev-org/homebrew-db`: half of the first, all of the others), every game in Ubuntu's archive that stands on a
+light toolkit (230 of them; whatever is in it may be handed out), PortMaster's index of 1553 ports for handhelds, LibreGameWiki, itch.io, and a dozen searches for what those lack. The best of it, best first:
+
+| Game | What it is | Players here | Licence | Sold? | The work |
+| --- | --- | --- | --- | --- | --- |
+| [Mr. Boom](https://github.com/Javanaise/mrboom-libretro) `92d4edc` | Bombs in a maze | **up to 8** | MIT, everything (*packaged* says so too) | yes | Next to none: it is a libretro core, and `games/retro` opens those |
+| [Flare: Empyrean Campaign](https://github.com/flareteam/flare-game) `962c99a` | Action RPG in the manner of Diablo, with pads | 1 | Engine GPL-3.0 or later, art and data CC BY-SA 3.0 | yes | SDL2 linked in; speed on a Pi 3 to be seen |
+| [OpenLiero](https://github.com/gliptic/liero) `a2ed03c` with lierolibre's sounds | Two worms, a cave, forty weapons | 2 | Its data WTFPL, code BSD-2-Clause (*packaged*) | yes | SDL linked in |
+| [Azimuth](https://github.com/mdsteele/azimuth) `b919661` | A search through a planet by spaceship, in the manner of Metroid | 1 | GPL-3.0 or later, no foreign art | yes | Small C program: easy |
+| [The Legend of Edgar](https://github.com/riksweeney/edgar) `94d76eb` | A long platform adventure | 1 | GPL-2.0 or later, sounds CC0, CC BY, CC BY-SA (*packaged*) | yes | SDL2 linked in; 120 MB |
+| [Jump 'n Bump](https://github.com/LibreGames/jumpnbump) `d2600b6` | Rabbits jump on one another's heads | **up to 4** | GPL-2.0 or later, levels CC0 | yes | Easy |
+| [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2) `c28c5fa` | Beach volleyball of two blobs | 2 | GPL-2.0 or later (*packaged*) | yes | Easy |
+| [L'Abbaye des Morts](https://github.com/nevat/abbayedesmorts-gpl) `c971eb0` | A monk, a haunted abbey, one afternoon | 1 | Code GPL-3.0, graphics and sounds CC BY 3.0 | yes | Easy |
+| [Pekka Kana 2](https://github.com/danilolc/pk2) `b1c5597` | A rooster's platform game of the nineties | 1 | MIT / BSD-2-Clause | yes | Easy |
+| [Dave Gnukem](https://github.com/davidjoffe/dave_gnukem) `fbda206` | Side-scrolling shooter after the first Duke Nukem | 1 | MIT or GPL, some pieces CC BY 3.0 | yes | Easy |
+| [Dink Smallwood](https://www.gnu.org/software/freedink/) (*packaged*) | Role-playing with a pig farmer | 1 | Program GPL-3.0 or later, its data zlib | yes | Some |
+| [FreeGish](https://github.com/freegish/freegish) `a4538a8` | A ball of tar that sticks, slips and grows heavy | 2 | Code GPL-2.0, the rest CC BY-SA 3.0 unless a folder says otherwise | yes | Old OpenGL: its drawing has to be written over |
+| [AstroMenace](https://github.com/viewizard/astromenace) `bbdb3ac` | 3D space shooter | 2 | Code GPL-3.0, models and most else CC BY-SA 4.0, some GPL-3.0 | yes | The same |
+| [SuperTuxKart](https://github.com/supertuxkart/stk-code) `edc2278` | The well-known kart racer | up to 8 | Code GPL-3.0, tracks and karts each their own free licence | yes | Large. Reported at about 30 pictures a second at 720p on a Pi 3 with its old renderer |
+| Quake III's engine ([Spearmint](https://github.com/zturtleman/spearmint) `c48bdf6`) with OpenArena | Arena shooter, **four on one screen** | up to 4 | Engine GPL-3.0; OpenArena's own files are said to be GPL-2.0: **not read yet** | yes | Some; a Quake III engine is known to run on a Pi 3 |
+| [Cortex Command](https://github.com/cortex-command-community/Cortex-Command-Community-Project) `d2a0953` | Soldiers and robots in earth that can be dug away | up to 4 | AGPL-3.0 | yes | Much, and heavy for a Pi 3 |
+| Kenta Cho's rRootage, Gunroar, Torus Trooper, Tumiki Fighters (*packaged*) | Abstract shooters | 1 | BSD-2-Clause | yes | Some of them are written in D |
+| The Ur-Quan Masters (*its content's licence from Debian's file*) | Star Control II: explore, trade, fight; duels for two | 2 | Code GPL-2.0, content CC BY-NC-SA 2.5 | **no** | SDL2 linked in; its makers name the Pi |
+| [Frogatto & Friends](https://github.com/frogatto/frogatto) `5ae22a1` | A frog's platform adventure | 1 | Levels, art and sound CC BY-NC-SA 4.0 | **no** | Some |
+
+**A first game for the old consoles**, so that hardly a page is empty on the first day. **On the console since 0.4.0** ([PORTS.md](PORTS.md)):
+
+| For | Game | Licence |
+| --- | --- | --- |
+| Game Boy, Color | µCity (above); [Carazu](https://github.com/mholtkamp/carazu) `70ff274`. Not [Dawn Will Come](https://github.com/eishiya/DawnWillCome): only GB Studio, a program with windows, builds it | GPL-3.0 or later; GPL-3.0 |
+| Game Boy Advance | [The Hat Chooses the Wizard, The Dungeon Puzzler's Lament](https://github.com/agbrs/agb) `952821f`. Not their Purple Night and Hyperspace Roll: nothing says whose their songs are | MPL-2.0, music CC BY |
+| NES | [Annalog](https://github.com/mdsteele/annalog) `f4600b7`: **a whole new Metroid-like adventure** (its author sells it too, and gives it away here); [Thwaite](https://github.com/pinobatch/thwaite-nes) `00e3674` | GPL-3.0 or later, both |
+| Super Nintendo | [Castle Platformer](https://github.com/undisbeliever/castle_platformer) `79e2eb4` | MIT, art CC0 |
+| Genesis | [Dragon's Castle](https://github.com/sikthehedgehog/dragon) `72ef51b` | zlib |
+| Master System, PlayStation, Saturn | nothing found whose licence is plain | |
+
+**Only with a letter first:** [Hurrican](https://github.com/HurricanGame/Hurrican) `0d91d1f`, a splendid Turrican-like for two. Its readme lets anyone hand it out free of charge and whole, but asks for the author's written leave to
+put it on "any data storage medium", which a card is.
+
 ## Left out, and why
 
 - **Nova the Squirrel** (NES): its licence would allow it, but its author asks not to have it bundled with other people's programs, nor used in projects made with AI. So no.
 - **OpenTyrian**: the program is GPL-2.0, but for Tyrian's own files there is one sentence ("play it all you want and share it with friends"). Kind, but not enough to ship it on without asking.
 - **Cave Story, Sonic and Mario fan games, OpenBOR packs**: the art belongs to somebody who has not given it away.
+- **Marathon** (Aleph One): Bungie gave leave to hand out its files to that project, not to everyone.
+- **DungeonRush**: its author has lost track of whose pictures and sounds are in it. **Taisei**: needs newer graphics than a Pi 3 has.
 - **Point-and-click games under ScummVM** (Beneath a Steel Sky, Flight of the Amazon Queen: free to hand out with their notices): they are played with a pointer, and a pad is a poor one.
 
 ## What would be first
 
-**Freedoom**: two long games, no strings, the least work. Then **C-Dogs SDL**, for four on a sofa. **Tobu Tobu Girl** and **µCity** cost next to nothing now that the Game Boy is there, and would give its page something to show on the first day.
+**C-Dogs SDL**, **Mr. Boom** and **the first games for the old consoles** are in 0.4.0. Then, since forty games do not fit one system update, **a shelf** (0.5.0): each larger game a download of its own that the console fetches when it is asked to, and removes again. On it first **Freedoom**, two long games with no strings; then **Flare**, the largest and most beautiful of the easy ones.

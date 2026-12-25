@@ -1,0 +1,10 @@
+title=Mr. Boom
+by=Remdy Software
+type=native
+exec=exec "$VV_LIB/retro" mrboom
+cover=mrboom.png
+face=mrboom-round.png
+hero=mrboom-wide.png
+tint=#7a4a9a
+added=4
+order=2
