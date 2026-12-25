@@ -34,7 +34,7 @@ $(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
 # Browser games as they are, in a player of the console's own (games/page/): Jump World Jamie (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
 # and Vesperwrithe (system/bin/vesperwrithe-build, laid into /usr/share/vesperwrithe)
-PAGE = page canvas load synth music
+PAGE = page canvas load synth music lists
 TEXT = { echo 'const char $(1)[] = {'; od -An -v -tu1 $(2) | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; }
 $(B)/page.js.c: games/page/page.js | $(B)
 	$(call TEXT,page_js,$<) > $@

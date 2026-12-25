@@ -10,6 +10,10 @@
 - A line that breaks is taken up where it broke, up to six times running, and if it fails it says why
 - *Power* says *Restart and update* when one is waiting
 
+**Mended**
+
+- Vesperwrithe: in a few rooms with rain, in the Conservatory and the Throne Spire, the picture stopped being drawn half way. Nothing to fetch for it
+
 **From 0.5.1, if you skipped it**
 
 - **Vesperwrithe: a black screen instead of the game.** It plays again; there is nothing to fetch in the game itself, and your saves are as they were

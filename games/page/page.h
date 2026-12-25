@@ -43,6 +43,7 @@ void mu_drop(int song);
 // ---- page.c, for a game of its own ----
 extern JSGlobalContextRef js; extern char dir_[300], over_[300]; extern bool drive_; extern int faults;      // where its files are; an update to them, looked in first ("": none); played by the tests
 char *file_(const char *rel, char *p, size_t n);                      // one of them, by its name there
+char *lists_plain(const char *script, int *how_many);      // lists.c: the script with its `[a, b] =` patterns taken by place; free() it. NULL: use the one you have
 JSValueRef num(double v), none(void), get(JSObjectRef o, const char *k), eval(const char *code, const char *name), call(JSObjectRef f, int n, const JSValueRef *a);
 void set(JSObjectRef o, const char *k, JSValueRef v), set_text(JSObjectRef o, const char *k, const char *t); char *chars(JSValueRef v); JSObjectRef buffer(void *b, size_t n), hook(JSObjectRef on, const char *k);
 void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed array's, if there are so many

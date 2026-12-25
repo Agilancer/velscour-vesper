@@ -16,5 +16,9 @@ def play(g, ok):
                 g.tap('dpup'); g.wait(20); d = differ(o, g.shot('asked'))
                 if d > 0.003: break
             ok('a name is asked for', d > 0.003, f'{d:.4f}'); break
-    g.tap('a'); g.hold('dpup', 50); n = g.shot('name'); g.tap('a'); g.wait(6); ok('a name by the cross', differ(n, g.shot('letter')) > 0.005); g.tap('start'); g.wait(200); t = g.shot('board'); d = differ(title, t); ok('it stands on the board', 0.02 < d < 2, f'{d:.3f}')
+    g.tap('a'); g.hold('dpup', 50); n = g.shot('name'); g.tap('a'); g.wait(6); ok('a name by the cross', differ(n, g.shot('letter')) > 0.005); g.tap('start')
+    for _ in range(30):      # (its fanfare is played to its end by the real clock first)
+        g.wait(60); t = g.shot('board'); d = differ(title, t)
+        if d < 2: break
+    ok('it stands on the board', 0.02 < d < 2, f'{d:.3f}')
     g.tap('dpleft'); g.wait(8); g.tap('a'); g.wait(300); ok('its game can be watched', differ(t, g.shot('replay')) > 2)
