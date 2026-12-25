@@ -63,6 +63,7 @@ install: all
 	install -m755 $(B)/vesperwrithe-game $(L)/vesperwrithe
 	install -m755 $(B)/retro-game $(L)/retro
 	if [ -f build/cores/mgba.so ]; then rm -rf $(L)/cores; mkdir -p $(L)/cores; cp build/cores/* $(L)/cores/; fi
+	if [ -x build/cdogs/cdogs ]; then install -m755 build/cdogs/cdogs $(L)/cdogs; rm -rf $(S)/cdogs; cp -R build/cdogs/share $(S)/cdogs; fi      # (C-Dogs SDL: tools/cdogs.sh)
 	[ ! -x build/esbuild ] || install -m755 build/esbuild $(L)/esbuild      # (tools/esbuild.sh; the console puts newer versions of Vesperwrithe together with it)
 	install -m644 share/art/*.png $(S)/art/
 	install -m644 share/sounds/* $(S)/sounds/
@@ -73,6 +74,7 @@ install: all
 	if [ -f build/sounds/list.txt ]; then rm -rf $(S)/sounds/more; cp -R build/sounds $(S)/sounds/more; fi      # (what there is to choose from: tools/sound_bake.py)
 	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast.png build/show/cast.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
 	install -m644 share/library/* $(S)/library/
+	[ -x $(L)/cdogs ] || rm -f $(S)/library/cdogs*      # (where C-Dogs has not been built it has no tile either)
 	install -m644 share/boot.html share/drop.html share/settings.default share/os $(S)/
 	install -m644 games/vesperwrithe/slab.js $(S)/vesperwrithe-slab.js
 	sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h > $(S)/version

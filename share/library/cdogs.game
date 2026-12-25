@@ -1,0 +1,9 @@
+title=C-Dogs SDL
+by=Cong Xu, Ronny Wester and friends
+type=native
+exec=exec "$VV_LIB/cdogs"
+cover=cdogs.png
+face=cdogs-round.png
+hero=cdogs-wide.png
+tint=#5a7a2c
+added=4

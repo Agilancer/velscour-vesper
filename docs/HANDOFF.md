@@ -11,6 +11,7 @@ the console is, where everything stands, what is proven and what is not, and wha
 | [RELEASING.md](RELEASING.md) | To make a card, put out a version, or understand the build on GitHub and the console's updater |
 | [NATIVE_GAMES.md](NATIVE_GAMES.md) | For Aces of the Hollow, Jump World Jamie and Vesperwrithe, taking over their newer versions, or porting another game |
 | [OLD_CONSOLES.md](OLD_CONSOLES.md) | For the emulated machines, their games, their cores and what their licences allow |
+| [PORTS.md](PORTS.md) | For C-Dogs and every other game made elsewhere: how they are built, what was mended |
 | [MORE_GAMES.md](MORE_GAMES.md) | Which other games could ship, and which may not |
 | [GAMES.md](GAMES.md) | For making a web game feel at home on the console |
 | [LESSONS.md](LESSONS.md) | When something is wrong, or before "simplifying" something that looks odd: every fault so far, its cause, and the measurements |
@@ -57,6 +58,8 @@ Everything the owner has asked for is built and on the card:
 | No mouse arrow; no "Find games" on home; "Restart" | Done |
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
 | A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
+| C-Dogs SDL on the card | Done; not tried on a real Pi 3 |
+| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |

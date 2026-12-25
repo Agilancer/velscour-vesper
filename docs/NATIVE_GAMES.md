@@ -100,7 +100,7 @@ then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 
 ## Another native game
 
-Only when the owner names one. What it must do:
+Only when the owner names one. (Of the open source games in [MORE_GAMES.md](MORE_GAMES.md) they have chosen all that may be shipped: [PORTS.md](PORTS.md) says how those are done.) What it must do:
 
 1. Be a program that opens one full-screen Wayland window (`win_open` in `src/ui/window.c`, or any toolkit) and stops within four seconds of `SIGTERM`, having saved.
 2. Say `shown` when its first picture is up: `tell_console("shown")`.

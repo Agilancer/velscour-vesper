@@ -1,11 +1,11 @@
 #!/bin/bash
 # tools/setup.sh [games]: everything it takes to build, try and test the console on an empty Debian 13 or Ubuntu 24.04 (a Claude session in the cloud is one). May be run again.
-# With `games` it also fetches and packs the three native games, and fetches and builds the emulators, into build/ (about ten minutes, once; `make clean` throws them away).
+# With `games` it also fetches and packs the three native games, and fetches and builds C-Dogs and the emulators, into build/ (about ten minutes, once; `make clean` throws them away).
 # The card itself (image/build.sh) is made on GitHub: it needs a 64-bit ARM machine that may chroot.
 set -eu; cd "$(dirname "$0")/.."; S=; [ "$(id -u)" = 0 ] || S=sudo; export DEBIAN_FRONTEND=noninteractive
 $S apt-get update -qq || echo "(some package lists could not be fetched: going on with the others)"
 $S apt-get install -y -qq --no-install-recommends gcc make pkgconf git curl ca-certificates procps xz-utils libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libjavascriptcoregtk-4.1-dev \
-  g++ cmake shellcheck cage grim wlr-randr libgl1-mesa-dri libegl-mesa0 libgles2 ffmpeg >/dev/null
+  g++ cmake patch libxkbcommon-dev shellcheck cage grim wlr-randr libgl1-mesa-dri libegl-mesa0 libgles2 ffmpeg >/dev/null
 command -v node >/dev/null || $S apt-get install -y -qq --no-install-recommends nodejs >/dev/null
 python3 -c 'import PIL, fontTools' 2>/dev/null || python3 -m pip install -q pillow fonttools 2>/dev/null || $S apt-get install -y -qq --no-install-recommends python3-pil python3-fonttools >/dev/null
 # Ubuntu 24.04's compositor (cage 0.1.5) falls when the picture changes its size: it puts an output that is there already into its layout again. Its own source with two lines more does not.
@@ -21,9 +21,10 @@ fi
 make -j"$(nproc)" >/dev/null; echo "built: $(ls build/vesperd build/vesper-ui build/vesper-web build/vesper-ember build/aces-game build/jwj-game build/vesperwrithe-game build/retro-game build/vesper-drop | wc -l) of 9 programs"
 if [ "${1:-}" = games ]; then
   tools/cores.sh build/cores-src build/cores & c=$!
+  tools/cdogs.sh build/cdogs-src build/cdogs & d=$!
   for g in aces jwj vesperwrithe; do rm -rf "build/$g-src"; tools/game_fetch.sh $g "build/$g-src"; done
   python3 tools/aces_pack.py "$PWD/build/aces-src" build/aces | tail -1 & a=$!; python3 tools/jwj_pack.py build/jwj-src build/jwj && python3 tools/jwj_bake.py build/jwj; tools/vw_pack.sh build/vesperwrithe-src build/vesperwrithe; wait $a
   python3 tools/show_bake.py build/vesperwrithe build/jwj build/show build/aces | tail -1 & a=$!; python3 tools/sound_bake.py build/vesperwrithe build/jwj build/aces build/sounds | tail -1; wait $a      # (the screensaver's cast, and the sounds to choose from)
-  wait $c
+  wait $c; wait $d
 fi
 echo "ready. Try: tools/desk.sh start 1280x720; tools/press.sh =14 +build/home.png; tools/desk.sh stop"

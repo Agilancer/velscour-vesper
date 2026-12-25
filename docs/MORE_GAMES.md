@@ -1,6 +1,6 @@
 # Other games that could ship with the console
 
-Asked for by the owner: open source games that are easy to bring over **and whose art and sound may be handed out with the console**. They choose; **C-Dogs SDL is chosen** (December 2026).
+Asked for by the owner: open source games that are easy to bring over **and whose art and sound may be handed out with the console**. They chose C-Dogs SDL first, then **all of them** (25 December 2026). What is done is in [PORTS.md](PORTS.md).
 Every licence here was read in the game's own repository in December 2026, at the commit named, unless it says otherwise (*packaged*: read in the copyright file Ubuntu and Debian keep for the game, file by file). Read it again before shipping: licences and files change.
 
 "May it be sold" matters if a console with it on the card is ever sold and not given away. (Snes9x and Genesis Plus GX, which are on the card already, may not: [OLD_CONSOLES.md](OLD_CONSOLES.md).)

@@ -1,0 +1,897 @@
+diff --git a/src/briefing_screens.c b/src/briefing_screens.c
+index 3f289de..c05acec 100644
+--- a/src/briefing_screens.c
++++ b/src/briefing_screens.c
+@@ -843,15 +843,16 @@ static void MissionSummaryMenuDraw(
+ 		break;
+ 	case 3: // fallthrough
+ 	case 4:
+-		// 2x2
+-		playerSize = svec2i(w / 2, h / 4);
++		// 2x2; high enough for all the lines one can have
++		playerSize = svec2i(w / 2, MAX(h / 4, FontH() * 9));
+ 		DrawPlayerSummary(svec2i_zero(), playerSize, &mData->pDatas[0]);
+ 		DrawPlayerSummary(svec2i(w / 2, 0), playerSize, &mData->pDatas[1]);
+-		DrawPlayerSummary(svec2i(0, h / 4), playerSize, &mData->pDatas[2]);
+-		if (idx == 4)
++		DrawPlayerSummary(
++			svec2i(0, playerSize.y), playerSize, &mData->pDatas[2]);
++		if (mData->pDatas[3].Pd != NULL)
+ 		{
+ 			DrawPlayerSummary(
+-				svec2i(w / 2, h / 4), playerSize, &mData->pDatas[3]);
++				svec2i(w / 2, playerSize.y), playerSize, &mData->pDatas[3]);
+ 		}
+ 		break;
+ 	default:
+diff --git a/src/cdogs.c b/src/cdogs.c
+index d64a3b9..7174d6d 100644
+--- a/src/cdogs.c
++++ b/src/cdogs.c
+@@ -151,6 +151,7 @@ int main(int argc, char *argv[])
+ #else
+ 	const int sdlFlags = SDL_INIT_AUDIO | SDL_INIT_VIDEO;
+ #endif
++	vv_ready();
+ 	if (SDL_Init(sdlFlags) != 0)
+ 	{
+ 		LOG(LM_MAIN, LL_ERROR, "Could not initialise SDL: %s", SDL_GetError());
+diff --git a/src/cdogs/blit.c b/src/cdogs/blit.c
+index 7ef6ac9..55e6fbb 100644
+--- a/src/cdogs/blit.c
++++ b/src/cdogs/blit.c
+@@ -37,6 +37,7 @@
+ 
+ #include "config.h"
+ #include "log.h"
++#include "texture.h"
+ 
+ color_t *CharColorGetByType(CharColors *c, const CharColorType t)
+ {
+@@ -186,17 +187,30 @@ void CharColorsGetMaskedName(char *buf, const char *base, const CharColors *c)
+ 
+ void BlitClearBuf(GraphicsDevice *g)
+ {
++	if (g->bufBlank)
++	{
++		return;
++	}
+ 	memset(g->buf, 0, GraphicsGetMemSize(&g->cachedConfig));
++	g->bufBlank = true;
+ }
+ void BlitFillBuf(GraphicsDevice *g, const color_t c)
+ {
+ 	const Uint32 pixel = COLOR2PIXEL(c);
++	g->bufBlank = false;
+ 	RECT_FOREACH(Rect2iNew(svec2i_zero(), g->cachedConfig.Res))
+ 	g->buf[_i] = pixel;
+ 	RECT_FOREACH_END()
+ }
+ void BlitUpdateFromBuf(GraphicsDevice *g, SDL_Texture *t)
+ {
++	// Velscour Vesper: a layer with nothing on it is neither sent to the
++	// graphics chip again nor drawn (TextureIsBlank)
++	if (g->bufBlank && TextureIsBlank(t))
++	{
++		return;
++	}
++	SDL_SetTextureUserData(t, g->bufBlank ? (void *)t : NULL);
+ 	if (SDL_UpdateTexture(
+ 			t, NULL, g->buf, g->cachedConfig.Res.x * sizeof(Uint32)) != 0)
+ 	{
+diff --git a/src/cdogs/campaign_entry.c b/src/cdogs/campaign_entry.c
+index df23ee6..5d5e541 100644
+--- a/src/cdogs/campaign_entry.c
++++ b/src/cdogs/campaign_entry.c
+@@ -30,10 +30,8 @@
+ 
+ #include <stdio.h>
+ 
+-#include <cdogs/cwolfmap/cwolfmap.h>
+ #include <cdogs/files.h>
+ #include <cdogs/map_new.h>
+-#include <cdogs/map_wolf.h>
+ #include <cdogs/mission.h>
+ #include <cdogs/utils.h>
+ 
+@@ -48,20 +46,7 @@ bool IsCampaignOK(const char *path, char **title, int *numMissions)
+ 	{
+ 		return ScanCampaignOld(path, title, numMissions) == 0;
+ 	}
+-	int spearMission = 1;
+-	char buf[CDOGS_PATH_MAX];
+-	if (path[strlen(path)-2] == '?')
+-	{
+-		spearMission = atoi(&path[strlen(path) - 1]);
+-		strcpy(buf, path);
+-		buf[strlen(buf) - 2] = '\0';
+-		path = buf;
+-	}
+-	if (CWGetType(path, NULL, NULL, spearMission) != CWMAPTYPE_UNKNOWN)
+-	{
+-		return MapWolfScan(path, spearMission, title, numMissions) == 0;
+-	}
+-	
++	// Velscour Vesper: no Wolfenstein 3D maps
+ 	return false;
+ }
+ 
+diff --git a/src/cdogs/campaigns.c b/src/cdogs/campaigns.c
+index 8d6ceca..0e18a8a 100644
+--- a/src/cdogs/campaigns.c
++++ b/src/cdogs/campaigns.c
+@@ -190,16 +190,11 @@ static void LoadQuickPlayEntry(CampaignEntry *entry);
+ 
+ void LoadAllCampaigns(CustomCampaigns *campaigns)
+ {
+-	MapWolfInit();
+-
+ 	char buf[CDOGS_PATH_MAX];
+ 
+ 	CampaignListInit(&campaigns->campaignList);
+ 	CampaignListInit(&campaigns->dogfightList);
+ 
+-	LOG(LM_MAIN, LL_INFO, "Load campaigns from system...");
+-	MapWolfLoadCampaignsFromSystem(&campaigns->campaignList);
+-
+ 	GetDataFilePath(buf, CDOGS_CAMPAIGN_DIR);
+ 	LOG(LM_MAIN, LL_INFO, "Load campaigns from dir %s...", buf);
+ 	LoadCampaignsFromFolder(
+@@ -216,7 +211,6 @@ void LoadAllCampaigns(CustomCampaigns *campaigns)
+ 
+ void UnloadAllCampaigns(CustomCampaigns *campaigns)
+ {
+-	MapWolfTerminate();
+ 	if (campaigns)
+ 	{
+ 		CampaignListTerminate(&campaigns->campaignList);
+diff --git a/src/cdogs/config.c b/src/cdogs/config.c
+index 4975105..05e1b2f 100644
+--- a/src/cdogs/config.c
++++ b/src/cdogs/config.c
+@@ -620,11 +620,7 @@ Config ConfigDefault(void)
+ 	ConfigGroupAdd(
+ 		&gfx, ConfigNewBool(
+ 				  "Fullscreen",
+-#ifdef __GCWZERO__
+-				  true
+-#else
+-				  false
+-#endif
++				  true // Velscour Vesper: always
+ 				  ));
+ 
+ 	ConfigGroupAdd(
+@@ -641,7 +637,7 @@ Config ConfigDefault(void)
+ #endif
+ 				  ,
+ 				  1, 16, 1, NULL, NULL));
+-	ConfigGroupAdd(&gfx, ConfigNewBool("DOSPAR", true));
++	ConfigGroupAdd(&gfx, ConfigNewBool("DOSPAR", false));
+ 	ConfigGroupAdd(
+ 		&gfx, ConfigNewInt("ShakeMultiplier", 1, 0, 10, 1, NULL, NULL));
+ 	ConfigGroupAdd(&gfx, ConfigNewBool("ShowHUD", true));
+diff --git a/src/cdogs/draw/draw_actor.c b/src/cdogs/draw/draw_actor.c
+index fdd31dd..75d6d55 100644
+--- a/src/cdogs/draw/draw_actor.c
++++ b/src/cdogs/draw/draw_actor.c
+@@ -112,6 +112,9 @@ static void GetEasterDates(
+ 	const int L = (32 + 2 * e + 2 * i - h - k) % 7;
+ 	const int m = (a + 11 * h + 22 * L) / 451;
+ 	struct tm t;
++	memset(&t, 0, sizeof t);
++	t.tm_hour = 12;
++	t.tm_isdst = -1;
+ 	t.tm_year = Y - 1900;
+ 	t.tm_mon = (h + L - 7 * m + 114) / 31 - 1;
+ 	t.tm_mday = ((h + L - 7 * m + 114) % 31) + 1;
+@@ -138,18 +141,10 @@ static int GetNthDayOfWeek(int y, const int m, const int n, const int wday)
+ 		1 + (wday >= weekday ? wday - weekday : wday + 7 - weekday);
+ 	return firstDayOfWeek + 7 * (n - 1);
+ }
+-static const char *GetFestiveHat(void)
++static const char *FindFestiveHat(void)
+ {
+-	static struct tm *t = NULL;
+-	if (t == NULL)
+-	{
+-		time_t now = time(NULL);
+-		t = localtime(&now);
+-	}
+-	if (ConfigGetBool(&gConfig, "Game.NoFestiveHats"))
+-	{
+-		return NULL;
+-	}
++	time_t now = time(NULL);
++	const struct tm *t = localtime(&now);
+ 	if (t->tm_mon + 1 == 1 && t->tm_mday == 1)
+ 		return "party";
+ 	if (t->tm_mon + 1 == 3 && t->tm_mday == 17)
+@@ -177,6 +172,18 @@ static const char *GetFestiveHat(void)
+ 		return "capotain";
+ 	return NULL;
+ }
++static const char *GetFestiveHat(void)
++{
++	// Velscour Vesper: found once, not for everybody in every picture
++	static bool found = false;
++	static const char *hat;
++	if (!found)
++	{
++		found = true;
++		hat = FindFestiveHat();
++	}
++	return ConfigGetBool(&gConfig, "Game.NoFestiveHats") ? NULL : hat;
++}
+ 
+ static direction_e GetLegDirAndFrame(
+ 	const TActor *a, const direction_e bodyDir, int *frame);
+diff --git a/src/cdogs/events.c b/src/cdogs/events.c
+index 9fe6c68..12cc98a 100644
+--- a/src/cdogs/events.c
++++ b/src/cdogs/events.c
+@@ -26,6 +26,7 @@
+ 	POSSIBILITY OF SUCH DAMAGE.
+ */
+ #include "events.h"
++#include "sys_config.h"
+ 
+ #include <assert.h>
+ #include <stdlib.h>
+@@ -207,7 +208,7 @@ void EventPoll(
+ 				}
+ 				GraphicsConfigSet(
+ 					&gGraphicsDevice.cachedConfig,
+-					svec2i(e.window.data1, e.window.data2), false, scale,
++					svec2i(e.window.data1, e.window.data2), true, scale,
+ 					gGraphicsDevice.cachedConfig.DOSPAR,
+ 					gGraphicsDevice.cachedConfig.ScaleMode,
+ 					gGraphicsDevice.cachedConfig.Brightness,
+@@ -224,7 +225,7 @@ void EventPoll(
+ 			}
+ 			break;
+ 		case SDL_QUIT:
+-			handlers->HasQuit = true;
++			vv_leave(); // Velscour Vesper: the console asks it to end, wherever it is
+ 			break;
+ 		case SDL_DROPFILE:
+ 			handlers->DropFile = e.drop.file;
+@@ -240,17 +241,6 @@ void EventPoll(
+ 	KeyPostPoll(&handlers->keyboard, ticks);
+ 	MousePostPoll(&handlers->mouse, ticks);
+ 
+-	// Toggle fullscreen
+-	if (KeyIsPressed(&handlers->keyboard, SDL_SCANCODE_RETURN) &&
+-		(KeyIsDown(&handlers->keyboard, SDL_SCANCODE_LALT) ||
+-		 KeyIsDown(&handlers->keyboard, SDL_SCANCODE_RALT)))
+-	{
+-		ConfigGet(&gConfig, "Graphics.Fullscreen")->u.Bool.Value =
+-			!ConfigGet(&gConfig, "Graphics.Fullscreen")->u.Bool.Value;
+-		GraphicsConfigSetFromConfig(&gGraphicsDevice.cachedConfig, &gConfig);
+-		GraphicsInitialize(&gGraphicsDevice);
+-	}
+-
+ 	// Auto quit on timer
+ 	if (handlers->DemoQuitTimer > 0)
+ 	{
+diff --git a/src/cdogs/game_events.c b/src/cdogs/game_events.c
+index e906ae1..70a0967 100644
+--- a/src/cdogs/game_events.c
++++ b/src/cdogs/game_events.c
+@@ -93,6 +93,7 @@ static GameEventEntry sGameEventEntries[] = {
+ 	{GAME_EVENT_PLAYER_ADD_LIVES, true, false, true, true, NPlayerAddLives_fields},
+ 	{GAME_EVENT_ACTOR_MELEE, true, true, true, true, NActorMelee_fields},
+ 	{GAME_EVENT_ACTOR_PILOT, true, true, true, true, NActorPilot_fields},
++	{GAME_EVENT_ACTOR_BARK, false, false, true, true, NULL},
+ 
+ 	{GAME_EVENT_ADD_PICKUP, true, false, true, true, NAddPickup_fields},
+ 	{GAME_EVENT_REMOVE_PICKUP, true, false, true, true, NRemovePickup_fields},
+@@ -120,6 +121,10 @@ static GameEventEntry sGameEventEntries[] = {
+ 	{GAME_EVENT_MISSION_INCOMPLETE, true, false, true, true, NULL},
+ 	{GAME_EVENT_MISSION_PICKUP, true, false, true, true, NULL},
+ 	{GAME_EVENT_MISSION_END, true, false, true, true, NMissionEnd_fields}};
++_Static_assert(
++	sizeof sGameEventEntries / sizeof sGameEventEntries[0] ==
++		GAME_EVENT_MISSION_END + 1,
++	"every kind of event has its line in the table");
+ GameEventEntry GameEventGetEntry(const GameEventType e)
+ {
+ 	return sGameEventEntries[(int)e];
+diff --git a/src/cdogs/grafx.c b/src/cdogs/grafx.c
+index d7975cf..0c0788f 100644
+--- a/src/cdogs/grafx.c
++++ b/src/cdogs/grafx.c
+@@ -58,6 +58,7 @@
+ 
+ #include "blit.h"
+ #include "config.h"
++#include "sys_config.h"
+ #include "defs.h"
+ #include "draw/drawtools.h"
+ #include "files.h"
+@@ -192,6 +193,7 @@ void GraphicsInitialize(GraphicsDevice *g)
+ 
+ 		CFREE(g->buf);
+ 		CCALLOC(g->buf, GraphicsGetMemSize(&g->cachedConfig));
++		g->bufBlank = true;
+ 		g->bkgTgt = WindowContextCreateTexture(
+ 			&g->gameWindow, SDL_TEXTUREACCESS_TARGET, svec2i(w, h),
+ 			SDL_BLENDMODE_NONE, 255, true);
+@@ -307,7 +309,7 @@ int GraphicsGetMemSize(GraphicsConfig *config)
+ 
+ void GraphicsConfigSet(
+ 	GraphicsConfig *c, struct vec2i windowSize, const bool fullscreen,
+-	const int scaleFactor, const bool dosPAR, const ScaleMode scaleMode,
++	int scaleFactor, const bool dosPAR, const ScaleMode scaleMode,
+ 	const int brightness, const bool secondWindow)
+ {
+ #define SET(_lhs, _rhs, _flag)                                                \
+@@ -331,6 +333,7 @@ void GraphicsConfigSet(
+ 			windowSize = svec2i(dm.w, dm.h);
+ 			ConfigSetInt(&gConfig, "Graphics.WindowWidth", dm.w);
+ 			ConfigSetInt(&gConfig, "Graphics.WindowHeight", dm.h);
++			scaleFactor = vv_scale(dm.w); // Velscour Vesper: whole dots
+ 		}
+ 	}
+ 	SET(c->ScaleFactor, scaleFactor, RESTART_SCALE_MODE);
+diff --git a/src/cdogs/grafx.h b/src/cdogs/grafx.h
+index 0853185..2ec6060 100644
+--- a/src/cdogs/grafx.h
++++ b/src/cdogs/grafx.h
+@@ -81,6 +81,7 @@ typedef struct
+ {
+ 	int IsInitialized;
+ 	int IsWindowInitialized;
++	bool bufBlank; // Velscour Vesper: there is nothing on buf
+ 	SDL_Surface *icon;
+ 	SDL_Texture *screen;
+ 	SDL_Texture *hud;
+diff --git a/src/cdogs/grafx_bg.c b/src/cdogs/grafx_bg.c
+index 6951a2b..d348b25 100644
+--- a/src/cdogs/grafx_bg.c
++++ b/src/cdogs/grafx_bg.c
+@@ -104,7 +104,7 @@ static void DrawBackground(
+ 
+ void GrafxRedrawBackground(GraphicsDevice *g, const struct vec2 pos)
+ {
+-	memset(g->buf, 0, GraphicsGetMemSize(&g->cachedConfig));
++	BlitClearBuf(g);
+ 	DrawBuffer buffer;
+ 	DrawBufferInit(&buffer, svec2i(X_TILES, Y_TILES), g);
+ 	const HSV tint = {rand() * 360.0 / RAND_MAX, rand() * 1.0 / RAND_MAX, 0.5};
+diff --git a/src/cdogs/hud/player_hud.c b/src/cdogs/hud/player_hud.c
+index 10e7b63..4568781 100644
+--- a/src/cdogs/hud/player_hud.c
++++ b/src/cdogs/hud/player_hud.c
+@@ -769,8 +769,13 @@ static void DrawObjectiveCompass(
+ 	{
+ 		for (tilePos.x = 0; tilePos.x < map->Size.x; tilePos.x++)
+ 		{
+-			Tile *tile = MapGetTile(map, tilePos);
+-			CA_FOREACH(ThingId, tid, tile->things)
++			const Tile *tile = (const Tile *)map->Tiles.data +
++				tilePos.y * map->Size.x + tilePos.x;
++			if (tile->things.size == 0)
++			{
++				continue;
++			}
++			CA_FOREACH(const ThingId, tid, tile->things)
+ 			Thing *ti = ThingIdGetThing(tid);
+ 			if (!(ti->flags & THING_OBJECTIVE))
+ 			{
+diff --git a/src/cdogs/joystick.c b/src/cdogs/joystick.c
+index a3ed621..35bc817 100644
+--- a/src/cdogs/joystick.c
++++ b/src/cdogs/joystick.c
+@@ -137,6 +137,14 @@ SDL_JoystickID JoyAdded(const Sint32 which)
+ 		return -1;
+ 	}
+ 
++	// Velscour Vesper: those that are there from the start are told of again by
++	// SDL's first events; twice in the list, one would stay when it is gone
++	const SDL_JoystickID known = SDL_JoystickGetDeviceInstanceID(which);
++	if (GetJoystick(known) != NULL)
++	{
++		return known;
++	}
++
+ 	Joystick j;
+ 	memset(&j, 0, sizeof j);
+ 	j.hapticEffectId = -1;
+diff --git a/src/cdogs/los.c b/src/cdogs/los.c
+index 7a8f192..15ea464 100644
+--- a/src/cdogs/los.c
++++ b/src/cdogs/los.c
+@@ -32,6 +32,18 @@
+ #include "game_events.h"
+ #include "net_util.h"
+ 
++// Velscour Vesper: MapGetTile, without the way there and back: thousands of
++// tiles are looked at for every player in every turn
++static inline Tile *TileAt(const Map *map, const struct vec2i pos)
++{
++	if (pos.x < 0 || pos.y < 0 || pos.x >= map->Size.x ||
++		pos.y >= map->Size.y)
++	{
++		return NULL;
++	}
++	return (Tile *)map->Tiles.data + pos.y * map->Size.x + pos.x;
++}
++
+ 
+ void LOSInit(Map *map)
+ {
+@@ -68,6 +80,8 @@ typedef struct
+ 	int SightRange2;
+ 	bool Explore;
+ } LOSData;
++// Velscour Vesper: whether anything new has been seen at all
++static bool sAnyExplored;
+ // Calculate LOS cells from a certain start position
+ // Sight range based on config
+ static void SetLOSVisible(Map *map, const struct vec2i pos, const bool explore);
+@@ -91,6 +105,7 @@ void LOSCalcFrom(Map *map, const struct vec2i pos, const bool explore)
+ 	// whenever an obstruction or out-of-range is reached.
+ 
+ 	CArrayFillZero(&map->LOS.Explored);
++	sAnyExplored = false;
+ 
+ 	// First mark center tile and all adjacent tiles as visible
+ 	// +-+-+-+
+@@ -155,7 +170,7 @@ void LOSCalcFrom(Map *map, const struct vec2i pos, const bool explore)
+ 	{
+ 		for (end.x = origin.x; end.x < origin.x + perimSize.x; end.x++)
+ 		{
+-			const Tile *tile = MapGetTile(map, end);
++			const Tile *tile = TileAt(map, end);
+ 			if (!tile || !TileIsOpaque(tile))
+ 			{
+ 				continue;
+@@ -169,6 +184,10 @@ void LOSCalcFrom(Map *map, const struct vec2i pos, const bool explore)
+ 		}
+ 	}
+ 
++	if (!sAnyExplored)
++	{
++		return;
++	}
+ 	// Find all the newly visible tiles and set events for them
+ 	GameEvent e = GameEventNew(GAME_EVENT_EXPLORE_TILES);
+ 	e.u.ExploreTiles.Runs_count = 0;
+@@ -197,13 +216,14 @@ void LOSCalcFrom(Map *map, const struct vec2i pos, const bool explore)
+ }
+ static void SetLOSVisible(Map *map, const struct vec2i pos, const bool explore)
+ {
+-	const Tile *t = MapGetTile(map, pos);
++	const Tile *t = TileAt(map, pos);
+ 	if (t == NULL) return;
+-	*((bool *)CArrayGet(&map->LOS.LOS, pos.y * map->Size.x + pos.x)) = true;
++	((bool *)map->LOS.LOS.data)[pos.y * map->Size.x + pos.x] = true;
+ 	if (!t->isVisited && explore)
+ 	{
+ 		// Cache the newly explored tile
+-		*((bool *)CArrayGet(&map->LOS.Explored, pos.y * map->Size.x + pos.x)) = true;
++		((bool *)map->LOS.Explored.data)[pos.y * map->Size.x + pos.x] = true;
++		sAnyExplored = true;
+ 	}
+ 	// Mark any actors on this tile as visible
+ 	// This affects some AI
+@@ -222,7 +242,7 @@ static bool IsNextTileBlockedAndSetVisibility(void *data, struct vec2i pos)
+ 	// Check sight range
+ 	if (svec2i_distance_squared(lData->Center, pos) >= lData->SightRange2) return true;
+ 	// Check map range
+-	const Tile *t = MapGetTile(lData->Map, pos);
++	const Tile *t = TileAt(lData->Map, pos);
+ 	if (t == NULL) return true;
+ 	SetLOSVisible(lData->Map, pos, lData->Explore);
+ 	// Check if this tile is an obstruction
+@@ -247,7 +267,7 @@ static void SetObstructionVisible(
+ }
+ static bool IsTileVisibleNonObstruction(Map *map, const struct vec2i pos)
+ {
+-	const Tile *t = MapGetTile(map, pos);
++	const Tile *t = TileAt(map, pos);
+ 	if (t == NULL) return false;
+ 	return !TileIsOpaque(t) && LOSTileIsVisible(map, pos);
+ }
+@@ -283,6 +303,6 @@ bool LOSAddRun(
+ 
+ bool LOSTileIsVisible(Map *map, const struct vec2i pos)
+ {
+-	if (MapGetTile(map, pos) == NULL) return false;
+-	return *((bool *)CArrayGet(&map->LOS.LOS, pos.y * map->Size.x + pos.x));
++	if (TileAt(map, pos) == NULL) return false;
++	return ((bool *)map->LOS.LOS.data)[pos.y * map->Size.x + pos.x];
+ }
+diff --git a/src/cdogs/map_new.c b/src/cdogs/map_new.c
+index 2ad8501..29762a6 100644
+--- a/src/cdogs/map_new.c
++++ b/src/cdogs/map_new.c
+@@ -31,13 +31,11 @@
+ #include <locale.h>
+ #include <stdio.h>
+ 
+-#include "cwolfmap/cwolfmap.h"
+ #include "door.h"
+ #include "files.h"
+ #include "json_utils.h"
+ #include "log.h"
+ #include "map_archive.h"
+-#include "map_wolf.h"
+ #include "mission.h"
+ #include "player_template.h"
+ 
+@@ -101,19 +99,7 @@ int MapNewLoad(const char *filename, CampaignSetting *c)
+ 		return MapNewLoadArchive(filename, c);
+ 	}
+ 
+-	int spearMission = 1;
+-	char buf[CDOGS_PATH_MAX];
+-	if (filename[strlen(filename) - 2] == '?')
+-	{
+-		spearMission = atoi(&filename[strlen(filename) - 1]);
+-		strcpy(buf, filename);
+-		buf[strlen(buf) - 2] = '\0';
+-		filename = buf;
+-	}
+-	if (CWGetType(filename, NULL, NULL, spearMission) != CWMAPTYPE_UNKNOWN)
+-	{
+-		return MapWolfLoad(filename, spearMission, c);
+-	}
++	// Velscour Vesper: no Wolfenstein 3D maps
+ 
+ 	// try to load the new map format
+ 	json_t *root = NULL;
+diff --git a/src/cdogs/mouse.c b/src/cdogs/mouse.c
+index 7f5f230..dbf6cad 100644
+--- a/src/cdogs/mouse.c
++++ b/src/cdogs/mouse.c
+@@ -228,7 +228,7 @@ void MouseSetCursor(Mouse *m, const SDL_SystemCursor sc)
+ 	SDL_FreeCursor(m->cursor);
+ 	m->cursor = NULL;
+ 	SDL_SetCursor(m->cursors[sc]);
+-	SDL_ShowCursor(SDL_ENABLE);
++	SDL_ShowCursor(SDL_DISABLE); // Velscour Vesper: no arrow, ever
+ }
+ void MouseSetPicCursor(Mouse *m, const Pic *cursor)
+ {
+@@ -261,5 +261,5 @@ void MouseSetPicCursor(Mouse *m, const Pic *cursor)
+ 		}
+ 		m->cursor = NULL;
+ 	}
+-	SDL_ShowCursor(cursor != NULL ? SDL_ENABLE : SDL_DISABLE);
++	SDL_ShowCursor(SDL_DISABLE);
+ }
+diff --git a/src/cdogs/pic.c b/src/cdogs/pic.c
+index 4011b29..2c816f6 100644
+--- a/src/cdogs/pic.c
++++ b/src/cdogs/pic.c
+@@ -32,6 +32,7 @@
+ #include "defs.h"
+ #include "grafx.h"
+ #include "log.h"
++#include "sys_config.h"
+ #include "texture.h"
+ #include "utils.h"
+ 
+@@ -126,7 +127,7 @@ bool PicTryMakeTex(Pic *p)
+ 	if (p->Tex != NULL)
+ 	{
+ 		LOG(LM_GFX, LL_TRACE, "destroying texture %p data(%p)", p->Tex, p->Data);
+-		SDL_DestroyTexture(p->Tex);
++		vv_unspot(p->Tex);
+ 		if (LL_TRACE >= LogModuleGetLevel(LM_GFX))
+ 		{
+ 			char key[32];
+@@ -150,26 +151,14 @@ bool PicTryMakeTex(Pic *p)
+ 		}
+ 	}
+ 	const struct vec2i size = PicPixelSize(p);
+-	p->Tex = TextureCreate(
+-		gGraphicsDevice.gameWindow.renderer, SDL_TEXTUREACCESS_STATIC,
+-						   size, SDL_BLENDMODE_NONE, 255);
++	// Velscour Vesper: the small ones lie together on large sheets (own.c)
++	p->Tex = vv_spot(
++		gGraphicsDevice.gameWindow.renderer, size.x, size.y, p->Data);
+ 	if (p->Tex == NULL)
+ 	{
+ 		LOG(LM_GFX, LL_ERROR, "cannot create texture: %s", SDL_GetError());
+ 		return false;
+ 	}
+-	if (SDL_UpdateTexture(
+-		p->Tex, NULL, p->Data, size.x * sizeof(Uint32)) != 0)
+-	{
+-		LOG(LM_GFX, LL_ERROR, "cannot update texture: %s", SDL_GetError());
+-		return false;
+-	}
+-	if (SDL_SetTextureBlendMode(p->Tex, SDL_BLENDMODE_BLEND) != 0)
+-	{
+-		LOG(LM_GFX, LL_ERROR, "cannot set texture blend mode: %s",
+-			SDL_GetError());
+-		return false;
+-	}
+ 	LOG(LM_GFX, LL_TRACE, "made texture %p data(%p) count(%d)",
+ 		p->Tex, p->Data, hashmap_length(textureDebugger));
+ 	if (LL_TRACE >= LogModuleGetLevel(LM_GFX))
+@@ -206,7 +195,7 @@ void PicFree(Pic *pic)
+ 	if (pic->Tex != NULL)
+ 	{
+ 		LOG(LM_GFX, LL_TRACE, "freeing texture %p data(%p)", pic->Tex, pic->Data);
+-		SDL_DestroyTexture(pic->Tex);
++		vv_unspot(pic->Tex);
+ 		if (LL_TRACE >= LogModuleGetLevel(LM_GFX))
+ 		{
+ 			char key[32];
+diff --git a/src/cdogs/pic_manager.c b/src/cdogs/pic_manager.c
+index b21a7b6..459d6b3 100644
+--- a/src/cdogs/pic_manager.c
++++ b/src/cdogs/pic_manager.c
+@@ -267,8 +267,17 @@ static int MaybeAddTilePicName(any_t data, any_t item);
+ static int MaybeAddExitPicName(any_t data, any_t item);
+ static int MaybeAddKeyPicName(any_t data, any_t item);
+ static int MaybeAddDoorPicName(any_t data, any_t item);
++// Velscour Vesper: whose coloured pictures were asked for lately: every part of
++// everybody is asked for in every picture, by a name made of nine colours
++static struct
++{
++	char name[64];
++	CharColors colors;
++	const NamedSprites *ns;
++} charSpritesSeen[512];
+ static void AfterAdd(PicManager *pm)
+ {
++	memset(charSpritesSeen, 0, sizeof charSpritesSeen);
+ 	FindStyleSprites(
+ 		pm, &pm->headPartNames[HEAD_PART_HAIR], MaybeAddHairSpriteName);
+ 	FindStyleSprites(
+@@ -647,12 +656,37 @@ void PicManagerGenerateMaskedStylePic(
+ const NamedSprites *PicManagerGetCharSprites(
+ 	PicManager *pm, const char *name, const CharColors *colors)
+ {
++	uint32_t key = 2166136261u;
++	for (const char *c = name; *c; c++)
++	{
++		key = (key ^ (uint8_t)*c) * 16777619u;
++	}
++	uint32_t words[sizeof *colors / 4];
++	memcpy(words, colors, sizeof words);
++	for (size_t i = 0; i < sizeof words / sizeof words[0]; i++)
++	{
++		key = (key ^ words[i]) * 16777619u;
++		key ^= key >> 15;
++	}
++	const int seen = (int)(key % 512);
++	if (charSpritesSeen[seen].ns != NULL &&
++		memcmp(&charSpritesSeen[seen].colors, colors, sizeof *colors) == 0 &&
++		strcmp(charSpritesSeen[seen].name, name) == 0)
++	{
++		return charSpritesSeen[seen].ns;
++	}
+ 	char buf[CDOGS_PATH_MAX];
+ 	CharColorsGetMaskedName(buf, name, colors);
+ 	// Get or generate masked sprites
+ 	const NamedSprites *ns = PicManagerGetSprites(&gPicManager, buf);
+ 	if (ns != NULL)
+ 	{
++		if (strlen(name) < sizeof charSpritesSeen[seen].name)
++		{
++			strcpy(charSpritesSeen[seen].name, name);
++			charSpritesSeen[seen].colors = *colors;
++			charSpritesSeen[seen].ns = ns;
++		}
+ 		return ns;
+ 	}
+ 	const NamedSprites *ons = PicManagerGetSprites(pm, name);
+diff --git a/src/cdogs/sys_config.h.cmake b/src/cdogs/sys_config.h.cmake
+index af3b696..586835a 100644
+--- a/src/cdogs/sys_config.h.cmake
++++ b/src/cdogs/sys_config.h.cmake
+@@ -31,7 +31,19 @@
+ #define CDOGS_SDL_VERSION "v@VERSION@"
+ 
+ /* where to look for the cdogs data files */
+-#define CDOGS_DATA_DIR "@CDOGS_DATA_DIR@"
++// Velscour Vesper:
++// the console says where they are (games/cdogs/own.c), and what else a game of its own does
++#define CDOGS_DATA_DIR vv_data()
++const char *vv_data(void);          // ends in a slash
++void vv_ready(void);                // before SDL is woken: which drivers it may use
++void vv_shown(void);                // after a picture has gone out: the first one is told to the console
++void vv_turn(void);                 // every turn of its loop (a test drives it from here)
++void vv_leave(void);                // the console asks it to end: at once (all it saves is on the card the moment it is won)
++int vv_scale(int width);            // how many of the screen's dots make one of the game's, across a screen this wide
++struct SDL_Renderer; struct SDL_Texture; struct SDL_Rect;
++struct SDL_Texture *vv_spot(struct SDL_Renderer *r, int w, int h, const void *pixels);      // a small picture's place on a large sheet, in the shape of a texture
++void vv_unspot(struct SDL_Texture *t);
++struct SDL_Texture *vv_on_sheet(struct SDL_Texture *t, struct SDL_Rect *src, const struct SDL_Rect **srcP);      // the texture it is really on, and where; NULL: there is nothing to draw
+ 
+ #define CDOGS_CFG_DIR "@CDOGS_CFG_DIR@"
+ 
+diff --git a/src/cdogs/texture.c b/src/cdogs/texture.c
+index d36ecab..277e8c7 100644
+--- a/src/cdogs/texture.c
++++ b/src/cdogs/texture.c
+@@ -26,6 +26,7 @@
+ #include "texture.h"
+ 
+ #include "log.h"
++#include "sys_config.h"
+ 
+ 
+ SDL_Texture *TextureCreate(
+@@ -58,10 +59,29 @@ SDL_Texture *TextureCreate(
+ 	return t;
+ }
+ 
++bool TextureIsBlank(SDL_Texture *t)
++{
++	SDL_BlendMode blend;
++	Uint8 alpha;
++	return SDL_GetTextureBlendMode(t, &blend) == 0 &&
++		blend == SDL_BLENDMODE_BLEND &&
++		(SDL_GetTextureUserData(t) != NULL ||
++		 (SDL_GetTextureAlphaMod(t, &alpha) == 0 && alpha == 0));
++}
+ void TextureRender(
+ 	SDL_Texture *t, SDL_Renderer *r, const Rect2i src, const Rect2i dest,
+ 	const color_t mask, const double angle, const SDL_RendererFlip flip)
+ {
++	SDL_Rect srcRect = {
++		src.Pos.x, src.Pos.y, src.Size.x, src.Size.y
++	};
++	const SDL_Rect *srcP = Rect2iIsZero(src) ? NULL : &srcRect;
++	// Velscour Vesper: a small picture is a part of a sheet (own.c)
++	t = vv_on_sheet(t, &srcRect, &srcP);
++	if (t == NULL)
++	{
++		return;
++	}
+ 	if (SDL_SetTextureColorMod(t, mask.r, mask.g, mask.b) != 0)
+ 	{
+ 		LOG(LM_MAIN, LL_ERROR, "Failed to set texture mask: %s",
+@@ -72,10 +92,6 @@ void TextureRender(
+ 		LOG(LM_MAIN, LL_ERROR, "Failed to set texture alpha: %s",
+ 			SDL_GetError());
+ 	}
+-	const SDL_Rect srcRect = {
+-		src.Pos.x, src.Pos.y, src.Size.x, src.Size.y
+-	};
+-	const SDL_Rect *srcP = Rect2iIsZero(src) ? NULL : &srcRect;
+ 	const SDL_Rect destRect = {
+ 		dest.Pos.x, dest.Pos.y, dest.Size.x, dest.Size.y
+ 	};
+diff --git a/src/cdogs/texture.h b/src/cdogs/texture.h
+index fdfe710..7b81f69 100644
+--- a/src/cdogs/texture.h
++++ b/src/cdogs/texture.h
+@@ -34,6 +34,8 @@ SDL_Texture *TextureCreate(
+ 	SDL_Renderer *renderer, const SDL_TextureAccess access, const struct vec2i res,
+ 	const SDL_BlendMode blend, const Uint8 alpha);
+ 
++// Whether drawing it would change nothing at all
++bool TextureIsBlank(SDL_Texture *t);
+ void TextureRender(
+ 	SDL_Texture *t, SDL_Renderer *r, const Rect2i src, const Rect2i dest,
+ 	const color_t mask, const double angle, const SDL_RendererFlip flip);
+diff --git a/src/cdogs/window_context.c b/src/cdogs/window_context.c
+index dd6889f..7468be8 100644
+--- a/src/cdogs/window_context.c
++++ b/src/cdogs/window_context.c
+@@ -27,6 +27,7 @@
+ 
+ #include "config.h"
+ #include "log.h"
++#include "sys_config.h"
+ #include "texture.h"
+ 
+ bool WindowContextCreate(
+@@ -48,7 +49,8 @@ bool WindowContextCreate(
+ 		return false;
+ 	}
+ 	wc->renderer = SDL_CreateRenderer(
+-		wc->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE);
++		wc->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE |
++			SDL_RENDERER_PRESENTVSYNC); // Velscour Vesper: in step with the screen
+ 	if (wc->renderer == NULL)
+ 	{
+ 		LOG(LM_GFX, LL_ERROR, "cannot create renderer: %s", SDL_GetError());
+@@ -175,6 +177,10 @@ void WindowContextPreRender(WindowContext *wc)
+ 	}
+ 
+ 	CA_FOREACH(SDL_Texture *, t, wc->texturesBkg)
++	if (TextureIsBlank(*t))
++	{
++		continue;
++	}
+ 	TextureRender(
+ 		*t, wc->renderer, Rect2iZero(), Rect2iZero(), wc->bkgMask, 0,
+ 		SDL_FLIP_NONE);
+@@ -193,6 +199,10 @@ void WindowContextPostRender(WindowContext *wc)
+ 	}
+ 
+ 	CA_FOREACH(SDL_Texture *, t, wc->textures)
++	if (TextureIsBlank(*t))
++	{
++		continue;
++	}
+ 	TextureRender(
+ 		*t, wc->renderer, Rect2iZero(), Rect2iZero(), colorWhite, 0,
+ 		SDL_FLIP_NONE);
+@@ -203,6 +213,7 @@ void WindowContextPostRender(WindowContext *wc)
+ 	SDL_RenderSetLogicalSize(wc->renderer, 0, 0);
+ 	SDL_RenderCopy(wc->renderer, wc->final, NULL, NULL);
+ 	SDL_RenderPresent(wc->renderer);
++	vv_shown();
+ 
+ 	// Restore logical size for next frame's game rendering
+ 	SDL_RenderSetLogicalSize(
+diff --git a/src/game_loop.c b/src/game_loop.c
+index 4f6848b..cf80666 100644
+--- a/src/game_loop.c
++++ b/src/game_loop.c
+@@ -201,6 +201,7 @@ bool LoopRunnerRunInner(LoopRunInnerData *ctx)
+ 
+ 	// Input
+ 	EventPoll(&gEventHandlers, ctx->p.TicksElapsed, NULL);
++	vv_turn();
+ 	if (ctx->data->InputFunc)
+ 	{
+ 		ctx->data->InputFunc(ctx->data);
+diff --git a/src/options_menu.c b/src/options_menu.c
+index f00dca4..2ee4044 100644
+--- a/src/options_menu.c
++++ b/src/options_menu.c
+@@ -123,15 +123,12 @@ static menu_t *MenuCreateOptionsGraphics(
+ 		menu, ConfigGet(data->config, "Graphics.Brightness"));
+ #ifndef __GCWZERO__
+ #ifndef __ANDROID__
+-	MenuAddConfigOptionsItem(
+-		menu, ConfigGet(data->config, "Graphics.Fullscreen"));
++	// Velscour Vesper: it is, and the size of its dots follows the screen
+ 	// TODO: fix second window rendering
+ 	// MenuAddConfigOptionsItem(
+ 	//	menu, ConfigGet(data->config, "Graphics.SecondWindow"));
+ #endif // ANDROID
+ 
+-	MenuAddConfigOptionsItem(
+-		menu, ConfigGet(data->config, "Graphics.ScaleFactor"));
+ 	MenuAddConfigOptionsItem(
+ 		menu, ConfigGet(data->config, "Graphics.DOSPAR"));
+ 	MenuAddConfigOptionsItem(
+diff --git a/src/prep.c b/src/prep.c
+index 9442ec2..236e27a 100644
+--- a/src/prep.c
++++ b/src/prep.c
+@@ -365,8 +365,6 @@ static void PlayerSelectionOnExit(GameLoopData *data)
+ 		{
+ 			gCampaign.MissionIndex = 0;
+ 		}
+-		MapWolfN3DCheckAndLoadCustomQuiz(
+-			gCampaign.Setting.Title, &gPlayerDatas);
+ 	}
+ 	else
+ 	{
+diff --git a/src/screens_end.c b/src/screens_end.c
+index 5a8f519..97ac719 100644
+--- a/src/screens_end.c
++++ b/src/screens_end.c
+@@ -438,9 +438,17 @@ static GameLoopResult DogfightScoresUpdate(GameLoopData *data, LoopRunner *l)
+ 	PlayerList *pl = data->Data;
+ 
+ 	const GameLoopResult result = MenuUpdate(&pl->ms);
+-	if (result == UPDATE_RESULT_OK && gCampaign.IsComplete)
++	if (result == UPDATE_RESULT_OK)
+ 	{
+-		LoopRunnerChange(l, ScreenDogfightFinalScores());
++		if (gCampaign.IsComplete)
++		{
++			LoopRunnerChange(l, ScreenDogfightFinalScores());
++		}
++		else
++		{
++			// The next round
++			LoopRunnerPop(l);
++		}
+ 	}
+ 	return result;
+ }

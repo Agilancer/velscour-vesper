@@ -46,6 +46,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-web` | `src/web.c` | vesper | The Web Player: finds, fetches, keeps and serves web games, and opens the browser on them |
 | `vesper-ember` | `src/ember.c` | root | What is on the screen while it starts; also reads the screens' programs ahead |
 | `aces`, `jwj`, `vesperwrithe` | `games/` | vesper | The native games ([NATIVE_GAMES.md](NATIVE_GAMES.md)) |
+| `cdogs` | `games/cdogs/`, `tools/cdogs.sh` | vesper | C-Dogs SDL, made elsewhere, built from its own source ([PORTS.md](PORTS.md)) |
 | `retro` | `games/retro/player.c` | vesper | Plays the consoles of old, with the cores in `<lib>/cores` ([OLD_CONSOLES.md](OLD_CONSOLES.md)) |
 | `vesper-drop` | `src/drop.c` | vesper | Takes games in from a browser, only while *Add games* is on the screen |
 | `vesper-start` | `system/bin` | root | Chooses between the card's own programs and an update, waits for the graphics driver, starts `vesperd` |

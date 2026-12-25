@@ -126,6 +126,12 @@ try:
         if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "', 'the first button', 90))); time.sleep(20)
         if any('grim' in e for e in extra): shot('vesperwrithe')
         pi.do(ctl + 'quit'); ok('it leaves for home, and no fault in it', bool(until(pi, ctl + 'state', r'home vesperwrithe ui=[1-9]', 120)) and 'FAULT' not in pi.do('journalctl -b --no-pager -o cat -u vesper | grep "vesperwrithe: "')[1])
+    pi.do(ctl + 'launch cdogs'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing cdogs ui=0', 420); ok('C-Dogs as well, which was made elsewhere', bool(t), f'{time.time() - t0:.0f} s')
+    if t:
+        print(pi.do('ps -eo rss,comm --sort=-rss | head -5; journalctl -b --no-pager -o cat -u vesper | grep "cdogs: "')[1])
+        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "cdogs: "', 'the first button', 90))); time.sleep(20)
+        if any('grim' in e for e in extra): shot('cdogs')
+        pi.do(ctl + 'quit'); ok('it leaves for home', bool(until(pi, ctl + 'state', r'home cdogs ui=[1-9]', 120)))
     # a stick, put in while it runs, and a game played from it with each of two cores
     print(pi.hand('device_add usb-storage,drive=stick,id=stick1').strip()[-200:]); t = until(pi, ctl + 'sticks >/dev/null; sleep 3; ls -R /run/vesper-usb', 'Moonwell', 120); ok('a USB stick that is put in can be read', bool(t), pi.do('lsblk -o NAME,FSTYPE,LABEL,SIZE; dmesg | tail -20; journalctl -b --no-pager -o cat -u vesper | tail')[1])
     if t:

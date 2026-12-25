@@ -2,7 +2,7 @@
 
 A games console for 64-bit Raspberry Pis (3 and later, one card for all). **New here? Read `docs/HANDOFF.md` first**: what stands, what is unproven, what comes next, the
 owner's wishes. Then as needed: `docs/ARCHITECTURE.md` (how it works), `docs/DEVELOPING.md` (set up with `tools/setup.sh games`, desk, tests, tools), `docs/RELEASING.md` (the card,
-versions, updater), `docs/NATIVE_GAMES.md`, `docs/GAMES.md` (web games), `docs/LESSONS.md` (faults and their causes: before removing what looks odd). `README.md` is for its owner.
+versions, updater), `docs/NATIVE_GAMES.md`, `docs/PORTS.md` (games made elsewhere), `docs/GAMES.md` (web games), `docs/LESSONS.md` (faults and their causes: before removing what looks odd). `README.md` is for its owner.
 Keep them true: a change that makes a line of them wrong changes that line in the same commit, and what a real Pi has shown goes into HANDOFF and LESSONS.
 **The rule everything answers to: a game gets the machine.** Nothing of ours may run, wake or stay in memory while a game is played unless it must.
 
@@ -24,6 +24,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - **The consoles of old** (`docs/OLD_CONSOLES.md`): eight tiles (`type=system`), one table (`src/systems.c`), one player (`games/retro/player.c`, `<lib>/retro <system>`) for libretro cores that `tools/cores.sh` builds from their own sources at fixed commits.
   **No game and no maker's start-up file is ever committed, shipped or linked to**; the tests play games made for them in `tests/roms.py`. Their pictures are our own drawings with no maker's name or mark (`tools/make_systems.py`). `src/drop.c` listens on the
   network only while *Add games* is on the screen; keep it so. Snes9x and Genesis Plus GX may not be sold: say so where it matters.
+- **Games made elsewhere** (`docs/PORTS.md`; the owner chose every game in `docs/MORE_GAMES.md` that may be shipped): built from their makers' source at the commit in `games/<id>/SOURCE` with `console.patch` and `own.c`, by `tools/<id>.sh`, every library inside
+  (`tools/sdl.sh`). C-Dogs SDL: `tools/cdogs.sh build/cdogs-src build/cdogs`, then `python3 tests/cdogs_play.py` must report 0 faults. Never send patches, issues or comments to a project that wants no machine-made ones (C-Dogs is such).
 - **Vesperwrithe renews itself when asked** (`vesper-web renew|back <id>`, `src/web.c`): what is on the game's `main`, only what differs, put together and tried on the console before it is taken. Never by itself: the owner asks. `docs/NATIVE_GAMES.md`.
 - **Every version must reach a console that is out there through its own updater** (the owner's): an update brings `/usr/lib/vesper` and `/usr/share/vesper` and nothing else, so link new libraries in and leave `share/os` alone. `tests/old_card.py`.
 - **No mouse arrow, ever** (the owner's): `share/cursors` is a cursor set of nothing. `tests/no_cursor.py`.
