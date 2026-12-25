@@ -1,0 +1,10 @@
+title=The Ur-Quan Masters
+by=Toys for Bob, Fred Ford and Paul Reiche III, and the Ur-Quan Masters project
+about=Star Control II, the great space adventure of 1992: talk to two dozen peoples, chart five hundred stars, free the Earth. Super Melee for two.
+players=1-2 players
+licence=Code GPL-2.0 or later, game CC BY-NC-SA 2.5: free to give away, not to sell
+from=sc2.sourceforge.net
+order=3
+tint=b03a2e
+exec=exec ./uqm
+needs=0.5.0
