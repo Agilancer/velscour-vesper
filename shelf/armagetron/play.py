@@ -1,0 +1,8 @@
+# a ride against six: turns by the cross and by the stick, the pages in the middle of it, the scores, the next round; then four on one screen, each with a pad of their own; saved: colours and the match
+SIZE = '960x540'; KEEPS = ['.armagetronad/var/user.cfg']; PADS = 1
+def play(g, ok):
+    g.wait(120); g.shot('title'); g.tap('dpdown', w=9); g.tap('dpdown', w=9); g.tap('a', w=20); g.tap('dpright', w=9); g.shot('riders'); g.tap('b', w=15); g.tap('dpdown', w=9); g.tap('a', w=20); [g.tap('dpright', w=9) for _ in range(7)]; g.shot('match'); g.tap('b', w=15); [g.tap('dpup', w=9) for _ in range(3)]
+    g.tap('a', w=265); a = g.shot('go'); g.tap('dpleft', w=40); b = g.shot('left'); ok('the cross turns', differ(a, b) > 8, f'{differ(a, b):.1f}'); g.hold('lx', 4, v=30000); g.wait(30); c = g.shot('right'); ok('and so does the stick', differ(b, c) > 8, f'{differ(b, c):.1f}')
+    g.tap('start', w=30); a = g.shot('halt'); g.wait(60); b = g.shot('halt2'); ok('START halts it', differ(a, b) < 1.5, f'{differ(a, b):.2f}'); g.tap('start', w=30); b = g.shot('on'); ok('and lets it on', differ(a, b) > 5, f'{differ(a, b):.1f}'); g.tap('dpleft', w=50); g.shot('walls'); g.say('pad 0 back 1'); g.wait(30); g.shot('scores'); g.say('pad 0 back 0'); g.wait(300); g.shot('later')
+    g.tap('start', w=30); g.tap('dpup', w=20); g.tap('a', w=60); g.pads(4); g.wait(30); g.shot('four pads'); g.tap('a', w=265); a = g.shot('four'); g.tap('dpleft', p=0, w=1); g.tap('dpright', p=1, w=1); g.tap('dpleft', p=2, w=1); g.tap('dpright', p=3, w=30); b = g.shot('four2'); W, H = b.size
+    for p, box in enumerate(((0, 0, W // 2, H // 2), (W // 2, 0, W, H // 2), (0, H // 2, W // 2, H), (W // 2, H // 2, W, H))): d = differ(a.crop(box), b.crop(box)); ok(f'player {p + 1} rides', d > 5, f'{d:.1f}')

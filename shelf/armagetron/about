@@ -1,0 +1,11 @@
+title=Armagetron Advanced
+by=Manuel Moos and the Armagetron Advanced team
+about=Light cycles: every one draws a wall behind it, and whoever hits a wall is out. Alone against the machine's riders, or four on one screen. The left stick turns, A brakes, the right stick or LB and RB look about.
+players=1-4
+licence=GPL-2.0-or-later
+from=github.com/ArmagetronAd/armagetronad
+order=36
+needs=0.5.0
+exec=exec ./armagetron --datadir share --configdir share/config
+tint=203a6a
+with=sdl12

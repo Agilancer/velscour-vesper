@@ -3,6 +3,8 @@
 #include <SDL_image.h>
 #include <SDL_mixer.h>
 #include <SDL_ttf.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #define G(n) extern void n##_(void) __asm__(#n);
 #include "two.h"
@@ -11,7 +13,8 @@
 static const struct { const char *name; void *at; } all[] = {
 #include "two.h"
   {NULL, NULL}};
-void *vv_two(const char *n) { for (int i = 0; all[i].name; i++) if (!strcmp(all[i].name, n)) return all[i].at; return NULL; }
+static int SDLCALL desk(int at, SDL_DisplayMode *m) { int r = SDL_GetDesktopDisplayMode(at, m); if (!r && getenv("OWN_DRIVE")) { const char *s = getenv("OWN_SIZE"); m->w = 1920; m->h = 1080; if (s) sscanf(s, "%dx%d", &m->w, &m->h); } return r; }      // (a test's screen is as large as it says: own.c)
+void *vv_two(const char *n) { if (!strcmp(n, "SDL_GetDesktopDisplayMode")) return (void *)desk; for (int i = 0; all[i].name; i++) if (!strcmp(all[i].name, n)) return all[i].at; return NULL; }
 
 // ---- pictures: what is asked for lies in memory; what comes back is told by its shape, and freed by vv_done ----
 typedef struct { int w, h, pitch, bits; unsigned r, g, b, a, keyed, key; unsigned char pal[256][4]; int colours; void *pixels, *own; } Shape;

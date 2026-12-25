@@ -52,6 +52,8 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | --- | --- | --- | --- | --- | --- |
 | [OpenMRac](https://github.com/Franticware/OpenMRac) `c301961` | Small cars on short tracks | **up to 4** | BSD-2-Clause, data CC0 | yes | On the shelf |
 | [Triplane Classic](https://github.com/vranki/triplane) `9944e62` | Dogfights of the first war, 1996 | **up to 4** | GPL-3.0 or later, everything | yes | On the shelf |
+| [Armagetron Advanced](https://github.com/ArmagetronAd/armagetronad) `c8489cf` (0.2.9.3.1) | Light cycles | **up to 4**, and the machine's | GPL-2.0 or later, everything | yes | On the shelf |
+| [Block Attack - Rise of the Blocks](https://github.com/blockattack/blockattack-game) `14085a8` | Swapping blocks in a rising stack | 1 or 2 | GPL-2.0 or later, everything | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 
