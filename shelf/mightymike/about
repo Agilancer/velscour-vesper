@@ -1,0 +1,11 @@
+title=Mighty Mike
+by=Pangea Software, kept alive by Iliyas Jorio
+about=A toy soldier shoots his way through a toy shop: dinosaurs, candy, clowns, fairy tales and the bargain bin, seen from above. Two take turns.
+players=2
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/MightyMike
+order=5
+tint=b03a3a
+exec=exec ./mightymike
+needs=0.5.0
+with=pangea

@@ -1,0 +1,11 @@
+title=Bugdom 2
+by=Pangea Software, kept alive by Iliyas Jorio
+about=Skip the grasshopper on his way through a garden, a playroom, a closet and a park to win back his knapsack.
+players=1
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/Bugdom2
+order=5
+tint=5a8a3a
+exec=exec ./bugdom2
+needs=0.5.0
+with=pangea

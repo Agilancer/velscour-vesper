@@ -22,7 +22,7 @@
 typedef Uint32 SDL_DisplayID;
 static inline SDL_DisplayID *SDL_GetDisplays(int *n) { SDL_DisplayID *d = (SDL_DisplayID *)SDL_calloc(2, sizeof *d); d[0] = 1; *n = 1; return d; }
 #define SDL_GetDisplayForWindow(w) 1
-#define SDL_GetDisplayUsableBounds(d, r) SDL_GetDisplayUsableBounds(0, r)
+#define SDL_GetDisplayUsableBounds(d, r) (SDL_GetDisplayUsableBounds(0, r) == 0)
 /* never an arrow */
 #define SDL_ShowCursor() ((void)0)
 #define SDL_HideCursor() ((void)0)
@@ -88,6 +88,40 @@ static inline const char *SDL_GetJoystickNameForID(SDL_JoystickID id) { return S
 enum { SDL_GAMEPAD_BUTTON_INVALID = -1, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_GUIDE, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
   SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_COUNT = SDL_CONTROLLER_BUTTON_MAX };
 enum { SDL_GAMEPAD_AXIS_INVALID = -1, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_GAMEPAD_AXIS_COUNT };
+typedef int SDL_GamepadAxis;
+typedef SDL_Gamepad *SDL_PropertiesID;
+#define SDL_GetGamepadProperties(g) (g)
+#define SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN 0
+#define SDL_GetBooleanProperty(p, n, d) ((void)(n), SDL_GameControllerHasRumble(p))
+#define SDL_GetGamepadFromPlayerIndex SDL_GameControllerFromPlayerIndex
+/* a picture of one's own on the graphics chip; threads (Mighty Mike) */
+#define SDL_CreateRenderer(w, n) SDL_CreateRenderer(w, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC)
+#define SDL_SetRenderVSync(r, v) ((void)0)
+#define SDL_GetRendererName(r) "sdl2"
+#define SDL_LOGICAL_PRESENTATION_LETTERBOX SDL_FALSE
+#define SDL_LOGICAL_PRESENTATION_INTEGER_SCALE SDL_TRUE
+#define SDL_SetRenderLogicalPresentation(r, w, h, m) (SDL_RenderSetLogicalSize(r, w, h), SDL_RenderSetIntegerScale(r, m))
+#define SDL_SCALEMODE_NEAREST SDL_ScaleModeNearest
+#define SDL_SCALEMODE_LINEAR SDL_ScaleModeLinear
+#define SDL_UpdateTexture(t, r, p, n) (SDL_UpdateTexture(t, r, p, n) == 0)
+#define SDL_RenderTexture(r, t, a, b) (SDL_RenderCopy(r, t, a, b) == 0)
+#define SDL_Condition SDL_cond
+#define SDL_CreateCondition SDL_CreateCond
+#define SDL_DestroyCondition SDL_DestroyCond
+#define SDL_SignalCondition SDL_CondSignal
+#define SDL_BroadcastCondition SDL_CondBroadcast
+#define SDL_WaitCondition SDL_CondWait
+#define SDL_GetNumLogicalCPUCores SDL_GetCPUCount
+#define SDL_GL_GetSwapInterval(p) (*(p) = SDL_GL_GetSwapInterval(), true)
+#define SDL_SYSTEM_CURSOR_COUNT 1
+#define SDL_OpenHapticFromJoystick(j) ((SDL_Haptic *)NULL)
+#define SDL_InitHapticRumble(h) false
+#define SDL_PlayHapticRumble(h, f, n) ((void)0)
+#define SDL_CloseHaptic(h) ((void)0)
+#define SDL_GetGamepadJoystick SDL_GameControllerGetJoystick
+static inline Uint32 SDL_StepUTF8(const char **p, size_t *n) {
+  const unsigned char *s = (const unsigned char *)*p; Uint32 c = *s; int more = c < 0x80 ? 0 : c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0; if (!c || (n && !*n)) return 0;
+  c = more ? c & (0x3f >> more) : c; s++; while (more-- && (*s & 0xc0) == 0x80) c = c << 6 | (*s++ & 0x3f); if (n) { size_t k = (size_t)(s - (const unsigned char *)*p); *n -= k < *n ? k : *n; } *p = (const char *)s; return c; }
 /* the rest */
 #include <string.h>
 #define SDL_strnlen strnlen
@@ -97,4 +131,5 @@ typedef Sint64 SDL_Time;
 typedef struct { int year, month, day, hour, minute, second, nanosecond, day_of_week, utc_offset; } SDL_DateTime;
 static inline bool SDL_GetCurrentTime(SDL_Time *t) { *t = (Sint64)time(NULL) * 1000000000; return true; }
 static inline bool SDL_TimeToDateTime(SDL_Time t, SDL_DateTime *d, bool here) { time_t s = (time_t)(t / 1000000000); struct tm m; localtime_r(&s, &m); d->year = m.tm_year + 1900; d->month = m.tm_mon + 1; d->day = m.tm_mday; d->hour = m.tm_hour; d->minute = m.tm_min; d->second = m.tm_sec; d->nanosecond = 0; d->day_of_week = m.tm_wday; return true; }
-#define SDL_GetPreferredLocales(n) ((SDL_Locale **)(*(n) = 0, SDL_calloc(1, sizeof(SDL_Locale *))))
+static inline SDL_Locale **SDL_GetPreferredLocales2(int *n) { SDL_Locale **l = (SDL_Locale **)SDL_calloc(1, 2 * sizeof *l + sizeof **l); l[0] = (SDL_Locale *)(l + 2); l[0]->language = "en"; *n = 1; return l; }      // English, as the console speaks it
+#define SDL_GetPreferredLocales SDL_GetPreferredLocales2

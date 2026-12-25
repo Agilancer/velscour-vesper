@@ -1,0 +1,11 @@
+title=Nanosaur 2
+by=Pangea Software, kept alive by Iliyas Jorio
+about=A pterodactyl with a jet pack and a great many guns gathers dinosaur eggs. For two: races, eggs and dogfights on a shared screen.
+players=2
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/Nanosaur2
+order=5
+tint=4a7a8a
+exec=exec ./nanosaur2
+needs=0.5.0
+with=pangea
