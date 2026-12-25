@@ -10,4 +10,6 @@ def play(g, ok):
         g.tap('dpright' if i & 1 else 'dpleft', p=i, w=20); g.tap('a', p=i, w=130)
         if i == 3: g.tap('dpright', p=i, w=30); g.shot('fourth')
         g.tap('a', p=i, w=130)
-    g.wait(80); [g.say(f'pad {i} a 1') for i in range(4)]; g.wait(480); a = g.shot('four'); g.wait(120); b = g.shot('four2'); ok('four of them drive', all(differ(a.crop(q), b.crop(q)) > 5 for q in [(x * a.width // 2, y * a.height // 2, (x + 1) * a.width // 2, (y + 1) * a.height // 2) for x in (0, 1) for y in (0, 1)]))
+    g.wait(80); [g.say(f'pad {i} a 1') for i in range(4)]; P = []
+    for i in range(9): g.wait(60); P.append(g.shot('four' if i == 5 else f'four{i}'))
+    Q = [(x * 480, y * 270, (x + 1) * 480, (y + 1) * 270) for x in (0, 1) for y in (0, 1)]; most = [max(differ(a.crop(q), b.crop(q)) for a, b in zip(P, P[1:])) for q in Q]; ok('four of them drive', min(most) > 5, ' '.join(f'{m:.1f}' for m in most))

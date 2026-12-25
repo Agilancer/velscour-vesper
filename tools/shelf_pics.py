@@ -39,6 +39,11 @@ def maelstrom():      # (its name out of its own data over a sky set with its ow
         return dim(a, dim_)
     L = MAEL; n = src('src/Data/Images/Maelstrom_Titles#129.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((n.width * 4, n.height * 4), Image.LANCZOS); a = sky(.4, *L); b = Image.new('RGB', (1280, 720)); b.paste(n, ((1280 - n.width) // 2, 74), n); a = ImageChops.lighter(a, b); w = sky(1, *L); return a, w, w.crop((440, 160, 840, 560))
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
+def nanosaur2():
+    n = src('src/docs/logo.png'); n = n.crop(n.getchannel('A').getbbox()); a = dim(shot('hole'), .8); over(a, n.resize((1700, round(n.height * 1700 / n.width)), Image.LANCZOS), 960, 420, 1); return a, cut(shot('hole'), 380, 200, 1440), cut(shot('title'), 420, 20, 500, 500)
+def billy(): t = src('src/Data/Images/Logo.png').convert('RGB'); d = shot('duel'); return cut(t, 60, 60, 904), cut(d, 300, 110, 1290), cut(d, 730, 230, 460, 460)
+def bugdom2(): t = shot('title'); return cut(t, 200, 70, 1420), cut(shot('garden'), 330, 130, 1420), cut(t, 950, 320, 360, 360)
+def mightymike(): t = shot('title'); return cut(t, 300, 0, 1300), cut(shot('next'), 200, 60, 1500), cut(t, 660, 210, 580, 580)
 def otto(): t = shot('again'); return cut(t, 235, 0, 1640), cut(shot('land'), 0, 0, 1920), cut(t, 766, 385, 540, 540)
 def pandora():      # (two moments its maker chose, dev/screenshots; its name from the title)
     P = 'src/dev/screenshots/v0.%s.png'; t = shot('title').crop((360, 25, 1690, 210)); t = t.point(lambda v: max(0, v - 40) * 255 // 215); a = Image.open(f'{SRC}/{G}/' + P % '7-04').convert('RGB'); c = dim(cut(a, 0, 160, 860).resize((1280, 720), Image.LANCZOS), .8); n = Image.new('RGB', (1280, 720)); n.paste(t.resize((1240, 172), Image.LANCZOS), (20, 45)); c.paste(dim(c.crop((0, 0, 1280, 270)), .45), (0, 0)); return ImageChops.lighter(c, n), cut(Image.open(f'{SRC}/{G}/' + P % '6-06').convert('RGB'), 0, 118, 1000), cut(a, 130, 215, 470, 470)

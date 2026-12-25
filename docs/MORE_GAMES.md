@@ -41,6 +41,7 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 | --- | --- | --- | --- |
 | [Cro-Mag Rally](https://github.com/jorio/CroMagRally) `370fc17` | Kart racing through the Stone, Bronze and Iron Ages, **four on one screen** | CC BY-NC-SA 4.0, with Pangea Software's permission | On the shelf ([SHELF.md](SHELF.md)): given away, never sold |
 | [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | On the shelf as well |
+| [Nanosaur 2](https://github.com/jorio/Nanosaur2) `56cac5b`, [Bugdom 2](https://github.com/jorio/Bugdom2) `a0e5976`, [Billy Frontier](https://github.com/jorio/BillyFrontier) `3c0b52a`, [Mighty Mike](https://github.com/jorio/MightyMike) `fd98a62` | The other four: a flying dinosaur (**two on one screen**), a grasshopper, a gunslinger, a toy soldier | the same | On the shelf as well |
 | [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | On the shelf |
 
 ## The second, wider search (December 2026)
@@ -89,6 +90,7 @@ put it on "any data storage medium", which a card is.
 - **Nova the Squirrel** (NES): its licence would allow it, but its author asks not to have it bundled with other people's programs, nor used in projects made with AI. So no.
 - **OpenTyrian**: the program is GPL-2.0, but for Tyrian's own files there is one sentence ("play it all you want and share it with friends"). Kind, but not enough to ship it on without asking.
 - **Cave Story, Sonic and Mario fan games, OpenBOR packs**: the art belongs to somebody who has not given it away.
+- **Candy Crisis**: the program is GPL-2.0, but its page says of the pictures and the music only that they belong to those who made them.
 - **Marathon** (Aleph One): Bungie gave leave to hand out its files to that project, not to everyone.
 - **DungeonRush**: its author has lost track of whose pictures and sounds are in it. **Taisei**: needs newer graphics than a Pi 3 has.
 - **Point-and-click games under ScummVM** (Beneath a Steel Sky, Flight of the Amazon Queen: free to hand out with their notices): they are played with a pointer, and a pad is a poor one.

@@ -1,0 +1,11 @@
+title=Billy Frontier
+by=Pangea Software, kept alive by Iliyas Jorio
+about=The Wild West on another planet: duels at high noon, shootouts, stampedes and target practice.
+players=1
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/BillyFrontier
+order=5
+tint=9a5a2a
+exec=exec ./billy
+needs=0.5.0
+with=pangea

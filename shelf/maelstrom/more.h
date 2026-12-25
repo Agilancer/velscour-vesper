@@ -2,6 +2,9 @@
 #pragma once
 #include <SDL3/SDL.h>
 #include <SDL_image.h>
+#undef SDL_CreateRenderer      /* the bridge has these three for Mighty Mike; here SDL 2's own are meant (screen.cpp) */
+#undef SDL_UpdateTexture
+#undef SDL_RenderTexture
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -65,9 +68,6 @@ static inline SDL_JoystickID *SDL_GetGamepads(int *n) { return SDL_GetJoysticks(
 #define SDL_COMPILE_TIME_ASSERT(a, b)
 static inline Uint32 SDL_rand_bits(void) { return (Uint32)rand() << 16 ^ (Uint32)rand(); }
 static inline Sint32 SDL_rand(Sint32 n) { return n > 0 ? (Sint32)(SDL_rand_bits() % (Uint32)n) : 0; }
-static inline Uint32 SDL_StepUTF8(const char **s, size_t *n) {
-  const unsigned char *p = (const unsigned char *)*s; if (!*n || !*p) return 0; int more = *p >= 0xf0 ? 3 : *p >= 0xe0 ? 2 : *p >= 0xc0 ? 1 : 0; Uint32 c = more ? *p & (0x3f >> more) : *p; p++; --*n;
-  while (more-- && *n && (*p & 0xc0) == 0x80) { c = c << 6 | (*p++ & 0x3f); --*n; } *s = (const char *)p; return c; }
 #ifdef __cplusplus
 }
 /* a picture and its size: SDL 3 lets one read it off */
