@@ -1,0 +1,11 @@
+title=Kobo Deluxe
+by=Akira Higuchi and David Olofson
+about=Fly in eight directions among fortresses in space, and shoot out the cores that hold them together. Fifty stages, each denser than the last, five skills, and bombers, missiles and rings that want you gone.
+players=1
+licence=GPL 2 or later
+from=olofson.net/kobodl
+order=28
+needs=0.5.0
+exec=exec ./kobodeluxe
+tint=1c1440
+with=sdl12
