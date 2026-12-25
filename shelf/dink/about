@@ -1,0 +1,10 @@
+title=Dink Smallwood
+by=Seth A. Robinson, Justin Martin and Greg Smith; GNU FreeDink
+about=A pig farmer with a sharp tongue goes out to be a hero. A whole world to walk, people to talk to and to annoy, swords, bows and magic, and jokes that come from 1998.
+players=1
+licence=Game and pictures: zlib licence. Program: GPL-3.0 or later. New music and sounds: CC BY-SA 3.0, CC BY 3.0, GPL-3.0 and others
+from=www.gnu.org/software/freedink
+order=17
+needs=0.5.0
+exec=exec ./dinksmallwood -S -j -i
+tint=6f8f3a

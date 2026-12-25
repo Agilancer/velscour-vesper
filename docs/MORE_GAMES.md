@@ -60,7 +60,7 @@ light toolkit (230 of them; whatever is in it may be handed out), PortMaster's i
 | [L'Abbaye des Morts](https://github.com/nevat/abbayedesmorts-gpl) `c971eb0` | A monk, a haunted abbey, one afternoon | 1 | Code GPL-3.0, graphics and sounds CC BY 3.0 | yes | On the shelf |
 | [Pekka Kana 2](https://github.com/danilolc/pk2) `b1c5597` | A rooster's platform game of the nineties | 1 | MIT / BSD-2-Clause | yes | On the shelf |
 | [Dave Gnukem](https://github.com/davidjoffe/dave_gnukem) `fbda206` | Side-scrolling shooter after the first Duke Nukem | 1 | MIT or GPL, some pieces CC BY 3.0 | yes | On the shelf |
-| [Dink Smallwood](https://www.gnu.org/software/freedink/) (*packaged*) | Role-playing with a pig farmer | 1 | Program GPL-3.0 or later, its data zlib | yes | Some |
+| [Dink Smallwood](https://www.gnu.org/software/freedink/) (*packaged*) | Role-playing with a pig farmer | 1 | Program GPL-3.0 or later, its data zlib | yes | On the shelf |
 | [FreeGish](https://github.com/freegish/freegish) `a4538a8` | A ball of tar that sticks, slips and grows heavy | 2 | Code GPL-2.0, the rest CC BY-SA 3.0 unless a folder says otherwise | yes | On the shelf |
 | [AstroMenace](https://github.com/viewizard/astromenace) `bbdb3ac` | 3D space shooter | 2 | Code GPL-3.0, models and most else CC BY-SA 4.0, some GPL-3.0 | yes | On the shelf |
 | [SuperTuxKart](https://github.com/supertuxkart/stk-code) `edc2278` | The well-known kart racer | up to 8 | Code GPL-3.0, tracks and karts each their own free licence | yes | Large. Reported at about 30 pictures a second at 720p on a Pi 3 with its old renderer |
