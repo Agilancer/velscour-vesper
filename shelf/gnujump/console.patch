@@ -1,0 +1,1668 @@
+diff --git a/src/SDL_2dgl.h b/src/SDL_2dgl.h
+index d29709e..de30799 100644
+--- a/src/SDL_2dgl.h
++++ b/src/SDL_2dgl.h
+@@ -34,7 +34,6 @@
+ #include <SDL/SDL.h>
+ #include <SDL/SDL_image.h>
+ #include <GL/gl.h>
+-#include <GL/glu.h>
+ 
+ /*
+  * This is a GL texture thar can be used like if it were an SDL_Surface with this library.
+diff --git a/src/SDL_rotozoom.c b/src/SDL_rotozoom.c
+index ea7346a..3fee5c7 100644
+--- a/src/SDL_rotozoom.c
++++ b/src/SDL_rotozoom.c
+@@ -695,7 +695,7 @@ rotozoomSurface (SDL_Surface * src, double angle, double zoom, int smooth)
+    * Determine if source surface is 32bit or 8bit 
+    */
+   is32bit = (src->format->BitsPerPixel == 32);
+-  if ( /*(is32bit) || */ (src->format->BitsPerPixel == 8))
++  if ((is32bit) || (src->format->BitsPerPixel == 8))
+     {
+       /*
+        * Use source surface 'as is' 
+diff --git a/src/game-input.c b/src/game-input.c
+index 9962151..25ae75b 100644
+--- a/src/game-input.c
++++ b/src/game-input.c
+@@ -24,53 +24,6 @@
+ 
+ extern L_gblOptions gblOps;
+ 
+-int
+-updateInput (game_t * game)
+-{
+-  int done = 0;
+-  int i;
+-  SDL_Event event;
+-
+-  while (SDL_PollEvent (&event))
+-    {
+-      switch (event.type)
+-	{
+-	  /* A key is pressed */
+-	case SDL_KEYDOWN:
+-	  if (event.key.keysym.sym == KEY_QUIT)
+-	    {
+-	      done = TRUE;
+-	    }
+-	  if (event.key.keysym.sym == SDLK_p
+-	      || event.key.keysym.sym == SDLK_PAUSE)
+-	    {
+-	      done = PAUSED;
+-	    }
+-	  for (i = 0; i < game->numHeros; i++)
+-	    {
+-	      markHeroKeys (&event, &game->heros[i]);
+-	    }
+-	  break;
+-	  /* A key UP. */
+-	case SDL_KEYUP:
+-	  for (i = 0; i < game->numHeros; i++)
+-	    {
+-	      unmarkHeroKeys (&event, &game->heros[i]);
+-	    }
+-	  break;
+-	  /* Quit: */
+-	case SDL_QUIT:
+-	  done = TRUE;
+-	  break;
+-	  /* Default */
+-	default:
+-	  break;
+-	}
+-    }
+-
+-  return done;
+-}
+-
+ void
+ initHeroKeys (hero_t * hero, int num)
+ {
+diff --git a/src/game-timer.c b/src/game-timer.c
+index 97eb6e1..5d8f7f8 100644
+--- a/src/game-timer.c
++++ b/src/game-timer.c
+@@ -46,6 +46,8 @@ updateTimer (L_timer * time)
+       currms = current_ticks = SDL_GetTicks ();
+       time->ms = currms - time->mscount;
+       time->mscount = currms;
++      if (time->ms > 100)
++	time->ms = 100;
+ 
+       target_ticks = time->lastticks +
+ 	(Uint32) ((float) time->framecount * time->rateticks);
+@@ -69,6 +71,8 @@ updateTimer (L_timer * time)
+       currms = SDL_GetTicks ();
+       time->ms = currms - time->mscount;
+       time->mscount = currms;
++      if (time->ms > 100)
++	time->ms = 100;
+     }
+   time->totalms += time->ms;
+   time->ratechanged = FALSE;
+diff --git a/src/game-tools.c b/src/game-tools.c
+index 662c60d..c057054 100644
+--- a/src/game-tools.c
++++ b/src/game-tools.c
+@@ -46,25 +46,14 @@ yesNoQuestion (data_t * gfx, game_t * game, char *text)
+ 
+   while (!done)
+     {
+-      while (SDL_PollEvent (&event))
++      vv_wait (&event);
++      if (event.type == SDL_KEYDOWN)
+ 	{
+-	  if (event.type == SDL_KEYDOWN)
+-	    {
+-	      if (event.key.keysym.sym == KEY_QUIT ||
+-		  event.key.keysym.sym == SDLK_n)
+-		{
+-		  ret = FALSE;
+-		  done = TRUE;
+-		}
+-	      else if (event.key.keysym.sym == SDLK_y
+-		       || event.key.keysym.sym == SDLK_RETURN)
+-		{
+-		  ret = TRUE;
+-		  done = TRUE;
+-		}
+-	    }
++	  if (event.key.keysym.sym == KEY_QUIT)
++	    done = TRUE;
++	  else if (event.key.keysym.sym == SDLK_RETURN)
++	    ret = done = TRUE;
+ 	}
+-      SDL_WaitEvent (NULL);
+     }
+ 
+   return ret;
+@@ -73,7 +62,7 @@ yesNoQuestion (data_t * gfx, game_t * game, char *text)
+ void
+ drawRecords (data_t * gfx, records_t * rtab, int hl)
+ {
+-  int x, x1, x2, x3, x4, x5, x6, y, w, h, i;
++  int x, x1, x2, x3, x4, x5, y, w, h, i;
+   char buf[128];
+ 
+   x = gfx->gameX + 2 * BLOCKSIZE;
+@@ -81,7 +70,7 @@ drawRecords (data_t * gfx, records_t * rtab, int hl)
+   h = BLOCKSIZE + 12 * gfx->textfont->Surface->h
+     + SFont_AlignedHeight (gfx->textfont, w - 2 * BLOCKSIZE, 0,
+ 			   _
+-			   ("Press any key to continue. Read the README or the 'man' page to learn the meaning of the 'mode' column."));
++			   ("Mode: speed, rotation, scrolling. s: smooth, x: as in the old Xjump, n: none. Press a button."));
+   y = gfx->gameY + (GRIDHEIGHT * BLOCKSIZE - h) / 2;
+ 
+   drawAnimatedSquare (gfx, gfx->gcolor, gfx->galpha, x, y, w, h, MSGTIME);
+@@ -94,11 +83,10 @@ drawRecords (data_t * gfx, records_t * rtab, int hl)
+   x1 = x + BLOCKSIZE;
+ 
+   x2 = x1 + SFont_TextWidth (gfx->textfont, "#   ");
+-  sprintf (buf, "%s %s %s %s", _("Floor"), _("Mode"), _("Time"),
+-	   rtab[0].date);
++  sprintf (buf, "%s %s %s ", _("Floor"), _("Mode"), _("Time"));
+ 
+   x3 = x1 + w - 2 * BLOCKSIZE - SFont_TextWidth (gfx->textfont, buf);
+-  sprintf (buf, "%s %s %s %s", _("Floor"), _("Mode"), _("Time"), _("Date"));
++  sprintf (buf, "%s %s %s", _("Floor"), _("Mode"), _("Time"));
+   SFont_Write (gfx->textfont, x3, y, buf);
+   sprintf (buf, "%s ", _("Floor"));
+ 
+@@ -108,8 +96,7 @@ drawRecords (data_t * gfx, records_t * rtab, int hl)
+   x5 = x4 + SFont_TextWidth (gfx->textfont, buf);
+   sprintf (buf, "%s ", _("Time"));
+ 
+-  x6 = x5 + SFont_TextWidth (gfx->textfont, buf);
+-  sprintf (buf, "#  %s ", _("Date"));
++  sprintf (buf, "#  %s ", _("Name"));
+   SFont_Write (gfx->textfont, x1, y, buf);
+ 
+   for (i = 0; i < MAX_RECORDS; i++)
+@@ -142,14 +129,12 @@ drawRecords (data_t * gfx, records_t * rtab, int hl)
+       sprintf (buf, "%d", rtab[i].time);
+       SFont_Write (gfx->textfont, x5, y, buf);
+ 
+-      sprintf (buf, "%s", rtab[i].date);
+-      SFont_Write (gfx->textfont, x6, y, buf);
+     }
+   y += gfx->textfont->Surface->h * 2;
+   SFont_WriteAligned (gfx->textfont, x1, y, w - 2 * BLOCKSIZE,
+ 		      0, ALEFT,
+ 		      _
+-		      ("Press any key to continue. Read the README or the 'man' page to learn the meaning of the 'mode' column."));
++		      ("Mode: speed, rotation, scrolling. s: smooth, x: as in the old Xjump, n: none. Press a button."));
+ 
+   FlipScreen ();
+ }
+diff --git a/src/game.c b/src/game.c
+index 909a577..21348ad 100644
+--- a/src/game.c
++++ b/src/game.c
+@@ -113,6 +113,7 @@ playGame (data_t * gfx, int numHeros)
+   initGame (&game, gfx, numHeros);
+   initTimer (&timer, getFps ());
+   FlipScreen ();
++  vv_begin ();
+ 
+   updateTimer (&timer);
+   while (!done)
+@@ -121,23 +122,18 @@ playGame (data_t * gfx, int numHeros)
+ 	{
+ 	  if (r == PAUSED)
+ 	    {
+-	      done = pauseGame (gfx, &game, _("PAUSE"));
++	      done = pauseGame (gfx, &game, _("PAUSE   A: on   B: end"));
++	      vv_begin ();
+ 	    }
+ 	  else
+ 	    {
+ 	      done =
+ 		yesNoQuestion (gfx, &game,
+-			       _("Are you sure you want to end this match? (Y/n)"));
++			       _("Are you sure you want to end this match?"));
+ 	    }
+ 	  continueTimer (&timer);
+ 	}
+       
+-      if ((SDL_GetAppState () & SDL_APPINPUTFOCUS) != SDL_APPINPUTFOCUS)
+-	{
+-	  done = pauseGame (gfx, &game, _("PAUSE"));
+-	  continueTimer (&timer);
+-	}
+-      
+       updateTimer (&timer);
+       if (updateGame (&game, gfx, timer.ms))
+ 	done = ENDMATCH;
+@@ -245,30 +241,13 @@ pauseGame (data_t * gfx, game_t * game, char *text)
+ 
+   while (!done)
+     {
+-      SDL_WaitEvent (NULL);
+-      while (SDL_PollEvent (&event))
++      vv_wait (&event);
++      if (event.type == SDL_KEYDOWN)
+ 	{
+-	  if (event.type == SDL_KEYDOWN)
+-	    {
+-	      if (event.key.keysym.sym == KEY_QUIT)
+-		{
+-		  ret = TRUE;
+-		  done = TRUE;
+-		}
+-	      else if (event.key.keysym.sym == SDLK_p
+-		       || event.key.keysym.sym == SDLK_PAUSE)
+-		{
+-		  ret = FALSE;
+-		  done = TRUE;
+-		}
+-	      else
+-		{
+-		  ret = FALSE;
+-		  done = TRUE;
+-		  SDL_PushEvent (&event);
+-		  break;
+-		}
+-	    }
++	  if (event.key.keysym.sym == KEY_QUIT)
++	    ret = done = TRUE;
++	  else if (event.key.keysym.sym == SDLK_RETURN)
++	    done = TRUE;
+ 	}
+     }
+ 
+@@ -276,7 +255,7 @@ pauseGame (data_t * gfx, game_t * game, char *text)
+     {
+       return yesNoQuestion (gfx, game,
+ 			    _
+-			    ("Do you really want to quit this match? (Y/n)"));
++			    ("Do you really want to end this match?   A: yes   B: no"));
+     }
+ 
+   return ret;
+@@ -313,7 +292,7 @@ endMatch (data_t * gfx, game_t * game, int time)
+     {
+       if (yesNoQuestion
+ 	  (gfx, game,
+-	   _("Do you want to view or save the replay of this match?")))
++	   _("Do you want to view or save the replay of this match?   A: yes   B: no")))
+ 	{
+ 	  saveReplayMenu (gfx, &(game->replay));
+ 	  drawBg (gfx->gameBg, 0, 0, gblOps.w, gblOps.h);
+@@ -323,11 +302,12 @@ endMatch (data_t * gfx, game_t * game, int time)
+     }
+   if (newrec)
+     {
++      vv_save ();
+       Mix_PlayChannel (-1, gfx->grecord, 0);
+       if (yesNoQuestion
+ 	  (gfx, game,
+ 	   _ ("Congratulations! You have made a new local highscore. "
+-	      "Do you want to play again? (Y/n)")))
++	      "Do you want to play again?   A: yes   B: no")))
+ 	{
+ 	  return TRUE;
+ 	}
+@@ -339,7 +319,7 @@ endMatch (data_t * gfx, game_t * game, int time)
+   else
+     {
+       return yesNoQuestion (gfx, game,
+-			    _("Game Over. Do you want to play again? (Y/n)"));
++			    _("Game Over. Do you want to play again?   A: yes   B: no"));
+     }
+ }
+ 
+diff --git a/src/gnujump.h b/src/gnujump.h
+index 47efcd0..f3980b7 100644
+--- a/src/gnujump.h
++++ b/src/gnujump.h
+@@ -42,8 +42,7 @@
+ #include <SDL/SDL_mixer.h>
+ #include <SDL/SDL_opengl.h>
+ 
+-#include "gettext.h"
+-#define _(str) gettext(str)
++#define _(str) (str)
+ 
+ #include "surface.h"
+ #include "sprite.h"
+@@ -68,7 +67,7 @@
+ #endif
+ 
+ /* Some code switchs */
+-//#define DEVEL
++#define DEVEL
+ #define GLFINISH
+ 
+ /* Files */
+@@ -198,6 +197,7 @@ enum
+ #define PNAME "Player"
+ 
+ #define MIN(a,b) ((a) < (b) ? (a) : (b))
++#define MAX(a,b) ((a) > (b) ? (a) : (b))
+ 
+ /*
+   TYPES
+@@ -342,4 +342,6 @@ typedef struct
+ } data_t;
+ 
+ 
++#include "pads.h"
++
+ #endif //_GNUJUMP_H_
+diff --git a/src/main.c b/src/main.c
+index 2b5dc5b..3d3f0d2 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -29,6 +29,14 @@
+ SDL_Surface *screen = NULL;
+ L_gblOptions gblOps;
+ 
++static char *cfgFile, *hscFile;
++void
++vv_save (void)
++{
++  writeConfigFile (cfgFile);
++  writeRecords (hscFile, gblOps.records);
++}
++
+ void displayHelp ();
+ 
+ void displayInfo ();
+@@ -39,16 +47,9 @@ int
+ main (int argc, char *argv[])
+ {
+   data_t gfxdata;
+-  char *cfgFile;
+-  char *hscFile;
+   char *homeDir;
+   char *replay = NULL;
+ 
+-  /* Init gettext */
+-  setlocale (LC_ALL, "");
+-  textdomain (PACKAGE);
+-  bindtextdomain (PACKAGE, LOCALEDIR);
+-
+   /* Get the config file name */
+ #ifndef WIN32
+   homeDir = getenv ("HOME");
+@@ -83,6 +84,7 @@ main (int argc, char *argv[])
+       return 1;
+     }
+ 
++  srnd ();
+   EngineInit ();
+ 
+   gfxdata.soundloaded = FALSE;
+@@ -95,8 +97,7 @@ main (int argc, char *argv[])
+   else
+     mainMenu (&gfxdata);
+ 
+-  writeConfigFile (cfgFile);
+-  writeRecords (hscFile, gblOps.records);
++  vv_save ();
+ 
+   /* Free some things */
+   freeGraphics (&gfxdata);
+diff --git a/src/menu-system.c b/src/menu-system.c
+index 7eccb05..c4b4f88 100644
+--- a/src/menu-system.c
++++ b/src/menu-system.c
+@@ -29,83 +29,6 @@
+ extern SDL_Surface *screen;
+ extern L_gblOptions gblOps;
+ 
+-void
+-initMouse (data_t * gfx, mouse_t * mouse)
+-{
+-  int i;
+-
+-  for (i = 0; i < M_STATES; i++)
+-    {
+-      initializeSpriteCtl (&(mouse->sprite[i]), gfx->mouse[i]);
+-    }
+-  mouse->id = M_IDLE;
+-  mouse->clicked = FALSE;
+-}
+-
+-void
+-printMouse (data_t * gfx, mouse_t * mouse)
+-{
+-  SDL_Rect dest;
+-  dest.x = mouse->x - gfx->mouseX;
+-  dest.y = mouse->y - gfx->mouseY;
+-  printSprite (&(mouse->sprite[mouse->id]), NULL, &dest, 0);
+-}
+-
+-void
+-unprintMouse (data_t * gfx, mouse_t * mouse)
+-{
+-  SDL_Rect dest;
+-  SDL_Rect src;
+-  src.x = dest.x = mouse->x - gfx->mouseX;
+-  src.y = dest.y = mouse->y - gfx->mouseY;
+-  src.w = mouse->sprite[mouse->id].sdata->pic[0]->w;
+-  src.h = mouse->sprite[mouse->id].sdata->pic[0]->h;
+-  JPB_PrintSurface (gfx->menuBg, &src, &dest);
+-}
+-
+-void
+-setMouseState (mouse_t * mouse, int id)
+-{
+-  if (mouse->id != id)
+-    {
+-      mouse->sprite[id].elpTime = mouse->sprite[id].frame = 0;
+-      mouse->id = id;
+-    }
+-}
+-
+-void
+-checkMouse (data_t * gfx, mouse_t * mouse, int *sel, int nops, int off)
+-{
+-  int rx = 0, ry = 0;
+-  int no = MIN (gfx->mMaxOps, nops);
+-
+-  mouse->clicked = SDL_GetMouseState (&(mouse->x), &(mouse->y));
+-
+-  if (mouse->x >= gfx->menuX
+-      && mouse->x < gfx->menuX + gfx->menuW
+-      && mouse->y >= gfx->menuY
+-      && mouse->y < gfx->menuY + SFont_TextHeight (gfx->menufont) * no)
+-    {
+-
+-      if (((mouse->clicked = SDL_GetRelativeMouseState (&rx, &ry)) || rx != 0
+-	   || ry != 0))
+-	*sel =
+-	  (mouse->y - gfx->menuY) / SFont_TextHeight (gfx->menufont) + off;
+-
+-      if (!mouse->clicked)
+-	setMouseState (mouse, M_OVER);
+-      else
+-	setMouseState (mouse, M_DOWN);
+-    }
+-  else
+-    {
+-      if (!mouse->clicked)
+-	setMouseState (mouse, M_IDLE);
+-      else
+-	setMouseState (mouse, M_DOWN);
+-    }
+-}
+-
+ /*
+  * NEW MENU SYSTEM =============================================================
+  */
+@@ -192,9 +115,7 @@ playMenuT (data_t * gfx, menu_t * menu)
+   fader_t *mfaders;
+   fader_t afaders[ARROWS];
+   char *tmpstr = NULL;
+-  SDL_Event event;
+   L_timer timer;
+-  mouse_t mouse;
+   int offset = 0, maxops = MIN (menu->nops, gfx->mMaxOps), maxoffset =
+     menu->nops - gfx->mMaxOps;
+   int i;
+@@ -206,7 +127,6 @@ playMenuT (data_t * gfx, menu_t * menu)
+       return NONE;
+     }
+ 
+-  initMouse (gfx, &mouse);
+   initTimer (&timer, getFps ());
+   mfaders = malloc (sizeof (fader_t) * menu->nops);
+   setFader (&mfaders[select], 0, gfx->hlalpha, 1, FALSE);
+@@ -230,14 +150,9 @@ playMenuT (data_t * gfx, menu_t * menu)
+ 	{
+ 	  updateFader (&afaders[i], timer.ms);
+ 	}
+-      unprintMouse (gfx, &mouse);
+       undrawTip (gfx);
+-      checkMouse (gfx, &mouse, &select, menu->nops, offset);
+-      switch (checkMenuKeys (&mouse))
++      switch (checkMenuKeys (NULL))
+ 	{
+-	case KMENTER:
+-	  if (mouse.id != M_OVER)
+-	    break;
+ 	case KENTER:
+ 	  if (menu->opt[select].nops > 0)
+ 	    {
+@@ -258,19 +173,6 @@ playMenuT (data_t * gfx, menu_t * menu)
+ 		  *((char **) menu->opt[select].data) = tmpstr;
+ 		}
+ 	    }
+-	  if ((menu->opt[select].flags & MB_KEYDEF) == MB_KEYDEF)
+-	    {
+-	      for (;;)
+-		{
+-		  SDL_WaitEvent (NULL);
+-		  if (SDL_PollEvent (&event) && event.type == SDL_KEYDOWN)
+-		    {
+-		      *((SDLKey *) menu->opt[select].data) =
+-			event.key.keysym.sym;
+-		      break;
+-		    }
+-		}
+-	    }
+ 	  if ((menu->opt[select].flags & MB_VOLSET) == MB_VOLSET)
+ 	    resetVolumes ();
+ 	  if ((menu->opt[select].flags & MB_RETURN) == MB_RETURN)
+@@ -339,14 +241,6 @@ playMenuT (data_t * gfx, menu_t * menu)
+ 	    Mix_PlayChannel (-1, gfx->mclick, 0);
+ 
+ 	  break;
+-	case KMUP:
+-	  if (mouse.id == M_OVER && offset < maxoffset)
+-	    offset++;
+-	  break;
+-	case KMDOWN:
+-	  if (mouse.id == M_OVER && offset > 0)
+-	    offset--;
+-	  break;
+ 	default:
+ 	  break;
+ 	}
+@@ -388,8 +282,6 @@ playMenuT (data_t * gfx, menu_t * menu)
+       if (menu->opt[select].tip != NULL)
+ 	drawTip (gfx, menu->opt[select].tip);
+       drawMenuTArrows (gfx, afaders[A_UP].value, afaders[A_DOWN].value);
+-      animateSprite (&(mouse.sprite[mouse.id]), timer.ms);
+-      printMouse (gfx, &mouse);
+ 
+       FlipScreen ();
+     }
+@@ -499,86 +391,44 @@ drawTip (data_t * gfx, char *tip)
+ 		      gfx->tAlign, tip);
+ }
+ 
++/* A name, a letter at a time: up and down turn the last letter, right brings another, left takes it away, A is done, B leaves the name as it was */
+ char *
+ inputMenu (data_t * gfx, char *tip, char *inittext, int maxWidth)
+ {
++  static const char L[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz0123456789-";
+   SDL_Event event;
+-  SDL_Rect rect;
+-  char ch = '\0';
+-  char text[MAX_CHAR];
+-  char *retText = NULL;
+-  int len;
+-  int prevUnic;
+-
+-  drawMenu (gfx, 0, NULL);
++  char text[24], show[26];
++  const char *at;
++  int n, k;
+ 
+-  if (tip != NULL)
+-    drawTip (gfx, tip);
+-
+-  sprintf (text, "%s", inittext);
+-  len = strlen (text);
+-  text[len] = '|';
+-  text[len + 1] = '\0';
+-
+-  rect.x = gfx->menuX;
+-  rect.y = gfx->menuY;
+-  rect.w = gfx->menuW;
+-  rect.h = SFont_AlignedHeight (gfx->menufont, gfx->menuW, 0, text);
+-
+-  //JPB_drawSquare(gfx->hlcolor, gfx->hlalpha, rect.x, rect.y, rect.w,rect.h);
+-  SFont_WriteAligned (gfx->menufont, rect.x + gfx->mMargin, rect.y,
+-		      gfx->menuW - gfx->mMargin, 0, ACENTER, text);
+-  FlipScreen ();
+-
+-  prevUnic = SDL_EnableUNICODE (TRUE);
+-  while (ch != SDLK_RETURN)
++  snprintf (text, 13, "%s", inittext);
++  for (;;)
+     {
+-      while (SDL_PollEvent (&event))
++      n = strlen (text);
++      drawMenu (gfx, 0, NULL);
++      drawTip (gfx, tip);
++      sprintf (show, "%s_", text);
++      SFont_WriteAligned (gfx->menufont, gfx->menuX + gfx->mMargin, gfx->menuY, gfx->menuW - gfx->mMargin, 0, ACENTER, show);
++      FlipScreen ();
++      vv_wait (&event);
++      if (event.type != SDL_KEYDOWN)
++	continue;
++      k = event.key.keysym.sym;
++      if (k == SDLK_ESCAPE)
++	return NULL;
++      if (k == SDLK_RETURN && n)
++	return strdup (text);
++      if (k == SDLK_LEFT && n)
++	text[n - 1] = 0;
++      if (k == SDLK_RIGHT && n < 12)
++	strcpy (text + n, n ? "a" : "A");
++      if ((k == SDLK_UP || k == SDLK_DOWN) && n)
+ 	{
+-	  if (event.type == SDL_KEYDOWN)
+-	    {
+-	      ch = event.key.keysym.unicode;
+-
+-	      rect.h =
+-		SFont_AlignedHeight (gfx->menufont, gfx->menuW - gfx->mMargin,
+-				     0, text);
+-	      JPB_PrintSurface (gfx->menuBg, &rect, &rect);
+-
+-	      if ((ch > 31) || (ch == '\b'))
+-		{
+-		  if ((ch == '\b') && (strlen (text) > 0))
+-		    {
+-		      len = strlen (text);
+-		      text[strlen (text) - 2] = '|';
+-		      text[strlen (text) - 1] = '\0';
+-		    }
+-		  else
+-		    {
+-		      len = strlen (text);
+-		      text[len - 1] = ch;
+-		      text[len] = '|';
+-		      text[len + 1] = '\0';
+-		    }
+-		}
+-	      if (strlen (text) > maxWidth)
+-		text[maxWidth] = '\0';
+-
+-	      //JPB_drawSquare(gfx->hlcolor, gfx->hlalpha, rect.x, rect.y, rect.w,rect.h);
+-	      SFont_WriteAligned (gfx->menufont, rect.x + gfx->mMargin,
+-				  rect.y, gfx->menuW - gfx->mMargin, 0,
+-				  ACENTER, text);
+-	      FlipScreen ();
+-	    }
++	  at = strchr (L, text[n - 1]);
++	  n--;
++	  text[n] = L[((at ? at - L : 0) + (k == SDLK_DOWN ? 1 : sizeof L - 2)) % (sizeof L - 1)];
+ 	}
+-      SDL_WaitEvent (NULL);
+     }
+-  SDL_EnableUNICODE (prevUnic);
+-  text[strlen (text) - 1] = '\0';
+-  if ((retText = malloc (sizeof (char) * (strlen (text) + 1))) == NULL)
+-    return NULL;
+-  strcpy (retText, text);
+-
+-  return retText;
+ }
+ 
+ /*
+@@ -625,7 +475,7 @@ checkMenuKeys (mouse_t * mouse)
+   SDL_Event event;
+   int ret = KIDLE;
+ 
+-  while (SDL_PollEvent (&event))
++  while (ret == KIDLE && vv_poll (&event))
+     {
+       switch (event.type)
+ 	{
+@@ -655,31 +505,6 @@ checkMenuKeys (mouse_t * mouse)
+ 	      break;
+ 	    }
+ 	  break;
+-	  /* A key UP. */
+-	case SDL_MOUSEBUTTONDOWN:
+-	  switch (event.button.button)
+-	    {
+-	    case SDL_BUTTON_LEFT:
+-	      ret = KMENTER;
+-	      break;
+-	    case SDL_BUTTON_RIGHT:
+-	      ret = KBACK;
+-	      break;
+-	    case SDL_BUTTON_WHEELDOWN:
+-	      ret = KMUP;
+-	      break;
+-	    case SDL_BUTTON_WHEELUP:
+-	      ret = KMDOWN;
+-	      break;
+-	    default:
+-	      break;
+-	    }
+-	  break;
+-	case SDL_MOUSEBUTTONUP:
+-	  mouse->clicked--;
+-	  break;
+-	case SDL_KEYUP:
+-	  break;
+ 	  /* Quit: */
+ 	case SDL_QUIT:
+ 	  break;
+diff --git a/src/menu.c b/src/menu.c
+index d736b79..382f4bf 100644
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -38,20 +38,26 @@ saveReplayMenu (data_t * gfx, replay_t * rep)
+   int done = FALSE;
+   menu_t menu;
+ 
+-  fname = malloc (sizeof (char) * (strlen ("default") + 1));
+-  sprintf (fname, "default");
+-  comment = malloc (sizeof (char) * (strlen ("no comment") + 1));
+-  sprintf (comment, "no comment");
++  int i;
++  fname = malloc (MAX_CHAR);
++  comment = malloc (MAX_CHAR);
++  for (i = 1; i < 1000; i++)
++    {
++      FILE *fh;
++      sprintf (fname, "Replay %d", i);
++      snprintf (comment, MAX_CHAR, "%s/%s%s", gblOps.repDir, fname, REPEXT);
++      if ((fh = fopen (comment, "rb")) == NULL)
++	break;
++      fclose (fh);
++    }
++  comment[0] = 0;
+ 
+   initMenuT (&menu);
+   addMenuTOption (&menu, _("Play"), _("Watch this replay."), MB_RETURN, NULL,
+ 		  0);
+-  addMenuTOption (&menu, _("Filename"),
+-		  _("Give a nice filename to your replay."), MB_INPUT,
++  addMenuTOption (&menu, _("Name"),
++		  _("Up, down: the letter. Right: one more. Left: one less. A: done."), MB_INPUT,
+ 		  &(fname), 0);
+-  addMenuTOption (&menu, _("Comment"),
+-		  _("Attach some annotations or explanations to the replay"),
+-		  MB_INPUT, &(comment), 0);
+   addMenuTOption (&menu, _("Save"),
+ 		  _
+ 		  ("Store the replay to the disk with the given parameters."),
+@@ -67,11 +73,11 @@ saveReplayMenu (data_t * gfx, replay_t * rep)
+ 	case 0:
+ 	  while (playReplay (gfx, rep));
+ 	  break;
+-	case 3:
++	case 2:
+ 	  saveReplay (rep, fname, comment);
+ 	  done = TRUE;
+ 	  break;
+-	case 4:
++	case 3:
+ 	case NONE:
+ 	  done = TRUE;
+ 	  break;
+@@ -105,6 +111,7 @@ mainMenu (data_t * gfx)
+ 		      _("Replays"), _("Watch previously played games."),
+ 		      _("Credits"), _("See who made this program."),
+ 		      _("Quit"), _("See you some other day :)"));
++      vv_save ();
+ 
+       switch (opt)
+ 	{
+@@ -149,9 +156,9 @@ newGameMenu (data_t * gfx)
+   addMenuTOption (&menu, _("Start Game"), _("Start playing this match"), 0,
+ 		  NULL, NONE);
+   addMenuTOption (&menu, _("Players:"),
+-		  _("Set the number of players for this match."), MB_CHOOSE,
++		  _("One for each pad, unless you say otherwise."), MB_CHOOSE,
+ 		  &gblOps.nplayers, 4, "1", "2", "3", "4");
+-  addMenuTOption (&menu, _("MP Lives:"),
++  addMenuTOption (&menu, _("Lives:"),
+ 		  _
+ 		  ("Set the number of tries each player will have in multiplayer games."),
+ 		  MB_CHOOSE, &gblOps.mpLives, 5, "1", "2", "3", "4", "5");
+@@ -159,9 +166,8 @@ newGameMenu (data_t * gfx)
+ 		  _
+ 		  ("Activate this option if you want the match to be recorder while you play."),
+ 		  MB_CHOOSE, &gblOps.recReplay, 2, _("Off"), _("On"));
+-  addMenuTOption (&menu, _("Configure Players"),
+-		  _
+-		  ("Select some options for each player, such as keys, name, etc."),
++  addMenuTOption (&menu, _("Names"),
++		  _("Give every player a name for the highscores."),
+ 		  0, NULL, NONE);
+   addMenuTOption (&menu, _("Back"), _("Leave this menu"), 0, NULL, NONE);
+ 
+@@ -173,8 +179,7 @@ newGameMenu (data_t * gfx)
+       gblOps.mpLives += 1;	// restore mplives
+       if (opt == 0)
+ 	{
+-	  while (playGame (gfx, gblOps.nplayers + 1))
+-	    SDL_Delay (1);
++	  while (playGame (gfx, MIN (gblOps.nplayers + 1, MAX (vv_pads_on (), 1))));
+ 
+ 	  if (gfx->musmenu)
+ 	    Mix_PlayMusic (gfx->musmenu, -1);
+@@ -200,27 +205,14 @@ configurePlayersMenu (data_t * gfx)
+     {
+       initMenuT (&menu);
+       addMenuTOption (&menu, _("Player:"),
+-		      _("Choose which player do you want to configure."),
++		      _("Left, right: whose name it is."),
+ 		      MB_RETURN | MB_CHOOSE, &player, 4, "1", "2", "3", "4");
+-      addMenuTOption (&menu, _("Name:"), _("Choose a name for this player."),
++      addMenuTOption (&menu, _("Name:"), _("Up, down: the letter. Right: one more. Left: one less. A: done."),
+ 		      MB_INPUT, &(gblOps.pname[player]), 0);
+-      addMenuTOption (&menu, _("Left Key:"),
+-		      _
+-		      ("Press enter and then press the key you want to use."),
+-		      MB_KEYDEF, &(gblOps.keys[player][LEFTK]), 0);
+-      addMenuTOption (&menu, _("Right Key:"),
+-		      _
+-		      ("Press enter and then press the key you want to use."),
+-		      MB_KEYDEF, &(gblOps.keys[player][RIGHTK]), 0);
+-      addMenuTOption (&menu, _("Jump Key:"),
+-		      _
+-		      ("Press enter and then press the key you want to use."),
+-		      MB_KEYDEF, &(gblOps.keys[player][JUMPK]), 0);
+-
+       addMenuTOption (&menu, _("Back"), _("Leave this menu."), 0, NULL, NONE);
+ 
+       opt = playMenuT (gfx, &menu);
+-      if (opt == NONE || opt == 5)
++      if (opt == NONE || opt == 2)
+ 	done = TRUE;
+ 
+       freeMenuT (&menu);
+@@ -241,15 +233,9 @@ optionsMenu (data_t * gfx)
+   /* addMenuTOption(&menu, _("Choose Language"), _("Select a language."), 0, NULL, NONE); */
+   addMenuTOption (&menu, _("Game Options"), _("Change the gameplay."), 0,
+ 		  NULL, NONE);
+-  addMenuTOption (&menu, _("Graphic Options"),
+-		  _("Modify how the game is displayed in the screen."), 0,
+-		  NULL, NONE);
+   addMenuTOption (&menu, _("Sound Options"),
+ 		  _("Modify options related to sound effects and music."), 0,
+ 		  NULL, NONE);
+-  addMenuTOption (&menu, _("Manage Folders"),
+-		  _("Change the folders where themes and replays are."), 0,
+-		  NULL, NONE);
+   addMenuTOption (&menu, _("Back"), _("Leave this menu."), 0, NULL, NONE);
+ 
+   while (!done)
+@@ -268,15 +254,9 @@ optionsMenu (data_t * gfx)
+ 	  gameOptionsMenu (gfx);
+ 	  break;
+ 	case 2:
+-	  gfxOptionsMenu (gfx);
+-	  break;
+-	case 3:
+ 	  soundOptionsMenu (gfx);
+ 	  break;
+-	case 4:
+-	  folderOptionsMenu (gfx);
+-	  break;
+-	case 5:
++	case 3:
+ 	case NONE:
+ 	  done = TRUE;
+ 	  break;
+@@ -326,55 +306,6 @@ soundOptionsMenu (data_t * gfx)
+   freeMenuT (&menu);
+ }
+ 
+-void
+-folderOptionsMenu (data_t * gfx)
+-{
+-  int opt;
+-  int done = FALSE;
+-  menu_t menu;
+-
+-  initMenuT (&menu);
+-  addMenuTOption (&menu, _("Replay save folder:"),
+-		  _("Choose where new recorded replays should be stored."),
+-		  MB_INPUT, &(gblOps.repDir), NONE);
+-  addMenuTOption (&menu, _("Replay Folders"),
+-		  _
+-		  ("Manage the folders where GNUjump should look for replays."),
+-		  0, NULL, NONE);
+-  addMenuTOption (&menu, _("Theme Folders"),
+-		  _
+-		  ("Manage the folders where GNUjump should look for themes."),
+-		  0, NULL, NONE);
+-  addMenuTOption (&menu, _("Back"), _("Leave this menu."), 0, NULL, NONE);
+-
+-  while (!done)
+-    {
+-      opt = playMenuT (gfx, &menu);
+-
+-      switch (opt)
+-	{
+-	case 1:
+-	  gblOps.nrfolders =
+-	    manageDirsMenu (gfx, &gblOps.repDirs, gblOps.nrfolders);
+-	  break;
+-	case 2:
+-	  gblOps.ntfolders =
+-	    manageDirsMenu (gfx, &gblOps.themeDirs, gblOps.ntfolders);
+-	  break;
+-	case 3:
+-	  done = TRUE;
+-	  break;
+-	case NONE:
+-	  done = TRUE;
+-	  break;
+-	default:
+-	  break;
+-	}
+-    }
+-
+-  freeMenuT (&menu);
+-}
+-
+ void
+ gameOptionsMenu (data_t * gfx)
+ {
+@@ -382,11 +313,10 @@ gameOptionsMenu (data_t * gfx)
+ 
+   initMenuT (&menu);
+ 
+-  addMenuTOption (&menu, _("FPS Limit:"),
++  addMenuTOption (&menu, _("Speed:"),
+ 		  _
+-		  ("The original Xjump worked at 40 fps. Higher FPS imply more fluid gameplay, but limiting it is good if you don't want to use all your CPU."),
+-		  MB_CHOOSE, &gblOps.fps, 4, "Xjump", "100 FPS", "300 FPS",
+-		  _("No limit."));
++		  ("Xjump: 40 pictures a second, as the old game had them. Smooth: as many as the screen shows."),
++		  MB_CHOOSE, &gblOps.fps, 2, "Xjump", "Smooth");
+ 
+   addMenuTOption (&menu, _("Rotation:"),
+ 		  _("Change how the player rotates when jumping."), MB_CHOOSE,
+@@ -398,7 +328,7 @@ gameOptionsMenu (data_t * gfx)
+ 
+   addMenuTOption (&menu, _("Scroll BG"),
+ 		  _("Do you want the background an walls to scroll?"),
+-		  MB_CHOOSE, &gblOps.scrollMode, 2, _("No"), _("Yes"));
++		  MB_CHOOSE, &gblOps.scrollBg, 2, _("No"), _("Yes"));
+ 
+   addMenuTOption (&menu, _("Trail:"),
+ 		  _
+@@ -406,12 +336,6 @@ gameOptionsMenu (data_t * gfx)
+ 		  MB_CHOOSE, &gblOps.trailMode, 4, _("None"), _("Thin"),
+ 		  _("Normal"), _("Strong"));
+ 
+-  addMenuTOption (&menu, _("Blur:"),
+-		  _
+-		  ("Nice blur effect. Set a level from 0 to 9. Only availible in OpenGL mode."),
+-		  MB_CHOOSE, &gblOps.blur, 10, "0", "1", "2", "3", "4", "5",
+-		  "6", "7", "8", "9");
+-
+   addMenuTOption (&menu, _("Back"), _("Leave this menu."), 0, NULL, NONE);
+ 
+   playMenuT (gfx, &menu);
+@@ -419,67 +343,6 @@ gameOptionsMenu (data_t * gfx)
+   freeMenuT (&menu);
+ }
+ 
+-void
+-gfxOptionsMenu (data_t * gfx)
+-{
+-  menu_t menu;
+-  int done = 0;
+-  int ogl = gblOps.useGL;
+-
+-  initMenuT (&menu);
+-
+-  addMenuTOption (&menu, _("Fullscreen:"),
+-		  _
+-		  ("Choose wether you want to play in a window or feel the overwhelming sensation of falling in all your screen!"),
+-		  MB_CHOOSE | MB_RETURN, &gblOps.fullsc, 2, _("Off"),
+-		  _("On"));
+-
+-  addMenuTOption (&menu, _("OpenGL:"),
+-		  _
+-		  ("Use OpenGL if you've got a 3d card. In most cases it will improve the performance. Some fading effects are only availible in this mode."),
+-		  MB_CHOOSE | MB_RETURN, &ogl, 2, _("Off"), _("On"));
+-
+-  addMenuTOption (&menu, _("Color depth:"),
+-		  _
+-		  ("How many colors do you want to see in the screen. Usually auto is the best option, but when playing in fullscreen lower values might improve performance."),
+-		  MB_CHOOSE | MB_RETURN, &gblOps.bpp, 4, "32 bpp", "16 bpp",
+-		  "8 bpp", _("Auto"));
+-
+-  addMenuTOption (&menu, _("Antialiasing:"),
+-		  _
+-		  ("Antialiasing will improve the look of the character when full rotation is set."),
+-		  MB_CHOOSE | MB_RETURN, &gblOps.aa, 2, _("Off"), _("On"));
+-
+-  addMenuTOption (&menu, _("Back"), _("Leave this menu."), 0, NULL, NONE);
+-
+-  while (!done)
+-    {
+-      switch (playMenuT (gfx, &menu))
+-	{
+-	case 0:
+-	  setWindow ();
+-	  break;
+-	case 1:
+-	case 2:
+-	case 3:
+-	  gblOps.useGL = ogl;
+-	  freeGraphics (gfx);
+-	  loadGraphics (gfx, gblOps.dataDir);
+-
+-	  if (gfx->musmenu)
+-	    Mix_PlayMusic (gfx->musmenu, -1);
+-	  break;
+-	case 4:
+-	case NONE:
+-	default:
+-	  done = TRUE;
+-	  break;
+-	}
+-    }
+-
+-  freeMenuT (&menu);
+-}
+-
+ void
+ viewReplayMenu (data_t * gfx)
+ {
+@@ -560,75 +423,6 @@ viewReplayMenu (data_t * gfx)
+   free (fullpaths);
+ }
+ 
+-int
+-chooseLangMenu (data_t * gfx)
+-{
+-/*	char **options = NULL;
+-	char **tips = NULL;
+-	char **dirs = NULL;
+-	char **buf = NULL;
+-	char **fullpaths = NULL;
+-	int *index = NULL;
+-
+-	char* str = NULL;
+-	int nf = 0, n = 0, no = 0;
+-	int i = 0;
+-	int r;
+-	int ret = FALSE;
+-	
+-	for (i=0; i < gblOps.nlfolders; i++) {
+-		n = getFileList(gblOps.langDirs[i], &buf);
+-		sumStringTabs(&dirs, nf, buf, n);
+-		nf = sumStringTabs_Cat(&fullpaths, nf, buf, n, gblOps.langDirs[i]);
+-		free(buf);
+-		buf = NULL;
+-	}
+-	
+-	no = 0;
+-	for (i = 0; i < nf; i++) {
+-		if (checkExtension(fullpaths[i], LANGEXT))
+-			str = getLangComment(fullpaths[i]);
+-		else str = NULL;
+-		
+-		if (str != NULL) {
+-			no++;
+-			
+-			index = realloc(index, sizeof(int)*no);
+-			tips = realloc(tips, sizeof(char*)*no);
+-			options = realloc(options, sizeof(char*)*no);
+-			
+-			tips[no-1] = str;
+-			options[no-1] = dirs[i];
+-			index[no-1] = i;
+-		}
+-	}
+-
+-	r = playMenuTab(gfx,-no, options, tips);
+-	if (r >= 0 && r < no) {
+-		gblOps.langFile = realloc(gblOps.langFile, sizeof(char)* (strlen( fullpaths[index[r]] )+1) );
+-		strcpy(gblOps.langFile, fullpaths[index[r]]);
+-		freeLanguage(gfx);
+-		loadLanguage(gfx, gblOps.langFile);
+-		ret = TRUE;
+-	}
+-	
+-	for (i = 0; i < nf; i++) {
+-		free(dirs[i]);
+-		free(fullpaths[i]);
+-	}
+-	for (i = 0; i< no; i++) {
+-		free(tips[i]);
+-	}
+-	
+-	free(tips);
+-	free(options);
+-	free(index);
+-	free(dirs);
+-	free(fullpaths);
+-	
+-	return ret;*/ return 0;
+-}
+-
+ void
+ chooseThemeMenu (data_t * gfx)
+ {
+@@ -702,86 +496,3 @@ chooseThemeMenu (data_t * gfx)
+ }
+ 
+ 
+-int
+-manageDirsMenu (data_t * gfx, char ***folders, int nfolders)
+-{
+-  char **options = NULL;
+-  char **tips = NULL;
+-  char *buf = NULL;
+-  int i;
+-  int done = FALSE;
+-  int opt;
+-
+-  while (!done)
+-    {
+-      options = malloc (sizeof (char *) * (nfolders + 2));
+-      tips = malloc (sizeof (char *) * (nfolders + 2));
+-
+-      options[0] = _("Add");
+-      options[nfolders + 1] = _("Back");
+-      tips[0] = _("Add a folder to the list.");
+-      tips[nfolders + 1] = _("Leave this menu.");
+-
+-      for (i = 0; i < nfolders; i++)
+-	{
+-	  options[i + 1] = (*folders)[i];
+-	  tips[i + 1] = _("View more options about this folder.");
+-	}
+-
+-      opt = playMenuTab (gfx, -(nfolders + 2), options, tips);
+-
+-      if (opt == 0)
+-	{			/* Add a new item */
+-	  nfolders++;
+-	  *folders = realloc (*folders, sizeof (char *) * nfolders);
+-
+-	  buf = getcwd (NULL, 0);
+-	  (*folders)[nfolders - 1] =
+-	    inputMenu (gfx, _("Write a full or relative path."), buf,
+-		       gfx->menuW);
+-
+-	  free (buf);
+-	  buf = NULL;
+-	}
+-      else if (opt > 0 && opt < nfolders + 1)
+-	{
+-	  /* Display the menu to edit an entry */
+-	  switch (playMenu (gfx, -3,
+-			    _("Modify"), _(""),
+-			    _("Delete"), _(""),
+-			    _("Back"), _("Leave this menu.")))
+-	    {
+-	    case 0:		/* edit */
+-	      buf = (*folders)[opt - 1];
+-	      (*folders)[opt - 1] =
+-		inputMenu (gfx, _("Write a full or relative path."), buf,
+-			   256);
+-	      free (buf);
+-	      break;
+-	    case 1:		/* delete */
+-	      buf = (*folders)[opt - 1];
+-	      for (i = opt; i < nfolders; i++)
+-		{
+-		  (*folders)[i - 1] = (*folders)[i];
+-		}
+-	      free (buf);
+-	      buf = NULL;
+-	      nfolders--;
+-	      *folders = realloc ((*folders), sizeof (char *) * nfolders);
+-	      break;
+-	    default:
+-	      break;
+-	    }
+-
+-	}
+-      else
+-	{
+-	  done = TRUE;
+-	}
+-
+-      free (options);
+-      free (tips);
+-    }
+-
+-  return nfolders;
+-}
+diff --git a/src/records.c b/src/records.c
+index 7feeb01..ac832d5 100644
+--- a/src/records.c
++++ b/src/records.c
+@@ -90,7 +90,7 @@ addRecord (records_t * rtab, records_t * rec, int pos)
+   pos--;
+   free (rtab[MAX_RECORDS - 1].pname);
+   free (rtab[MAX_RECORDS - 1].mode);
+-  for (j = MAX_RECORDS - 1; j >= pos; j--)
++  for (j = MAX_RECORDS - 1; j > pos; j--)
+     {
+       rtab[j] = rtab[j - 1];
+     }
+@@ -115,7 +115,7 @@ checkRecord (records_t * rtab, int floor, int time)
+ 	  if (time <= rtab[i].time)
+ 	    return i + 1;
+ 	  else
+-	    return i + 2;
++	    return i + 2 <= MAX_RECORDS ? i + 2 : FALSE;
+ 	}
+     }
+   return FALSE;
+@@ -124,9 +124,6 @@ checkRecord (records_t * rtab, int floor, int time)
+ void
+ makeRecord (records_t * rec, char *name, int floor, int len)
+ {
+-  struct tm *tims;
+-  time_t timt;
+-
+   rec->pname = NULL;
+   rec->pname = malloc (sizeof (char) * (strlen (name) + 1));
+   strcpy (rec->pname, name);
+@@ -170,9 +167,7 @@ makeRecord (records_t * rec, char *name, int floor, int len)
+ 
+   rec->time = len;
+ 
+-  timt = time (0);
+-  tims = localtime (&timt);
+-  strftime (rec->date, 64, "%H:%M %d/%m/%y", tims);
++  strcpy (rec->date, "-");
+ }
+ 
+ void
+@@ -181,7 +176,7 @@ defaultRecords (records_t * rtab)
+   int i;
+   for (i = 0; i < MAX_RECORDS; i++)
+     {
+-      makeRecord (&rtab[i], "default", (MAX_RECORDS - i) * 3, rnd (100));
++      makeRecord (&rtab[i], "Nobody", (MAX_RECORDS - i) * 3, rnd (100));
+     }
+ }
+ 
+diff --git a/src/replay.c b/src/replay.c
+index cb14be6..16810f0 100644
+--- a/src/replay.c
++++ b/src/replay.c
+@@ -373,7 +373,7 @@ updateInputReplay (replay_t * rep, L_timer * time)
+   int ret = 0;
+   SDL_Event event;
+ 
+-  while (SDL_PollEvent (&event))
++  while (vv_poll (&event))
+     {
+       switch (event.type)
+ 	{
+@@ -397,8 +397,7 @@ updateInputReplay (replay_t * rep, L_timer * time)
+ 	    {
+ 	      ret = TRUE;
+ 	    }
+-	  if (event.key.keysym.sym == SDLK_p
+-	      || event.key.keysym.sym == SDLK_PAUSE)
++	  if (event.key.keysym.sym == SDLK_RETURN)
+ 	    {
+ 	      ret = PAUSED;
+ 	    }
+@@ -445,14 +444,14 @@ playReplay (data_t * gfx, replay_t * rep)
+ 	{
+ 	  if (r == PAUSED)
+ 	    {
+-	      done = pauseGame (gfx, &game, _("PAUSE"));
++	      done = pauseGame (gfx, &game, _("PAUSE   A: on   B: end"));
+ 	    }
+ 	  else
+ 	    {
+ 	      done =
+ 		yesNoQuestion (gfx, &game,
+ 			       _
+-			       ("Are you sure you want to stop playing this replay? (Y/n)"));
++			       ("Are you sure you want to stop playing this replay?   A: yes   B: no"));
+ 	    }
+ 	  continueTimer (&timer);
+ 	}
+@@ -506,7 +505,7 @@ playReplay (data_t * gfx, replay_t * rep)
+     {
+       r =
+ 	yesNoQuestion (gfx, &game,
+-		       _("Do you want to watch this replay again? (Y/n)"));
++		       _("Do you want to watch this replay again?   A: yes   B: no"));
+     }
+   else
+     {
+@@ -541,8 +540,6 @@ saveReplay (replay_t * rep, char *fname, char *comment)
+ {
+   char *fullname = NULL;
+   char buf[64];
+-  time_t timt;
+-  struct tm *tims;
+   FILE *fh = NULL;
+   int i;
+ 
+@@ -558,24 +555,16 @@ saveReplay (replay_t * rep, char *fname, char *comment)
+       return FALSE;
+     }
+ 
+-  timt = time (0);
+-  tims = localtime (&timt);
+-
+   /* Header */
+   fputUint32 (REP_VERS, fh);
+ 
+   /* Comment */
+   fputs (comment, fh);
+-  sprintf (buf, "Floor: %d", rep->record);
+-  fputs (" | ", fh);
++  sprintf (buf, "%sFloor: %d", *comment ? " | " : "", rep->record);
+   fputs (buf, fh);
+   sprintf (buf, "Time: %d", rep->totalms / 1000);
+   fputs (" | ", fh);
+   fputs (buf, fh);
+-  strftime (buf, 64, "%H:%M %d/%m/%y", tims);
+-  fputs (" | ", fh);
+-  fputs (buf, fh);
+-
+   fputc ('\0', fh);
+ 
+   /* The rest of the header */
+diff --git a/src/setup.c b/src/setup.c
+index 676366d..1fe0592 100644
+--- a/src/setup.c
++++ b/src/setup.c
+@@ -34,8 +34,8 @@ initGblOps (void)
+   char *homeDir;
+   char *cfgDir;
+ 
+-  gblOps.aa = 0;
+-  gblOps.useGL = TRUE;
++  gblOps.aa = 1;
++  gblOps.useGL = FALSE;
+   gblOps.w = 0;
+   gblOps.h = 0;
+   gblOps.bpp = BPPAUTO;
+@@ -45,13 +45,13 @@ initGblOps (void)
+   gblOps.scrollMode = SOFTSCROLL;
+   gblOps.scrollBg = TRUE;
+   gblOps.trailMode = NORMALTRAIL;
+-  gblOps.blur = 4;
++  gblOps.blur = 0;
+   gblOps.mpLives = 3;
+   gblOps.nplayers = 0;
+   gblOps.recReplay = 0;
+   gblOps.repFps = 40;
+-  gblOps.sndvolume = 9;
+-  gblOps.musvolume = 6;
++  gblOps.sndvolume = 5;
++  gblOps.musvolume = 4;
+ 
+ #ifndef WIN32
+   homeDir = getenv ("HOME");
+@@ -404,7 +404,7 @@ EngineInit ()
+ 
+   atexit (SDL_Quit);		//this avoids exiting without ending 
+ 
+-  if (Mix_OpenAudio (MIX_DEFAULT_FREQUENCY, MIX_DEFAULT_FORMAT, 2, 4096) < 0)
++  if (Mix_OpenAudio (MIX_DEFAULT_FREQUENCY, MIX_DEFAULT_FORMAT, 2, 1024) < 0)
+     fprintf (stderr, _("ERROR: Mix_OpenAudio: %s\n"), Mix_GetError ());
+   else
+     resetVolumes ();
+@@ -442,13 +442,7 @@ setWindow ()
+   else
+     gblOps.texFilter = GL_LINEAR;
+ 
+-  if (gblOps.useGL)
+-    {
+-      if (SetVideoGl (gblOps.w, gblOps.h, gblOps.fullsc, bpp))
+-	SDL_WM_SetCaption ("GNUjump " VERSION " (OpenGL rendering)", NULL);
+-      else
+-	gblOps.useGL = FALSE;
+-    }
++  gblOps.useGL = FALSE;
+   if (!gblOps.useGL)
+     {
+       SetVideoSw (gblOps.w, gblOps.h, gblOps.fullsc, bpp);
+@@ -462,77 +456,6 @@ setWindow ()
+   SDL_ShowCursor (SDL_DISABLE);
+ }
+ 
+-int
+-SetVideoGl (int w, int h, int use_fullscreen, int bpp)
+-{
+-  char *glstr;
+-  int error = FALSE;
+-
+-  SDL_GL_SetAttribute (SDL_GL_RED_SIZE, 5);
+-  SDL_GL_SetAttribute (SDL_GL_GREEN_SIZE, 5);
+-  SDL_GL_SetAttribute (SDL_GL_BLUE_SIZE, 5);
+-  SDL_GL_SetAttribute (SDL_GL_DEPTH_SIZE, 16);
+-  SDL_GL_SetAttribute (SDL_GL_DOUBLEBUFFER, 1);
+-
+-  if (use_fullscreen)
+-    {
+-      printf (_("Setting up an OpenGL fullscreen window.\n"));
+-      screen = SDL_SetVideoMode (w, h, bpp, SDL_FULLSCREEN | SDL_OPENGL);
+-      if (screen == NULL)
+-	{
+-	  fprintf (stderr,
+-		   _("ERROR: The screen wasn't initialized beacause: %s\n"),
+-		   SDL_GetError ());
+-	  use_fullscreen = 0;
+-	}
+-    }
+-  if (!use_fullscreen)
+-    {
+-      printf (_("Setting up an OpenGL window.\n"));
+-      screen = SDL_SetVideoMode (w, h, bpp, SDL_OPENGL);
+-
+-      if (screen == NULL)
+-	{
+-	  fprintf (stderr,
+-		   _("ERROR: The screen wasn't initialized beacause: %s\n"),
+-		   SDL_GetError ());
+-	  error = TRUE;
+-	}
+-    }
+-
+-  glstr = (char *) glGetString (GL_RENDERER);
+-  if (!strcmp (glstr, "Mesa X11") || !strcmp (glstr, "Mesa GLX Indirect"))
+-    {
+-      error = TRUE;
+-      printf
+-	("WARNING: OpenGl Renderer is %s. Falling back to software mode.",
+-	 glstr);
+-    }
+-
+-  /* If error */
+-  if (error)
+-    return FALSE;
+-
+-  /*
+-   * Set up OpenGL for 2D rendering.
+-   */
+-
+-  glDisable (GL_DEPTH_TEST);
+-  glDisable (GL_CULL_FACE);
+-
+-  glViewport (0, 0, screen->w, screen->h);
+-  glMatrixMode (GL_PROJECTION);
+-  glLoadIdentity ();
+-  glOrtho (0.0f, screen->w, screen->h, 0.0f, -1.0f, 1.0f);
+-  glMatrixMode (GL_MODELVIEW);
+-  glLoadIdentity ();
+-
+-  glClearColor (0.0f, 0.0f, 0.0f, 0.0f);
+-  glClear (GL_COLOR_BUFFER_BIT);
+-
+-  return TRUE;
+-}
+-
+ void
+ SetVideoSw (int w, int h, int fullscreen, int bpp)
+ {
+diff --git a/src/surface.c b/src/surface.c
+index 1b8811a..29c732c 100644
+--- a/src/surface.c
++++ b/src/surface.c
+@@ -33,14 +33,7 @@ void
+ JPB_drawLine (Uint8 r, Uint8 g, Uint8 b, Uint8 a, int x0, int y0, int x1,
+ 	      int y1)
+ {
+-  if (gblOps.useGL)
+-    {
+-      GL2D_DrawLine (r, g, b, a, x0, y0, x1, y1);
+-    }
+-  else
+-    {
+-      drawLine (screen, r, g, b, a, x0, y0, x1, y1);
+-    }
++  drawLine (screen, r, g, b, a, x0, y0, x1, y1);
+ }
+ 
+ /* Interesting article on line drawing:
+@@ -130,13 +123,6 @@ drawLine (SDL_Surface * dest, Uint8 dr, Uint8 dg, Uint8 db, Uint8 alpha,
+ void
+ JPB_drawSquare (Uint32 color, Uint8 alpha, int x, int y, int w, int h)
+ {
+-  Uint8 r, g, b;
+-  if (gblOps.useGL)
+-    {
+-      SDL_GetRGB (color, screen->format, &r, &g, &b);
+-      GL2D_DrawRect (r, g, b, alpha, x, y, w, h);
+-    }
+-  else
+     {
+       drawSquareAlpha (screen, color, alpha, x, y, w, h);
+     }
+@@ -171,14 +157,6 @@ JPB_CreateSurfaceRot (SDL_Surface * src, Uint8 gl)
+ 
+   surface = malloc (sizeof (JPB_surfaceRot));
+ 
+-  if (gl)
+-    {
+-      surface->gl = TRUE;
+-      surface->surfGL = GL2D_CreateSurfaceGL (src, gblOps.texFilter);
+-      surface->w = surface->surfGL->w;
+-      surface->h = surface->surfGL->h;
+-    }
+-  else
+     {
+       if ((src->flags & SDL_SRCALPHA) == SDL_SRCALPHA)
+ 	surface->surf = SDL_DisplayFormatAlpha (src);
+@@ -194,6 +172,7 @@ JPB_CreateSurfaceRot (SDL_Surface * src, Uint8 gl)
+       surface->gl = FALSE;
+     }
+   surface->alpha = -1;
++  surface->angle = 0;
+ 
+   return surface;
+ }
+@@ -225,31 +204,9 @@ JPB_surface *
+ JPB_CreateSurface (SDL_Surface * src, Uint8 gl)
+ {
+   JPB_surface *surface = NULL;
+-  GLint texSize;
+ 
+   surface = malloc (sizeof (JPB_surface));
+ 
+-  if (gl)
+-    {
+-      glGetIntegerv (GL_MAX_TEXTURE_SIZE, &texSize);
+-      //texSize = 1024;
+-      if (texSize < src->w)
+-	{
+-	  surface->gl = LARGE_GL;
+-	  surface->LsurfGL =
+-	    GL2D_CreateLargeSurfaceGL (src, gblOps.texFilter);
+-	  surface->w = surface->LsurfGL->w;
+-	  surface->h = surface->LsurfGL->h;
+-	}
+-      else
+-	{
+-	  surface->gl = TRUE;
+-	  surface->surfGL = GL2D_CreateSurfaceGL (src, gblOps.texFilter);
+-	  surface->w = surface->surfGL->w;
+-	  surface->h = surface->surfGL->h;
+-	}
+-    }
+-  else
+     {
+       if ((src->flags & SDL_SRCALPHA) == SDL_SRCALPHA)
+ 	surface->surf = SDL_DisplayFormatAlpha (src);
+@@ -268,11 +225,6 @@ JPB_CreateSurface (SDL_Surface * src, Uint8 gl)
+ void
+ JPB_FreeSurface (JPB_surface * surface)
+ {
+-  if (surface->gl == LARGE_GL)
+-    GL2D_FreeLargeSurfaceGL (surface->LsurfGL);
+-  else if (surface->gl == TRUE)
+-    GL2D_FreeSurfaceGL (surface->surfGL);
+-  else if (surface->gl == FALSE)
+     SDL_FreeSurface (surface->surf);
+ 
+   free (surface);
+@@ -281,9 +233,6 @@ JPB_FreeSurface (JPB_surface * surface)
+ void
+ JPB_FreeSurfaceRot (JPB_surfaceRot * surface)
+ {
+-  if (surface->gl == TRUE)
+-    GL2D_FreeSurfaceGL (surface->surfGL);
+-  else if (surface->gl == FALSE)
+     {
+       SDL_FreeSurface (surface->surf);
+       SDL_FreeSurface (surface->rSurf);
+@@ -296,12 +245,6 @@ JPB_PrintSurfaceRot (JPB_surfaceRot * src, SDL_Rect * src_r,
+ 		     SDL_Rect * dest_r, float angle)
+ {
+ 
+-  if (src->gl == TRUE)
+-    {
+-      GL2D_BlitGLrot (src->surfGL, dest_r->x, dest_r->y, angle, src->alpha);
+-      src->angle = angle;
+-    }
+-  else if (src->gl == FALSE)
+     {
+       if (angle != src->angle)
+ 	{
+@@ -322,13 +265,7 @@ void
+ JPB_PrintSurface (JPB_surface * src, SDL_Rect * src_r, SDL_Rect * dest_r)
+ {
+ 
+-  if (src->gl == TRUE)
+-    GL2D_BlitSurfaceGL (src->surfGL, src_r, dest_r, src->alpha);
+-  else if (src->gl == FALSE)
+     BlitSurface (src->surf, src_r, screen, dest_r, src->alpha);
+-  else if (src->gl == LARGE_GL)
+-    GL2D_BlitLargeSurfaceGL (src->LsurfGL, src_r, dest_r, src->alpha);
+-
+ }
+ 
+ 
+@@ -443,15 +380,6 @@ BlitRot (SDL_Surface * src, SDL_Surface * dest, SDL_Rect * dest_r,
+ void
+ FlipScreen ()
+ {
+-  if (gblOps.useGL)
+-    {
+-      SDL_GL_SwapBuffers ();
+-#ifdef GLFINISH
+-      glFinish ();
+-#endif
+-      //glClear(GL_COLOR_BUFFER_BIT);
+-    }
+-  else
+     SDL_Flip (screen);
+ }
+ 
+diff --git a/src/tools.c b/src/tools.c
+index 1191c12..d5cd33f 100644
+--- a/src/tools.c
++++ b/src/tools.c
+@@ -80,13 +80,8 @@ pressAnyKey ()
+   SDL_Event event;
+ 
+   do
+-    {
+-      SDL_WaitEvent (NULL);
+-      SDL_PollEvent (&event);
+-    }
+-  while (event.type != SDL_KEYDOWN && event.type != SDL_MOUSEBUTTONDOWN);
+-
+-  while (SDL_PollEvent (&event));
++    vv_wait (&event);
++  while (event.type != SDL_KEYDOWN);
+ }
+ 
+ #ifdef WIN32
+@@ -277,7 +272,7 @@ rnd (int range)
+ void
+ srnd (void)
+ {
+-  srand (time (NULL));
++  srand (vv_chance ());
+ }
+ 
+ //==============================================================================
