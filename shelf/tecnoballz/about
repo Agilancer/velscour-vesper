@@ -1,0 +1,11 @@
+title=TecnoballZ
+by=TLK Games: Bruno Ethvignot, Jérôme Bolot, David Igreja, Regis Parret, Laurent Guyon and friends
+about=The Amiga's brick breaker grown up: fifty levels and eleven guardians, up to four paddles round the screen, and a shop between levels where the money you caught buys guns, more balls and worse. Players take turns.
+players=1-6, in turns
+licence=GPL 3 or later, its pictures, sounds and music as well
+from=github.com/brunonymous/tecnoballz
+order=39
+needs=0.5.0
+exec=exec ./tecnoballz
+tint=5a2a6a
+with=sdl12

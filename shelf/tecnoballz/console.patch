@@ -1,0 +1,1117 @@
+diff --git a/include/handler_audio.h b/include/handler_audio.h
+index a6d8eda..35729fb 100644
+--- a/include/handler_audio.h
++++ b/include/handler_audio.h
+@@ -32,7 +32,7 @@
+ #define __AUDIOMIXER__
+ #include <SDL/SDL.h>
+ #include <SDL/SDL_mixer.h>
+-#include <mikmod.h>
++#include "mikmod.h"
+ class handler_audio;
+ #include "tecnoballz.h"
+ 
+diff --git a/include/handler_keyboard.h b/include/handler_keyboard.h
+index ce938ab..fedc916 100644
+--- a/include/handler_keyboard.h
++++ b/include/handler_keyboard.h
+@@ -197,6 +197,7 @@ class handler_keyboard:public virtual tecnoballz
+ 
+     void set_grab_input (bool mode);
+     void read_events ();
++    void put_mouse (Sint32 x, Sint32 y);
+     void clear_command_keys ();
+     bool command_is_pressed (Uint32 code, bool clear = false);
+     bool is_left_button ();
+@@ -219,6 +220,8 @@ class handler_keyboard:public virtual tecnoballz
+     bool wait_key ();
+ 
+   private:
++    void read_pads ();
++    bool is_dragging;
+     void toggle_popup_menu ();
+     void toggle_pause ();
+     void init_joysticks ();
+diff --git a/include/handler_menu_events.h b/include/handler_menu_events.h
+index 9640dc2..70b22fb 100644
+--- a/include/handler_menu_events.h
++++ b/include/handler_menu_events.h
+@@ -41,7 +41,8 @@ class handler_menu_events:public virtual tecnoballz
+     void begin(Sint32 xspace, Sint32 yspace, Sint32 xmin, Sint32 ymin,
+                Sint32 xmax, Sint32 ymax, Sint32 xleft, Sint32 ytop);
+     void start(Sint32 spacing, Sint32 min, Sint32 max, Sint32 xcenter,
+-               Sint32 ytop);
++               Sint32 ytop, Sint32 at = 0);
++    Sint32 side_lines;
+     bool check(Sint32 *pos_y, Sint32 *inc);
+     bool check();
+     bool check_keys(Uint32 *kcode, Uint32 *prev_kcode);
+@@ -49,7 +50,7 @@ class handler_menu_events:public virtual tecnoballz
+   private:
+     static const Uint32 MAX_OF_KEYS = 7;
+     static Uint32 keys[MAX_OF_KEYS];
+-    bool is_enabled;
++    bool is_enabled, is_waiting;
+     Sint32 y_coord_left_down;
+     Sint32 y_coord_right_down;
+     Sint32 x_center;
+diff --git a/include/sprite_ball.h b/include/sprite_ball.h
+index 83a5736..2f8e144 100644
+--- a/include/sprite_ball.h
++++ b/include/sprite_ball.h
+@@ -200,6 +200,7 @@ class sprite_ball:public sprite_object
+     void set_on_ejector (Uint32 eject_id, Uint32 otime = 1);
+     void disable_stick ();
+     void accelerate ();
++    void move_sticked_paddle(sprite_paddle * paddle); 
+     virtual bool collision (sprite_object * sprite);
+ 
+   private:
+diff --git a/include/sprite_display_menu.h b/include/sprite_display_menu.h
+index 283e046..765cff7 100644
+--- a/include/sprite_display_menu.h
++++ b/include/sprite_display_menu.h
+@@ -71,6 +71,7 @@ private:
+   static const Sint32 NUM_OF_COLUMNS = 32;
+   /** Number of lines of characters */
+   static const Sint32 NUM_OF_ROWS = 19;
++  Sint32 *menu_left_from;
+   static const Sint32 LINE_START = 5;
+   static const Sint32 LINE_PARAM = 6;
+   static const Sint32 LINE_ABOUT = 7;
+diff --git a/src/TecnoballZ/texts/main_menu_en.txt b/src/TecnoballZ/texts/main_menu_en.txt
+index 31ff30e..abfb49c 100644
+--- a/src/TecnoballZ/texts/main_menu_en.txt
++++ b/src/TecnoballZ/texts/main_menu_en.txt
+@@ -59,21 +59,21 @@ TLK-GAMES/BP 24/F81150 FLORENTIN
+          LINUX.TLK.FR           
+ #
+                                 
+- PADDLE CONTROL:                
+- LEFT MOUSE BUTTON  : FIRE       
+- RIGHT MOUSE BUTTON : DROP BALL  
+- MIDDLE MOUSE BUTTON: TILT       
+-                    OR GIGABLITZ  
++ STICK OR CROSS   : THE PADDLE  
++ RIGHT TRIGGER    : FIRE        
++ B                : DROP BALL   
++ A                : BOTH AT ONCE
++ X HELD FOR LONG  : GIGABLITZ   
++ X WITH NO WAY OUT: TILT        
+ --------------------------------
+-KEYS RECOGNIZED DURING THE GAME:
+- F       : FULL SCREEN          
+- P       : PAUSE                
+- CTRL ESC: QUIT TECNOBALLZ      
+- CTRL D  : DISABLE MUSICS       
+- CTRL F  : DISABLE SOUND EFFECTS
+- CTRL S  : DISABLE SOUND        
+- CTRL Q  : EXIT TO MENU         
+- CTRL X  : GO TO GAME-OVER      
++ START            : HALT          
++--------------------------------
++ A                : BUY         
++ B                : TO THE EXIT 
++ YOUR THINGS ARE AT THE RIGHT:  
++ HOLD A AND MOVE ONE TO CHANGE  
++ ITS PLACE OR PULL IT OUT TO    
++ SELL IT.                       
+ --------------------------------
+  25,000 POINTS      : BONUS LIFE
+                                 
+diff --git a/src/configfile.cc b/src/configfile.cc
+index aaf5613..57ddff3 100644
+--- a/src/configfile.cc
++++ b/src/configfile.cc
+@@ -92,17 +92,13 @@ configfile::resetvalue ()
+   has_background = false;
+   is_verbose = false;
+   handler_display::optionfull = false;
+-  difficulty_level = DIFFICULTY_NORMAL;
++  difficulty_level = DIFFICULTY_EASY;
+   initial_num_of_lifes = 5;
+   number_of_players = 1;
+-  char *user = getenv ("USER");
+-  if (user != NULL)
+-    {
+-      user = stringname;
+-    }
++  static const char *const names[] = { "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX" };
+   for (Uint32 i = 0; i < 6; i++)
+     {
+-      strncpy (thePlayers[i], user, 6);
++      strncpy (thePlayers[i], names[i], 6);
+     }
+   language = LANGUAGE_EN;
+   absolute_mouse_positioning = false;
+@@ -175,7 +171,7 @@ configfile::get_fullpathname ()
+   else
+     {
+       conf_dirname = (getenv ("HOME") ? getenv ("HOME") : ".");
+-      conf_dirname += "/.config/" + CONF_DIR_NAME;
++      conf_dirname += "/.tecnoballz";
+     }
+   conf_filename += conf_dirname + "/" + CONF_FILENAME;
+ }
+@@ -188,7 +184,7 @@ configfile::load ()
+ {
+   resetvalue ();
+   get_fullpathname ();
+-  std::cout << conf_filename << std::endl;
++  check_and_create_dir ();
+   lispreader *parser = new lispreader ();
+   lisp_object_t *root_obj = parser->lisp_read_file (conf_filename);
+   if (root_obj == NULL)
+diff --git a/src/controller_balls.cc b/src/controller_balls.cc
+index 10844c9..2685166 100644
+--- a/src/controller_balls.cc
++++ b/src/controller_balls.cc
+@@ -232,6 +232,7 @@ controller_balls::check_outside_balls ()
+       num_of_sprites = 1;
+       ball->paddle_touched->stick_ball (ball);
+       ball->starts_again (ball->paddle_touched);
++      ball->move_sticked_paddle (paddle);
+       head_anim->start_interference ();
+       current_player->remove_life (1);
+       ships->force_explosion ();
+@@ -409,49 +410,7 @@ controller_balls::move_balls ()
+         }
+ 
+       /* displacement of the balls sticked to the paddle */
+-      switch (ball->sticky_paddle_num)
+-        {
+-        case controller_paddles::BOTTOM_PADDLE:
+-          j = (paddle->collision_width >> 1) -
+-              ((ball->collision_width >> 1) + 1);
+-          j += paddle->x_coord;
+-          ball->x_coord = j;
+-          j = (paddle->y_coord) - (ball->collision_height + 1);
+-          ball->y_coord = j;
+-          break;
+-
+-        case controller_paddles::RIGHT_PADDLE:
+-          j = (paddle->x_coord) - (ball->collision_width - 1);
+-          ball->x_coord = j;
+-          j =
+-            (paddle->collision_height >> 1) -
+-            ((ball->collision_height >> 1) + 1);
+-          j += paddle->y_coord;
+-          ball->y_coord = j;
+-          break;
+-
+-        case controller_paddles::TOP_PADDLE:
+-          j =
+-            (paddle->collision_width >> 1) -
+-            ((ball->collision_width >> 1) + 1);
+-          j += paddle->x_coord;
+-          ball->x_coord = j;
+-          j = (paddle->y_coord) + paddle->collision_height + 1;
+-          ball->y_coord = j;
+-          break;
+-
+-        case controller_paddles::LEFT_PADDLE:
+-          j = (paddle->x_coord) + (paddle->collision_width) + 1;
+-          ball->x_coord = j;
+-          j =
+-            (paddle->collision_height >> 1) -
+-            ((ball->collision_height >> 1) + 1);
+-          j += paddle->y_coord;
+-          ball->y_coord = j;
+-          break;
+-
+-        }
+-
++      ball->move_sticked_paddle (paddle);
+ 
+       if (--ball->viewfinder_delay < 0)
+         {
+diff --git a/src/controller_paddles.cc b/src/controller_paddles.cc
+index b9f1706..35a12b1 100644
+--- a/src/controller_paddles.cc
++++ b/src/controller_paddles.cc
+@@ -57,8 +57,15 @@ controller_paddles::controller_paddles ()
+       width_maxi = 32 * resolution;
+       width_mini = 32 * resolution;
+       bottom_y_coord = (232 - 8) * resolution;
+-      min_coordinate = 16 * resolution;
+-      max_coordinate = 300 * resolution;
++      min_coordinate = 16;
++      if (resolution == 1)
++        {
++          max_coordinate = 303; 
++        }
++      else 
++        {
++          max_coordinate = 622; 
++        }
+     }
+  else
+     {
+diff --git a/src/handler_audio.cc b/src/handler_audio.cc
+index 78eed55..a5d365c 100644
+--- a/src/handler_audio.cc
++++ b/src/handler_audio.cc
+@@ -91,8 +91,7 @@ handler_audio::~handler_audio ()
+ {
+   if (NULL != song_module)
+     {
+-      Mix_HaltMusic ();
+-      Mix_FreeMusic (current_music);
++      vv_stop ();
+       song_module = NULL;
+     }
+ 
+@@ -185,7 +184,7 @@ handler_audio::initialize ()
+       query_spec ();
+     }
+   /* get the current volume music setting */
+-  music_volume = Mix_VolumeMusic (-1);
++  music_volume = 128;
+   Mix_AllocateChannels (8);
+   /* get the current volume channels setting */
+   channels_volume = Mix_Volume (-1, -1);
+@@ -302,9 +301,8 @@ handler_audio::play_level_music (Uint32 area_num, Uint32 level)
+       music_2_position = ptMusicpos[music].level_completed - 1;
+     }
+   play_music (music);
+-  Mix_SetMusicPosition (music_1_position);
++  vv_go (music_1_position);
+   current_portion_music = GAME_PORTION;
+-  Player_Stop ();
+ }
+ 
+ /**
+@@ -324,7 +322,7 @@ handler_audio::play_shop_music (Uint32 area_num)
+   music_2_position = song_module->numpos - 1;
+   restart_position = music_1_position;
+   play_music (music);
+-  Mix_SetMusicPosition (music_1_position);
++  vv_go (music_1_position);
+   current_portion_music = SHOP_PORTION;
+ }
+ 
+@@ -342,7 +340,7 @@ handler_audio::play_win_music ()
+   music_1_position = ptMusicpos[music].level_completed;
+   music_2_position = ptMusicpos[music].pos_losing - 1;
+   restart_position = music_1_position;
+-  Mix_SetMusicPosition (music_1_position);
++  vv_go (music_1_position);
+   current_portion_music = WIN_PORTION;
+ }
+ 
+@@ -360,7 +358,7 @@ handler_audio::play_lost_music ()
+   music_1_position = ptMusicpos[music].pos_losing;
+   music_2_position = ptMusicpos[music].shop_music - 1;
+   restart_position = music_1_position;
+-  Mix_SetMusicPosition (music_1_position);
++  vv_go (music_1_position);
+   current_portion_music = LOST_PORTION;
+ }
+ 
+@@ -408,8 +406,7 @@ handler_audio::stop_music ()
+     {
+       return;
+     }
+-  Mix_HaltMusic ();
+-  Mix_FreeMusic (current_music);
++  vv_stop ();
+   song_module = NULL;
+   current_music_id = -1;
+ }
+@@ -445,28 +442,10 @@ handler_audio::play_music (Uint32 music_id)
+                 "try load pathname '" << pathname << "'" << std::endl;
+     }
+ 
+-  /* load the music in memory */
+-  current_music = Mix_LoadMUS (pathname);
+-  if (NULL == current_music)
+-    {
+-      std::cerr << "handler_audio::play_music() " <<
+-                "Mix_LoadMUS return " << SDL_GetError () << std::endl;
+-      return;
+-    }
+-  /* Ugly way to access sdl-mixer's internal structures */
+-  union
+-  {
+-    int i;
+-    void *p;
+-  } dummy;
+-  memcpy (&song_module, (Uint8 *) current_music + sizeof (dummy),
+-          sizeof (void *));
+-
+-  /* start the music */
+-  if (Mix_PlayMusic (current_music, -1) == -1)
++  song_module = vv_play (pathname);
++  if (NULL == song_module)
+     {
+-      std::cerr << "(!)handler_audio::play_music() " <<
+-                SDL_GetError () << std::endl;
++      std::cerr << "handler_audio::play_music() can't play " << pathname << std::endl;
+       return;
+     }
+ 
+@@ -480,11 +459,11 @@ handler_audio::play_music (Uint32 music_id)
+     }
+   if (is_music_enable)
+     {
+-      Mix_VolumeMusic (music_volume);
++      vv_loudness (music_volume);
+     }
+   else
+     {
+-      Mix_VolumeMusic (0);
++      vv_loudness (0);
+     }
+   return;
+ }
+@@ -542,7 +521,7 @@ handler_audio::sound_volume_ctrl (void)
+ 
+   if (mvol != music_volume)
+     {
+-      Mix_VolumeMusic (music_volume);
++      vv_loudness (music_volume);
+     }
+   if (cvol != channels_volume)
+     {
+@@ -573,13 +552,13 @@ handler_audio::run ()
+         {
+           is_music_enable = true;
+           is_sound_enable = true;
+-          Mix_VolumeMusic (music_volume);
++          vv_loudness (music_volume);
+         }
+       else
+         {
+           is_music_enable = false;
+           is_sound_enable = false;
+-          Mix_VolumeMusic (0);
++          vv_loudness (0);
+         }
+     }
+   else
+@@ -605,11 +584,11 @@ handler_audio::run ()
+               is_music_enable = is_music_enable ? false : true;
+               if (is_music_enable)
+                 {
+-                  Mix_VolumeMusic (music_volume);
++                  vv_loudness (music_volume);
+                 }
+               else
+                 {
+-                  Mix_VolumeMusic (0);
++                  vv_loudness (0);
+                 }
+             }
+         }
+@@ -691,7 +670,7 @@ handler_audio::control_music_position ()
+               std::cout << "handler_audio::execution1() " <<
+                         " - Player_SetPosition(" << posgo << ")" << std::endl;
+             }
+-          Mix_SetMusicPosition (posgo);
++          vv_go (posgo);
+         }
+       break;
+ 
+diff --git a/src/handler_display.cc b/src/handler_display.cc
+index 6dc8484..c454dfe 100644
+--- a/src/handler_display.cc
++++ b/src/handler_display.cc
+@@ -76,7 +76,6 @@ handler_display::~handler_display ()
+           cout << ">handler_display::~handler_display() SDL_VideoQuit()" <<
+                std::endl;
+         }
+-      SDL_VideoQuit ();
+     }
+   SDL_Quit ();
+ }
+diff --git a/src/handler_keyboard.cc b/src/handler_keyboard.cc
+index cf6d5ae..35577fc 100644
+--- a/src/handler_keyboard.cc
++++ b/src/handler_keyboard.cc
+@@ -63,7 +63,7 @@ handler_keyboard::psp_buttons[PSP_NUM_BUTTONS];
+ handler_keyboard::handler_keyboard ()
+ {
+   object_init ();
+-  is_grab_input = false;
++  is_grab_input = is_dragging = false;
+   mouse_x_offset = 0;
+   mouse_y_offset = 0;
+   /* x and y coordinates of the mouse */
+@@ -143,7 +143,7 @@ handler_keyboard::init_joysticks ()
+   joy_right = false;
+   joy_top = false;
+   joy_down = false;
+-  numof_joysticks = SDL_NumJoysticks ();
++  numof_joysticks = 0;      /* (pads: read_pads) */
+   if (is_verbose)
+     {
+       std::cout << "handler_keyboard::init_joysticks()" <<
+@@ -514,7 +514,7 @@ handler_keyboard::toggle_popup_menu ()
+     }
+   if (command_keys[TOGGLE_POPUP_MENU])
+     {
+-      SDL_ShowCursor (SDL_ENABLE);
++      SDL_ShowCursor (SDL_DISABLE);
+     }
+ }
+ 
+@@ -790,119 +790,6 @@ handler_keyboard::read_events ()
+         }
+         break;
+ 
+-        case SDL_JOYAXISMOTION:
+-        {
+-          Sint32 deadzone = 4096;
+-          /* x axis */
+-          if (event.jaxis.axis == 0)
+-            {
+-              if (event.jaxis.value < -deadzone)
+-                {
+-                  joy_left = true;
+-                  set_joy (IJOY_LEFT);
+-                  joy_right = false;
+-                }
+-              else if (event.jaxis.value > deadzone)
+-                {
+-                  joy_left = false;
+-                  joy_right = true;
+-                  set_joy (IJOY_RIGHT);
+-                }
+-              else
+-                {
+-                  joy_left = false;
+-                  joy_right = false;
+-                  clr_joy (IJOY_RIGHT);
+-                  clr_joy (IJOY_LEFT);
+-                }
+-            }
+-          /* y axis */
+-          else if (event.jaxis.axis == 1)
+-            {
+-              if (event.jaxis.value < -deadzone)
+-                {
+-                  joy_down = false;
+-                  joy_top = true;
+-                  set_joy (IJOY_TOP);
+-                }
+-              else if (event.jaxis.value > deadzone)
+-                {
+-                  joy_down = true;
+-                  joy_top = false;
+-                  set_joy (IJOY_DOWN);
+-                }
+-              else
+-                {
+-                  joy_down = false;
+-                  joy_top = false;
+-                  clr_joy (IJOY_TOP);
+-                  clr_joy (IJOY_DOWN);
+-                }
+-            }
+-        }
+-        break;
+-        case SDL_JOYBUTTONDOWN:
+-#ifdef TECNOBALLZ_HANDHELD_CONSOLE
+-          handle_console_buttons (&event);
+-#else
+-          if (event.jbutton.button == 2)
+-            {
+-              joy_gigablitz = true;
+-              set_joy (IJOY_GIGABLITZ);
+-            }
+-          else if (event.jbutton.button == 0)
+-            {
+-              joy_fire = true;
+-              set_joy (IJOY_FIRE);
+-            }
+-          else if (event.jbutton.button == 1)
+-            {
+-              joy_release = true;
+-              set_joy (IJOY_RELEASE);
+-            }
+-          else if (event.jbutton.button > 2)
+-            {
+-              joy_option = true;
+-              last_command_keys[TOGGLE_POPUP_MENU] = true;
+-              set_joy (IJOY_OPTION);
+-            }
+-          break;
+-#endif
+-        case SDL_JOYBUTTONUP:
+-#ifdef TECNOBALLZ_HANDHELD_CONSOLE
+-          handle_console_buttons (&event);
+-#else
+-          if (event.jbutton.button == 2)
+-            {
+-              joy_gigablitz = false;
+-              clr_joy (IJOY_GIGABLITZ);
+-            }
+-          else if (event.jbutton.button == 0)
+-            {
+-              joy_fire = false;
+-              clr_joy (IJOY_FIRE);
+-            }
+-          else if (event.jbutton.button == 1)
+-            {
+-              joy_release = false;
+-              clr_joy (IJOY_RELEASE);
+-            }
+-          else if (event.jbutton.button > 2)
+-            {
+-              joy_option = false;
+-              clr_joy (IJOY_OPTION);
+-              if (last_command_keys[TOGGLE_POPUP_MENU])
+-                {
+-                  last_command_keys[TOGGLE_POPUP_MENU] = false;
+-                  command_keys[TOGGLE_POPUP_MENU] =
+-                    command_keys[TOGGLE_POPUP_MENU] ? false : true;
+-                  command_keys[COMMAND_KEY_PAUSE] =
+-                    command_keys[TOGGLE_POPUP_MENU];
+-                }
+-            }
+-#endif
+-          break;
+-
+           /* quit the game */
+         case SDL_QUIT:
+         {
+@@ -911,6 +798,7 @@ handler_keyboard::read_events ()
+         break;
+         }
+     }
++  read_pads ();
+   random_counter += mouse_x_coord;
+   random_counter += mouse_y_coord;
+   input_string ();
+@@ -1062,7 +950,7 @@ handler_keyboard::command_is_pressed (Uint32 code, bool clear)
+ bool
+ handler_keyboard::is_left_button ()
+ {
+-  return is_left_button_down;
++  return is_left_button_down || is_dragging;
+ }
+ 
+ /**
+@@ -1310,12 +1198,12 @@ handler_keyboard::input_string ()
+     {
+       switch (joycode)
+         {
+-        case IJOY_FIRE:
+-        case IJOY_RELEASE:
++        case IJOY_GIGABLITZ:
+           current_input_string[string_cursor_pos] = ' ';
+           break;
+         case IJOY_OPTION:
+-        case IJOY_GIGABLITZ:
++        case IJOY_FIRE:
++        case IJOY_RELEASE:
+           input_string (SDLK_RETURN);
+           break;
+         case IJOY_LEFT:
+diff --git a/src/handler_menu_events.cc b/src/handler_menu_events.cc
+index 02873ca..44320ff 100644
+--- a/src/handler_menu_events.cc
++++ b/src/handler_menu_events.cc
+@@ -67,6 +67,8 @@ handler_menu_events::stop ()
+   row_max = 0;
+   current_row = 0;
+   left_x_coord = 0;
++  side_lines = 0;
++  is_waiting = false;
+ }
+ 
+ /**
+@@ -90,7 +92,7 @@ handler_menu_events::begin (Sint32 xspace, Sint32 yspace,
+   row_max = xmax;
+   current_row = 0;
+   left_x_coord = xleft;
+-  start (yspace, ymin, ymax, 0, ytop);
++  start (yspace, ymin, ymax, 0, ytop, ymin);
+ }
+ 
+ /**
+@@ -103,7 +105,7 @@ handler_menu_events::begin (Sint32 xspace, Sint32 yspace,
+  */
+ void
+ handler_menu_events::start (Sint32 spacing, Sint32 min, Sint32 max,
+-                            Sint32 xcenter, Sint32 ytop)
++                            Sint32 xcenter, Sint32 ytop, Sint32 at)
+ {
+   if (is_verbose)
+     {
+@@ -122,20 +124,10 @@ handler_menu_events::start (Sint32 spacing, Sint32 min, Sint32 max,
+   current_line = 0;
+   top_y_coord = ytop;
+   previous_key_code_down = 0;
+-  Sint32 xmouse, ymouse;
+-  SDL_GetMouseState (&xmouse, &ymouse);
+-  if (ymouse < ytop + min * spacing)
+-    {
+-      current_line = min;
+-    }
+-  else if (ymouse > ytop + max * spacing)
+-    {
+-      current_line = max;
+-    }
+-  else
+-    {
+-      current_line = (ymouse - ytop) / spacing;
+-    }
++  current_line = at < min ? min : at > max ? max : at;
++  side_lines = 0;
++  is_waiting = true;
++  keyboard->put_mouse (row_spacing ? left_x_coord + row_spacing / 2 : x_center, top_y_coord + current_line * line_spacing + (row_spacing ? line_spacing / 2 : 0));
+ }
+ 
+ /**
+@@ -166,13 +158,26 @@ bool handler_menu_events::check_keys (Uint32 * kcode, Uint32 * prev_kcode)
+   *kcode = 0;
+   if (keyboard->get_input_cursor_pos () >= 0)
+     {
++      is_waiting = true;
+       return false;
+     }
++  /* what was held when the page came does nothing here */
++  if (is_waiting)
++    {
++      for (Uint32 i = 0; i < MAX_OF_KEYS; i++)
++        {
++          if (keyboard->control_is_pressed (keys[i]))
++            {
++              return false;
++            }
++        }
++      is_waiting = false;
++    }
+   /* check keyboards events */
+   if (previous_key_code_down > 0 &&
+-      !keyboard->control_is_pressed (previous_key_code_down))
++      !keyboard->control_is_pressed (previous_key_code_down - 1))      /* (one more than the key: the cross to the left is 0) */
+     {
+-      *prev_kcode = previous_key_code_down;
++      *prev_kcode = previous_key_code_down - 1;
+       previous_key_code_down = 0;
+       key_delay = 0;
+     }
+@@ -186,9 +191,9 @@ bool handler_menu_events::check_keys (Uint32 * kcode, Uint32 * prev_kcode)
+             }
+           is_pressed = true;
+           *kcode = keys[i];
+-          if (previous_key_code_down != keys[i])
++          if (previous_key_code_down != keys[i] + 1)
+             {
+-              previous_key_code_down = keys[i];
++              previous_key_code_down = keys[i] + 1;
+               key_delay = 30;
+             }
+           else
+@@ -221,76 +226,69 @@ bool handler_menu_events::check ()
+   prev_kcode = 0;
+   bool
+   is_pressed = check_keys (&kcode, &prev_kcode);
+-  bool
+-  is_selected = false;
+-  switch (prev_kcode)
++  if (prev_kcode == handler_keyboard::K_FIRE)
+     {
+-    case handler_keyboard::K_FIRE:
+-      is_selected = true;
++      return true;
++    }
++  if (!is_pressed && prev_kcode != handler_keyboard::K_RELEASE_BALL)
++    {
++      return false;
++    }
++  /* where the pointer is now: the right stick may have moved it */
++  const Sint32 list = row_max + 1, leave = line_max, x = keyboard->get_mouse_x (), y = keyboard->get_mouse_y ();
++  Sint32 row = (x - left_x_coord) / (Sint32) row_spacing, line = y / (Sint32) line_spacing;
++  const Sint32 slot = 9 * resolution, step = x >= 290 * resolution ? slot : line_spacing;
++  if (step == slot)
++    {
++      row = list;
++      line = (y - 3 * resolution) / slot;
++    }
++  const Sint32 last = row == list ? side_lines - 1 : leave;
++  switch (is_pressed ? kcode : handler_keyboard::K_RELEASE_BALL)
++    {
++    case handler_keyboard::K_UP:
++      line = line <= 0 ? last : line - 1;
+       break;
+-    case handler_keyboard::K_RELEASE_BALL:
+-      is_selected = true;
++    case handler_keyboard::K_DOWN:
++      line = line >= last ? 0 : line + 1;
++      break;
++    case handler_keyboard::K_LEFT:
++      row = row <= 0 ? side_lines ? list : row_max : row - 1;
+       break;
++    case handler_keyboard::K_RIGHT:
++      row = row >= (side_lines ? list : (Sint32) row_max) || (line == leave && !side_lines) ? 0 : line == leave && step != slot ? list : row + 1;
++      break;
++    default:
++      if (prev_kcode != handler_keyboard::K_RELEASE_BALL)
++        {
++          return false;
++        }
++      row = 0;
++      line = leave;
+     }
+-  /* check if right or left button are pressed */
+-  bool
+-  is_warp = false;
+-  if (is_pressed)
++  if (row == list)
+     {
+-      switch (kcode)
++      if (step != slot)
+         {
+-        case handler_keyboard::K_LEFT:
+-          if (current_row == row_min)
+-            {
+-              current_row = row_max;
+-            }
+-          else
+-            {
+-              current_row--;
+-            }
+-          is_warp = true;
+-          break;
+-        case handler_keyboard::K_RIGHT:
+-          if (current_row == row_max)
+-            {
+-              current_row = row_min;
+-            }
+-          else
+-            {
+-              current_row++;
+-            }
+-          is_warp = true;
+-          break;
+-        case handler_keyboard::K_UP:
+-          if (current_line == line_min)
+-            {
+-              current_line = line_max;
+-            }
+-          else
+-            {
+-              current_line--;
+-            }
+-          is_warp = true;
+-          break;
+-        case handler_keyboard::K_DOWN:
+-          if (current_line == line_max)
+-            {
+-              current_line = line_min;
+-            }
+-          else
+-            {
+-              current_line++;
+-            }
+-          is_warp = true;
+-          break;
++          line = 0;
+         }
+-      if (is_warp)
++      if (line >= side_lines)
+         {
+-          SDL_WarpMouse (left_x_coord + current_row * row_spacing,
+-                         top_y_coord + current_line * line_spacing);
++          line = side_lines - 1;
+         }
++      keyboard->put_mouse (300 * resolution, 7 * resolution + line * slot);
++      return false;
+     }
+-  return is_selected;
++  if (step == slot && prev_kcode != handler_keyboard::K_RELEASE_BALL)
++    {
++      line = 0;
++    }
++  if (line >= leave)
++    {
++      row = 0;
++    }
++  keyboard->put_mouse (left_x_coord + row * row_spacing + row_spacing / 2, line * line_spacing + line_spacing / 2);
++  return false;
+ }
+ 
+ /**
+@@ -311,7 +309,7 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+   kcode = 0;
+   Uint32
+   prev_kcode = 0;
+-  check_keys (&kcode, &prev_kcode);
++  const bool is_pressed = check_keys (&kcode, &prev_kcode);
+   bool
+   is_selected = false;
+   switch (prev_kcode)
+@@ -321,7 +319,7 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+       is_selected = true;
+       break;
+     case handler_keyboard::K_RELEASE_BALL:
+-      *inc = -1;
++      *inc = -2;
+       is_selected = true;
+       break;
+     }
+@@ -331,6 +329,17 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+   mposx;
+   switch (kcode)
+     {
++    case handler_keyboard::K_LEFT:
++      if (is_pressed)
++        {
++          *inc = -1;
++          is_selected = true;
++        }
++      break;
++    case handler_keyboard::K_RIGHT:
++      *inc = 2;
++      is_selected = true;
++      break;
+     case handler_keyboard::K_FIRE:
+       break;
+     case handler_keyboard::K_RELEASE_BALL:
+@@ -344,7 +353,7 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+         {
+           current_line--;
+         }
+-      SDL_WarpMouse (x_center, top_y_coord + current_line * line_spacing);
++      keyboard->put_mouse (x_center, top_y_coord + current_line * line_spacing);
+       break;
+     case handler_keyboard::K_DOWN:
+       if (current_line == line_max)
+@@ -355,7 +364,7 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+         {
+           current_line++;
+         }
+-      SDL_WarpMouse (x_center, top_y_coord + current_line * line_spacing);
++      keyboard->put_mouse (x_center, top_y_coord + current_line * line_spacing);
+       break;
+     }
+ 
+@@ -399,7 +408,7 @@ bool handler_menu_events::check (Sint32 * pos_y, Sint32 * inc)
+         }
+       if (is_right_up)
+         {
+-          *inc = -1;
++          *inc = -2;
+           y_coord_right_down = handler_keyboard::NULL_YCOORD;
+         }
+       is_selected = true;
+diff --git a/src/handler_popup_menu.cc b/src/handler_popup_menu.cc
+index c046965..26f0368 100644
+--- a/src/handler_popup_menu.cc
++++ b/src/handler_popup_menu.cc
+@@ -331,7 +331,7 @@ Sint32 handler_popup_menu::run ()
+   Sint32 incre = 0;
+   if (menu_events->check (&pos_y, &incre))
+     {
+-      event = (pos_y - y_coord) / vertical_space;
++      event = incre == 1 ? (pos_y - y_coord) / vertical_space : incre == -2 ? (Sint32) CONTINUE_PLAY_CURRENT : -1;
+     }
+ 
+   /* read color table offset (color line hover by mouse ) */
+diff --git a/src/handler_resources.cc b/src/handler_resources.cc
+index 3052efe..4c778b1 100644
+--- a/src/handler_resources.cc
++++ b/src/handler_resources.cc
+@@ -49,7 +49,7 @@
+ handler_resources *
+ handler_resources::handler_resources_singleton = NULL;
+ 
+-const char * handler_resources::fnamescore = SCOREFILE;
++const char * handler_resources::fnamescore = strdup (((getenv ("HOME") ? getenv ("HOME") : ".") + std::string ("/.tecnoballz/scores")).c_str ());
+ const char *
+   handler_resources::folder_640 = "hires/";
+ const char *
+diff --git a/src/right_panel_score.cc b/src/right_panel_score.cc
+index fc77bf8..672e345 100644
+--- a/src/right_panel_score.cc
++++ b/src/right_panel_score.cc
+@@ -41,7 +41,6 @@ right_panel_score::right_panel_score ()
+   gigablitz_countdown = gauge_height;
+   delay_gigablitz_countdown = 0; 
+   flip_white = false;
+-  gauge_height = 0;
+   panel_width = 0;
+ }
+ 
+diff --git a/src/sprite_ball.cc b/src/sprite_ball.cc
+index bd34e71..7f237e3 100644
+--- a/src/sprite_ball.cc
++++ b/src/sprite_ball.cc
+@@ -360,6 +360,48 @@ sprite_ball::accelerate ()
+     }
+ }
+ 
++/** Displacement of the balls sticked to the paddle
++ * */
++void
++sprite_ball::move_sticked_paddle (sprite_paddle * paddle)
++{
++  Sint32 j;
++  switch (sticky_paddle_num)
++    {
++    case controller_paddles::BOTTOM_PADDLE:
++      j = (paddle->collision_width >> 1) - ((collision_width >> 1) + 1);
++      j += paddle->get_x_coord ();
++      x_coord = j;
++      j = (paddle->get_y_coord ()) - (collision_height + 1);
++      y_coord = j;
++      break;
++
++    case controller_paddles::RIGHT_PADDLE:
++      j = (paddle->get_x_coord ()) - (collision_width - 1);
++      x_coord = j;
++      j = (paddle->collision_height >> 1) - ((collision_height >> 1) + 1);
++      j += paddle->get_y_coord ();
++      y_coord = j;
++      break;
++
++    case controller_paddles::TOP_PADDLE:
++      j = (paddle->collision_width >> 1) - ((collision_width >> 1) + 1);
++      j += paddle->get_x_coord ();
++      x_coord = j;
++      j = (paddle->get_y_coord ()) + paddle->collision_height + 1;
++      y_coord = j;
++      break;
++
++    case controller_paddles::LEFT_PADDLE:
++      j = (paddle->get_x_coord ()) + (paddle->collision_width) + 1;
++      x_coord = j;
++      j = (paddle->collision_height >> 1) - ((collision_height >> 1) + 1);
++      j += paddle->get_y_coord ();
++      y_coord = j;
++      break;
++    }
++}
++
+ /**
+ + * Check collision beetween a ball and another sprite.
+ + * Override sprite_object::collision(sprite_object *).
+diff --git a/src/sprite_display_menu.cc b/src/sprite_display_menu.cc
+index e37a50e..30034df 100644
+--- a/src/sprite_display_menu.cc
++++ b/src/sprite_display_menu.cc
+@@ -421,7 +421,18 @@ sprite_display_menu::set_current_menu_section(Uint32 current)
+         }
+       max--;
+     }
+-  menu_events->start(line_spacing, min, max - 1, display->get_width() >> 1, y);
++  static Sint32 left_from = LINE_START;
++  if (current == OPTIONS_SECTION || current == MAIN_SECTION)
++    {
++      min = 5;
++      max = current == MAIN_SECTION ? LINE_SORTI + 1 : 15;
++    }
++  if (current != MAIN_SECTION && current != OPTIONS_SECTION)
++    {
++      max = min + 1;
++    }
++  menu_events->start(line_spacing, min, max - 1, display->get_width() >> 1, y, current == MAIN_SECTION ? left_from : 0);
++  menu_left_from = &left_from;
+ }
+ 
+ /**
+@@ -437,6 +448,27 @@ sprite_display_menu::check_events ()
+   if (menu_events->check(&pos_y, &incre))
+     {
+       pos_y = (pos_y - y_coord) / line_spacing;
++      const bool back = incre == -2, side = incre == -1 || incre == 2;
++      if (current_menu_section == MAIN_SECTION)
++        {
++          if (back || side)
++            {
++              return exit_code;
++            }
++          *menu_left_from = pos_y;
++        }
++      else if (side && !(current_menu_section == OPTIONS_SECTION && (pos_y == 5 || pos_y == 12 || pos_y == 13)))
++        {
++          return exit_code;
++        }
++      if (back)
++        {
++          pos_y = 14;
++        }
++      if (incre == 2)
++        {
++          incre = 1;
++        }
+       switch (current_menu_section)
+         {
+           /* main menu */
+@@ -507,11 +539,16 @@ sprite_display_menu::check_events ()
+             {
+             case 5:
+               clear_zone_start (24, 5, 1, 1);
+-              if (++number_of_players >
++              number_of_players += incre;
++              if (number_of_players >
+                   (Sint32) handler_players::MAX_OF_PLAYERS)
+                 {
+                   number_of_players = 1;
+                 }
++              if (number_of_players < 1)
++                {
++                  number_of_players = handler_players::MAX_OF_PLAYERS;
++                }
+               break;
+ 
+               // input players names
+diff --git a/src/supervisor_main_menu.cc b/src/supervisor_main_menu.cc
+index 3e6b337..f3969eb 100644
+--- a/src/supervisor_main_menu.cc
++++ b/src/supervisor_main_menu.cc
+@@ -84,7 +84,6 @@ supervisor_main_menu::first_init ()
+   tecnoballz_logo->enable ();
+   tecnoballz_logo->set_coordinates (64 * resolution, 13 * resolution);
+   font_scrolling->create_fontes_list ();
+-  mouse_pointer->create_pointer_sprite (sprites_bitmap);
+   resources->release_sprites_bitmap ();
+   tiles_map->initialize (tilesmap_scrolling::TILES_COLOR_MENU,
+                          tilesmap_scrolling::MAP_MENU);
+@@ -111,7 +110,6 @@ supervisor_main_menu::main_loop ()
+   move_tecnoballz_logo ();
+   /* scroll text of the menu */
+   font_scrolling->move_chars ();
+-  mouse_pointer->move ();
+   sprites->draw ();
+ 
+   /* check and draw the menu text */
+diff --git a/src/supervisor_shop.cc b/src/supervisor_shop.cc
+index 8fd05ad..5a83bb0 100644
+--- a/src/supervisor_shop.cc
++++ b/src/supervisor_shop.cc
+@@ -227,7 +227,7 @@ supervisor_shop::first_init ()
+     0,
+     0,
+     5,
+-    3,
++    4,
+     options_frame_xmin,
+     0
+   );
+@@ -269,11 +269,12 @@ supervisor_shop::main_loop ()
+         {
+           Sint32 x2, y2;
+           bool is_left_up = keyboard->is_left_button_up (&x2, &y2);
++          menu_events->side_lines = num_of_bought_capsules;
+           is_left_up |= menu_events->check();
+           if (is_left_up)
+             {
+               Sint32 option = get_option_over_mouse_cursor (x, y);
+-              if (option == current_selected_option)
++              if (option >= 0 && option == current_selected_option)
+                 {
+                   Sint32 option_id = available_options_id[option];
+                   purchase_option_or_capsule (option_id);
+@@ -293,6 +294,8 @@ supervisor_shop::main_loop ()
+         }
+       else
+         {
++          menu_events->side_lines = num_of_bought_capsules;
++          menu_events->check();
+           current_price = get_price_and_update_led (-1);
+         }
+       capsule_drag_and_drop ();

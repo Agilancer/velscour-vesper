@@ -55,6 +55,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | [Armagetron Advanced](https://github.com/ArmagetronAd/armagetronad) `c8489cf` (0.2.9.3.1) | Light cycles | **up to 4**, and the machine's | GPL-2.0 or later, everything | yes | On the shelf |
 | [Block Attack - Rise of the Blocks](https://github.com/blockattack/blockattack-game) `14085a8` | Swapping blocks in a rising stack | 1 or 2 | GPL-2.0 or later, everything | yes | On the shelf |
 | [SDL Sopwith](https://github.com/fragglet/sdl-sopwith) `044d9e6` | The biplane game of 1984 | 1, 2 by network (here on one screen) | GPL-2.0 or later; its tune replaced by a free one | yes | On the shelf |
+| [TecnoballZ](https://github.com/brunonymous/tecnoballz) 0.93.1 | Brick breaker from the Amiga: fifty levels, eleven guardians, a shop | 1 to 6 in turns | GPL-3.0 or later, music and sounds as well | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 
