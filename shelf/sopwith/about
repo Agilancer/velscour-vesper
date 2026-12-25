@@ -1,0 +1,10 @@
+title=Sopwith
+by=BMB Compuscience and David L. Clark; Simon Howard, Jesse Smith and helpers
+about=The biplane game of 1984. Take off, bomb the other side's works and get home again, minding the flak, the birds and the ox. Alone, against the machine's pilots, or two pads on two halves of the screen.
+players=1-2
+licence=GPL 2 or later
+from=github.com/fragglet/sdl-sopwith
+order=38
+needs=0.5.0
+exec=exec ./sopwith
+tint=103c46
