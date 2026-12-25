@@ -43,6 +43,9 @@ def armagetron(): t = src('src/textures/title.jpg').convert('RGB'); a = t.crop((
 def blockattack(): m = shot('machine2'); return cut(m, 290, 372, 1200), cut(m, 0, 0, 1920), cut(m, 1015, 560, 425, 425)
 def sopwith():
     w = cut(shot('title'), 640, 160, 600, 60).resize((1500, 150), Image.NEAREST); p = shot('fight'); a = Image.new('RGB', (1920, 1080)); a.paste(p.crop((0, 0, 1920, 1080)), (0, 0)); a.paste(w, (210, 90)); return a, p, cut(shot('title'), 280, 90, 130, 130).resize((512, 512), Image.NEAREST)
+def openarena():      # (podium: the three best after a tournament's fight, cg_draw2D 0; logo: its main page at 3840 x 2160 with black pictures in levelshots/. Neither is of the test)
+    import io, zipfile; p = shot('podium'); a = cut(p, 190, 112, 1330).resize((1280, 720), Image.LANCZOS); n = shot('logo').crop((900, 260, 2990, 700)).resize((1240, 261), Image.LANCZOS); m = Image.linear_gradient('L').resize((1280, 250)).point(lambda v: min(255, v * 2)); a.paste((4, 6, 14), (0, 470), m)
+    b = Image.new('RGB', (1280, 720)); b.paste(n, (20, 470)); e = Image.open(io.BytesIO(zipfile.ZipFile(f'build/shelf/{G}/share/baseoa/pak0.pk3').read('textures/sfx/logo512.jpg'))).convert('RGB'); return ImageChops.screen(a, b), cut(p, 210, 50, 1310), e.crop((90, 90, 422, 422))
 def openmrac(): n = src('data/logo-silver-d.png'); n.putalpha(src('data/logo-silver-a.png').getchannel('R')); w = cut(shot('road'), 320, 170, 1280); c = w.copy(); over(c, n.crop(n.getchannel('A').getbbox()), 640, 110, 1.6); return c, w, cut(shot('road'), 700, 390, 520, 520)
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
 def nanosaur2():
@@ -95,7 +98,7 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux'}
+VIVID = {'etr', 'supertux', 'openarena'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
     h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and not (c[2] > c[0] and c[2] > c[1])]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)

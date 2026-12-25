@@ -53,7 +53,7 @@ def one(id):
     said, bad, mem = [], [0], 0
     def ok(what, good, more=''): said.append(f'{"ok   " if good else "FAULT"} {id}: {what}' + (f' ({more})' if more and not good else '')); bad[0] += not good; return good
     before = {p: p.stat().st_mtime_ns for p in (B / id).rglob('*')}; t = time.time(); home = tempfile.mkdtemp(prefix=f'shelf-{id}-'); g = None
-    for f in (B / id).iterdir():
+    for f in [*(B / id).iterdir(), *(B / id).glob('share/**/*.so')]:
         if f.is_file() and os.access(f, os.X_OK) and f.read_bytes()[:4] == b'\x7fELF': need = set(re.findall(r'NEEDED +(\S+)', subprocess.run(['objdump', '-p', f], capture_output=True, text=True).stdout)); ok(f'{f.name} needs nothing the console has not', need <= HAS, str(need - HAS))
     try:
         s = importlib.util.spec_from_file_location('play', R / f'shelf/{id}/play.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.differ, m.drawn = differ, drawn; z = getattr(m, 'SIZE', None); g = Game(id, real=getattr(m, 'REAL', False), home=home, args=getattr(m, 'ARGS', ''), size=z); g.pads(getattr(m, 'PADS', 1)); m.play(g, ok); s = g.state(); mem = int(re.search(r'VmHWM:\s+(\d+)', Path(f'/proc/{g.p.pid}/status').read_text())[1]) >> 10; ok('it lives in 400 MB (a Pi 3 has 1 GB for everything)', mem < 400, f'{mem} MB'); ok('it has a whole screen', f"{s['w']}x{s['h']}" == os.environ.get('OWN_SIZE', z or '1920x1080'), str(s)); r = g.end(); ok('it ends when it is told to', r == 0 and 'told to end and did not' not in open(home + '/.log').read(), str(r)); [ok(f'it has kept {k}', any(Path(home).glob(k))) for k in getattr(m, 'KEEPS', [])]
