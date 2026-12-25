@@ -19,21 +19,21 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 
 | Game | What it is | Licence | Sold? | The work |
 | --- | --- | --- | --- | --- |
-| [Freedoom](https://github.com/freedoom/freedoom) `cf61a52` | Two whole Doom games with their own art, sound and levels | BSD-3-Clause; an engine such as Chocolate Doom is GPL-2.0 | yes | The engine draws 320 x 200 by itself: give it our window, sound and pads |
-| [C-Dogs SDL](https://github.com/cxong/cdogs-sdl) `3b0d8f5` | Run and gun from above, **one to four players on one screen** | Code GPL-2.0 (parts BSD), art and sound CC0, CC BY, CC BY-SA | yes | SDL2 linked in |
+| [Freedoom](https://github.com/freedoom/freedoom) `cf61a52` | Two whole Doom games with their own art, sound and levels | BSD-3-Clause; an engine such as Chocolate Doom is GPL-2.0 | yes | On the shelf |
+| [C-Dogs SDL](https://github.com/cxong/cdogs-sdl) `3b0d8f5` | Run and gun from above, **one to four players on one screen** | Code GPL-2.0 (parts BSD), art and sound CC0, CC BY, CC BY-SA | yes | On the console since 0.4.0 |
 | [Maelstrom](https://github.com/libsdl-org/Maelstrom) `55d22d7` | The Macintosh's asteroids, by its own author, with pads and play together | Code zlib, art and animations CC BY 3.0 | yes | On the shelf |
-| [Project: Starfighter](https://github.com/pr-starfighter/starfighter) `315d045` | A space shooter with missions and a shop | Code GPL-3.0 or later; art and sound each CC0, CC BY, CC BY-SA, public domain or GPL | yes | SDL2 linked in |
+| [Project: Starfighter](https://github.com/pr-starfighter/starfighter) `315d045` | A space shooter with missions and a shop | Code GPL-3.0 or later; art and sound each CC0, CC BY, CC BY-SA, public domain or GPL | yes | On the shelf |
 | [Anarch](https://codeberg.org/drummyfish/Anarch) (from descriptions, not read in its repository) | A tiny Doom-like, ten levels | CC0: everything | yes | An afternoon: plain C that asks for nothing |
 
 ## Some work
 
 | Game | What it is | Licence | Sold? | The work |
 | --- | --- | --- | --- | --- |
-| [Neverball, Neverputt](https://github.com/Neverball/neverball) `bdb5707` | Tilt the floor, roll the ball; and minigolf for four | GPL-2.0 or later; two fonts and one ball have terms of their own: leave the ball out | yes | Its drawing is for OpenGL ES 1.1: a thin layer over ours |
-| [Open Surge](https://github.com/alemart/opensurge) `162f8a6` | A fast platform game in the manner of the 16-bit ones | GPL-3.0; art and music CC BY, CC0, CC BY-SA, MIT, file by file in a list | yes | Allegro 5 linked in; speed on a Pi 3 to be seen |
-| [SuperTux](https://github.com/SuperTux/supertux) `372379e` | The penguin's great platform game | GPL-3.0, most of its data CC BY-SA as well | yes | Large, many libraries; the lighter drawing path |
+| [Neverball, Neverputt](https://github.com/Neverball/neverball) `bdb5707` | Tilt the floor, roll the ball; and minigolf for four | GPL-2.0 or later; two fonts and one ball have terms of their own: leave the ball out | yes | On the shelf |
+| [Open Surge](https://github.com/alemart/opensurge) `162f8a6` | A fast platform game in the manner of the 16-bit ones | GPL-3.0; art and music CC BY, CC0, CC BY-SA, MIT, file by file in a list | yes | On the shelf |
+| [SuperTux](https://github.com/SuperTux/supertux) `372379e` | The penguin's great platform game | GPL-3.0, most of its data CC BY-SA as well | yes | On the shelf |
 | [LibreQuake](https://github.com/lavenderdotpet/LibreQuake) `b8a85ba` | Quake's game made anew. Not finished yet (0.09 beta) | Models, textures, sounds BSD-3-Clause; its game code GPL-2.0 | yes | An engine for our graphics chip |
-| Extreme Tux Racer (from Debian's copyright file) | Down the snow on one's belly | GPL-2.0 or later | yes | Old OpenGL: its drawing has to be written over |
+| Extreme Tux Racer (from Debian's copyright file) | Down the snow on one's belly | GPL-2.0 or later | yes | On the shelf |
 
 ## To give away, not to sell
 
@@ -50,23 +50,23 @@ light toolkit (230 of them; whatever is in it may be handed out), PortMaster's i
 
 | Game | What it is | Players here | Licence | Sold? | The work |
 | --- | --- | --- | --- | --- | --- |
-| [Mr. Boom](https://github.com/Javanaise/mrboom-libretro) `92d4edc` | Bombs in a maze | **up to 8** | MIT, everything (*packaged* says so too) | yes | Next to none: it is a libretro core, and `games/retro` opens those |
-| [Flare: Empyrean Campaign](https://github.com/flareteam/flare-game) `962c99a` | Action RPG in the manner of Diablo, with pads | 1 | Engine GPL-3.0 or later, art and data CC BY-SA 3.0 | yes | SDL2 linked in; speed on a Pi 3 to be seen |
-| [OpenLiero](https://github.com/gliptic/liero) `a2ed03c` with lierolibre's sounds | Two worms, a cave, forty weapons | 2 | Its data WTFPL, code BSD-2-Clause (*packaged*) | yes | SDL linked in |
-| [Azimuth](https://github.com/mdsteele/azimuth) `b919661` | A search through a planet by spaceship, in the manner of Metroid | 1 | GPL-3.0 or later, no foreign art | yes | Small C program: easy |
-| [The Legend of Edgar](https://github.com/riksweeney/edgar) `94d76eb` | A long platform adventure | 1 | GPL-2.0 or later, sounds CC0, CC BY, CC BY-SA (*packaged*) | yes | SDL2 linked in; 120 MB |
-| [Jump 'n Bump](https://github.com/LibreGames/jumpnbump) `d2600b6` | Rabbits jump on one another's heads | **up to 4** | GPL-2.0 or later, levels CC0 | yes | Easy |
-| [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2) `c28c5fa` | Beach volleyball of two blobs | 2 | GPL-2.0 or later (*packaged*) | yes | Easy |
-| [L'Abbaye des Morts](https://github.com/nevat/abbayedesmorts-gpl) `c971eb0` | A monk, a haunted abbey, one afternoon | 1 | Code GPL-3.0, graphics and sounds CC BY 3.0 | yes | Easy |
-| [Pekka Kana 2](https://github.com/danilolc/pk2) `b1c5597` | A rooster's platform game of the nineties | 1 | MIT / BSD-2-Clause | yes | Easy |
-| [Dave Gnukem](https://github.com/davidjoffe/dave_gnukem) `fbda206` | Side-scrolling shooter after the first Duke Nukem | 1 | MIT or GPL, some pieces CC BY 3.0 | yes | Easy |
+| [Mr. Boom](https://github.com/Javanaise/mrboom-libretro) `92d4edc` | Bombs in a maze | **up to 8** | MIT, everything (*packaged* says so too) | yes | On the console since 0.4.0 |
+| [Flare: Empyrean Campaign](https://github.com/flareteam/flare-game) `962c99a` | Action RPG in the manner of Diablo, with pads | 1 | Engine GPL-3.0 or later, art and data CC BY-SA 3.0 | yes | On the shelf |
+| [OpenLiero](https://github.com/gliptic/liero) `a2ed03c` with lierolibre's sounds | Two worms, a cave, forty weapons | 2 | Its data WTFPL, code BSD-2-Clause (*packaged*) | yes | On the shelf |
+| [Azimuth](https://github.com/mdsteele/azimuth) `b919661` | A search through a planet by spaceship, in the manner of Metroid | 1 | GPL-3.0 or later, no foreign art | yes | On the shelf |
+| [The Legend of Edgar](https://github.com/riksweeney/edgar) `94d76eb` | A long platform adventure | 1 | GPL-2.0 or later, sounds CC0, CC BY, CC BY-SA (*packaged*) | yes | On the shelf |
+| [Jump 'n Bump](https://github.com/LibreGames/jumpnbump) `d2600b6` | Rabbits jump on one another's heads | **up to 4** | GPL-2.0 or later, levels CC0 | yes | On the shelf |
+| [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2) `c28c5fa` | Beach volleyball of two blobs | 2 | GPL-2.0 or later (*packaged*) | yes | On the shelf |
+| [L'Abbaye des Morts](https://github.com/nevat/abbayedesmorts-gpl) `c971eb0` | A monk, a haunted abbey, one afternoon | 1 | Code GPL-3.0, graphics and sounds CC BY 3.0 | yes | On the shelf |
+| [Pekka Kana 2](https://github.com/danilolc/pk2) `b1c5597` | A rooster's platform game of the nineties | 1 | MIT / BSD-2-Clause | yes | On the shelf |
+| [Dave Gnukem](https://github.com/davidjoffe/dave_gnukem) `fbda206` | Side-scrolling shooter after the first Duke Nukem | 1 | MIT or GPL, some pieces CC BY 3.0 | yes | On the shelf |
 | [Dink Smallwood](https://www.gnu.org/software/freedink/) (*packaged*) | Role-playing with a pig farmer | 1 | Program GPL-3.0 or later, its data zlib | yes | Some |
-| [FreeGish](https://github.com/freegish/freegish) `a4538a8` | A ball of tar that sticks, slips and grows heavy | 2 | Code GPL-2.0, the rest CC BY-SA 3.0 unless a folder says otherwise | yes | Old OpenGL: its drawing has to be written over |
-| [AstroMenace](https://github.com/viewizard/astromenace) `bbdb3ac` | 3D space shooter | 2 | Code GPL-3.0, models and most else CC BY-SA 4.0, some GPL-3.0 | yes | The same |
+| [FreeGish](https://github.com/freegish/freegish) `a4538a8` | A ball of tar that sticks, slips and grows heavy | 2 | Code GPL-2.0, the rest CC BY-SA 3.0 unless a folder says otherwise | yes | On the shelf |
+| [AstroMenace](https://github.com/viewizard/astromenace) `bbdb3ac` | 3D space shooter | 2 | Code GPL-3.0, models and most else CC BY-SA 4.0, some GPL-3.0 | yes | On the shelf |
 | [SuperTuxKart](https://github.com/supertuxkart/stk-code) `edc2278` | The well-known kart racer | up to 8 | Code GPL-3.0, tracks and karts each their own free licence | yes | Large. Reported at about 30 pictures a second at 720p on a Pi 3 with its old renderer |
 | Quake III's engine ([Spearmint](https://github.com/zturtleman/spearmint) `c48bdf6`) with OpenArena | Arena shooter, **four on one screen** | up to 4 | Engine GPL-3.0; OpenArena's own files are said to be GPL-2.0: **not read yet** | yes | Some; a Quake III engine is known to run on a Pi 3 |
 | [Cortex Command](https://github.com/cortex-command-community/Cortex-Command-Community-Project) `d2a0953` | Soldiers and robots in earth that can be dug away | up to 4 | AGPL-3.0 | yes | Much, and heavy for a Pi 3 |
-| Kenta Cho's rRootage, Gunroar, Torus Trooper, Tumiki Fighters (*packaged*) | Abstract shooters | 1 | BSD-2-Clause | yes | Some of them are written in D |
+| Kenta Cho's nine: [Gunroar](https://github.com/M-HT/gunroar), [Titanion](https://github.com/M-HT/titanion), [Torus Trooper](https://github.com/M-HT/Torus_Trooper), [TUMIKI Fighters](https://github.com/M-HT/TUMIKI_Fighters), [A7Xpg](https://github.com/M-HT/a7xpg), [PARSEC47](https://github.com/M-HT/parsec47), [rRootage](https://github.com/M-HT/rrootage), [Noiz2sa](https://github.com/M-HT/noiz2sa), [Mu-cade](https://github.com/M-HT/mucade) | Abstract shooters | 1 | BSD-2-Clause | yes | On the shelf, all nine |
 | The Ur-Quan Masters (*its content's licence from Debian's file*) | Star Control II: explore, trade, fight; duels for two | 2 | Code GPL-2.0, content CC BY-NC-SA 2.5 | **no** | SDL2 linked in; its makers name the Pi |
 | [Frogatto & Friends](https://github.com/frogatto/frogatto) `5ae22a1` | A frog's platform adventure | 1 | Levels, art and sound CC BY-NC-SA 4.0 | **no** | Some |
 

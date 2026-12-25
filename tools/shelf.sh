@@ -54,7 +54,7 @@ build() {
   local x; for x in "$o"/*; do [ "$(head -c 4 "$x" 2>/dev/null | tr -d '\0')" = $'\x7fELF' ] && echo "$id: ${x##*/}, $(($(stat -c %s "$x") / 1024)) KB, needs $(objdump -p "$x" | sed -n 's/.*NEEDED *//p' | tr '\n' ' '); $(du -sm "$o" | cut -f1) MB in all"; done; return 0; }
 case ${1:-} in
   build) shift; libs; bad=0; for g in "$@"; do build "$g" || bad=1; done; exit $bad ;;
-  needs) apt-get install -y -qq --no-install-recommends gcc g++ make cmake pkgconf patch binutils curl git ca-certificates xz-utils python3-pil libc6-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl-dev libgles-dev libasound2-dev libcurl4-openssl-dev libssl-dev libdeflate-dev libboost-dev libvorbis-dev libogg-dev libpng-dev libjpeg-dev >/dev/null ;;
+  needs) apt-get install -y -qq --no-install-recommends gcc g++ gdc make cmake pkgconf patch binutils curl git ca-certificates xz-utils python3-pil libc6-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl-dev libgles-dev libasound2-dev libcurl4-openssl-dev libssl-dev libdeflate-dev libboost-dev libvorbis-dev libogg-dev libpng-dev libjpeg-dev >/dev/null ;;
   sum) sum "$2" ;;
   pack) out=$2; shift 2; mkdir -p "$out"; for g in "$@"; do [ "$(cat "$B/shelf/$g.at" 2>/dev/null)" = "$(sum "$g")" ] || { echo "$g: build it first"; exit 1; }
       tar -C "$B/shelf/$g" --sort=name --mtime=@1766620800 --owner=0 --group=0 --numeric-owner --mode=u+rw,go=rX --format=gnu -cf "$out/$g.tar" .; f=$g-$(sha256sum "$out/$g.tar" | cut -c1-12).tar.xz; xz -T0 -6 <"$out/$g.tar" >"$out/$f"; rm "$out/$g.tar"

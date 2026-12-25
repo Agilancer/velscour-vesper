@@ -1,0 +1,3 @@
+The parts of the D language that a program carries with it, druntime and Phobos, are linked in: Copyright (C) 1999-2024 by The D Language Foundation and
+others, Boost Software License 1.0 (https://www.boost.org/LICENSE_1_0.txt), as the GNU compiler for D (GCC 14, https://gcc.gnu.org) has them. BindBC-SDL, by
+Michael D. Parker, too is under that licence.

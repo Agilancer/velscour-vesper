@@ -1,0 +1,11 @@
+title=Gunroar
+by=Kenta Cho
+about=A gunboat with guns that turn all round, and a fleet that has more of them. Sail up the screen as fast as you dare: the faster you go, the more each hit is worth.
+players=1-2
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/gunroar
+order=35
+needs=0.5.0
+exec=exec ./gunroar
+tint=2f7f8f
+with=abagames

@@ -1,0 +1,11 @@
+title=Torus Trooper
+by=Kenta Cho
+about=Down a tunnel at a speed that has no business being allowed, through walls of bullets, against the clock. Speed is the only way to win time.
+players=1
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/Torus_Trooper
+order=37
+needs=0.5.0
+exec=exec ./torustrooper
+tint=7a4fb0
+with=abagames

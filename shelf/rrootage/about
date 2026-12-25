@@ -1,0 +1,11 @@
+title=rRootage
+by=Kenta Cho
+about=One battleship after another, each made up on the spot and each with more guns than the last. Four ways to live through what they throw at you, forty stages in each.
+players=1
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/rrootage
+order=41
+needs=0.5.0
+exec=exec ./rrootage
+tint=4a4f9a
+with=abagames
