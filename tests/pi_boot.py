@@ -129,7 +129,10 @@ try:
     pi.do(ctl + 'launch cdogs'); t0 = time.time(); t = until(pi, ctl + 'state', r'playing cdogs ui=0', 420); ok('C-Dogs as well, which was made elsewhere', bool(t), f'{time.time() - t0:.0f} s')
     if t:
         print(pi.do('ps -eo rss,comm --sort=-rss | head -5; journalctl -b --no-pager -o cat -u vesper | grep "cdogs: "')[1])
-        if any('fakepad' in e for e in extra): pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); ok('a button reaches it', bool(until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "cdogs: "', 'the first button', 90))); time.sleep(20)
+        if any('fakepad' in e for e in extra):      # (C-Dogs shows itself while it loads and takes up the pads only later: what is pressed before that is nobody's. So it is pressed again until it is answered)
+            t0 = time.time(); t = None
+            while not t and time.time() - t0 < 120: pi.do('echo "a 1" >/tmp/pad; sleep 1; echo "a 0" >/tmp/pad'); t = until(pi, 'journalctl -b --no-pager -o cat -u vesper | grep "cdogs: "', 'the first button', 10)
+            ok('a button reaches it', bool(t), f'{time.time() - t0:.0f} s'); time.sleep(20)
         if any('grim' in e for e in extra): shot('cdogs')
         pi.do(ctl + 'quit'); ok('it leaves for home', bool(until(pi, ctl + 'state', r'home cdogs ui=[1-9]', 120)))
     # a stick, put in while it runs, and a game played from it with each of two cores
