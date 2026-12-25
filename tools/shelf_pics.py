@@ -87,6 +87,15 @@ def violetland():      # (Violet as her title shows her, closer, beside her name
     f = lambda z: ImageFont.truetype(f'{SRC}/{G}/src/fonts/xolonium/Xolonium-Bold.otf', z); d = ImageDraw.Draw(c); d.text((46, 262), 'VIOLET', font=f(122), fill=(74, 28, 104)); d.text((46, 384), 'LAND', font=f(122), fill=(74, 28, 104))
     dusk = lambda im: ImageChops.multiply(im, Image.merge('RGB', [Image.radial_gradient('L').resize(im.size).point(lambda v, z=z: int(255 - (255 - z) * min(1, v / 190) ** 1.6)) for z in (120, 84, 158)]))
     return dusk(c), cut(shot('1'), 240, 200, 1440), dusk(a.crop((262, 24, 602, 364)).resize((640, 640), Image.LANCZOS))
+def tuxfootball():      # (its own footballers, larger than it draws them: a shot, a slide that comes too late, a keeper before his net, the grass and its name)
+    D = 'src/data/graphics/'; up = lambda a, k: a.convert('RGBa').resize((int(a.width * k), int(a.height * k)), Image.LANCZOS).convert('RGBA'); man = lambda t, c, d, n: src(f'{D}{t}/{c}/{d}/{c}{n:04}.png')
+    def grass(w, h, k, at=0): t = Image.open(f'build/shelf/{G}/art/grass.png').convert('RGB'); t = t.resize((int(t.width * k), int(t.height * k)), Image.LANCZOS); im = Image.new('RGB', (w, h)); [im.paste(t, (x, y)) for x in range(-at, w, t.width) for y in range(0, h, t.height)]; return im
+    def net(k): t = Image.open(f'{SRC}/{G}/{D}goalpostbottom.tga').convert('RGB'); m = Image.eval(ImageChops.difference(t, Image.new('RGB', t.size, (0, 255, 0))).convert('L'), lambda v: 255 if v > 40 else 0); t.putalpha(m); return up(t, k)
+    def lay(im, a, x, y): im.paste(a, (int(x - a.width / 2), int(y - a.height / 2)), a)
+    c = grass(1280, 720, 1.9, 180); lay(c, net(1.75), 640, 96); d = ImageDraw.Draw(c); d.rectangle((0, 214, 1280, 224), fill=(214, 232, 208)); lay(c, up(man('team1_goalie', 'running', 's', 1), 4.4), 730, 268)
+    lay(c, up(man('team1', 'tackling', 'e', 13), 6.2), 330, 420); lay(c, up(man('team2', 'running', 'ne', 5), 6.2), 650, 470); lay(c, up(src(D + 'football.png'), 6), 868, 420); lay(c, up(src(D + 'tuxfootball.png'), 1.62), 640, 638)
+    o = grass(640, 640, 2, 60); lay(o, up(man('team2', 'running', 'se', 9), 9), 350, 300); lay(o, up(src(D + 'football.png'), 11), 470, 520)
+    return c, shot('1').crop((0, 0, 1280, 720)), o
 def lbreakouthd():      # (its own title, closer; a level of its own; the ball coming down on the paddle, larger than it draws them)
     t = lambda n: src(f'src/src/themes/Standard/{n}.png'); up = lambda a, k: a.convert('RGBa').resize((int(a.width * k), int(a.height * k)), Image.LANCZOS).convert('RGBA')
     a = src('src/src/themes/Standard/menuback.jpg').convert('RGB'); b = a.crop((0, 0, 1440, 810)).resize((1280, 720), Image.LANCZOS); w = shot('1').crop((0, 0, 1422, 800)).resize((1280, 720), Image.LANCZOS)
@@ -229,9 +238,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland', 'tuxfootball'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland') or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland', 'tuxfootball') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
