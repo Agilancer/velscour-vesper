@@ -1,0 +1,2541 @@
+diff --git a/dat/d/helpfile.txt b/dat/d/helpfile.txt
+index 9c37b1f..cd38e3d 100644
+--- a/dat/d/helpfile.txt
++++ b/dat/d/helpfile.txt
+@@ -6,9 +6,9 @@
+ 
+ !---------------------------------------------------------------------
+ 
+-To navigate this help file, use the up and down arrow keys. Press
+-ENTER to activate links. Press ESC to return to the game. You can 
+-access this help file at any time by pressing 'H'.
++Stick or cross, up and down: through the lines. Left and right: a
++page. A: follow a link. B: back to this page, and from here to the
++game. In the dome, START and then Y opens this help file.
+                           
+ !Table of Contents
+                           
+@@ -54,9 +54,9 @@ your goal.
+ !-- PSI --
+ 
+ PSI is a powerful, imprecise force. Often viewed as a form of modern
+-magic, PSI can be weilded to a limited extent by beings (see PSI
++magic, PSI can be wielded to a limited extent by beings (see PSI
+ users) that have an unusual level of mental awareness. PSI exists as
+-a flow that can be fashioned into a single-use tool for the weilder to
++a flow that can be fashioned into a single-use tool for the wielder to
+ use.
+ 
+ As PSI is very difficult to shape precisely, PSI users often
+@@ -127,23 +127,22 @@ out what the problem was and restore the Dome to its original state.
+ 
+ !---------------------------------------------------------------------
+ 
+-Arrow keys - Move around. To walk through doors, simply walk up to
+-             them and push against them.
++Stick, cross - Move around. To walk through doors, simply walk up to
++               them and push against them.
+ 
+-Space      - Charge your PSI circuit.
++A or RT      - Held: charge your PSI circuit. Let go: strike.
+ 
+-Escape     - Exit the game.
++X or B       - Activate a trigger tile that you are standing on: open
++               a chest, enhance yourself, record your journey, travel
++               between checkpoints.
+ 
+-H          - View the help file.
++Y or BACK    - View the map. Stick or cross scrolls around it, faster
++               while RT is held; B closes it.
+ 
+-Tab        - View the map (you can then use the arrow keys to scroll
+-             around the map.
++START        - Pause the game. Then Y opens this help file, and BACK
++               leaves the dome.
+ 
+-Enter      - Activate a trigger tile that you are standing on.
+-             Enter is also used for various other things, such as
+-             for reading in-game dialogue.
+-             
+-P          - Pause the game.
++A            - In dialogue: go on.
+ 
+ ?default?Return to top
+ :dungeon
+@@ -162,7 +161,7 @@ some points of interest to look out for.
+ !----------------------------------
+ 
+ Trigger tiles are special tiles that cover the floor of the dungeon,
+-and can be activated by standing on top of them and pressing Enter.
++and can be activated by standing on top of them and pressing X.
+ 
+ !Checkpoint tiles
+ 
+@@ -172,7 +171,7 @@ natural vitality, will restore your being if you perish within the
+ Dome.
+ 
+ The process can also be used to warp yourself between tiles with no
+-cost, by pressing Enter while on one of them.
++cost, by pressing X while on one of them.
+ 
+ !PSI Enhancement tiles
+ 
+@@ -197,7 +196,7 @@ at the moment until more shadow creatures are destroyed.
+ 
+ These tiles use their own supply of PSI to record your current
+ state, allowing you to come back to the Dome if you decide to leave
+-for a while. They do this upon activation with the Enter key.
++for a while. They do this upon activation with the X button.
+ 
+ ?circuit?Your PSI Circuit and You
+ 
+@@ -248,7 +247,7 @@ defence.
+ 
+ !Offence
+ 
+-By holding down the spacebar, you can charge your offensive PSI
++By holding down A, you can charge your offensive PSI
+ circuit and unleash it on surrounding foes. Creatures made up of PSI
+ that are hit by this force will crystallise and break down into PSI
+ crystals that can be collected.
+@@ -277,7 +276,7 @@ your offensive PSI circuit charges and recovers respectively. In
+ addition, upgrading these values also increases the maximum charge
+ possible for your circuit, necessary for destroying the most powerful
+ enemies. These can be upgraded by standing on the necessary enhance
+-tiles and pressing Enter when you have sufficient PSI crystals.
++tiles and pressing X when you have sufficient PSI crystals.
+ 
+ !Defence
+ 
+@@ -308,7 +307,7 @@ tile.
+ Your PSI also enhances your ability to recall facts and visualise them
+ accurately. As a result of this, you will remember the layout of the
+ portions of the Dome you have explored so far, and can visualise this
+-information by pressing Tab. This will show a map that you can scroll
++information by pressing Y. This will show a map that you can scroll
+ around, and can be very useful for finding your way around the Dome.
+ 
+ !PSI vitality
+@@ -368,6 +367,8 @@ the same way that it would normally.
+     Beta testing:               Wervyn
+     
+     Fixes and Android port:     Sylvain Beucler
++    
++    Songs on the console:       C-Dogs SDL (see the credits at the end)
+ 
+ Meritous is free software, and you are welcome to redistribute it
+ under certain conditions; see the GNU GPL for details.
+@@ -375,6 +376,5 @@ http://gnu.org/licenses/gpl.html
+ There is NO WARRANTY, to the extent permitted by law.
+ 
+ Homepage: http://asceai.net/meritous/
+-Source code: https://gitorious.org/meritous
+ 
+ ?default?Return to top
+diff --git a/src/audio.c b/src/audio.c
+index 20ed215..0b87bc6 100644
+--- a/src/audio.c
++++ b/src/audio.c
+@@ -24,24 +24,14 @@
+ #include <math.h>
+ #include <SDL.h>
+ #include <SDL_image.h>
+-#include <SDL_mixer.h>
+ #include <string.h>
+ 
+ #include "levelblit.h"
+ #include "mapgen.h"
+ #include "boss.h"
+ 
+-Mix_Music *bgm_music = NULL;
+ int bgm_track = -1;
+-
+-Mix_Chunk *c_sample[16] = {NULL};
+-
+-void InitAudio()
+-{
+-	Mix_OpenAudio(44100, AUDIO_S16, 2, 4096);
+-	Mix_VolumeMusic(112);
+-	Mix_AllocateChannels(16);
+-}
++static int bgm_loud = 96;
+ 
+ void BackgroundMusic();
+ void CircuitHum();
+@@ -54,105 +44,23 @@ void MusicUpdate()
+ 
+ void CircuitHum()
+ {
+-	int hum_vol = 0;
+-	static int hum_play = 0;
++	static const char up[] = DATADIR "/a/circuitcharge.wav", again[] = DATADIR "/a/circuitrecover.wav";
+ 	
+-	if (magic_circuit == 0) {
+-		hum_vol = 0;
+-		if (hum_play != 0) {
+-			Mix_HaltChannel(0);
+-			hum_play = 0;
+-		}
+-	}
+-	if (magic_circuit > 0) {
+-		hum_vol = (circuit_size * 24 / 3000)+12;
+-		hum_vol = (magic_circuit * 96 / circuit_size) * hum_vol / 36 + 32;
+-		
+-		if (hum_play != 1) {
+-			if (hum_play == 2) {
+-				Mix_HaltChannel(0);
+-				Mix_FreeChunk(c_sample[0]);
+-			}
+-			c_sample[0] = Mix_LoadWAV(DATADIR "/a/circuitcharge.wav");
+-			Mix_PlayChannel(0, c_sample[0], -1);
+-			hum_play = 1;
+-		}
+-	}
+-	if (magic_circuit < 0) {
+-		hum_vol = (circuit_size - (magic_circuit + circuit_size)) * 80 / 3000;
+-		if (hum_play != 2) {
+-			if (hum_play == 1) {
+-				Mix_HaltChannel(0);
+-				Mix_FreeChunk(c_sample[0]);
+-			}
+-			c_sample[0] = Mix_LoadWAV(DATADIR "/a/circuitrecover.wav");
+-			Mix_PlayChannel(0, c_sample[0], -1);
+-			hum_play = 2;
+-		}
+-	}
+-	
+-	Mix_Volume(0, hum_vol);
+-}
+-
+-int IsBackgroundMusicFile(char *buffer, int track, char *suffix)
+-{
+-	/* Figure out the filename */
+-	sprintf(buffer, DATADIR "/m/track%d.%s",
+-	    track, suffix);
+-
+-	/* See if the file exists */
+-	FILE *fp;
+-	if ((fp = fopen(buffer, "rb")) != NULL) {
+-		fclose(fp);
+-		return 1;
+-	}
+-	return 0;
+-}
+-
+-void PlayBackgroundMusic(int track)
+-{
+-	/* Setup variables */
+-	char filename[64];
+-	int found_track = 0;
+-
+-	/* See if we have a file of the appropriate type. */
+-	if (!found_track)
+-		found_track = IsBackgroundMusicFile(filename, track, "ogg");
+-	if (!found_track)
+-		found_track = IsBackgroundMusicFile(filename, track, "mp3");
+-	if (!found_track)
+-		found_track = IsBackgroundMusicFile(filename, track, "s3m");
+-	if (!found_track)
+-		found_track = IsBackgroundMusicFile(filename, track, "xm");
+-	if (!found_track)
+-		found_track = IsBackgroundMusicFile(filename, track, "mod");
+-
+-	/* Play the selected music */
+-	if (found_track) {
+-		bgm_music = Mix_LoadMUS(filename);
+-		Mix_PlayMusic(bgm_music, -1);
+-	}
+-
+-	/* Always save the track to reduce load */
+-	bgm_track = track;
++	if (magic_circuit == 0 || game_paused) vv_hum(NULL, 0);
++	else if (magic_circuit > 0) vv_hum(up, (magic_circuit * 96 / circuit_size) * ((circuit_size * 24 / 3000)+12) / 36 + 32);
++	else vv_hum(again, (circuit_size - (magic_circuit + circuit_size)) * 80 / 3000);
+ }
+ 
+ void TitleScreenMusic()
+ {
+-	int new_track = 5;
+-	if (bgm_track != -1) {
+-		Mix_HaltMusic();
+-		Mix_FreeMusic(bgm_music);
+-		bgm_music = NULL;
+-	}
+-	
+-	PlayBackgroundMusic(new_track);
++	vv_hum(NULL, 0);
++	vv_music(bgm_track = 5, 112);
+ }
+ 
+ void BackgroundMusic()
+ {
+ 	int new_track = -1;
+-	Mix_VolumeMusic(96);
++	bgm_loud = 96;
+ 	
+ 	if (rooms[player_room].s_dist <= 15) {
+ 			new_track = 0;
+@@ -200,7 +108,7 @@ void BackgroundMusic()
+ 			} else {
+ 				new_track = 7 + current_boss;
+ 			}
+-			Mix_VolumeMusic(128);
++			bgm_loud = 128;
+ 		} else {
+ 			new_track = -1;
+ 		}
+@@ -210,45 +118,13 @@ void BackgroundMusic()
+ 		new_track = 11;
+ 	}
+ 	
+-	if (new_track == bgm_track) return;
+-
+-	if (bgm_track != -1) {
+-		Mix_HaltMusic();
+-		Mix_FreeMusic(bgm_music);
+-		bgm_music = NULL;
+-	}
+-	if (new_track != -1) {
+-		PlayBackgroundMusic(new_track);
+-	}
++	vv_music(new_track, bgm_loud);
+ 	bgm_track = new_track;
+ }
+ 
+-int SND_GetChannel()
+-{
+-	int i;
+-	
+-	for (i = 8; i < 16; i++) {
+-		if (Mix_Playing(i) == 0) {
+-			if (c_sample[i] != NULL) {
+-				Mix_FreeChunk(c_sample[i]);
+-				c_sample[i] = NULL;
+-			}
+-			return i;
+-		}
+-	}
+-	return -1;
+-}
+-
+ void SND_Play(char *filename, int vol)
+ {
+-	int ch;
+-		
+-	ch = SND_GetChannel();
+-	if (ch != -1) {
+-		c_sample[ch] = Mix_LoadWAV(filename);
+-		Mix_Volume(ch, vol);
+-		Mix_PlayChannel(ch, c_sample[ch], 0);
+-	}
++	vv_play(filename, vol);
+ }
+ 
+ void SND_Pos(char *filename, int vol, int dist)
+diff --git a/src/boss.c b/src/boss.c
+index f0dafde..16af542 100644
+--- a/src/boss.c
++++ b/src/boss.c
+@@ -402,10 +402,11 @@ void BossDialog()
+ 		} else {
+ 			ypos = 466 - lines * 10 - 14;
+ 		}
+-		DrawRect(0, ypos, 640, lines * 10 + 14, 0);
+-		DrawRect(2, ypos+2, 636, lines * 10 + 10, 40);
+-		DrawRect(4, ypos+4, 632, lines * 10 + 6, 80);
+-		draw_text(8, ypos+8, i18n_nonempty(dtext[dialog_set][boss_dlg-1].txt), 255);
++		DrawRect(0, ypos, VW, lines * 10 + 14, 0);
++		DrawRect(2, ypos+2, VW-4, lines * 10 + 10, 40);
++		DrawRect(4, ypos+4, VW-8, lines * 10 + 6, 80);
++		draw_text(VW - 24, ypos + lines * 10 - 2, "A", (SDL_GetTicks() / 400) % 2 ? 255 : 160);
++		draw_text(8 + WIDER/2, ypos+8, i18n_nonempty(dtext[dialog_set][boss_dlg-1].txt), 255);
+ 	}
+ }
+ 
+@@ -565,18 +566,18 @@ void DrawBossHP(int bar_length)
+ 	to.y = 29;
+ 	
+ 	if (boss_hp_icon == NULL) {
+-		boss_hp_icon = IMG_Load(DATADIR "/i/boss_icon.png");
++		boss_hp_icon = vv_load(DATADIR "/i/boss_icon.png");
+ 	}
+ 	SDL_BlitSurface(boss_hp_icon, NULL, screen, &to);
+-	DrawRect(16, 28, 624, 17, 0);
+-	DrawRect(17, 29, 622, 15, 32);
+-	DrawRect(18, 30, 620, 13, 64);
++	DrawRect(16, 28, WIDER + 624, 17, 0);
++	DrawRect(17, 29, WIDER + 622, 15, 32);
++	DrawRect(18, 30, WIDER + 620, 13, 64);
+ 	
+ 	draw_col = 128 + (boss_hp * 127 / 1000);
+ 	if (bar_length < 100) {
+-		draw_amt = bar_length * 614 / 100;
++		draw_amt = bar_length * (WIDER + 614) / 100;
+ 	} else {
+-		draw_amt = boss_hp * 614 / 1000;
++		draw_amt = boss_hp * (WIDER + 614) / 1000;
+ 	}
+ 	
+ 	DrawRect(20, 32, draw_amt+2, 9, draw_col * 2 / 3);
+@@ -681,7 +682,7 @@ void DrawBoss()
+ 			
+ 			SDL_Rect drawpos;
+ 			if (boss_spr == NULL) {
+-				boss_spr = IMG_Load(DATADIR "/i/boss1.png");
++				boss_spr = vv_load(DATADIR "/i/boss1.png");
+ 				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 			}
+ 			
+@@ -735,7 +736,7 @@ void DrawBoss()
+ 
+ 			SDL_Rect drawpos;
+ 			if (boss_spr == NULL) {
+-				boss_spr = IMG_Load(DATADIR "/i/boss2.png");
++				boss_spr = vv_load(DATADIR "/i/boss2.png");
+ 				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 			}
+ 			
+@@ -804,7 +805,7 @@ void DrawBoss()
+ 			SDL_Rect drawfrom, drawpos;
+ 						
+ 			if (boss_spr == NULL) {
+-				boss_spr = IMG_Load(DATADIR "/i/boss3.png");
++				boss_spr = vv_load(DATADIR "/i/boss3.png");
+ 				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 			}
+ 			
+@@ -874,7 +875,7 @@ void DrawBoss()
+ 			static SDL_Surface *boss_spr = NULL;
+ 			
+ 			if (boss_spr == NULL) {
+-				boss_spr = IMG_Load(DATADIR "/i/boss4.png");
++				boss_spr = vv_load(DATADIR "/i/boss4.png");
+ 				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 			}
+ 			
+@@ -1631,12 +1632,17 @@ void BC_BossDying()
+ 					} else {
+ 						if (endpics[0] == NULL) {
+ 							if (training) {
+-								endpics[0] = IMG_Load(DATADIR "/i/wuss_ending.png");
++								SDL_Rect talk[3] = {{0, 345, 400 + WIDER/2, 135}, {0, 412, VW, 68}, {490, 398, 105, 16}};
++								endpics[0] = vv_wide(DATADIR "/i/wuss_ending.png");
++								SDL_FillRect(endpics[0], &talk[0], 255);	/* (a private talk of its makers stood here) */
++								SDL_FillRect(endpics[0], &talk[1], 255);
++								SDL_FillRect(endpics[0], &talk[2], 255);
+ 							} 
+ 						}
+ 						
+ 						if (training) {
+ 							SDL_BlitSurface(endpics[0], NULL, screen, NULL);
++							vv_middle(440, "A  back to the title", 120);
+ 						} else {
+ 							show_ending = 1;
+ 						}
+diff --git a/src/demon.c b/src/demon.c
+index 5a0a32d..1d61c2f 100644
+--- a/src/demon.c
++++ b/src/demon.c
+@@ -797,34 +797,34 @@ struct bullet *FireLaser(int x, int y, struct enemy *firer, float dir, int fire_
+ 
+ void InitEnemySprites()
+ {
+-	enemy_sprites[0] = IMG_Load(DATADIR "/i/mons1.png");
++	enemy_sprites[0] = vv_load(DATADIR "/i/mons1.png");
+ 	SDL_SetColorKey(enemy_sprites[0], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[1] = IMG_Load(DATADIR "/i/mons2.png");
++	enemy_sprites[1] = vv_load(DATADIR "/i/mons2.png");
+ 	SDL_SetColorKey(enemy_sprites[1], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[2] = IMG_Load(DATADIR "/i/mons3.png");
++	enemy_sprites[2] = vv_load(DATADIR "/i/mons3.png");
+ 	SDL_SetColorKey(enemy_sprites[2], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[3] = IMG_Load(DATADIR "/i/mons4.png");
++	enemy_sprites[3] = vv_load(DATADIR "/i/mons4.png");
+ 	SDL_SetColorKey(enemy_sprites[3], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[4] = IMG_Load(DATADIR "/i/mons5.png");
++	enemy_sprites[4] = vv_load(DATADIR "/i/mons5.png");
+ 	SDL_SetColorKey(enemy_sprites[4], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[5] = IMG_Load(DATADIR "/i/mons6.png");
++	enemy_sprites[5] = vv_load(DATADIR "/i/mons6.png");
+ 	SDL_SetColorKey(enemy_sprites[5], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[6] = IMG_Load(DATADIR "/i/mons7.png");
++	enemy_sprites[6] = vv_load(DATADIR "/i/mons7.png");
+ 	SDL_SetColorKey(enemy_sprites[6], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[7] = IMG_Load(DATADIR "/i/mons8.png");
++	enemy_sprites[7] = vv_load(DATADIR "/i/mons8.png");
+ 	SDL_SetColorKey(enemy_sprites[7], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[8] = IMG_Load(DATADIR "/i/mons9.png");
++	enemy_sprites[8] = vv_load(DATADIR "/i/mons9.png");
+ 	SDL_SetColorKey(enemy_sprites[8], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+-	enemy_sprites[9] = IMG_Load(DATADIR "/i/mons10.png");
++	enemy_sprites[9] = vv_load(DATADIR "/i/mons10.png");
+ 	SDL_SetColorKey(enemy_sprites[9], SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 
+-	reticle = IMG_Load(DATADIR "/i/reticle.png");
++	reticle = vv_load(DATADIR "/i/reticle.png");
+ 	SDL_SetColorKey(reticle, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 
+-	inrange = IMG_Load(DATADIR "/i/inrange.png");
++	inrange = vv_load(DATADIR "/i/inrange.png");
+ 	SDL_SetColorKey(inrange, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 
+-	invis_enemy = IMG_Load(DATADIR "/i/hidden_monster.png");
++	invis_enemy = vv_load(DATADIR "/i/hidden_monster.png");
+ 	SDL_SetColorKey(invis_enemy, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ }
+ 
+@@ -1816,7 +1816,7 @@ void DrawEnemy(struct enemy *e, SDL_Surface *scr)
+ 	
+ 	if (e->teleport_v < 24) {
+ 		if (teleflash == NULL) {
+-			teleflash = IMG_Load(DATADIR "/i/teleflash.png");
++			teleflash = vv_load(DATADIR "/i/teleflash.png");
+ 			SDL_SetColorKey(teleflash, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 		}
+ 
+@@ -1856,7 +1856,7 @@ void DrawBullet(struct bullet *b)
+ 	}
+ 	if (b->img == 1) {
+ 		if (d_star_big == NULL) {
+-			d_star_big = IMG_Load(DATADIR "/i/star1.png");
++			d_star_big = vv_load(DATADIR "/i/star1.png");
+ 			SDL_SetColorKey(d_star_big, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 		}
+ 		
+@@ -1943,7 +1943,7 @@ void DrawBullet(struct bullet *b)
+ 	}
+ 	if (b->img == 3) {
+ 		if (d_star_small == NULL) {
+-			d_star_small = IMG_Load(DATADIR "/i/star2.png");
++			d_star_small = vv_load(DATADIR "/i/star2.png");
+ 			SDL_SetColorKey(d_star_small, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 		}
+ 		if (b->dying == 0) {
+@@ -2007,7 +2007,7 @@ void DrawBullet(struct bullet *b)
+ 	}
+ 	if (b->img == 6) {
+ 		if (d_star_ls == NULL) {
+-			d_star_ls = IMG_Load(DATADIR "/i/star3.png");
++			d_star_ls = vv_load(DATADIR "/i/star3.png");
+ 			SDL_SetColorKey(d_star_ls, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 		}
+ 		if (b->dying == 0) {
+@@ -2061,7 +2061,7 @@ void DrawGem(struct diamond *g)
+ 	if (g->delete_me) return;
+ 
+ 	if (d_sprite == NULL) {
+-		d_sprite = IMG_Load(DATADIR "/i/gem.png");
++		d_sprite = vv_load(DATADIR "/i/gem.png");
+ 		SDL_SetColorKey(d_sprite, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 		hp_icon[0] = 3;
+ 		hp_icon[1] = 0;
+@@ -2153,8 +2153,8 @@ void DrawEntities()
+ 				t = els->e;
+ 				if (((!t->delete_me)&&((t->room != player_room)||(t->enemy_type == 9)))&&(t->active == 0)) {
+ 					if ((t->x+24 >= scroll_x) && (t->y+24 >= scroll_y)) {
+-						if (t->x-24 <= (scroll_x+639)) {
+-							if (t->y-24 <= (scroll_y+479)) {
++						if (t->x-24 <= (scroll_x+VW-1)) {
++							if (t->y-24 <= (scroll_y+VH-1)) {
+ 								if ((rooms[t->room].room_type != 2) && (rooms[t->room].room_type != 3)) {
+ 									DrawInvisible(t->x, t->y);
+ 								}
+@@ -2542,12 +2542,14 @@ void SoupUpEnemies()
+ 	}
+ }
+ 
++static int NActiveRooms = 0;
++
+ void CurseSingleEnemy(struct enemy *e)
+ {
+ 	static int ActiveRooms[3000];
+-	static int NActiveRooms = 0;
+ 	int i;
+ 	int rm;
++	int tries = 0;
+ 	
+ 	if (NActiveRooms == 0) {
+ 		for (i = 0; i < 3000; i++) {
+@@ -2559,6 +2561,12 @@ void CurseSingleEnemy(struct enemy *e)
+ 
+ 	rm = ActiveRooms[rand()%NActiveRooms];
+ 	while ((rooms[rm].enemies > 3) || (rooms[rm].visited == 0)) {
++		if (++tries > 9000) {	/* (who has seen but few rooms has no place left for all of them: it looked for one for ever) */
++			e->delete_me = 1;
++			killed_enemies++;
++			rooms[e->room].enemies--;
++			return;
++		}
+ 		rm = ActiveRooms[rand()%NActiveRooms];
+ 	}
+ 
+@@ -2588,6 +2596,7 @@ void CurseEnemies()
+ 	int i = 0;
+ 	
+ 	e = enemy_stack;
++	NActiveRooms = 0;	/* (another journey is another dome) */
+ 	
+ 	while (e != NULL) {
+ 		if (e->delete_me == 0) {
+diff --git a/src/ending.c b/src/ending.c
+index 4b75169..82d0e40 100644
+--- a/src/ending.c
++++ b/src/ending.c
+@@ -48,12 +48,13 @@ SDL_Color ending_pal[256];
+ 
+ void UpdatePalette()
+ {
+-	SDL_SetPalette(screen, SDL_PHYSPAL, ending_pal, 0, 256);
++	vv_palette(ending_pal);
+ }
+ 
+ void DrawCredits();
+ 
+ int credits_scroll = 0;
++static int credits_done = 0;
+ 
+ int EndingEvents()
+ {
+@@ -65,20 +66,9 @@ int EndingEvents()
+ 	
+ 	MusicUpdate();
+ 	
+-	while (SDL_PollEvent(&event)) {
+-		if (event.type == SDL_KEYDOWN) {
+-			switch (event.key.keysym.sym) {
+-				case SDLK_ESCAPE:
+-					return 1;
+-					break;
+-				default:
+-					break;
+-			}
+-		}
+-		if (event.type == SDL_QUIT) {
+-			return 1;
+-		}
+-	}
++	while (vv_poll(&event)) if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) return 1;
++	if (vv_new() & (DO_START | DO_BACK)) return 1;
++	if (credits_done && (vv_new() & (DO_A | DO_B | DO_X | DO_Y))) return 1;
+ 	
+ 	return 0;
+ }
+@@ -88,9 +78,9 @@ void ShowEnding()
+ 	int i;
+ 	
+ 	if (streamspr == NULL) {
+-		streamspr = IMG_Load(DATADIR "/i/stream.png");
++		streamspr = vv_load(DATADIR "/i/stream.png");
+ 		SDL_SetColorKey(streamspr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+-		glitter = IMG_Load(DATADIR "/i/glitter.png");
++		glitter = vv_load(DATADIR "/i/glitter.png");
+ 		SDL_SetColorKey(glitter, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 	}
+ 	
+@@ -116,7 +106,15 @@ void ShowEnding()
+ 		if (EndingEvents()) return;
+ 	}
+ 	
+-	Paint(0, 0, 22, 27, DATADIR "/d/cstream.loc");
++	/* the stream runs on to both sides, for the TV is wider than the picture it was drawn for */
++	Paint(4, 0, 22, 27, DATADIR "/d/cstream.loc");
++	{
++		int x, y;
++		for (y = 0; y < 27; y++) {
++			for (x = 0; x < 4; x++) Put(x, y, Get(4, y), GetRoom(x, y));
++			for (x = 26; x < 34; x++) Put(x, y, Get(25, y), GetRoom(x, y));
++		}
++	}
+ 	
+ 	if (player_shield < 30) {
+ 		for (i = 0; i < 400; i++) {
+@@ -159,6 +157,7 @@ void ShowEnding()
+ 	}
+ 	
+ 	credits_scroll = 0;
++	credits_done = 0;
+ 	for (;;) {
+ 		DrawCredits();
+ 		EndCycle(0);
+@@ -179,7 +178,7 @@ char *SText[15] = {	N_("Merit released the locks on the PSI flowing through the
+ 					N_("Eventually, PSI users grew so adept at manipulating the"),
+ 					N_("diluted flows of PSI that they were capable of the same things"),
+ 					N_("as before. Each PSI user would keep their own individual"),
+-					N_("reserves of PSI for when they needed to weild greater power,"),
++					N_("reserves of PSI for when they needed to wield greater power,"),
+ 					N_("and the balance of power was restored.") };
+ 					
+ char *STextV[15] = { N_("Merit decided to assume the role of custodian over the Orcus"),
+@@ -206,10 +205,10 @@ void DrawSText(int t)
+ 	int cl = 350 - t;
+ 	
+ 	for (i = 0; i < 64; i++) {
+-		DrawRect(0, i * 15 - offset, 640, 15, (64 - i) * cl / 350);
++		DrawRect(0, i * 15 - offset, VW, 15, (64 - i) * cl / 350);
+ 	}
+ 	for (i = 64; i < 128; i++) {
+-		DrawRect(0, i * 15 - offset, 640, 15, (i - 64) * cl / 350);
++		DrawRect(0, i * 15 - offset, VW, 15, (i - 64) * cl / 350);
+ 	}
+ 	
+ 	if (t < 300) {
+@@ -218,13 +217,13 @@ void DrawSText(int t)
+ 			if (c < 0) c = 0;
+ 			if (c > 255) c = 255;
+ 			
+-			draw_text(68, 150+i*12, i18n_nonempty(SText[i]), 255-c);
++			draw_text(68 + WIDER/2, 150+i*12, i18n_nonempty(SText[i]), 255-c);
+ 		}
+ 	} else {
+ 		for (i = 0; i < 15; i++) {
+ 			c = 5 + (t-300) * 5;
+ 			
+-			draw_text(68, 150+i*12, i18n_nonempty(SText[i]), 255-c);
++			draw_text(68 + WIDER/2, 150+i*12, i18n_nonempty(SText[i]), 255-c);
+ 		}
+ 	}
+ 	
+@@ -239,10 +238,10 @@ void DrawSTextV(int t)
+ 	int cl = 350 - t;
+ 	
+ 	for (i = 0; i < 64; i++) {
+-		DrawRect(0, i * 15 - offset, 640, 15, (64 - i) * cl / 350);
++		DrawRect(0, i * 15 - offset, VW, 15, (64 - i) * cl / 350);
+ 	}
+ 	for (i = 64; i < 128; i++) {
+-		DrawRect(0, i * 15 - offset, 640, 15, (i - 64) * cl / 350);
++		DrawRect(0, i * 15 - offset, VW, 15, (i - 64) * cl / 350);
+ 	}
+ 	
+ 	if (t < 300) {
+@@ -251,13 +250,13 @@ void DrawSTextV(int t)
+ 			if (c < 0) c = 0;
+ 			if (c > 255) c = 255;
+ 			
+-			draw_text(68, 150+i*12, i18n_nonempty(STextV[i]), 255-c);
++			draw_text(68 + WIDER/2, 150+i*12, i18n_nonempty(STextV[i]), 255-c);
+ 		}
+ 	} else {
+ 		for (i = 0; i < 15; i++) {
+ 			c = 5 + (t-300) * 5;
+ 			
+-			draw_text(68, 150+i*12, i18n_nonempty(STextV[i]), 255-c);
++			draw_text(68 + WIDER/2, 150+i*12, i18n_nonempty(STextV[i]), 255-c);
+ 		}
+ 	}
+ 	
+@@ -277,7 +276,7 @@ void InitParticleStorm()
+ 	int i;
+ 	
+ 	for (i = 0; i < 500; i++) {
+-		pt_x[i] = 320;
++		pt_x[i] = MID;
+ 		pt_y[i] = 960;
+ 		pt_vx[i] = (float)(rand()%101) / 33.333 - 1.5;
+ 		pt_vy[i] = (float)(rand()%101) / 10.0 - 16.1;
+@@ -291,23 +290,20 @@ char *credits[] = {
+ 	N_("Graphics:                   Lancer-X/Asceai"),
+ 	N_("Programming:                Lancer-X/Asceai"),
+ 	N_("Sound Effects:              Various (public domain) sources"),
+-	N_("Music:                      Various artists"),
+ 	N_("Beta testing:               Quasar"),
+ 	N_("Beta testing:               Terryn"),
+ 	N_("Beta testing:               Wervyn"),
+-	N_("\"Ambient Light\"       Vogue of Triton"),
+-	N_("\"Battle of Ragnarok\"  Frostbite"),
+-	N_("\"Dragon Cave\"         TICAZ"),
+-	N_(" cavern.xm            Unknown"),
+-	N_("\"Caverns Boss\"        Alexis Janson"),
+-	N_("\"Forest Boss\"         Alexis Janson"),
+-	N_("\"Catacombs Boss\"      Alexis Janson"),
+-	N_("\"Fear 2\"              Mick Rippon"),
+-	N_("\"The Final Battle\"    Goose/CéDA & iNVASiON"),
+-	N_("\"Ice Frontier\"        Skaven/FC"),
+-	N_("\"KnarkLoader 1.0\"     Rapacious"),
+-	N_("\"RPG-Battle\"          Cyn"),
+-	N_("\"Metallic Forest\"     Joseph Fox")
++	N_("Songs on the console:       from C-Dogs SDL"),
++	N_("\"The 9th Circle\"            Joth"),
++	N_("\"Party Sector\"              Joth"),
++	N_("\"Space\"                     Alexandr Zhelanov"),
++	N_("\"Futuristic junk\"           Alexandr Zhelanov"),
++	N_("\"CyberPunk Melodies\"        Alexandr Zhelanov"),
++	N_("\"Epic Fall\"                 Alexandr Zhelanov"),
++	N_("\"Metamorphosis ver. 2\"      VocalMix"),
++	N_("\"Red Doors v2.0\"            Matthew Pablo"),
++	N_("\"Dynamic Action Music\"      ViRiX"),
++	N_("\"Crashed Ship\"              Ted Kerr")
+ };
+ 
+ void DrawCredits()
+@@ -323,18 +319,19 @@ void DrawCredits()
+ 	
+ 	finish_point = 400 + (n_credits * 50);
+ 	
+-	draw_to.x = 384;
++	draw_to.x = 384 + WIDER;
+ 	draw_to.y = 352;
+ 	
+ 	SDL_FillRect(screen, NULL, 0);
+ 	
+ 	if (fin == NULL) {
+-		fin = IMG_Load(DATADIR "/i/fin.png");
++		fin = vv_load(DATADIR "/i/fin.png");
+ 		
+-		theend[0] = IMG_Load(DATADIR "/i/theend.png");
+-		theend[1] = IMG_Load(DATADIR "/i/true_end.png");
++		theend[0] = vv_wide(DATADIR "/i/theend.png");
++		theend[1] = vv_wide(DATADIR "/i/true_end.png");
+ 	}
+ 	
++	credits_done = credits_scroll >= (finish_point + 160);
+ 	if (credits_scroll >= (finish_point + 80)) {
+ 		SDL_BlitSurface(theend[(player_shield == 30)], NULL, screen, NULL);
+ 	} else {
+@@ -347,7 +344,7 @@ void DrawCredits()
+ 			
+ 			if ((ypos >= 0)&&(ypos < 480)) {
+ 				c = 255 - abs(ypos - 240);
+-				draw_text(120, ypos, i18n_nonempty(credits[i]), c);
++				draw_text(120 + WIDER/2, ypos, i18n_nonempty(credits[i]), c);
+ 			}
+ 		}
+ 		
+@@ -404,7 +401,7 @@ void RunParticleStorm(int offset)
+ 	int i;
+ 	
+ 	for (i = 0; i < 64; i++) {
+-		DrawRect(0, i * 15 - offset, 640, 15, 64 - i);
++		DrawRect(0, i * 15 - offset, VW, 15, 64 - i);
+ 	}
+ 	
+ 	for (i = 0; i < 500; i++) {
+@@ -444,7 +441,8 @@ void RunParticleStorm(int offset)
+ void DrawStream(int t)
+ {
+ 	int i;
+-	int scr_x = 32;
++	const int man = 344 + 4*32;	/* where he stands */
++	int scr_x = man + 8 - MID;
+ 	int scr_y = 0;
+ 	int strm_scrl;
+ 	SDL_Rect draw_from, draw_to;
+@@ -457,7 +455,7 @@ void DrawStream(int t)
+ 	
+ 
+ 	if (t >= 300) {
+-		scr_x = 32 + rand()%32 - rand()%32;
++		scr_x += rand()%32 - rand()%32;
+ 		scr_y = rand()%8;
+ 	}
+ 	
+@@ -466,9 +464,9 @@ void DrawStream(int t)
+ 	}
+ 	
+ 	DrawLevel(scr_x, scr_y, 0, 0);
+-	DrawPlayer(344 - scr_x, 228 - scr_y, 0, 0);
++	DrawPlayer(man - scr_x, 228 - scr_y, 0, 0);
+ 	
+-	for (i = 0; i < 7; i++) {
++	for (i = 0; i < 9; i++) {
+ 		strm_scrl = (t * 20) % 128;
+ 		draw_to.x = 0 - strm_scrl - scr_x + (128*i);
+ 		draw_to.y = 19 - scr_y;
+@@ -487,7 +485,7 @@ void DrawStream(int t)
+ 		draw_from.w = 32;
+ 		draw_from.h = 32;
+ 	
+-		draw_to.x = rand()%(640+32)-32;
++		draw_to.x = rand()%(VW+32)-32;
+ 		draw_to.y = (rand()%(124)) + 3;
+ 		
+ 		SDL_BlitSurface(glitter, &draw_from, screen, &draw_to);
+@@ -498,9 +496,9 @@ void DrawStream(int t)
+ 			if (t == 251) {
+ 				SND_CircuitRelease(1000);
+ 			}
+-			DrawCircle(320+32 - scr_x, 240 - scr_y, (t - 254) * 10, 255);
+-			DrawCircle(320+32 - scr_x, 240 - scr_y, (t - 252) * 10, 225);
+-			DrawCircle(320+32 - scr_x, 240 - scr_y, (t - 250) * 10, 195);
++			DrawCircle(man + 8 - scr_x, 240 - scr_y, (t - 254) * 10, 255);
++			DrawCircle(man + 8 - scr_x, 240 - scr_y, (t - 252) * 10, 225);
++			DrawCircle(man + 8 - scr_x, 240 - scr_y, (t - 250) * 10, 195);
+ 		}
+ 	}
+ 	
+@@ -534,7 +532,7 @@ void DrawPText(int t)
+ 	int i;
+ 	int c;
+ 	
+-	int x, y;
++	int x, y, j;
+ 	
+ 	for (i = 0; i < 256; i++) {
+ 		ending_pal[i].r = i;
+@@ -550,9 +548,9 @@ void DrawPText(int t)
+ 			if (c > 255) c = 255;
+ 			
+ 			if (player_shield != 30) {
+-				draw_text(68, 180+i*12, i18n_nonempty(PText[i]), c);
++				draw_text(68 + WIDER/2, 180+i*12, i18n_nonempty(PText[i]), c);
+ 			} else {
+-				draw_text(68, 180+i*12, i18n_nonempty(PTextV[i]), c);
++				draw_text(68 + WIDER/2, 180+i*12, i18n_nonempty(PTextV[i]), c);
+ 			}
+ 		}
+ 	} else {
+@@ -560,16 +558,17 @@ void DrawPText(int t)
+ 			c = 5 + (t-300) * 5;
+ 			
+ 			if (player_shield != 30) {
+-				draw_text(68, 180+i*12, i18n_nonempty(PText[i]), c);
++				draw_text(68 + WIDER/2, 180+i*12, i18n_nonempty(PText[i]), c);
+ 			} else {
+-				draw_text(68, 180+i*12, i18n_nonempty(PTextV[i]), c);
++				draw_text(68 + WIDER/2, 180+i*12, i18n_nonempty(PTextV[i]), c);
+ 			}
+ 		}
+ 	}
+ 	
+-	for (i = 0; i < (32 * 8); i++) {
+-		x = (i % 32)*20;
+-		y = (i / 32)*20;
++	for (j = 0; j < (43 * 8); j++) {
++		x = (j % 43)*20;
++		y = (j / 43)*20;
++		i = j / 43 * 32;
+ 		
+ 		c = 237 + (i/32*2) + (rand()% (19 - (i/32) *2));
+ 		DrawRect(x, y, 20, 20, c);
+@@ -597,10 +596,10 @@ void DrawScrolly(int t)
+ 	float bright;
+ 	
+ 	if (t < 795) {
+-		xp = 8192 - 320 - 3180 + (t * 4);
++		xp = 8192 - MID - 3180 + (t * 4);
+ 		yp = t * 20;
+ 	} else {
+-		xp = 8192 - 320 + ( (t-795) * 10);
++		xp = 8192 - MID + ( (t-795) * 10);
+ 		yp = 795 * 20 - (t-795)*10;
+ 	}
+ 	
+@@ -621,7 +620,7 @@ void DrawScrolly(int t)
+ 	v_radius = sin((float)t / 10.0)*20 + 100;
+ 	
+ 	for (i = 0; i < 5; i++) {
+-		x = rand()%640;
++		x = rand()%VW;
+ 		y = rand()%480;
+ 		r = rand()%500+100;
+ 		
+@@ -638,11 +637,11 @@ void DrawScrolly(int t)
+ 		a_dir = ((float)t / 10.0) + (M_PI*(float)i/2);
+ 		
+ 		for (j = 10; j >= 0; j--) {
+-			DrawCircleEx(320+cos(a_dir)*v_radius, 240+sin(a_dir)*v_radius, 22 + j * 2, 0, abs(j-3) * 15);
++			DrawCircleEx(MID+cos(a_dir)*v_radius, 240+sin(a_dir)*v_radius, 22 + j * 2, 0, abs(j-3) * 15);
+ 		}
+-		DrawCircleEx(320+cos(a_dir)*v_radius, 240+sin(a_dir)*v_radius, 20, 0, 0);
++		DrawCircleEx(MID+cos(a_dir)*v_radius, 240+sin(a_dir)*v_radius, 20, 0, 0);
+ 		
+-		draw_to.x = 320 + cos(a_dir) * v_radius - 16;
++		draw_to.x = MID + cos(a_dir) * v_radius - 16;
+ 		draw_to.y = 240 + sin(a_dir) * v_radius - 16;
+ 		SDL_BlitSurface(artifact_spr, &draw_from, screen, &draw_to);
+ 	}
+@@ -659,22 +658,22 @@ void DrawCircuitFlash(int t, int method)
+ 	SDL_Rect from;
+ 	
+ 	if (circ == NULL) {
+-		circ = IMG_Load(DATADIR "/i/circuits_1.png");
++		circ = vv_load(DATADIR "/i/circuits_1.png");
+ 	}
+ 	
+ 	if (t == 0) {
+ 		if (method == 0) {
+-			xpos = rand()%641;
++			xpos = rand()%(1280 - VW + 1);
+ 			ypos = rand()%481;
+ 		} else {
+-			xpos = 320;
++			xpos = (1280 - VW) / 2;
+ 			ypos = 240;
+ 		}
+ 	}
+ 	
+ 	from.x = xpos;
+ 	from.y = ypos;
+-	from.w = 640;
++	from.w = VW;
+ 	from.h = 480;
+ 	
+ 	SDL_BlitSurface(circ, &from, screen, NULL);
+diff --git a/src/gamemap.c b/src/gamemap.c
+index 55f36a8..0fb179e 100644
+--- a/src/gamemap.c
++++ b/src/gamemap.c
+@@ -43,8 +43,8 @@ void InitAutomap()
+ 	if (automap != NULL) SDL_FreeSurface(automap);
+ 	if (overview != NULL) SDL_FreeSurface(overview);
+ 	
+-	automap = IMG_Load(DATADIR "/i/automap.png"); //520x520
+-	overview = IMG_Load(DATADIR "/i/overview.png"); //200x200
++	automap = vv_load(DATADIR "/i/automap.png"); //520x520
++	overview = vv_load(DATADIR "/i/overview.png"); //200x200
+ 	
+ 	//SDL_SetColorKey(automap, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+ 	
+@@ -73,7 +73,7 @@ void FullRender()
+ 			if (TileData[Get(x, y)].Is_Solid) {
+ 				if (Get(x, y) != 17) {
+ 					pix = automap->pixels;
+-					pix += automap->w * (y + 4);
++					pix += automap->pitch * (y + 4);
+ 					pix += x + 4;
+ 					*pix = 128;
+ 				}
+@@ -104,7 +104,7 @@ void DisplayRoom(int room_id, Uint8 room_bg)
+ 			ry = y + rooms[room_id].y;
+ 			
+ 			pix = automap->pixels;
+-			pix += automap->w * (ry + 4);
++			pix += automap->pitch * (ry + 4);
+ 			pix += rx + 4;
+ 
+ 			*pix = automap_cols[TileData[Get(rx, ry)].Type];
+@@ -117,7 +117,7 @@ void DisplayRoom(int room_id, Uint8 room_bg)
+ 	fill.w = rooms[room_id].w * 200 / 512;
+ 	fill.h = rooms[room_id].h * 200 / 512;
+ 	
+-	SDL_FillRect(overview, &fill, 200);
++	SDL_FillRect(overview, &fill, 67);
+ }
+ 
+ void RecordRoom(int room_id)
+@@ -131,6 +131,8 @@ void RecordRoom(int room_id)
+ 	DisplayRoom(room_id, 0);
+ }
+ 
++#define SIDE (437 + WIDER)	/* where its right half begins */
++#define WIDE 82	/* how many tiles its left half shows (as in GetNearestCheckpoint) */
+ void DisplayAutomap()
+ {
+ 	SDL_Rect from;
+@@ -176,7 +178,7 @@ void DisplayAutomap()
+ 	if (minimap_scroll_x >= 512 - 200) minimap_scroll_x = 512 - 200 - 1;
+ 	if (minimap_scroll_y >= 512 - 229) minimap_scroll_y = 512 - 229 - 1;
+ 	
+-	position.x = 437;
++	position.x = SIDE;
+ 	position.y = 235;
+ 	position.w = 200;
+ 	position.h = 229;
+@@ -189,39 +191,39 @@ void DisplayAutomap()
+ 	SDL_FillRect(screen, &position, 255);
+ 	SDL_BlitSurface(automap, &from, screen, &position);
+ 	
+-	rx = c_scroll_x / 32 - 27 - minimap_scroll_x + 437;
++	rx = c_scroll_x / 32 - WIDE/2 - minimap_scroll_x + SIDE;
+ 	ry = c_scroll_y / 32 - 27 - minimap_scroll_y + 235;
+ 	
+-	DrawRect(rx, ry, 55, 1, 50);
+-	DrawRect(rx, ry+54, 55, 1, 50);
++	DrawRect(rx, ry, WIDE+1, 1, 50);
++	DrawRect(rx, ry+54, WIDE+1, 1, 50);
+ 	DrawRect(rx, ry, 1, 55, 50);
+-	DrawRect(rx+54, ry, 1, 55, 50);
++	DrawRect(rx+WIDE, ry, 1, 55, 50);
+ 
+ 	from.x = 0;
+ 	from.y = 0;
+ 	from.w = 200;
+ 	from.h = 200;
+ 	
+-	position.x = 437;
++	position.x = SIDE;
+ 	position.y = 32;
+ 	
+ 	SDL_BlitSurface(overview, &from, screen, &position);
+ 	
+-	rx = (c_scroll_x / 32 - 27) * 200 / 512  + 437;
++	rx = (c_scroll_x / 32 - WIDE/2) * 200 / 512  + SIDE;
+ 	ry = (c_scroll_y / 32 - 27) * 200 / 512  + 32;
+-	rw = 54 * 200 / 512;
++	rw = WIDE * 200 / 512;
+ 	rh = 54 * 200 / 512;
+ 	
+-	if (rx < 437) {
+-		rw -= (437 - rx);
+-		rx = 437;
++	if (rx < SIDE) {
++		rw -= (SIDE - rx);
++		rx = SIDE;
+ 	}
+ 	if (ry < 32) {
+ 		rh -= (32 - ry);
+ 		ry = 32;
+ 	}
+-	if (rx+rw >= 437 + 200 - 1) {
+-		rw -= ((rx+rw) - (437 + 200 - 1));
++	if (rx+rw >= SIDE + 200 - 1) {
++		rw -= ((rx+rw) - (SIDE + 200 - 1));
+ 	}
+ 	if (ry+rh >= 32 + 200 - 1) {
+ 		rh -= ((ry+rh) - (32 + 200 - 1));
+@@ -232,18 +234,18 @@ void DisplayAutomap()
+ 	DrawRect(rx, ry, 1, rh + 1, 50);
+ 	DrawRect(rx + rw, ry, 1, rh + 1, 50);
+ 	
+-	DrawRect(2, 31, 432, 432, 255);
++	DrawRect(2, 31, SIDE - 5, 432, 255);
+ 	t++;
+ 	for (y = 0; y < 54; y++) {
+-		for (x = 0; x < 54; x++) {
++		for (x = 0; x < WIDE; x++) {
+ 			xcol = 0;
+ 			df_x = x * 8 + 2;
+ 			df_y = y * 8 + 32;
+ 			
+-			rx = c_scroll_x / 32 - 27 + x;
++			rx = c_scroll_x / 32 - WIDE/2 + x;
+ 			ry = c_scroll_y / 32 - 27 + y;
+ 			if ((rx >= 0)&&(ry >= 0)&&(rx < 512)&&(ry < 512)) {
+-				if (rooms[GetRoom(rx, ry)].visited) {
++				if (GetVisited(rx, ry)) {
+ 					tile = Get(rx, ry);
+ 					if (tele_select && (nearest_checkpoint == GetRoom(rx, ry)) && ((t / 3) % 2)) {
+ 						xcol = 255;
+@@ -332,11 +334,11 @@ void DisplayAutomap()
+ 	// |            |     |
+ 	// +-------2----+-----+
+ 	
+-	DrawRect(0, 29, 640, 3, 230); 	// 1
+-	DrawRect(0, 464, 640, 4, 230); 	// 2
++	DrawRect(0, 29, VW, 3, 230); 	// 1
++	DrawRect(0, 464, VW, 4, 230); 	// 2
+ 	DrawRect(0, 29, 2, 437, 230); 	// 3
+-	DrawRect(434, 29, 3, 437, 230); 	// 4
+-	DrawRect(637, 29, 3, 437, 230); 	// 5
+-	DrawRect(437, 232, 200, 3, 230); 	// 6
++	DrawRect(SIDE - 3, 29, 3, 437, 230); 	// 4
++	DrawRect(VW - 3, 29, 3, 437, 230); 	// 5
++	DrawRect(SIDE, 232, 200, 3, 230); 	// 6
+ 	
+ }
+diff --git a/src/help.c b/src/help.c
+index bc412ce..c308c24 100644
+--- a/src/help.c
++++ b/src/help.c
+@@ -66,8 +66,8 @@ void InitHelp()
+ 		if (fgets(linebuf, 79, fp) == NULL)
+ 			break;  // read nothing, e.g. empty line at EOF
+ 
+-		while (linebuf[strlen(linebuf)-1] == '\n' ||
+-		       linebuf[strlen(linebuf)-1] == '\r')
++		while (linebuf[0] && (linebuf[strlen(linebuf)-1] == '\n' ||
++		       linebuf[strlen(linebuf)-1] == '\r'))
+ 			linebuf[strlen(linebuf)-1] = 0;
+ 			
+ 		if (linebuf[0] == '\'') {
+@@ -106,15 +106,16 @@ void DisplayHelp()
+ 	char c_ident[20];
+ 	int line_num;
+ 	int follow_link = 0;
++	const int a = WIDER/2;
+ 	char linkfollow[20] = "";
+ 	
+-	DrawRect(23, 23, 594, 434, 0);
+-	DrawRect(24, 24, 592, 432, 200);
+-	DrawRect(25, 25, 590, 430, 255);
+-	DrawRect(26, 26, 588, 428, 200);
+-	DrawRect(27, 27, 586, 426, 100);
+-	DrawRect(30, 30, 580, 420, 20);
+-	DrawRect(35, 35, 570, 410, 60);
++	DrawRect(a+23, 23, 594, 434, 0);
++	DrawRect(a+24, 24, 592, 432, 200);
++	DrawRect(a+25, 25, 590, 430, 255);
++	DrawRect(a+26, 26, 588, 428, 200);
++	DrawRect(a+27, 27, 586, 426, 100);
++	DrawRect(a+30, 30, 580, 420, 20);
++	DrawRect(a+35, 35, 570, 410, 60);
+ 	
+ 	// 70x40 display
+ 	current_sec = hlp->s[my_sec];
+@@ -123,8 +124,8 @@ void DisplayHelp()
+ 	if (my_line < 0) my_line = 0;
+ 	if (my_line >= (current_sec->lines)) my_line = current_sec->lines - 1;
+ 	for (i = 0; i < 2; i++) {
+-		draw_text(23+i, 40+(my_cursor - my_line)*10, "->", 255);
+-		draw_text(599+i, 40+(my_cursor - my_line)*10, "<-", 255);
++		draw_text(a+23+i, 40+(my_cursor - my_line)*10, "->", 255);
++		draw_text(a+599+i, 40+(my_cursor - my_line)*10, "<-", 255);
+ 	}
+ 	
+ 	for (i = 0; i < 40; i++) {
+@@ -136,27 +137,27 @@ void DisplayHelp()
+ 				switch (ltext[0]) {
+ 					case '!':
+ 					
+-						draw_text(40 + (560-strlen(ltext+1)*8)/2, 40+i*10, ltext+1, 255);
++						draw_text(a+40 + (560-strlen(ltext+1)*8)/2, 40+i*10, ltext+1, 255);
+ 						break;
+ 					case '?':
+ 						strncpy(c_ident, ltext+1, strchr(ltext+1, '?')-ltext-1);
+ 						c_ident[strchr(ltext+1, '?')-ltext-1] = 0;
+ 						
+-						draw_text(40, 40+i*10, strchr(ltext+1, '?')+1, my_cursor == line_num ? 200+(tick%16)*3 : 150);
++						draw_text(a+40, 40+i*10, strchr(ltext+1, '?')+1, my_cursor == line_num ? 200+(tick%16)*3 : 150);
+ 						if ((my_link == 1)&&(my_cursor == line_num)) {
+ 							follow_link = 1;
+ 							strcpy(linkfollow, c_ident);
+ 						}
+ 						break;
+ 					default:
+-						draw_text(40, 40+i*10, ltext, 200);
++						draw_text(a+40, 40+i*10, ltext, 200);
+ 						break;
+ 				}
+ 			}
+ 		}
+ 	}
+ 	tick++;
+-	SDL_UpdateRect(screen, 0, 0, 0, 0);
++	vv_show();
+ 	
+ 	if (follow_link) {
+ 		for (i = 0; i < hlp->sections; i++) {
+@@ -170,57 +171,52 @@ void DisplayHelp()
+ 	}
+ }
+ 
++static void Step(int d)
++{
++	my_cursor += d;
++	if (my_cursor < 0) my_cursor = 0;
++	if (my_cursor > hlp->s[my_sec]->lines-1) my_cursor = hlp->s[my_sec]->lines-1;
++}
++
+ int MoveCursor()
+ {
+ 	SDL_Event ev;
+ 	static int key_delay = 0;
+-	static int key_up = 0, key_down = 0;
++	static int key = 0;
++	int n, h;
+ 	
+ 	if (key_delay > 0) key_delay--;
+ 	
+ 	my_link = 0;
+-	while (SDL_PollEvent(&ev)) {
++	while (vv_poll(&ev)) {
+ 		if (ev.type == SDL_KEYDOWN) {
+-			if (ev.key.keysym.sym == SDLK_DOWN) {
+-				key_down = 1;
+-				key_delay = 10;
+-				if (my_cursor < hlp->s[my_sec]->lines-1) my_cursor++;
+-			}
+-			if (ev.key.keysym.sym == SDLK_UP) {
+-				key_up = 1;
+-				key_delay = 10;
+-				if (my_cursor > 0) my_cursor--;
+-			}
+-			if (ev.key.keysym.sym == SDLK_ESCAPE) {
+-				return 0;
+-			}
+-			if (ev.key.keysym.sym == SDLK_h) {
+-				return 0;
+-			}
+-			if ((ev.key.keysym.sym == SDLK_SPACE) || (ev.key.keysym.sym == SDLK_RETURN))
+-				my_link = 1;
+-			}
+-
+-		if (ev.type == SDL_KEYUP) {
+-			if (ev.key.keysym.sym == SDLK_DOWN) {
+-				key_down = 0;
+-			}
+-			if (ev.key.keysym.sym == SDLK_UP) {
+-				key_up = 0;
++			switch (ev.key.keysym.sym) {
++				case SDLK_DOWN: Step(1); key = 1; key_delay = 10; break;
++				case SDLK_UP: Step(-1); key = -1; key_delay = 10; break;
++				case SDLK_ESCAPE: case SDLK_h: key = 0; return 0;
++				case SDLK_SPACE: case SDLK_RETURN: my_link = 1; break;
++				default: break;
+ 			}
+-		}
+-		if (ev.type == SDL_QUIT) {
+-			return 0;
+-		}
++		} else key = 0;
+ 	}
++	n = vv_new();
++	h = vv_held();
++	if (n & (DO_UP | DO_DOWN)) {
++		Step(n & DO_UP ? -1 : 1);
++		key_delay = 10;
++	}
++	if (n & (DO_LEFT | DO_RIGHT)) Step(n & DO_LEFT ? -16 : 16);
++	if (n & (DO_A | DO_X)) my_link = 1;
++	if (n & DO_B) {
++		if (my_sec == 0) return 0;
++		my_sec = my_cursor = 0;
++	}
++	if (n & (DO_Y | DO_START | DO_BACK)) return 0;
+ 	
+ 	if (key_delay == 0) {
+-		if (key_up == 1) {
+-			if (my_cursor > 0) my_cursor--;
+-		}
+-		if (key_down == 1) {
+-			if (my_cursor < hlp->s[my_sec]->lines-1) my_cursor++;
+-		}
++		if (key) Step(key);
++		else if (h & DO_UP) Step(-1);
++		else if (h & DO_DOWN) Step(1);
+ 	}
+ 	
+ 	return 1;
+@@ -237,6 +233,7 @@ void ShowHelp()
+ 	my_cursor = 0;
+ 	my_link = 0;
+ 	
++	vv_forget();
+ 	while (in_help)
+ 	{
+ 		DisplayHelp();
+diff --git a/src/i18n.h b/src/i18n.h
+index e7a49b6..9185f3d 100644
+--- a/src/i18n.h
++++ b/src/i18n.h
+@@ -22,9 +22,9 @@
+ #ifndef I18N_H
+ #define I18N_H
+ 
+-#include <libintl.h>
+-#define _(String)  gettext(String)
++/* (English alone) */
++#define _(String)  (String)
+ #define N_(String) String
+-extern char* i18n_nonempty(const char *__msgid);
++#define i18n_nonempty(s) ((s) ? (s) : "")
+ 
+ #endif
+diff --git a/src/levelblit.c b/src/levelblit.c
+index bd74212..b01326f 100644
+--- a/src/levelblit.c
++++ b/src/levelblit.c
+@@ -85,6 +85,8 @@ unsigned char font_data[128][8][8];
+ void DrawShield();
+ 
+ int key_held[10] = {0};
++static int keys[10];	/* (what a keyboard holds down; the pads come on top) */
++static int at_title = 0;
+ int game_running = 1;
+ 
+ int player_x;
+@@ -236,27 +238,17 @@ void DrawCircleEx(int x, int y, int r, int r2, unsigned char c);
+ void ThinLine(SDL_Surface *scr, int x1, int y1, int x2, int y2, Uint8 col);
+ void LockDoors(int r);
+ 
+-#define SCREEN_W 640
+-#define SCREEN_H 480
++#define SCREEN_W VW
++#define SCREEN_H VH
+ 
+ void VideoUpdate()
+ {
+-	static int bmp = 0;
+-	char bmp_name[256];
+-	
+-	SDL_UpdateRect(screen, 0, 0, 0, 0);
+-	if (WriteBitmaps) {
+-		if ((bmp >= WB_StartRange)&&(bmp < WB_EndRange)) {
+-			sprintf(bmp_name, "v/bmp%d.bmp", bmp);
+-			SDL_SaveBMP(screen, bmp_name);
+-		}
+-		bmp++;
+-	}
++	vv_show();
+ }
+ 
+ void EndCycle(int n)
+ {
+-	static int last_ticks;
++	static Uint32 last_ticks;
+ 	int tick_delta;
+ 	tick_delta = SDL_GetTicks() - last_ticks;
+ 	
+@@ -349,7 +341,7 @@ int min(int x, int y)
+ void DummyEventPoll()
+ {
+ 	SDL_Event e;
+-	SDL_PollEvent(&e);
++	while (vv_poll(&e)) ;
+ }
+ 
+ int DungeonPlay(char *fname);
+@@ -377,29 +369,17 @@ void ClearInput()
+ 	key_held[K_DN] = 0;
+ 	key_held[K_LT] = 0;
+ 	key_held[K_RT] = 0;
++	memset(keys, 0, sizeof keys);
++	enter_pressed = 0;
++	vv_forget();
+ }
+ 
+ int SkipLogoEvents()
+ {
+ 	static SDL_Event event;
+ 
+-	while (SDL_PollEvent(&event)) {
+-		if (event.type == SDL_KEYDOWN) {
+-			switch (event.key.keysym.sym) {
+-			case SDLK_RETURN:
+-			case SDLK_SPACE:
+-			case SDLK_ESCAPE:
+-				return 1;
+-				break;
+-			default:
+-				break;
+-			}
+-		}
+-		if (event.type == SDL_QUIT) {
+-			SDL_Quit();
+-			exit(0);
+-		}
+-	}
++	while (vv_poll(&event)) if (event.type == SDL_KEYDOWN) return 1;
++	if (vv_new() & (DO_A | DO_B | DO_X | DO_Y | DO_START | DO_BACK)) return 1;
+ 
+ 	return 0;
+ }
+@@ -409,56 +389,18 @@ int main(int argc, char **argv)
+ 	int on_title = 1;
+ 	int executable_running = 1;
+ 	SDL_Surface *title, *title_pr, *asceai;
+-	SDL_Surface *wm_icon;
+-	Uint8 wm_mask[128];
+ 	int i;
+ 	int x, y;
+ 	int *pulse;
+-	int precalc_sine[400];
+-	int tick = 10000000;
++	int precalc_sine[800];
++	int tick = 399;
+ 	int option = 0;
+ 	int can_continue = 0;
+ 	int maxoptions;
+ 	
+ 	int last_key = 0;
+ 	
+-	int fullscreen = 0;
+ 	int ticker_tick = 0;
+-	unsigned int stime = 0;
+-
+-	setlocale(LC_ALL, "");
+-	bindtextdomain("meritous", LOCALEDIR);
+-	textdomain("meritous");
+-	
+-	FILE *wm_mask_file;
+-
+-	if (argc > 1) {
+-		for (i = 1; i < argc; i++) {
+-			if (!strcasecmp(argv[i], "fullscreen")) {
+-				fullscreen = 1;
+-			}
+-/*			if (!strcasecmp(argv[i], "record")) {
+-				RECORDING = 1;
+-				strcpy(record_filename, argv[i+1]);
+-			}
+-			if (!strcasecmp(argv[i], "play")) {
+-				PLAYBACK = 1;
+-				strcpy(record_filename, argv[i+1]);
+-			}
+-			if (!strcasecmp(argv[i], "framedelay")) {
+-				frame_len = atoi(argv[i+1]);
+-			}
+-			if (!strcasecmp(argv[i], "bmpwrite")) {
+-				WriteBitmaps = 1;
+-			}
+-			if (!strcasecmp(argv[i], "bmpstart")) {
+-				WB_StartRange = atoi(argv[i+1]);
+-			}
+-			if (!strcasecmp(argv[i], "bmpend")) {
+-				WB_EndRange = atoi(argv[i+1]);
+-			} */
+-		}
+-	}
+ 
+ #if defined __ANDROID__ || defined _WIN32 || defined __WIN32__ || defined __CYGWIN__
+ 	// save in current directory
+@@ -470,54 +412,12 @@ int main(int argc, char **argv)
+ 	}
+ #endif
+ 
+-	if ((RECORDING) && (PLAYBACK)) {
+-		exit(1);
+-	}
+-	srand(time(NULL));
+-	if (RECORDING) {
+-		record_file = fopen(record_filename, "wb");
+-		stime = time(NULL);
+-		
+-		fputc(stime & 0x000000FF, record_file);
+-		fputc((stime & 0x0000FF00) >> 8, record_file);
+-		fputc((stime & 0x00FF0000) >> 16, record_file);
+-		fputc((stime & 0xFF000000) >> 24, record_file);
+-		
+-		srand(stime);
+-	}
+-	if (PLAYBACK) {
+-		record_file = fopen(record_filename, "rb");
+-		stime = fgetc(record_file);
+-		stime |= fgetc(record_file) << 8;
+-		stime |= fgetc(record_file) << 16;
+-		stime |= fgetc(record_file) << 24;
+-		
+-		srand(stime);
+-	}
+-	
+-	asceai = IMG_Load(DATADIR "/i/asceai.png");
+-	wm_icon = IMG_Load(DATADIR "/i/icon.png");
+-	if (wm_icon == NULL) {
+-		fprintf(stderr, _("Cannot open %s: %s\n"),
+-			DATADIR "/i/icon.png", IMG_GetError());
+-		fprintf(stderr, _("Make sure the game data is installed.\n"));
+-		exit(1);
+-	}
+-	
+-	screen = SDL_SetVideoMode(SCREEN_W, SCREEN_H, 8, SDL_SWSURFACE | (SDL_FULLSCREEN * fullscreen));
+-	
+-	SDL_WM_SetCaption("~ m e r i t o u s ~", "MT");
+-	wm_mask_file = fopen(DATADIR "/d/icon_bitmask.dat", "rb");
+-	if (wm_mask_file) {
+-		if (fread(wm_mask, 1, 128, wm_mask_file) == 128) {
+-			SDL_WM_SetIcon(wm_icon, wm_mask);
+-		}
+-		fclose(wm_mask_file);
+-	}
+-	InitAudio();
++	srand(vv_chance());
++	vv_open();
++	asceai = vv_wide(DATADIR "/i/asceai.png");
+ 	
+ 	text_init();
+-	for (i = 0; i < 400; i++) {
++	for (i = 0; i < 800; i++) {
+ 		precalc_sine[i] = sin((float)i / 400 * M_PI * 2)*24+24;
+ 	}
+ 	
+@@ -528,34 +428,23 @@ int main(int argc, char **argv)
+ 		x = i % SCREEN_W;
+ 		y = i / SCREEN_W;
+ 
+-		pulse[i] = dist(x, y, SCREEN_W / 2, SCREEN_H / 2);
++		pulse[i] = dist(x, y, SCREEN_W / 2, SCREEN_H / 2) % 400;
+ 	}
+-	SetGreyscalePalette();
+-	
+ 	// asceai logo
+ 	SDL_BlitSurface(asceai, NULL, screen, NULL);
+ 	
+ 	int skip_logo = 0;
+-	for (i = 0; i < 75 && !skip_logo; i++) {
+-		SetTitlePalette(i * 5 - 375, i * 5 - 120);
+-		VideoUpdate();
+-		if (SkipLogoEvents()) skip_logo = 1;
+-		EndCycle(20);
+-	}
+-	SDL_Delay(500);
+-	for (i = 0; i < 50 && !skip_logo; i++) {
+-		SetTitlePalette(i * 5, 255 - (i * 5));
+-		VideoUpdate();
+-		if (SkipLogoEvents()) skip_logo = 1;
+-		EndCycle(20);
+-	}
+-	SDL_Delay(500);
+-	for (i = 0; i < 50 && !skip_logo; i++) {
+-		SetTitlePalette(255, (i * 5)+5);
++	for (i = 0; i < 225 && !skip_logo; i++) {
++		if (i < 75) SetTitlePalette(i * 5 - 375, i * 5 - 120);
++		else if (i < 100) SetTitlePalette(0, 255);
++		else if (i < 150) SetTitlePalette((i - 100) * 5, 255 - ((i - 100) * 5));
++		else if (i < 175) ;
++		else SetTitlePalette(255, ((i - 175) * 5)+5);
+ 		VideoUpdate();
+ 		if (SkipLogoEvents()) skip_logo = 1;
+ 		EndCycle(20);
+ 	}
++	SDL_FreeSurface(asceai);
+ 	
+ 	while (executable_running) {
+ 		ticker_tick = 0;
+@@ -570,25 +459,31 @@ int main(int argc, char **argv)
+ 		
+ 		maxoptions = 2 + can_continue;
+ 	
+-		title = IMG_Load(DATADIR "/i/title.png");
+-		title_pr = IMG_Load(DATADIR "/i/title.png");
++		title = vv_wide(DATADIR "/i/title.png");
++		title_pr = vv_wide(DATADIR "/i/title.png");
++		if (option >= maxoptions) option = 0;
++		at_title = 1;
++		ClearInput();
+ 		
+ 		while (on_title) {
+ 			Uint8 *src_p, *col_p;
+ 			SetTitlePalette2(ticker_tick);
+-			col_p = (Uint8 *)title_pr->pixels;
+-			src_p = (Uint8 *)title->pixels;
+-			if ((tick % 10) == 0) {
+-				for (i = 0; i < 640*480; i++) {
+-					*(col_p++) = Uint8_Bound(*(src_p++)+precalc_sine[(pulse[i]+tick)%400]);
++			for (y = 0; y < SCREEN_H; y++) {
++				int *p = pulse + y * SCREEN_W, c;
++				col_p = (Uint8 *)title_pr->pixels + y * title_pr->pitch;
++				src_p = (Uint8 *)title->pixels + y * title->pitch;
++				for (x = 0; x < SCREEN_W; x++) {
++					c = src_p[x] + precalc_sine[p[x] + tick];
++					col_p[x] = c > 255 ? 255 : c;
+ 				}
+ 			}
+ 			SDL_BlitSurface(title_pr, NULL, screen, NULL);
+ 			
+-			draw_text(17, 156, MERITOUS_VERSION, 225 + sin((float)ticker_tick / 15)*30);
++			draw_text(17 + WIDER/2, 156, MERITOUS_VERSION, 225 + sin((float)ticker_tick / 15)*30);
+ 			if (can_continue) draw_text((SCREEN_W - 14*8)/2, 310, _("Continue"), 255);
+ 			draw_text((SCREEN_W - 14*8)/2, 310 + can_continue*10, _("New Game"), 255);
+ 			draw_text((SCREEN_W - 14*8)/2, 320 + can_continue*10, _("New Game (Wuss mode)"), 255);
++			if (ticker_tick >= 30) vv_middle(446, "A starts       Y the help file       BACK leaves", 170);
+ 			
+ 			if (ticker_tick >= 30) {
+ 				draw_text((SCREEN_W - 14*8)/2 - 17, 310 + option * 10, "-", 205 + sin((float)ticker_tick / 5.0)*24);
+@@ -621,20 +516,16 @@ int main(int argc, char **argv)
+ 					}
+ 				}
+ 				
+-				if (voluntary_exit) {
+-					executable_running = 0;
+-					on_title = 0;
+-					SDL_Quit();
+-					exit(0);
+-				}
++				if (voluntary_exit) vv_leave();
+ 			}
+ 			
+-			EndCycle(10);
++			EndCycle(16);
+ 	
+-			tick -= 2;
++			tick = (tick + 397) % 400;
+ 		}
+ 		
+ 		ClearInput();
++		at_title = 0;
+ 		
+ 		if (executable_running == 1) {
+ 			SDL_FreeSurface(title);
+@@ -674,7 +565,7 @@ void DrawMeter(int x, int y, int n)
+ 	static SDL_Surface *meter = NULL;
+ 	SDL_Rect drawfrom, drawto;
+ 	if (meter == NULL) {
+-		meter = IMG_Load(DATADIR "/i/meter.png");
++		meter = vv_load(DATADIR "/i/meter.png");
+ 		SDL_SetColorKey(meter, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 	}
+ 	
+@@ -696,16 +587,20 @@ void DrawMeter(int x, int y, int n)
+ 
+ void ProgressBarScreen(int part, float progress, char *message, float t_parts)
+ {
+-	memset(screen->pixels, 0, 640*480);
+-	
+-	DrawRect(200, 217, 240, 50, 80);
+-	DrawRect(202, 219, 236, 46, 20);
+-	draw_text(232, 228, message, 255);
+-	DrawRect(232, 244, 176, 12, 128);
+-	DrawRect(234, 246, 172, 8, 0);
++	static Uint32 shown;
++	if (progress > 0.0 && progress < 1.0 && SDL_GetTicks() - shown < 50) return;	/* (the work comes before the bar) */
++	shown = SDL_GetTicks();
++	const int a = WIDER/2;
++	SDL_FillRect(screen, NULL, 0);
++	
++	DrawRect(a+200, 217, 240, 50, 80);
++	DrawRect(a+202, 219, 236, 46, 20);
++	draw_text(a+232, 228, message, 255);
++	DrawRect(a+232, 244, 176, 12, 128);
++	DrawRect(a+234, 246, 172, 8, 0);
+ 	
+ 	if ((int)(172.0 * progress / t_parts + (172.0 / t_parts * part)) > 0) {
+-		DrawRect(234, 246, (int)(172.0 * progress / t_parts + (172.0 / t_parts * part)), 8, 200);
++		DrawRect(a+234, 246, (int)(172.0 * progress / t_parts + (172.0 / t_parts * part)), 8, 200);
+ 	}
+ 	VideoUpdate();
+ 	DummyEventPoll();
+@@ -921,7 +816,7 @@ int DungeonPlay(char *fname)
+ 		}
+ 
+ 		if (!map_enabled) {
+-			ScrollTo(player_x + PLAYERW/2 - 320, player_y + PLAYERH/2 - 240);
++			ScrollTo(player_x + PLAYERW/2 - MID, player_y + PLAYERH/2 - 240);
+ 			DrawLevel(scroll_x, scroll_y, 1, 1);
+ 			//DrawLevel(player_x + 8 - 320, player_y + 12 - 240);
+ 	
+@@ -941,9 +836,9 @@ int DungeonPlay(char *fname)
+ 					}
+ 				}
+ 			
+-				DrawPlayer(312, 228, player_dir, player_wlk / wlk_wait);
++				DrawPlayer(MID - 8, 228, player_dir, player_wlk / wlk_wait);
+ 			} else {
+-				if (t % 2 == 0) DrawPlayer(312, 228, player_dir, player_wlk / wlk_wait);
++				if (t % 2 == 0) DrawPlayer(MID - 8, 228, player_dir, player_wlk / wlk_wait);
+ 	
+ 				if (!game_paused)
+ 					player_dying++;
+@@ -983,7 +878,7 @@ int DungeonPlay(char *fname)
+ 					
+ 					SDL_Rect draw_to;
+ 					if (agate_knife == NULL) {
+-						agate_knife = IMG_Load(DATADIR "/i/agate.png");
++						agate_knife = vv_load(DATADIR "/i/agate.png");
+ 						SDL_SetColorKey(agate_knife, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 					}
+ 					xpos = (int)((sin(agate_t * 1.33)*0.5+0.5) * (float)room_w) + room_x;
+@@ -1028,7 +923,7 @@ int DungeonPlay(char *fname)
+ 			}
+ 	
+ 			if (circuit_release > 0) {
+-				DrawCircle(release_x - player_x + 320, release_y - player_y + 240, circuit_release * release_range / 20, sin((float)circuit_release / 20.0)*127+127);
++				DrawCircle(release_x - player_x + MID, release_y - player_y + 240, circuit_release * release_range / 20, sin((float)circuit_release / 20.0)*127+127);
+ 				if (!game_paused) {
+ 					CircuitBullets(release_x, release_y, circuit_release * release_range / 20);
+ 					//HurtEnemies(release_x, release_y, circuit_release * release_range / 20, release_str);
+@@ -1054,9 +949,9 @@ int DungeonPlay(char *fname)
+ 			}
+ 		}
+ 		
+-		DrawRect(0, 0, 640, 29, 0);
+-		DrawRect(1, 1, 638, 27, 32);
+-		DrawRect(2, 2, 636, 25, 64);
++		DrawRect(0, 0, VW, 29, 0);
++		DrawRect(1, 1, VW-2, 27, 32);
++		DrawRect(2, 2, VW-4, 25, 64);
+ 		
+ 		if (!tele_select) {
+ 			sprintf(buf, _("Psi Crystals: %d"), player_gems);
+@@ -1066,23 +961,18 @@ int DungeonPlay(char *fname)
+ 			sprintf(buf, _("Cleared: %.1f%% (%d/%d monsters)"), (float)killed_enemies/(float)total_enemies*100.0, killed_enemies, total_enemies);
+ 			draw_text(3, 19, buf, 200);
+ 			
+-			draw_text(316, 3, _("Reflect shield"), (player_gems >= UpgradePrice(0))&&(player_shield!=30) ? (231 + (t%13)*2) : 200);
+-			DrawMeter(434, 3, player_shield);
++			draw_text(WIDER + 316, 3, _("Reflect shield"), (player_gems >= UpgradePrice(0))&&(player_shield!=30) ? (231 + (t%13)*2) : 200);
++			DrawMeter(WIDER + 434, 3, player_shield);
+ 			
+-			draw_text(316, 11, _("Circuit charge"), (player_gems >= UpgradePrice(1))&&(circuit_fillrate!=30) ? (231 + (t%13)*2) : 200);
+-			DrawMeter(434, 11, circuit_fillrate);
++			draw_text(WIDER + 316, 11, _("Circuit charge"), (player_gems >= UpgradePrice(1))&&(circuit_fillrate!=30) ? (231 + (t%13)*2) : 200);
++			DrawMeter(WIDER + 434, 11, circuit_fillrate);
+ 			
+-			draw_text(316, 19, _("Circuit refill"), (player_gems >= UpgradePrice(2))&&(circuit_recoverrate!=30) ? (231 + (t%13)*2) : 200);
+-			DrawMeter(434, 19, circuit_recoverrate);
++			draw_text(WIDER + 316, 19, _("Circuit refill"), (player_gems >= UpgradePrice(2))&&(circuit_recoverrate!=30) ? (231 + (t%13)*2) : 200);
++			DrawMeter(WIDER + 434, 19, circuit_recoverrate);
+ 			
+ 		} else {
+-#ifdef __ANDROID__
+-			draw_text(80, 11-6, _("Use the movement keys to locate a checkpoint. Press button 1 to"), 240);
+-			draw_text(52, 11+6, _("teleport to this checkpoint. Press Back or 3 once you are done."), 240);
+-#else
+-			draw_text(80, 11-6, _("Use the movement keys to locate a checkpoint. Press ENTER to"), 240);
+-			draw_text(52, 11+6, _("teleport to this checkpoint. Press ESCAPE or TAB once you are done."), 240);
+-#endif
++			vv_middle(11-6, "Stick or cross: look for a checkpoint (RT held: faster).", 240);
++			vv_middle(11+6, "A goes there.   B stays here.", 240);
+ 		}
+ 		
+ 		if (!training) {
+@@ -1098,13 +988,13 @@ int DungeonPlay(char *fname)
+ 				sprintf(buf+1, "**");
+ 			}
+ 			
+-			draw_text(615, 4, buf, 200);
++			draw_text(WIDER + 615, 4, buf, 200);
+ 			
+-			DrawRect(615, 13, 24, 4, 240);
+-			DrawRect(616, 14, 22, 2, 0);
++			DrawRect(WIDER + 615, 13, 24, 4, 240);
++			DrawRect(WIDER + 616, 14, 22, 2, 0);
+ 			i = (player_lives_part * 22 / 88);
+ 			if (i > 0) {
+-				DrawRect(616, 14, i, 2, 160 + (t % 40));
++				DrawRect(WIDER + 616, 14, i, 2, 160 + (t % 40));
+ 			}
+ 		}
+ 		
+@@ -1123,11 +1013,11 @@ int DungeonPlay(char *fname)
+ 			buf[(player_hp+1)/2]=0;
+ 		}
+ 		
+-		draw_text(615, 18 - (5*training), buf, 200);
++		draw_text(WIDER + 615, 18 - (5*training), buf, 200);
+ 
+-		DrawRect(0, 466, 640, 14, 0);
+-		DrawRect(1, 467, 638, 12, 32);
+-		DrawRect(2, 468, 636, 10, 64);
++		DrawRect(0, 466, VW, 14, 0);
++		DrawRect(1, 467, VW-2, 12, 32);
++		DrawRect(2, 468, VW-4, 10, 64);
+ 		
+ 		DrawCircuit();
+ 		DrawArtifacts();
+@@ -1145,9 +1035,12 @@ int DungeonPlay(char *fname)
+ 		
+ 		if (game_paused && (!map_enabled) && (!voluntary_exit)) {
+ 			for (i = 0; i < 10; i++) {
+-				DrawRect((640 - 6 * 8) / 2 - i, (480 - 8) / 2 - i, 6*8 + 2*i, 8 + 2*i, 64 - i*5);
++				DrawRect(MID - 128 - i, 216 - i, 256 + 2*i, 58 + 2*i, 64 - i*5);
+ 			}
+-			draw_text((640 - 6 * 8) / 2, (480 - 8) / 2, _("Paused"), 255);
++			vv_middle(218, _("Paused"), 255);
++			vv_middle(236, "START  goes on", 220);
++			vv_middle(248, "Y  the help file", 220);
++			vv_middle(260, "BACK  leaves the dome", 220);
+ 			
+ 			{
+ 				int t_days;
+@@ -1169,19 +1062,16 @@ int DungeonPlay(char *fname)
+ 						sprintf(buf, "%dm %ds", t_minutes, t_seconds);
+ 					}
+ 				}
+-				draw_text(636 - strlen(buf)*8, 470, buf, 255);
++				draw_text(VW - 4 - strlen(buf)*8, 470, buf, 255);
+ 			}
+ 		}
+ 		
+ 		if (voluntary_exit) {
+-			DrawRect(152, 200, 336, 80, 128);
+-			DrawRect(160, 208, 320, 64, 64);
+-			draw_text((640 - 30 * 8) / 2, (480 - 8) / 2 - 4, _("Are you sure you want to quit?"), 255);
+-#ifdef __ANDROID__
+-			draw_text((640 - 26 * 8) / 2, (480 - 8) / 2 + 4, _("Press button 2 to confirm."), 255);
+-#else
+-			draw_text((640 - 23 * 8) / 2, (480 - 8) / 2 + 4, _("Press enter to confirm."), 255);
+-#endif
++			DrawRect(MID - 218, 192, 436, 80, 128);
++			DrawRect(MID - 210, 200, 420, 64, 64);
++			vv_middle(212, _("Are you sure you want to quit?"), 255);
++			vv_middle(228, "What you did since you last recorded it is lost.", 220);
++			vv_middle(244, "A leaves          B stays", 255);
+ 		}
+ 		
+ 		VideoUpdate();
+@@ -1314,9 +1204,14 @@ int DungeonPlay(char *fname)
+ 	
+ 	if ((player_lives == 0) && (!training)) {
+ 		SDL_FillRect(screen, NULL, 0);
+-		draw_text(252, 236, _("G A M E   O V E R"), 255);
+-		VideoUpdate();
+-		SDL_Delay(2000);
++		vv_palette(screen->format->palette->colors);
++		vv_middle(236, _("G A M E   O V E R"), 255);
++		for (i = 0; i < 90; i++) {
++			SDL_Event e;
++			VideoUpdate();
++			while (vv_poll(&e)) ;
++			EndCycle(33);
++		}
+ 	}
+ 	
+ 	return 0;
+@@ -1344,203 +1239,108 @@ void CancelVoluntaryExit()
+ 	}
+ }
+ 
+-void HandleEvents()
++static void OpenMap()
+ {
+-	unsigned short db;
+-	static SDL_Event event;
+-	int pressed_tab = 0;
+-	
+-	if (PLAYBACK) {
+-		db = fgetc(record_file);
+-		db |= fgetc(record_file) << 8;
+-		
+-		key_held[K_UP] = (db & 0x0001)>0;
+-		key_held[K_DN] = (db & 0x0002)>0;
+-		key_held[K_LT] = (db & 0x0004)>0;
+-		key_held[K_RT] = (db & 0x0008)>0;
+-		key_held[K_SP] = (db & 0x0010)>0;
+-		enter_pressed  = (db & 0x0020)>0;
+-		map_enabled    = (db & 0x0040)>0;
+-		game_running   = (db & 0x0080)>0;
+-		game_paused    = (db & 0x0100)>0;
+-		voluntary_exit = (db & 0x0200)>0;
+-		pressed_tab    = (db & 0x0400)>0;
+-		tele_select    = (db & 0x0800)>0;
+-
+-		return;
+-	}
+-	
+-	if (pressed_tab) {
++	if (tele_select) {
++		map_enabled = 0;
++		game_paused = 0;
++		tele_select = 0;
++	} else {
++		map_enabled ^= 1;
++		game_paused = map_enabled;
+ 		c_scroll_x = player_x;
+ 		c_scroll_y = player_y;
+ 	}
++	CancelVoluntaryExit();
++}
++
++static void Help()
++{
++	ShowHelp();
++	ClearInput();
++}
++
++static void PadEvents()
++{
++	int n = vv_new();
++	
++	if (training && current_boss == 3 && boss_fight_mode == 23) {	/* (the last picture of that mode, which stayed for good) */
++		static int seen = 0;
++		if (++seen > 60 && (n & (DO_A | DO_B | DO_X | DO_START | DO_BACK))) game_running = seen = 0;
++	} else if (at_title) {
++		if (n & (DO_A | DO_X | DO_START)) enter_pressed = 1;
++		if (n & DO_Y) Help();
++		if (n & DO_BACK) voluntary_exit = 1;
++	} else if (voluntary_exit) {
++		if (n & (DO_A | DO_X)) enter_pressed = 1;
++		else if (n & (DO_B | DO_Y | DO_START | DO_BACK)) CancelVoluntaryExit();
++	} else if (map_enabled) {
++		if (tele_select && (n & (DO_A | DO_X))) enter_pressed = 1;
++		else if (n & (DO_B | DO_Y | DO_START | DO_BACK)) {
++			map_enabled = 0;
++			game_paused = 0;
++			tele_select = 0;
++		}
++	} else if (game_paused) {
++		if (n & DO_Y) Help();
++		else if (n & DO_BACK) voluntary_exit = 1;
++		else if (n & (DO_START | DO_A | DO_B | DO_X)) game_paused = 0;
++	} else {
++		if (n & (DO_X | DO_B)) enter_pressed = 1;
++		if (boss_dlg && (n & DO_A)) enter_pressed = 1;
++		if (n & (DO_Y | DO_BACK)) OpenMap();
++		else if (n & DO_START) game_paused = 1;
++	}
++	if (n && (game_paused || voluntary_exit || boss_dlg)) {
++		n = vv_held();	/* (a button that answered is not one that charges) */
++		if (n & DO_A) vv_forget();
++	}
++}
++
++void HandleEvents()
++{
++	SDL_Event event;
++	int k, on, i;
+ 	
+ 	enter_pressed = 0;
+-		while (SDL_PollEvent(&event)) {
+-			if (event.type == SDL_KEYDOWN) {
+-				switch (event.key.keysym.sym) {
+-					case SDLK_w:
+-					case SDLK_UP:
+-						key_held[K_UP] = 1;
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_s:
+-					case SDLK_DOWN:
+-						key_held[K_DN] = 1;
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_a:
+-					case SDLK_LEFT:
+-						key_held[K_LT] = 1;
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_d:
+-					case SDLK_RIGHT:
+-						key_held[K_RT] = 1;
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_SPACE:
+-						key_held[K_SP] = 1;
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_RETURN:
+-						enter_pressed = 1;
+-						break;
+-					case SDLK_ESCAPE:
+-						if (map_enabled) {
+-							map_enabled = 0;
+-							game_paused = 0;
+-							tele_select = 0;
+-						} else {
+-							voluntary_exit ^= 1;
+-							game_paused = voluntary_exit;
+-						}
+-						break;
+-					case SDLK_TAB:
+-						if (tele_select) {
+-							map_enabled = 0;
+-							game_paused = 0;
+-							tele_select = 0;
+-						} else {
+-							pressed_tab = 1;
+-							map_enabled ^= 1;
+-							game_paused = map_enabled;
+-							c_scroll_x = player_x;
+-							c_scroll_y = player_y;
+-						}
+-						CancelVoluntaryExit();
+-						break;
+-					case SDLK_h:
+-						CancelVoluntaryExit();
+-						ShowHelp();
+-						break;
+-					case SDLK_p:
+-						game_paused ^= 1;
+-						CancelVoluntaryExit();
+-						break;
+-						
+-						
+-					/*
+-					case SDLK_j:
+-						{
+-							player_shield = 20;
+-							circuit_recoverrate = 20;
+-							circuit_fillrate = 20;
+-						}
+-						break;
+-					case SDLK_k:
+-						{
+-							int i, n, j;
+-							for (j = 0; j < 1; j++) {
+-								for (i = 0; i < 50000; i++) {
+-									n = rand()%3000;
+-									if (rooms[n].visited == 0) {
+-										player_x = rooms[n].x * 32 + rooms[n].w * 16;
+-										player_y = rooms[n].y * 32 + rooms[n].h * 16;
+-										rooms[n].visited = 1;
+-										explored++;
+-										break;
+-									}
+-								}
+-							}
+-						}
+-						break;
+-
+-					case SDLK_m:
+-						{
+-							int i;
+-							for (i = 0; i < 8; i++) {
+-								artifacts[i] = 1;
+-							}
+-							for (i = 8; i < 11; i++) {
+-								artifacts[i] = 0;
+-							}
+-							artifacts[11] = 0;
+-						}
+-						break;
+-						
+-					case SDLK_n:
+-						{
+-							current_boss = 3;
+-							expired_ms = 1000000;
+-						}
+-						break;
+-					*/
+-					default:
+-						break;
+-				}
+-			}
+-			if (event.type == SDL_KEYUP) {
+-				switch (event.key.keysym.sym) {
+-					case SDLK_w:
+-					case SDLK_UP:
+-						key_held[K_UP] = 0;
+-						break;
+-					case SDLK_s:
+-					case SDLK_DOWN:
+-						key_held[K_DN] = 0;
+-						break;
+-					case SDLK_a:
+-					case SDLK_LEFT:
+-						key_held[K_LT] = 0;
+-						break;
+-					case SDLK_d:
+-					case SDLK_RIGHT:
+-						key_held[K_RT] = 0;
+-						break;
+-					case SDLK_SPACE:
+-						key_held[K_SP] = 0;
+-						break;
+-					default:
+-						break;
++	while (vv_poll(&event)) {
++		on = event.type == SDL_KEYDOWN;
++		k = -1;
++		switch (event.key.keysym.sym) {
++			case SDLK_w: case SDLK_UP: k = K_UP; break;
++			case SDLK_s: case SDLK_DOWN: k = K_DN; break;
++			case SDLK_a: case SDLK_LEFT: k = K_LT; break;
++			case SDLK_d: case SDLK_RIGHT: k = K_RT; break;
++			case SDLK_SPACE: k = K_SP; break;
++			case SDLK_RETURN: if (on) enter_pressed = 1; break;
++			case SDLK_ESCAPE:
++				if (!on) break;
++				if (map_enabled) {
++					map_enabled = 0;
++					game_paused = 0;
++					tele_select = 0;
++				} else {
++					voluntary_exit ^= 1;
++					game_paused = voluntary_exit;
+ 				}
+-			}
+-			if (event.type == SDL_QUIT) {
+-				voluntary_exit = 1;
+-			}
++				break;
++			case SDLK_TAB: if (on && !at_title) OpenMap(); break;
++			case SDLK_h: if (on) { CancelVoluntaryExit(); Help(); } break;
++			case SDLK_p: if (on) { game_paused ^= 1; CancelVoluntaryExit(); } break;
++			default: break;
++		}
++		if (k >= 0) {
++			keys[k] = on;
++			if (on) CancelVoluntaryExit();
+ 		}
+-		
+-	if (RECORDING) {
+-		db = 0;
+-		
+-		db |= 0x0001 * key_held[K_UP];
+-		db |= 0x0002 * key_held[K_DN];
+-		db |= 0x0004 * key_held[K_LT];
+-		db |= 0x0008 * key_held[K_RT];
+-		db |= 0x0010 * key_held[K_SP];
+-		db |= 0x0020 * enter_pressed;
+-		db |= 0x0040 * map_enabled;
+-		db |= 0x0080 * game_running;
+-		db |= 0x0100 * game_paused;
+-		db |= 0x0200 * voluntary_exit;
+-		db |= 0x0400 * pressed_tab;
+-		db |= 0x0800 * tele_select;
+-		
+-		fputc(db & 0x00FF, record_file);
+-		fputc((db & 0xFF00)>>8, record_file);
+-		return;
+ 	}
+-	
++	PadEvents();
++	i = vv_held();
++	key_held[K_UP] = keys[K_UP] || (i & DO_UP);
++	key_held[K_DN] = keys[K_DN] || (i & DO_DOWN);
++	key_held[K_LT] = keys[K_LT] || (i & DO_LEFT);
++	key_held[K_RT] = keys[K_RT] || (i & DO_RIGHT);
++	key_held[K_SP] = keys[K_SP] || (i & (DO_A | DO_RT));
+ }
+ 
+ void DrawLevel(int off_x, int off_y, int hide_not_visited, int fog_of_war)
+@@ -1552,21 +1352,19 @@ void DrawLevel(int off_x, int off_y, int hide_not_visited, int fog_of_war)
+ 	int x, y, i;
+ 	int resolve_x, resolve_y;
+ 	
+-	DrawRect(0, 0, 640, 480, 255);
++	DrawRect(0, 0, VW, VH, 255);
+ 	
+ 	if (tiles == NULL) {
+-		tiles = IMG_Load(DATADIR "/i/tileset.png");
+-		fog = IMG_Load(DATADIR "/i/tileset.png");
++		tiles = vv_load(DATADIR "/i/tileset.png");
++		fog = vv_load(DATADIR "/i/tileset.png");
+ 				
+-		pp = fog->pixels;
+-		
+-		for (i = 0; i < fog->w*fog->h; i++) {
+-			*pp = *pp / 2 + 128;
+-			pp++;
++		for (y = 0; y < fog->h; y++) {
++			pp = (Uint8 *)fog->pixels + y * fog->pitch;
++			for (i = 0; i < fog->w; i++) pp[i] = pp[i] / 2 + 128;
+ 		}
+ 	}
+ 	for (y = 0; y < 16; y++) {
+-		for (x = 0; x < 21; x++) {
++		for (x = 0; x < VW/32 + 2; x++) {
+ 			resolve_x = x + (off_x/32);
+ 			resolve_y = y + (off_y/32);
+ 			
+@@ -1597,7 +1395,7 @@ void DrawPlayer(int x, int y, int pl_dir, int pl_frm)
+ 	SDL_Rect playerrec, screenrec;
+ 	
+ 	if (playersprite == NULL) {
+-		playersprite = IMG_Load(DATADIR "/i/player.png");
++		playersprite = vv_load(DATADIR "/i/player.png");
+ 		SDL_SetColorKey(playersprite, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 	}
+ 	
+@@ -1632,7 +1430,7 @@ void SetGreyscalePalette()
+ 	}
+ 	
+ 	SDL_SetPalette(screen, SDL_LOGPAL, grey, 0, 256);
+-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
++	vv_palette(pal);
+ }
+ 
+ void SetTonedPalette(float dct)
+@@ -1720,7 +1518,7 @@ void SetTonedPalette(float dct)
+ 		}
+ 	}
+ 	
+-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
++	vv_palette(pal);
+ }
+ 
+ void SetTitlePalette(int curve_start, int curve_end)
+@@ -1739,7 +1537,7 @@ void SetTitlePalette(int curve_start, int curve_end)
+ 		pal[i].b = ec;
+ 	}
+ 	
+-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
++	vv_palette(pal);
+ }
+ 
+ void SetTitlePalette2(int t)
+@@ -1762,7 +1560,7 @@ void SetTitlePalette2(int t)
+ 		pal[i].b = sin(ip * M_PI / 2.0) * 255 * b_coeff + 255*bright;
+ 	}
+ 	
+-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
++	vv_palette(pal);
+ }
+ 
+ int IsSolid(unsigned char tile)
+@@ -1877,9 +1675,10 @@ void draw_char(int cur_x, int cur_y, int c, Uint8 tcol)
+ 	int px, py;
+ 	Uint8 *pix;
+ 	
++	if (c < 0 || c > 127) return;
+ 	for (py = 0; py < 8; py++) {
+ 		pix = (Uint8 *)screen->pixels;
+-		pix += (py+cur_y)*screen->w;
++		pix += (py+cur_y)*screen->pitch;
+ 		pix += cur_x;
+ 		
+ 		if ((cur_x >= 0)&&(py+cur_y >= 0)&&(cur_x < screen->w-8)&&(py+cur_y < screen->h)) {
+@@ -1931,7 +1730,7 @@ void draw_text_ex(int x, int y, char *str, Uint8 tcol, SDL_Surface *srf)
+ 		} else {
+ 			for (py = 0; py < 8; py++) {
+ 				pix = (Uint8 *)srf->pixels;
+-				pix += (py+cur_y)*srf->w;
++				pix += (py+cur_y)*srf->pitch;
+ 				pix += cur_x;
+ 				for (px = 0; px < 8; px++) {
+ 					if (font_data[c][px][py]) {
+@@ -1995,7 +1794,7 @@ void DrawRect(int x, int y, int w, int h, unsigned char c)
+ 
+ void DrawCircuit()
+ {
+-	int vd = 520;
++	int vd = 520 + WIDER;
+ 	char buf[20];
+ 
+ 	if (magic_circuit != 0) {
+@@ -2100,11 +1899,11 @@ void DrawShield()
+ 		belts = s_size - 15;
+ 		s_size = 15;
+ 	}
+-	DrawCircleEx(320, 240, 28+s_size, 28-s_size, 128 + (shield_hp*127/player_shield) - (50*(shield_hp<player_shield) + shield_recover) - 45 + ((t%4)*15));
++	DrawCircleEx(MID, 240, 28+s_size, 28-s_size, 128 + (shield_hp*127/player_shield) - (50*(shield_hp<player_shield) + shield_recover) - 45 + ((t%4)*15));
+ 	
+ 	for (i = 0; i < belts; i++) {
+ 		bpos = 13 + (30 * (i+1) / (belts+1));
+-		DrawCircleEx(320, 240, bpos + 1, bpos - 1, ((i+t)%6*12));
++		DrawCircleEx(MID, 240, bpos + 1, bpos - 1, ((i+t)%6*12));
+ 	}
+ }
+ 
+@@ -2197,6 +1996,7 @@ int GetNearestCheckpoint(int nx, int ny)
+ 	int nearest_dist = 10000000;
+ 	int cp_x, cp_y, cp_dist;
+ 	int room_chk[3000] = {0};
++	const int WIDE = 82;	/* (as much as the map shows) */
+ 	int x, y, rx, ry;
+ 
+ 	i = GetRoom(nx/32, ny/32);
+@@ -2209,8 +2009,8 @@ int GetNearestCheckpoint(int nx, int ny)
+ 	if (nearest_checkpoint == -1) {
+ 				
+ 		for (y = 0; y < 54;) {
+-			for (x = 0; x < 54;) {
+-				rx = nx/32 - 27 + x;
++			for (x = 0; x < WIDE;) {
++				rx = nx/32 - WIDE/2 + x;
+ 				ry = ny/32 - 27 + y;
+ 				
+ 				i = GetRoom(rx, ry);
+@@ -2508,69 +2308,41 @@ void SpecialTile(int x, int y)
+ 			if (checkpoints_found <= 1) {
+ 				sprintf(message, _("This is a checkpoint. You will return here when you die."));
+ 			} else {
+-#ifdef __ANDROID__
+-				sprintf(message, _("Press button 2 to teleport between checkpoints.") );
+-#else
+-				sprintf(message, _("Press ENTER to teleport between checkpoints.") );
+-#endif
++				sprintf(message, _("Press X to teleport between checkpoints.") );
+ 			}
+ 			break;
+ 		case 26:
+-#ifdef __ANDROID__
+-			sprintf(message, _("Press button 2 to open the storage chest") );
+-#else
+-			sprintf(message, _("Press ENTER to open the storage chest") );
+-#endif
++			sprintf(message, _("Press X to open the storage chest") );
+ 			break;
+ 		case 28:
+ 			if (player_shield >= 25) {
+ 				sprintf(message, _("Your shield is already at full efficiency") );
+ 			} else {
+-#ifdef __ANDROID__
+-				sprintf(message, _("Press button 2 to upgrade shields (%d crystals)"), UpgradePrice(0));
+-#else
+-				sprintf(message, _("Press ENTER to upgrade shields (%d crystals)"), UpgradePrice(0));
+-#endif
++				sprintf(message, _("Press X to upgrade shields (%d crystals)"), UpgradePrice(0));
+ 			}
+ 			break;
+ 		case 29:
+ 			if (circuit_fillrate >= 25) {
+ 				sprintf(message, _("Your circuit charge rate is already at its highest") );
+ 			} else {
+-#ifdef __ANDROID__
+-				sprintf(message, _("Press button 2 to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
+-#else
+-				sprintf(message, _("Press ENTER to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
+-#endif
++				sprintf(message, _("Press X to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
+ 			}
+ 			break;
+ 		case 30:
+ 			if (circuit_recoverrate >= 25) {
+ 				sprintf(message, _("Your circuit refill rate is already at its highest") );
+ 			} else {
+-#ifdef __ANDROID__
+-				sprintf(message, _("Press button 2 to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
+-#else
+-				sprintf(message, _("Press ENTER to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
+-#endif
++				sprintf(message, _("Press X to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
+ 			}
+ 			break;
+ 		case 31:
+-#ifdef __ANDROID__
+-			sprintf(message, _("Press button 2 to record your progress") );
+-#else
+-			sprintf(message, _("Press ENTER to record your progress") );
+-#endif
++			sprintf(message, _("Press X to record your progress") );
+ 			break;
+ 		case 32:
+ 			if (total_gems == 0) {
+ 				sprintf(message, _("This is a crystal device. It isn't working at the moment.") );
+ 			} else {
+-#ifdef __ANDROID__
+-				sprintf(message, _("Press button 2 to activate the crystal device") );
+-#else
+-				sprintf(message, _("Press ENTER to activate the crystal device") );
+-#endif
++				sprintf(message, _("Press X to activate the crystal device") );
+ 			}
+ 			break;
+ 		case 42:
+@@ -2587,12 +2359,8 @@ void SpecialTile(int x, int y)
+ 			break;
+ 		default:
+ 			if (first_game) {
+-				if (otext < 60) {
+-#ifdef __ANDROID__
+-					sprintf(message, _("Press 4 to read the help file") );
+-#else
+-					sprintf(message, _("Press H to read the help file"));
+-#endif
++				if (otext < 180) {
++					sprintf(message, _("Hold A to charge your circuit, let go to strike.   START: help"));
+ 					otext++;
+ 				}
+ 			}
+@@ -2639,11 +2407,11 @@ void SpecialTile(int x, int y)
+ 	
+ 	if (message[0] == 0) return;
+ 	
+-	DrawRect(320 - strlen(message)*8 / 2 - 20, 100, strlen(message)*8+40, 48, 200);
+-	DrawRect(320 - strlen(message)*8 / 2 - 15, 105, strlen(message)*8+30, 38, 32);
+-	DrawRect(320 - strlen(message)*8 / 2 - 10, 110, strlen(message)*8+20, 28, 64);
++	DrawRect(MID - strlen(message)*8 / 2 - 20, 100, strlen(message)*8+40, 48, 200);
++	DrawRect(MID - strlen(message)*8 / 2 - 15, 105, strlen(message)*8+30, 38, 32);
++	DrawRect(MID - strlen(message)*8 / 2 - 10, 110, strlen(message)*8+20, 28, 64);
+ 
+-	draw_text(320 - strlen(message)*8 / 2, 120, message, t%16<8 ? 255 : 192);
++	draw_text(MID - strlen(message)*8 / 2, 120, message, t%16<8 ? 255 : 192);
+ 	t++;
+ 	if (enter_pressed) {
+ 		ActivateTile(tile, x, y);
+@@ -2680,7 +2448,7 @@ void DrawArtifacts()
+ 	SDL_Rect from, to;
+ 	
+ 	if (artifact_spr == NULL) {
+-		artifact_spr = IMG_Load(DATADIR "/i/artifacts.png");
++		artifact_spr = vv_load(DATADIR "/i/artifacts.png");
+ 		SDL_SetColorKey(artifact_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+ 	}
+ 	
+@@ -2691,7 +2459,7 @@ void DrawArtifacts()
+ 			from.w = 32;
+ 			from.h = 32;
+ 			
+-			to.x = 608;
++			to.x = VW - 32;
+ 			to.y = 47 + i * 35;
+ 			SDL_BlitSurface(artifact_spr, &from, screen, &to);
+ 		}
+diff --git a/src/levelblit.h b/src/levelblit.h
+index a0ad41f..0d43da0 100644
+--- a/src/levelblit.h
++++ b/src/levelblit.h
+@@ -27,6 +27,7 @@
+ #define PLAYERW 16
+ #define PLAYERH 24
+ 
++#include "vv.h"
+ extern SDL_Surface *screen;
+ 
+ extern int player_x, player_y;
+@@ -51,6 +52,7 @@ extern int shield_recover;
+ extern int player_hp;
+ extern int player_lives;
+ extern int player_lives_part;
++extern int boss_dlg;
+ extern int enter_room_x, enter_room_y;
+ 
+ extern int player_dying;
+diff --git a/src/mapgen.c b/src/mapgen.c
+index 5bb3641..716351f 100644
+--- a/src/mapgen.c
++++ b/src/mapgen.c
+@@ -389,7 +389,7 @@ int GetVisited(int x, int y)
+ 	if (x >= map.w) return 0;
+ 	if (y >= map.h) return 0;
+ 	
+-	return rooms[GetRoom(x, y)].visited;
++	{ int r = GetRoom(x, y); return r < 0 ? 0 : rooms[r].visited; }
+ }
+ 
+ void Paint(int xp, int yp, int w, int h, char *fname)
+diff --git a/src/save.c b/src/save.c
+index 11cb75c..1806818 100644
+--- a/src/save.c
++++ b/src/save.c
+@@ -124,13 +124,17 @@ void SaveGame(char *filename)
+ 	lchar = 0x7c;
+ 	fpos = 0;
+ 
+-	Filefp = gzopen(filename, "wb9");
++	char beside[1100];
++	snprintf(beside, sizeof beside, "%s.new", filename);
++	Filefp = gzopen(beside, "wb3");
++	if (Filefp == NULL) return;
+ 	FWChar(0x7C);
+ 	WriteMapData();
+ 	WriteCreatureData();
+ 	WritePlayerData();
+ 
+-	gzclose(Filefp);
++	if (gzclose(Filefp) == Z_OK) rename(beside, filename);
++	else remove(beside);
+ }
+ 
+ void LoadGame(char *filename)
+@@ -142,8 +146,9 @@ void LoadGame(char *filename)
+ 	Filefp = gzopen(filename, "rb");
+ 	parity = FRChar();
+ 	if (parity != 0x7C) {
+-		fprintf(stderr, _("Parity byte in error (%x != 0x7C)\nAborting\n"), parity);
+-		exit(2);
++		fprintf(stderr, "not a record of a journey\n");
++		gzclose(Filefp);
++		return;
+ 	}
+ 	game_load = 1;
+ }
+@@ -157,14 +162,16 @@ void DoSaveGame(char *filename)
+ {
+ 	SavingScreen(0, 0.0);
+ 	SaveGame(filename);
++	SavingScreen(4, 0.0);
+ }
+ 
+ int IsSaveFile(char *filename)
+ {
+-	FILE *fp;
+-	if ((fp = fopen(filename, "rb")) != NULL) {
+-		fclose(fp);
+-		return 1;
++	gzFile fp = gzopen(filename, "rb");
++	int c = -1;
++	if (fp != NULL) {
++		c = gzgetc(fp);
++		gzclose(fp);
+ 	}
+-	return 0;
++	return c == (0x7C ^ 0x55);
+ }
+diff --git a/src/tiles.c b/src/tiles.c
+index 991a3ef..31dd063 100644
+--- a/src/tiles.c
++++ b/src/tiles.c
+@@ -29,7 +29,7 @@ struct TileInfo {
+ 	int Type;
+ };
+ 
+-struct TileInfo TileData[57] = {
++struct TileInfo TileData[59] = {
+ 	{1, 0, 0, 1, 0}, //  0
+ 	{1, 0, 0, 1, 0}, //  1
+ 	{1, 0, 0, 1, 0}, //  2
+@@ -86,7 +86,9 @@ struct TileInfo TileData[57] = {
+ 	{0, 1, 0, 0, 8}, // 53
+ 	{0, 0, 0, 0, 1}, // 54
+ 	{0, 0, 0, 0, 1}, // 55
+-	{0, 0, 0, 0, 1}  // 56
++	{0, 0, 0, 0, 1}, // 56
++	{1, 0, 0, 1, 0}, // 57
++	{1, 0, 0, 1, 0}  // 58
+ };
+ 
+ unsigned char automap_cols[10] = {
+diff --git a/src/tiles.h b/src/tiles.h
+index 013284c..50b53d2 100644
+--- a/src/tiles.h
++++ b/src/tiles.h
+@@ -32,7 +32,7 @@ struct TileInfo {
+ 	int Type;
+ };
+ 
+-extern struct TileInfo TileData[48];
++extern struct TileInfo TileData[59];
+ 
+ extern unsigned char automap_cols[10];
+ 

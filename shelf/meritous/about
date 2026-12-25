@@ -1,0 +1,11 @@
+title=Meritous
+by=Lancer-X (ASCEAI)
+about=A dome of three thousand rooms far below the ground, and shadows in every one. Charge your circuit, let it go when they are near, gather what they leave, and find three weapons, three guardians and a seal.
+players=1
+licence=GPL 3 or later
+from=asceai.net/meritous
+order=29
+needs=0.5.0
+exec=exec ./meritous
+tint=0c2a4a
+with=sdl12
