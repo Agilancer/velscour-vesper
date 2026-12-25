@@ -43,6 +43,10 @@ def armagetron(): t = src('src/textures/title.jpg').convert('RGB'); a = t.crop((
 def blockattack(): m = shot('machine2'); return cut(m, 290, 372, 1200), cut(m, 0, 0, 1920), cut(m, 1015, 560, 425, 425)
 def sopwith():
     w = cut(shot('title'), 640, 160, 600, 60).resize((1500, 150), Image.NEAREST); p = shot('fight'); a = Image.new('RGB', (1920, 1080)); a.paste(p.crop((0, 0, 1920, 1080)), (0, 0)); a.paste(w, (210, 90)); return a, p, cut(shot('title'), 280, 90, 130, 130).resize((512, 512), Image.NEAREST)
+def tecnoballz():      # (guard and level: the last guardian and area 1's third level at 1920 x 1080, reached by a shortcut that isn't in the game. Neither is of the test)
+    s = src('src/src/TecnoballZ/hires/all_sprites.png').convert('RGB'); p = lambda box, z: (lambda c: (lambda m: (c.putalpha(m), c.resize((round(c.width * z), round(c.height * z)), Image.NEAREST))[1])(c.convert('L').point(lambda v: 255 if v > 9 else 0)))(s.crop(box))
+    g = cut(shot('guard'), 262, 100, 1412).resize((1280, 720), Image.LANCZOS); n = p((0, 1036, 512, 1172), 2); e = Image.new('RGBA', n.size); e.putalpha(n.getchannel('A')); over(g, e, 532, 470, 1); over(g, n, 524, 460, 1)
+    b = cut(shot('guard'), 420, 420, 500, 500).resize((512, 512), Image.LANCZOS); o = p((452, 924, 508, 976), 9); over(b, o, 256, 256, 1); return g, cut(shot('level'), 240, 0, 1440), b
 def openarena():      # (podium: the three best after a tournament's fight, cg_draw2D 0; logo: its main page at 3840 x 2160 with black pictures in levelshots/. Neither is of the test)
     import io, zipfile; p = shot('podium'); a = cut(p, 190, 112, 1330).resize((1280, 720), Image.LANCZOS); n = shot('logo').crop((900, 260, 2990, 700)).resize((1240, 261), Image.LANCZOS); m = Image.linear_gradient('L').resize((1280, 250)).point(lambda v: min(255, v * 2)); a.paste((4, 6, 14), (0, 470), m)
     b = Image.new('RGB', (1280, 720)); b.paste(n, (20, 470)); e = Image.open(io.BytesIO(zipfile.ZipFile(f'build/shelf/{G}/share/baseoa/pak0.pk3').read('textures/sfx/logo512.jpg'))).convert('RGB'); return ImageChops.screen(a, b), cut(p, 210, 50, 1310), e.crop((90, 90, 422, 422))
