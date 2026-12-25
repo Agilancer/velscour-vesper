@@ -183,7 +183,7 @@ index e389154..0515d46 100644
      }
  #endif
 diff --git a/src/game.c b/src/game.c
-index 1a5148b..1359d46 100644
+index 1a5148b..6899382 100644
 --- a/src/game.c
 +++ b/src/game.c
 @@ -27,6 +27,7 @@
@@ -224,8 +224,8 @@ index 1a5148b..1359d46 100644
 +    game_settings.sounds = 1;
 +    game_settings.music = 1;
 +    game_settings.playlist = PLS_SHUFFLED;
-+    game_settings.sound_vol = 62;
-+    game_settings.music_vol = 66;
++    game_settings.sound_vol = 54;
++    game_settings.music_vol = 58;
  
      /* Set the temporary settings */
      game_settings.mbg_anim = luola_options.mbg_anim;

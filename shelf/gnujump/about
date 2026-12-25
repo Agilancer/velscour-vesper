@@ -1,0 +1,11 @@
+title=GNUjump
+by=Juan Pedro Bolívar Puente
+about=A tower falls, and you run and leap from floor to floor to stay above it, faster and faster. The more speed, the higher the jump. One to four race on the same screen; it keeps the best climbs and can record a match.
+players=1-4
+licence=GPL 3 or later, its pictures and sounds as well
+from=gnu.org/software/gnujump
+order=35
+needs=0.5.0
+exec=exec ./gnujump
+tint=20307a
+with=sdl12

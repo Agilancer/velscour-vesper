@@ -1,0 +1,577 @@
+diff --git a/src/game.cc b/src/game.cc
+index a75a531..dfa7b4d 100644
+--- a/src/game.cc
++++ b/src/game.cc
+@@ -37,7 +37,6 @@ using namespace std;
+ #include "enemys.h"
+ #include "font.h"
+ #include "mixer.h"
+-#include "input.h"
+ #include "wrecks.h"
+ #include "wreck.h"
+ #include "global.h"
+@@ -75,7 +74,6 @@ Game::Game() {
+   videoserver = new Video();
+   screen = 0;
+   screen = videoserver->init();
+-  settings = new Settings();
+   intro = new Intro( screen );
+   setDifficulty = new SetDifficulty( screen );
+   menuArcadeMode = new MenuArcadeMode( screen );
+@@ -139,7 +137,6 @@ Game::Game() {
+ 
+ Game::~Game(){
+   if (videoserver) delete videoserver;
+-  if (settings) delete settings;
+   if (intro) delete intro;
+   if (setDifficulty) delete setDifficulty;
+   if (racers) delete racers;
+@@ -222,8 +219,6 @@ void Game::initNewGame() {
+     racers->addRacer(racer);
+   }
+   
+-  racers->getKeyActionMaps();
+-
+   explosions = new Explosions();
+   enemys = new Enemys();
+   shots = new Shots();
+@@ -316,6 +311,7 @@ void Game::run(){
+ 
+ void Game::playOn() {
+   int A = SDL_GetTicks();
++  vv_begin();
+   frameCnt = 0;
+   tickCnt = 0;
+   cout << "frameCnt: " << frameCnt << "  tickCnt: " << tickCnt 
+@@ -367,66 +363,9 @@ void Game::pause() {
+ 
+ 
+ void Game::handleEventsPlayOn() {
+-  SDL_Event event;
+-  
+-  while (SDL_PollEvent(&event)) {
+-    switch(event.type) {
+-      case SDL_JOYBUTTONDOWN:
+-      case SDL_KEYDOWN: {
+-	    if (paused) pause();
+-        racers->handleEvent(input.translate(event), input.isPressed(event));
+-        break;
+-      }
+-      case SDL_KEYUP: {
+-        switch(event.key.keysym.sym) {
+-          case SDLK_F10: {
+-            pause();
+-            break;
+-          }
+-          case SDLK_F5: {
+-            videoserver->toggleFullscreen();
+-            break;
+-          }
+-          case SDLK_F6: {
+-            showAllShipStats = !showAllShipStats;
+-            break;
+-          }
+-          case SDLK_ESCAPE: {
+-            gameState = GS_INTRO;
+-            break;
+-          }
+-          case SDLK_F1: {
+-            if (!paused) pause();
+-            settings->settingsDialog(screen);
+-            racers->getKeyActionMaps();
+-            pause();
+-            break;
+-          }
+-          case SDLK_F7: {
+-            if ( playMusicOn ) {
+-              playMusicOn = false;
+-              mixer.stopMusic();
+-            } else {
+-              playMusicOn = true;
+-              if ( bossTime ) mixer.playMusic( MUSIC_BOSS1, -1, 1000 );
+-              else mixer.playMusic( MUSIC_PLAYON, -1, 1000 );
+-            }
+-            break;
+-          }
+-	default: break;
+-        }
+-      }
+-      case SDL_JOYAXISMOTION:
+-      case SDL_JOYBUTTONUP:
+-        racers->handleEvent(input.translate(event), input.isPressed(event));
+-        break; 
+-      case SDL_QUIT: {
+-        gameState = GS_QUIT;
+-        break;
+-      }
+-      default: break;
+-    }
+-  }
++  int what = vv_play( paused );
++  if ( paused && ( what & 2 ) ) gameState = GS_INTRO;
++  else if ( paused ? what : what & 3 ) pause();
+ }
+ 
+ 
+@@ -434,6 +373,7 @@ void Game::handleEventsPlayOn() {
+ void Game::updateGameState() {
+   int dT = SDL_GetTicks() - timeLastUpdate;
+   timeLastUpdate += dT;
++  if ( dT > 60 ) dT = 60;      // (the console's own menu held the game: nothing flew meanwhile)
+   if ( !minibossTime ) gameActRuntime += dT;
+   
+   if ( nukeIsInPlace ) handleNuke();
+@@ -610,6 +550,7 @@ void Game::drawPaused() {
+   r.w = pauseSprite->w;
+   r.h = pauseSprite->h;
+   SDL_BlitSurface( pauseSprite, 0, screen, &r );
++  fontTime->drawStr( screen, screen->w/2, r.y + r.h + 20, "Back: leave", FONT_ALIGN_CENTERED );
+ }
+ 
+ 
+@@ -689,15 +630,17 @@ void Game::roundFinished() {
+   SDL_Flip( screen );
+   while (gameState == GS_ROUNDFINISHED ) {
+     handleEventsRoundFinished();
++    SDL_Delay( 30 );
++    SDL_UpdateRect( screen, 0, 0, 0, 0 );
+   }
+ }
+ 
+ void Game::handleEventsRoundFinished() {
+   SDL_Event event;
+   
+-  while (SDL_PollEvent(&event)) {
++  while (vv_poll(&event)) {
+     switch(event.type) {
+-    case SDL_KEYUP:
++    case SDL_KEYDOWN:
+       {
+         switch(event.key.keysym.sym) {
+         case SDLK_ESCAPE:
+@@ -844,9 +787,9 @@ void Game::bossKilled() {
+ void Game::handleEventsBossKilled() {
+   SDL_Event event;
+   
+-  while (SDL_PollEvent(&event)) {
++  while (vv_poll(&event)) {
+     switch(event.type) {
+-    case SDL_KEYUP: {
++    case SDL_KEYDOWN: {
+       switch(event.key.keysym.sym) {
+       case SDLK_ESCAPE:
+       case SDLK_SPACE:
+@@ -897,6 +840,7 @@ void Game::drawBossKilled() {
+ void Game::updateBossKilled() {
+   int dT = SDL_GetTicks() - timeLastUpdate;
+   timeLastUpdate += dT;
++  if ( dT > 60 ) dT = 60;      // (the console's own menu held the game: nothing flew meanwhile)
+   explosions->updateExplosions( dT );
+   explosions->expireExplosions();
+ }
+diff --git a/src/global.h b/src/global.h
+index e73d596..715d55e 100644
+--- a/src/global.h
++++ b/src/global.h
+@@ -56,9 +56,10 @@ int getRandValue( const int *choicesWeights, int nrChoices, int sumWeights=0 );
+ void initAllSurfaces();
+ 
+ // screen options
++#include "pads.h"
+ const int SCREEN_WIDTH = 640;
+ const int SCREEN_HEIGHT = 480;
+-const int BIT_DEPTH = 24;
++const int BIT_DEPTH = 32;
+ 
+ const int MAX_PLAYER_CNT = 2;
+ 
+@@ -641,7 +642,7 @@ const std::string FN_SETTINGS = "./cfg/alienBlaster.cfg";
+ const std::string FN_DIFFICULTY_CONFIG = "./cfg/alienBlasterDifficulty";
+ const std::string FN_DIFFICULTY_CONFIG_SUFFIX = ".cfg";
+ 
+-const std::string FN_HIGHSCORE = "./cfg/highscore.dat";
++const std::string FN_HIGHSCORE = vv_home() + "/highscore.dat";
+ 
+ enum MusicTracks { MUSIC_INTRO=0, MUSIC_PLAYON, MUSIC_BOSS1, MUSIC_NONE };
+ const int NR_MUSIC_TRACKS = 3;
+diff --git a/src/infoscreen.cc b/src/infoscreen.cc
+index d37e6bf..1a45c53 100644
+--- a/src/infoscreen.cc
++++ b/src/infoscreen.cc
+@@ -92,7 +92,22 @@ void Infoscreen::draw() {
+       font->drawStr( screen, 30, ypos, SET_INFOSCREEN_CHOICES[ i ] );
+     }
+   }
++  infoscreenItems->deleteAllItems();      // (a page is drawn again and again: it had put its things there anew each time)
+   switch ( activeChoice ) {
++  case INFO_PADS: 
++    {
++      font->drawStr( screen, 270, 40, "Stick, cross: fly");
++      font->drawStr( screen, 270, 80, "A, right trigger: fire");
++      font->drawStr( screen, 270, 120, "B, left trigger: special");
++      font->drawStr( screen, 270, 160, "X, left bumper: next gun");
++      font->drawStr( screen, 270, 200, "Y, right bumper: next special");
++      font->drawStr( screen, 270, 240, "Start: halt");
++      font->drawStr( screen, 270, 280, "Back, halted: leave");
++      font->drawStr( screen, 270, 350, "The first pad flies the first");
++      font->drawStr( screen, 270, 380, "ship, the second pad the");
++      font->drawStr( screen, 270, 410, "second one.");
++      break;
++    }
+   case INFO_LIGHT_FIGHTER: 
+     {
+       putBitmapAtPosition( 386, 50, lightFighterIcon1 );
+@@ -333,7 +348,7 @@ void Infoscreen::draw() {
+ void Infoscreen::handleEvents() {
+   SDL_Event event;
+   
+-  while ( SDL_PollEvent(&event) ) {
++  while ( vv_poll(&event) ) {
+     switch(event.type) {
+       case SDL_KEYDOWN: {
+         switch ( event.key.keysym.sym ) {
+diff --git a/src/infoscreen.h b/src/infoscreen.h
+index 91c7825..346300c 100644
+--- a/src/infoscreen.h
++++ b/src/infoscreen.h
+@@ -28,6 +28,7 @@ class Font;
+ class Items;
+ 
+ enum INFOSCREEN_CHOICES {
++  INFO_PADS,
+   INFO_LIGHT_FIGHTER,
+   INFO_HEAVY_FIGHTER,
+   INFO_PRIMARY_WEAPON,
+@@ -45,6 +46,7 @@ enum INFOSCREEN_CHOICES {
+   INFO_BACK_TO_MAIN_MENU
+ };
+ const std::string SET_INFOSCREEN_CHOICES[] = {
++  "The Pads",
+   "Light Fighter",
+   "Heavy Fighter",
+   "Primary Weapon",
+@@ -62,7 +64,7 @@ const std::string SET_INFOSCREEN_CHOICES[] = {
+   "Back To Main Menu"
+ };
+   
+-const int NR_INFOSCREEN_CHOICES = 15;
++const int NR_INFOSCREEN_CHOICES = 16;
+ 
+ class Infoscreen {
+   private:
+diff --git a/src/intro.cc b/src/intro.cc
+index 542034a..de13268 100644
+--- a/src/intro.cc
++++ b/src/intro.cc
+@@ -83,7 +83,7 @@ void Intro::draw() {
+ void Intro::handleEvents( GameStates &gameState ) {
+   SDL_Event event;
+   
+-  while (SDL_PollEvent(&event)) {
++  while (vv_poll(&event)) {
+     switch(event.type) {
+       case SDL_KEYDOWN: {
+         switch(event.key.keysym.sym) {
+@@ -137,11 +137,6 @@ void Intro::handleEvents( GameStates &gameState ) {
+ 	    gameState = GS_ARCADE_MODE_SETUP;
+ 	    break;
+ 	  }
+-	  case CONFIGURE_KEYS: {
+-	    settings->settingsDialog(screen);
+-	    draw();
+-	    break;
+-	  }
+ 	  case INFOSCREEN: {
+ 	    infoscreen->run();
+ 	    break;
+@@ -218,7 +213,7 @@ bool Intro::blendImages( SDL_Surface *screen, SDL_Surface *surf0, SDL_Rect *r1,
+     t = t2;
+     i += (dt * sps / 1000);
+ 
+-    while (SDL_PollEvent(&event)) {
++    while (vv_poll(&event)) {
+       switch(event.type) {
+       case SDL_KEYDOWN: {
+ 	return false;
+diff --git a/src/intro.h b/src/intro.h
+index 27d5e1c..fbea841 100644
+--- a/src/intro.h
++++ b/src/intro.h
+@@ -28,11 +28,11 @@ class Font;
+ class Infoscreen;
+ 
+ enum IntroChoices { ONE_PLAYER_GAME, TWO_PLAYER_GAME, ARCADE_GAME,
+-		    CONFIGURE_KEYS, INFOSCREEN, QUIT_AND_DIE };
++		    INFOSCREEN, QUIT_AND_DIE };
+ const std::string INTRO_CHOICES[] = { "1-Player Action", "2-Player Fight",
+ 				      "Arcade",
+-				      "Configure Keys", "Infoscreen", "Quit and Die" };
+-const int NR_INTRO_CHOICES = 6;
++				      "Pads and Weapons", "Quit and Die" };
++const int NR_INTRO_CHOICES = 5;
+ 
+ class Intro {
+   private:
+diff --git a/src/main.cc b/src/main.cc
+index 347188e..2da38c5 100644
+--- a/src/main.cc
++++ b/src/main.cc
+@@ -19,13 +19,14 @@
+ ***************************************************************************/
+ #include "game.h"
+ #include "SDL.h"
++#include "pads.h"
+ #include <stdlib.h>
+ 
+ using namespace std;
+ 
+ int main(int argc, char *argv[]) {
+   SDL_Init(0);
+-  srand(0);
++  srand(vv_chance());
+   Game game;
+   game.run();
+   SDL_Quit();
+diff --git a/src/menuArcadeMode.cc b/src/menuArcadeMode.cc
+index f139dd9..776b7a6 100644
+--- a/src/menuArcadeMode.cc
++++ b/src/menuArcadeMode.cc
+@@ -150,7 +150,7 @@ void MenuArcadeMode::draw() {
+     r.h = heavyFighterIcon1->h;
+     SDL_BlitSurface( heavyFighterIcon1, 0, screen, &r );
+   }
+-  fontHighlighted->drawStr( screen, 100, 400, "Press \"1\"", FONT_ALIGN_CENTERED );
++  fontHighlighted->drawStr( screen, 100, 400, "Left, Right", FONT_ALIGN_CENTERED );
+   fontHighlighted->drawStr( screen, 100, 430, "To Change", FONT_ALIGN_CENTERED );
+ 
+   SDL_Flip( screen );
+@@ -160,11 +160,14 @@ void MenuArcadeMode::draw() {
+ void MenuArcadeMode::handleEvents( GameStates &gameState ) {
+   SDL_Event event;
+   
+-  while ( SDL_PollEvent(&event) ) {
++  while ( vv_poll(&event) ) {
+     switch(event.type) {
+     case SDL_KEYDOWN: {
+       switch ( event.key.keysym.sym ) {
+-      case SDLK_1: {
++      case SDLK_LEFT:
++      case SDLK_RIGHT:
++      case SDLK_x: {
++	mixer.playSample( choose, 0 );
+ 	playerOneLightFighter = !playerOneLightFighter;
+ 	break;
+       }
+@@ -285,10 +288,12 @@ void MenuArcadeMode::readHighScoreName( int pos ) {
+     }
+   }
+ 
+-  fontHighlighted->drawStr( screen, 320, 340, "CONGRATULATION - Enter your worthy name!",
++  fontHighlighted->drawStr( screen, 320, 340, "CONGRATULATIONS - Enter your worthy name!",
+ 			    FONT_ALIGN_CENTERED );
+ 
+-  string newName = "";
++  string newName = "A";
++  font->drawStr( screen, 320, 430, "Up, Down: Letter  Right: More  Left: Less  A: Done",
++		 FONT_ALIGN_CENTERED );
+   while ( handleEventsReadName( newName ) ) {
+     drawReadName( newName );
+     SDL_Flip( screen );
+@@ -298,60 +303,27 @@ void MenuArcadeMode::readHighScoreName( int pos ) {
+ }
+ 
+ bool MenuArcadeMode::handleEventsReadName( string &newName ) {
+-  bool moreToRead = true;
++  static const string L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz0123456789";
+   SDL_Event event;
+-  
+-  while ( SDL_PollEvent(&event) ) {
+-    if ( event.type == SDL_KEYDOWN ) {
+-      switch ( event.key.keysym.sym ) {
+-      case SDLK_F5: {
+-        videoserver->toggleFullscreen();
+-        break;
+-      }
+-      case SDLK_F7: 
+-	{
+-	  if ( playMusicOn ) {
+-	    playMusicOn = false;
+-	    mixer.stopMusic();
+-	  } else {
+-	    playMusicOn = true;
+-	    mixer.playMusic( MUSIC_INTRO, -1, 1000 );
+-	  }
+-	  break;
+-	}
+-      case SDLK_RETURN: 
+-	{
+-	  moreToRead = false;
+-	  break;
+-	}
+-      case SDLK_BACKSPACE:
+-	{
+-	  if ( newName.length() > 0 ) {
+-	    newName.resize( newName.length() - 1 );
+-	  }
+-	  break;
+-	}
+-      default: 
+-	{
+-	  if ( newName.length() <= 15 ) {
+-	    if ( SDLK_a <= event.key.keysym.sym &&
+-		 event.key.keysym.sym <= SDLK_z ) {
+-	      if ( ((SDL_GetModState()) & KMOD_LSHIFT != 0 ) ||
+-		   ((SDL_GetModState()) & KMOD_RSHIFT != 0 ) ) {
+-		newName += asString( (char)('A' + event.key.keysym.sym - SDLK_a ) );
+-	      } else {
+-		newName += asString( (char)('a' + event.key.keysym.sym - SDLK_a ) );
+-	      }
+-	    } else if ( event.key.keysym.sym == SDLK_SPACE ) {
+-	      newName += " ";
+-	    }
+-	  }
+-	  break;
+-	}
+-      }
++
++  while ( vv_poll(&event) ) {
++    if ( event.type != SDL_KEYDOWN ) continue;
++    int n = newName.length();
++    switch ( event.key.keysym.sym ) {
++    case SDLK_RETURN: return false;
++    case SDLK_LEFT: if ( n > 1 ) newName.resize( n - 1 ); break;
++    case SDLK_RIGHT: if ( n < 15 ) newName += "a"; break;
++    case SDLK_UP:
++    case SDLK_DOWN: {
++      size_t at = L.find( newName[ n - 1 ] );
++      if ( at == string::npos ) at = 0;
++      newName[ n - 1 ] = L[ ( at + ( event.key.keysym.sym == SDLK_DOWN ? 1 : L.length() - 1 ) ) % L.length() ];
++      break;
++    }
++    default: break;
+     }
+   }
+-  return moreToRead;
++  return true;
+ }
+ 
+ void MenuArcadeMode::drawReadName( string &name ) {
+diff --git a/src/racers.cc b/src/racers.cc
+index 2b225aa..d663dc4 100644
+--- a/src/racers.cc
++++ b/src/racers.cc
+@@ -179,22 +179,6 @@ void Racers::expireRacers() {
+   }
+ }
+ 
+-void Racers::getKeyActionMaps() {
+-  playerKeys0 = settings->getPlayerKeys( 0 );
+-  playerKeys1 = settings->getPlayerKeys( 1 );
+-}
+-
+-void Racers::handleEvent( const SDLKey key, const bool pressed ) {
+-  PlayerEvent pEvent0 = playerKeys0[ key ];
+-  if ( pEvent0 != PE_UNKNOWN ) {
+-    handlePlayerEvent( pEvent0, 0, pressed );
+-  }
+-  PlayerEvent pEvent1 = playerKeys1[ key ];
+-  if ( pEvent1 != PE_UNKNOWN ) {
+-    handlePlayerEvent( pEvent1, 1, pressed );
+-  }
+-}
+-
+ void Racers::handlePlayerEvent( PlayerEvent pEvent, int playerNr, bool keyDown ) {
+   for ( unsigned int i = 0; i < racers.size(); i++ )
+     if ( racers[i]->getPlayerNr() == playerNr ) 
+diff --git a/src/racers.h b/src/racers.h
+index 72564c6..3bb2cae 100644
+--- a/src/racers.h
++++ b/src/racers.h
+@@ -85,7 +85,7 @@ class Racers {
+ 
+   void getKeyActionMaps();
+   void handleEvent( const SDLKey key, const bool pressed );
+-  private:
++  public:
+   void handlePlayerEvent( PlayerEvent pEvent, int playerNr, bool keyDown );
+ };
+ 
+diff --git a/src/setDifficulty.cc b/src/setDifficulty.cc
+index 37cf4ca..5d4b181 100644
+--- a/src/setDifficulty.cc
++++ b/src/setDifficulty.cc
+@@ -105,7 +105,7 @@ void SetDifficulty::draw() {
+         r.h = heavyFighterIcon1->h;
+         SDL_BlitSurface( heavyFighterIcon1, 0, screen, &r );
+       }
+-      fontHighlighted->drawStr( screen, 100, 400, "Press \"1\"", FONT_ALIGN_CENTERED );
++      fontHighlighted->drawStr( screen, 100, 400, "Left, Right", FONT_ALIGN_CENTERED );
+       fontHighlighted->drawStr( screen, 100, 430, "To Change", FONT_ALIGN_CENTERED );
+     }
+     else {
+@@ -124,7 +124,7 @@ void SetDifficulty::draw() {
+         r.h = heavyFighterIcon1->h;
+         SDL_BlitSurface( heavyFighterIcon1, 0, screen, &r );
+       }
+-      fontHighlighted->drawStr( screen, 100, 400, "Press \"1\"", FONT_ALIGN_CENTERED );
++      fontHighlighted->drawStr( screen, 100, 400, "Left, Right", FONT_ALIGN_CENTERED );
+       fontHighlighted->drawStr( screen, 100, 430, "To Change", FONT_ALIGN_CENTERED );
+       font->drawStr( screen, 560, 270, "Player 2", FONT_ALIGN_CENTERED );
+       if ( playerTwoLightFighter ) {
+@@ -140,8 +140,8 @@ void SetDifficulty::draw() {
+         r.h = heavyFighterIcon2->h;
+         SDL_BlitSurface( heavyFighterIcon2, 0, screen, &r );
+       }
+-      fontHighlighted->drawStr( screen, 560, 400, "Press \"2\"", FONT_ALIGN_CENTERED );
+-      fontHighlighted->drawStr( screen, 560, 430, "To Change", FONT_ALIGN_CENTERED );
++      fontHighlighted->drawStr( screen, 560, 400, vv_pads_on() < 2 ? "Switch On" : "Left, Right", FONT_ALIGN_CENTERED );
++      fontHighlighted->drawStr( screen, 560, 430, vv_pads_on() < 2 ? "A Second Pad" : "To Change", FONT_ALIGN_CENTERED );
+     }
+   }
+   SDL_Flip( screen );
+@@ -150,16 +150,16 @@ void SetDifficulty::draw() {
+ void SetDifficulty::handleEvents( GameStates &gameState ) {
+   SDL_Event event;
+   
+-  while ( SDL_PollEvent(&event) ) {
++  while ( vv_poll(&event) ) {
+     switch(event.type) {
+       case SDL_KEYDOWN: {
+         switch ( event.key.keysym.sym ) {
+-          case SDLK_1: {
+-            playerOneLightFighter = !playerOneLightFighter;
+-            break;
+-          }
+-          case SDLK_2: {
+-            playerTwoLightFighter = !playerTwoLightFighter;
++          case SDLK_LEFT:
++          case SDLK_RIGHT:
++          case SDLK_x: {
++            mixer.playSample( choose, 0 );
++            if ( onePlayerGame || event.key.which == 0 ) playerOneLightFighter = !playerOneLightFighter;
++            else if ( event.key.which == 1 ) playerTwoLightFighter = !playerTwoLightFighter;
+             break;
+           }
+           case SDLK_F5: {
+@@ -192,6 +192,7 @@ void SetDifficulty::handleEvents( GameStates &gameState ) {
+             break;
+           }
+           case SDLK_RETURN: {
++            if ( !onePlayerGame && vv_pads_on() < 2 && activeChoice != BACK_TO_MAIN_MENU ) break;
+             mixer.playSample( confirm, 0 );
+             switch (activeChoice) {
+               case DIFFICULTY_0: {
+diff --git a/src/surfaceDB.cc b/src/surfaceDB.cc
+index 8715e8e..a620e84 100644
+--- a/src/surfaceDB.cc
++++ b/src/surfaceDB.cc
+@@ -58,6 +58,9 @@ SDL_Surface *SurfaceDB::loadSurface( string fn, bool alpha ) {
+   SDL_Surface *newSurface = SDL_LoadBMP( fn.c_str() );
+   SDL_SetColorKey( newSurface, SDL_SRCCOLORKEY, 
+ 		   SDL_MapRGB(newSurface->format, transR, transG, transB) );
++  { SDL_Surface *own = SDL_DisplayFormat( newSurface ); if ( own ) { SDL_FreeSurface( newSurface ); newSurface = own; } }
++  SDL_SetColorKey( newSurface, SDL_SRCCOLORKEY | SDL_RLEACCEL,
++		   SDL_MapRGB(newSurface->format, transR, transG, transB) );
+   if ( alpha ) {
+     SDL_SetAlpha( newSurface, SDL_SRCALPHA, 128 );
+   }

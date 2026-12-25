@@ -57,6 +57,8 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | [SDL Sopwith](https://github.com/fragglet/sdl-sopwith) `044d9e6` | The biplane game of 1984 | 1, 2 by network (here on one screen) | GPL-2.0 or later; its tune replaced by a free one | yes | On the shelf |
 | [TecnoballZ](https://github.com/brunonymous/tecnoballz) 0.93.1 | Brick breaker from the Amiga: fifty levels, eleven guardians, a shop | 1 to 6 in turns | GPL-3.0 or later, music and sounds as well | yes | On the shelf |
 | Luola 1.3.2 (luolamies.org; Ubuntu's and Debian's archives) | Cave flying: small ships, five guns, 36 special weapons, a pilot who can get out; ten levels | 2 to 4, split screen | GPL-2.0 or later, its levels as well | yes | On the shelf |
+| [GNUjump](https://www.gnu.org/software/gnujump/) 1.0.8 | A falling tower: leap from floor to floor, faster and faster | 1 to 4, one screen | GPL-3.0 or later; one set of its pictures is not its own and stays out | yes | On the shelf |
+| Alien Blaster 1.1.0 (Ubuntu's and Debian's archives) | Fly over sea and desert and shoot what flies and crawls; two bosses; an arcade for points | 1 or 2 together | GPL-2.0 or later, all of it | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 

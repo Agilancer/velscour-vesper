@@ -57,6 +57,40 @@ def luola():      # (a cave of its level "Bunker", its name from its first page,
     a = cut(b, 100, 330, 1038).resize((1280, 720), Image.LANCZOS); w = a.copy(); I = ((255, 64, 40), (70, 120, 255), (60, 230, 70), (255, 230, 60))
     for (x, y, t), ink in zip(((390, 500, 1.0), (700, 400, -2.0), (590, 560, .4), (800, 590, -.6)), I): ship(a, x, y, t, 30, ink); ship(w, x, y, t, 22, ink)
     e = Image.new('RGBA', n.size); e.putalpha(n.getchannel('A')); over(a, e, 647, 163, .68); over(a, n, 640, 156, .68); r = cut(b, 440, 480, 420, 420).resize((512, 512), Image.LANCZOS); ship(r, 235, 215, .7, 88, I[0]); return a, w, r
+def alienblaster():      # (its ships, its enemies and its desert, larger than it draws them, and the name off its first page)
+    def pic(n, i=0, c=1):
+        m = src(f'src/images/{n}.bmp').convert('RGB'); w = m.width // c; m = m.crop((i * w, 0, i * w + w, m.height)); r, g, b = m.split(); k = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 200)), b.point(lambda v: 255 * (v > 200))), g.point(lambda v: 255 * (v < 60)))
+        m = m.convert('RGBA'); m.putalpha(ImageChops.invert(k)); return m
+    def put(a, n, x, y, k, i=0, c=1, turn=0): m = pic(n, i, c); q = Image.new('RGBA', m.size); q.paste(m, (0, 0), m); m = q.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS).rotate(turn, Image.BICUBIC, expand=True); a.paste(m, (round(x - m.width / 2), round(y - m.height / 2)), m)
+    def shade(a, n, x, y, k): m = pic(n); m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS); a.paste((10, 6, 4), (round(x - m.width / 2), round(y - m.height / 2)), m.getchannel('A').point(lambda v: v * 45 // 100))
+    def scene(y, ships, foes, z):
+        a = src('src/images/background.bmp').convert('RGB').crop((0, y, 640, y + 360)).resize((1280, 720), Image.LANCZOS)
+        for n, x, v, i, c in foes:
+            if n != 'explosionEnemy': shade(a, n + 'Shadow' if n in ('fighter', 'bomber') else n, x + 40, v + 60, z * (1.6 if n in ('fighter', 'bomber') else .9))
+        for n, x, v in ships: shade(a, n[:-1] + 'Shadow', x + 60, v + 80, z * .9)
+        for n, x, v in ships:
+            for j in range(3): [put(a, 'hellfire' if n[0] == 'h' else 'laser', x + d * z, v - (70 + j * 62) * z, z * (1 if n[0] == 'h' else .8)) for d in ((-22, 22) if n[0] == 'h' else (0,))]
+        for n, x, v, i, c in foes: put(a, n, x, v, z * (1.15 if n == 'explosionEnemy' else 1), i, c)
+        for n, x, v in ships: put(a, n, x, v, z, 4, 9)
+        return a
+    foes = [('fighter', 250, 190, 0, 1), ('bomber', 1130, 330, 0, 1), ('fighter', 1010, 120, 0, 1), ('explosionEnemy', 700, 130, 4, 12)]
+    w = scene(330, (('heavyFighter1', 440, 560), ('lightFighter2', 860, 520)), foes, 2.4)
+    a = scene(330, (('heavyFighter1', 330, 610), ('lightFighter2', 960, 620)), [('bomber', 1150, 480, 0, 1), ('fighter', 660, 520, 0, 1)], 2.2); n = src('src/images/alienblasterintro.bmp').convert('RGB').crop((0, 0, 640, 200)).resize((1280, 400), Image.LANCZOS); from PIL import ImageFilter; k = n.convert('L').point(lambda v: min(255, v * 5)).filter(ImageFilter.GaussianBlur(6)); f = Image.linear_gradient('L').rotate(180).resize((1280, 410)).point(lambda v: min(255, v * 10)); a.paste(n, (0, 0), ImageChops.multiply(k, f))
+    r = scene(330, (('heavyFighter1', 640, 430),), [('explosionEnemy', 640, 60, 3, 12)], 5).crop((280, 0, 1000, 720)); return a, w, r
+def gnujump():      # (its own tower, floors and four jumpers, larger than it draws them, and its name from the head of its page)
+    from PIL import ImageDraw; g = src('src/skins/default/gamebg2.png'); t = g.crop((40, 70, 520, 454)).convert('RGB'); f = [src(f'src/skins/default/floor{c}.png') for c in 'LCR']; h = [[(lambda m: (m.putalpha(m.getchannel('A').point(lambda v: v if v > 60 else 0)), m)[1])(src(f'src/skins/default/hero{a}.{i}.png')) for i in range(4)] for a in (1, 2)]; I = ((255, 40, 30), (70, 130, 255), (170, 170, 180), (255, 230, 50))
+    def scene(y, floors, men, z):
+        a = t.crop((0, y, 480, y + 270)).resize((1280, 720), Image.LANCZOS); d = ImageDraw.Draw(a)
+        for x, v, n in floors:
+            for j in range(n): over(a, f[0 if j == 0 else 2 if j == n - 1 else 1], x + j * 16 * 4, v, 4)
+        for i, run, x, v, turn, way in men:
+            for k in range(26, 0, -1): b = 1 - k / 26; e = (x + way[0] * k * 9 + way[2] * k * k * .3, v + way[1] * k * 9 + way[3] * k * k * .3); r = 3 + b * 5; d.ellipse((e[0] - r, e[1] - r, e[0] + r, e[1] + r), fill=tuple(round(c * (.15 + .75 * b)) for c in I[i]))
+        for i, run, x, v, turn, way in men: m = h[run][i]; m = m.resize((32 * z, 32 * z), Image.NEAREST).rotate(turn, Image.BICUBIC, expand=True); a.paste(m, (round(x - m.width / 2), round(v - m.height / 2)), m)
+        return a
+    men = ((0, 0, 880, 330, -28, (-.7, .35, -.2, 1.1)), (1, 1, 250, 512, 0, (0, 0, 0, 0)), (2, 0, 640, 480, 150, (.9, -.2, .3, .9)), (3, 0, 1130, 555, 24, (.5, .2, .1, .7)))
+    a = scene(60, ((90, 600, 7), (760, 670, 8)), men, 5); n = g.crop((0, 0, 330, 64)).convert('L'); n = n.crop(n.point(lambda v: 255 if v > 90 else 0).getbbox()); n = n.resize((1000, round(n.height * 1000 / n.width)), Image.LANCZOS); a.paste((235, 235, 240), (140, 40), n)
+    w = scene(20, ((60, 420, 6), (520, 640, 9), (900, 250, 6)), ((0, 0, 640, 200, -28, (-.7, .35, -.2, 1.1)), (1, 1, 200, 332, 0, (0, 0, 0, 0)), (2, 0, 420, 520, 150, (.9, -.2, .3, .9)), (3, 0, 1040, 470, 24, (.5, .2, .1, .7))), 5)
+    r = scene(60, ((60, 640, 18),), ((0, 0, 640, 330, -28, (-.7, .35, -.2, 1.1)),), 11).crop((330, 30, 980, 680)); return a, w, r
 def openarena():      # (podium: the three best after a tournament's fight, cg_draw2D 0; logo: its main page at 3840 x 2160 with black pictures in levelshots/. Neither is of the test)
     import io, zipfile; p = shot('podium'); a = cut(p, 190, 112, 1330).resize((1280, 720), Image.LANCZOS); n = shot('logo').crop((900, 260, 2990, 700)).resize((1240, 261), Image.LANCZOS); m = Image.linear_gradient('L').resize((1280, 250)).point(lambda v: min(255, v * 2)); a.paste((4, 6, 14), (0, 470), m)
     b = Image.new('RGB', (1280, 720)); b.paste(n, (20, 470)); e = Image.open(io.BytesIO(zipfile.ZipFile(f'build/shelf/{G}/share/baseoa/pak0.pk3').read('textures/sfx/logo512.jpg'))).convert('RGB'); return ImageChops.screen(a, b), cut(p, 210, 50, 1310), e.crop((90, 90, 422, 422))
@@ -115,9 +149,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G == 'luola' or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
