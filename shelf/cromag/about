@@ -1,0 +1,11 @@
+title=Cro-Mag Rally
+by=Pangea Software, kept alive by Iliyas Jorio
+about=Karts through the Stone, Bronze and Iron Ages, with everything prehistory has to throw. Up to four race or fight on one screen.
+players=4
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/CroMagRally
+order=9
+needs=0.5.0
+exec=exec ./cromag
+tint=b5651d
+with=pangea

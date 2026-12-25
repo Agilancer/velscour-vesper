@@ -28,6 +28,10 @@ def etr(): f = shot('fast'); a = f.resize((1280, 720), Image.LANCZOS); n = src('
 def supertux():
     f = shot('run0'); a = cut(f, 560, 130, 1120).resize((1280, 720), Image.LANCZOS); n = src('src/data/images/engine/menu/logo.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((round(n.width * 330 / n.height), 330), Image.LANCZOS); a.paste(n, ((1280 - n.width) // 2, 24), n)
     i = src('src/data/images/engine/icons/supertux-256x256.png'); r = Image.new('RGB', (300, 300), (112, 166, 236)); r.paste(i, (22, 22), i); return a, f, r
+def cromag(): t = src('src/Data/Images/TitleScreen.jpg').convert('RGB').resize((1920, 1440), Image.LANCZOS); return cut(t, 230, 0, 1480), cut(shot('off'), 330, 40, 1440), cut(t, 580, 20, 740, 740)
+def bugdom(): t = shot('logo'); return cut(t, 60, 20, 1860), cut(shot('roll'), 300, 142, 1420), cut(t, 620, 520, 400, 400)
+def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
+def otto(): t = shot('again'); return cut(t, 235, 0, 1640), cut(shot('land'), 0, 0, 1920), cut(t, 766, 385, 540, 540)
 def surge(): t = shot('title'); [t.paste(t.getpixel((620, 20)), q) for q in ((0, 20, 450, 82), (1490, 20, 1920, 126))]; return cut(t, 105, 10, 1710), cut(shot('fast'), 440, 330, 1330), cut(t, 720, 120, 480, 480)
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():

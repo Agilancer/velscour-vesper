@@ -39,8 +39,8 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 
 | Game | What it is | Licence | The work |
 | --- | --- | --- | --- |
-| [Cro-Mag Rally](https://github.com/jorio/CroMagRally) `370fc17` | Kart racing through the Stone, Bronze and Iron Ages, **four on one screen** | CC BY-NC-SA 4.0, with Pangea Software's permission | Old OpenGL: its drawing has to be written over. Then the next ones are half done |
-| [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | the same |
+| [Cro-Mag Rally](https://github.com/jorio/CroMagRally) `370fc17` | Kart racing through the Stone, Bronze and Iron Ages, **four on one screen** | CC BY-NC-SA 4.0, with Pangea Software's permission | On the shelf ([SHELF.md](SHELF.md)): given away, never sold |
+| [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | On the shelf as well |
 | [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | SDL2 linked in |
 
 ## The second, wider search (December 2026)

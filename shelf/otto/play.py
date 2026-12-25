@@ -1,0 +1,7 @@
+# its settings; onto the first planet: a walk, a leap, a blow; START halts; back to the title
+SIZE = '960x540'; KEEPS = ['.config/OttoMatic/*']
+def play(g, ok):
+    g.wait(240); g.tap('a', w=80); g.shot('maker'); g.tap('a', w=130); a = g.shot('title'); g.tap('dpright', w=70); b = g.shot('ring'); ok('the ring turns', differ(a, b) > 1, f'{differ(a, b):.1f}'); g.tap('a', w=90); g.shot('kept'); g.tap('b', w=90); g.tap('dpleft', w=70)
+    g.shot('again'); g.tap('a', w=80); g.tap('a', w=130); g.shot('intro'); g.tap('a', w=100); g.wait(420); a = g.shot('land'); g.hold('ly', 70, v=-32000); b = g.shot('walk'); ok('it walks', differ(a, b) > 5, f'{differ(a, b):.1f}'); g.hold('lx', 30, v=32000); g.tap('a', w=12); g.shot('leap'); g.tap('a', w=20); g.shot('jet'); g.wait(60)
+    g.tap('x', w=12); g.shot('shot'); g.tap('b', w=14); g.shot('blow'); g.hold('ly', 90, v=-32000); g.shot('far'); g.hold('rx', 40, v=32000); g.shot('round')
+    g.tap('start', w=60); a = g.shot('halt'); g.wait(60); b = g.shot('halt2'); ok('START halts it', differ(a, b) < 2, f'{differ(a, b):.2f}'); g.tap('dpdown', w=15); g.tap('a', w=60); g.shot('settings'); g.tap('a', w=40); g.shot('pad'); g.tap('b', w=40); g.tap('dpdown', w=15); g.tap('dpdown', w=15); g.tap('a', w=30); g.shot('settings2'); g.tap('b', w=50); g.tap('dpdown', w=15); g.tap('dpdown', w=15); g.shot('over'); g.tap('a', w=200); g.shot('end'); g.tap('a', w=100); g.tap('a', w=130); g.shot('back')

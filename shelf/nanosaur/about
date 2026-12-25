@@ -1,0 +1,11 @@
+title=Nanosaur
+by=Pangea Software, kept alive by Iliyas Jorio
+about=A dinosaur with a jet pack and a blaster has twenty minutes to carry the last eggs to the time portals before the asteroid falls.
+players=1
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/Nanosaur
+order=11
+needs=0.5.0
+exec=exec ./nanosaur
+tint=8a5a2b
+with=pangea
