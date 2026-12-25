@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.5.0, December 2026)
+## Where it stands (version 0.5.1, December 2026)
 
 Everything the owner has asked for is built and on the card:
 

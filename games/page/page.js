@@ -155,7 +155,7 @@ G.innerWidth = H.w; G.innerHeight = H.h; G.devicePixelRatio = 1;
 G.screen = { width: H.w, height: H.h, orientation: null };
 const here = { search: H.query, get href() { return H.id + H.query; }, set href(v) { H.again(); }, pathname: H.id, protocol: 'file:', hostname: '', hash: '', reload: () => H.again(), replace: () => H.again(), assign: () => H.again() }; Object.defineProperty(G, 'location', { get: () => here, set: () => H.again(), configurable: true });
 const byId = {}, page = { layers: [] };      // (a game's own script says which canvases lie on its page)
-G.document = { readyState: 'loading', hidden: false, visibilityState: 'visible', body: new Element('body'), documentElement: new Element('html'), fullscreenElement: null, addEventListener: listen, removeEventListener() {},
+G.document = { readyState: 'loading', lastModified: H.modified || '01/01/2026 00:00:00', hidden: false, visibilityState: 'visible', body: new Element('body'), documentElement: new Element('html'), fullscreenElement: null, addEventListener: listen, removeEventListener() {},
   createElement: (t) => (t === 'canvas' ? new Canvas() : t === 'audio' ? new Audio_() : new Element(t)), getElementById: (i) => byId[i] || (byId[i] = new Element('div')), querySelector: () => null, querySelectorAll: () => [] };
 G.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
 G.getComputedStyle = () => ({ paddingLeft: '0px', paddingRight: '0px', paddingTop: '0px', paddingBottom: '0px', getPropertyValue: () => '' });

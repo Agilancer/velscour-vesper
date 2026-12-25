@@ -1,0 +1,10 @@
+title=SuperTux
+by=the SuperTux team
+about=The penguin's great jump and run: Icy Island and the Forest with their castles, bonus worlds and dozens of levels by its players, and up to four at once.
+players=4
+licence=GPL 3 or later, its data CC BY-SA 4.0 as well
+from=github.com/SuperTux/supertux
+order=8
+needs=0.5.0
+exec=SUPERTUX2_DATA_DIR=data exec ./supertux
+tint=3a78c0

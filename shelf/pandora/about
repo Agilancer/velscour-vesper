@@ -1,0 +1,10 @@
+title=The Pandoran War
+by=Stephen J. Sweeney of Parallel Realities
+about=The Battle for the Solar System, as a space shooter: a long campaign from star to star with wingmen, capital ships and a story, and thirty-one challenges beside it.
+players=1
+licence=Code GPL 2 or later. Pictures and story CC BY-NC-SA: free to give away, not for sale. Sounds and music as its CREDITS say
+from=github.com/stephenjsweeney/tbftss
+order=34
+needs=0.5.0
+exec=exec ./pandora
+tint=3a6fd0

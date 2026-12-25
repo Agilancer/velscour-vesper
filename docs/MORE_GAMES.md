@@ -21,7 +21,7 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 | --- | --- | --- | --- | --- |
 | [Freedoom](https://github.com/freedoom/freedoom) `cf61a52` | Two whole Doom games with their own art, sound and levels | BSD-3-Clause; an engine such as Chocolate Doom is GPL-2.0 | yes | The engine draws 320 x 200 by itself: give it our window, sound and pads |
 | [C-Dogs SDL](https://github.com/cxong/cdogs-sdl) `3b0d8f5` | Run and gun from above, **one to four players on one screen** | Code GPL-2.0 (parts BSD), art and sound CC0, CC BY, CC BY-SA | yes | SDL2 linked in |
-| [Maelstrom](https://github.com/libsdl-org/Maelstrom) `55d22d7` | The Macintosh's asteroids, by its own author, with pads and play together | Code zlib, art and animations CC BY 3.0 | yes | SDL3 linked in |
+| [Maelstrom](https://github.com/libsdl-org/Maelstrom) `55d22d7` | The Macintosh's asteroids, by its own author, with pads and play together | Code zlib, art and animations CC BY 3.0 | yes | On the shelf |
 | [Project: Starfighter](https://github.com/pr-starfighter/starfighter) `315d045` | A space shooter with missions and a shop | Code GPL-3.0 or later; art and sound each CC0, CC BY, CC BY-SA, public domain or GPL | yes | SDL2 linked in |
 | [Anarch](https://codeberg.org/drummyfish/Anarch) (from descriptions, not read in its repository) | A tiny Doom-like, ten levels | CC0: everything | yes | An afternoon: plain C that asks for nothing |
 
@@ -39,9 +39,9 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 
 | Game | What it is | Licence | The work |
 | --- | --- | --- | --- |
-| [Cro-Mag Rally](https://github.com/jorio/CroMagRally) `370fc17` | Kart racing through the Stone, Bronze and Iron Ages, **four on one screen** | CC BY-NC-SA 4.0, with Pangea Software's permission | Old OpenGL: its drawing has to be written over. Then the next ones are half done |
-| [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | the same |
-| [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | SDL2 linked in |
+| [Cro-Mag Rally](https://github.com/jorio/CroMagRally) `370fc17` | Kart racing through the Stone, Bronze and Iron Ages, **four on one screen** | CC BY-NC-SA 4.0, with Pangea Software's permission | On the shelf ([SHELF.md](SHELF.md)): given away, never sold |
+| [Otto Matic](https://github.com/jorio/OttoMatic) `636056a`, [Bugdom](https://github.com/jorio/Bugdom) `7d7ad99`, [Nanosaur](https://github.com/jorio/Nanosaur) `29c451b` | The same maker's adventures: a robot, a bug, a dinosaur | the same | On the shelf as well |
+| [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | On the shelf |
 
 ## The second, wider search (December 2026)
 

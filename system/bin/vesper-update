@@ -5,15 +5,16 @@
 . "$(dirname "$0")/vesper-lib"
 S=${VV_SYSTEM:-/data/system} repo=$(setting updates) api=${VV_API:-https://api.github.com} dl=${VV_RELEASES:-https://github.com}; has=$(cat "$SHARE/version") os=$(cat /usr/share/vesper/os 2>/dev/null || echo 0)
 case $repo in */*) ;; *) exit 10 ;; esac
-get() { curl -fsSL --proto '=https,http' --connect-timeout 10 --max-time 300 -A VelscourVesper "$@"; }
-j=$(get "$api/repos/$repo/releases/latest") || { say "no answer about $repo"; exit 3; }
+get() { curl -fsSL --proto '=https,http' --connect-timeout 10 -A VelscourVesper "$@"; }      # (however slow the line is: it is given up when nothing has come for a minute, not after so many minutes)
+j=$(get --max-time 60 "$api/repos/$repo/releases/latest") || { say "no answer about $repo"; exit 3; }
 tag=$(printf %s "$j" | tr ',' '\n' | sed -n 's/.*"tag_name": *"\([A-Za-z0-9._-]*\)".*/\1/p' | head -1); new=${tag#v}; case $new in [0-9]*) ;; *) exit 10 ;; esac
 [ "$(printf '%s\n%s\n' "$has" "$new" | sort -V | tail -1)" = "$has" ] && exit 10
 [ "$(readlink "$S/current" 2>/dev/null)" = "$new" ] && [ -x "$S/$new/lib/vesperd" ] && exit 0
 f=vesper-system-arm64.tar.xz t=$S/coming; rm -rf "$t"; mkdir -p "$t/x" || exit 4
-get -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" && get -o "$t/$f.sha256" "$dl/$repo/releases/download/$tag/$f.sha256" || { rm -rf "$t"; say "release $tag has no $f"; exit 3; }
+get --speed-limit 200 --speed-time 60 --retry 4 -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" && get --max-time 60 -o "$t/$f.sha256" "$dl/$repo/releases/download/$tag/$f.sha256" || { rm -rf "$t"; say "release $tag has no $f"; exit 3; }
 (cd "$t" && sha256sum -c --quiet "$f.sha256" >&2) || { rm -rf "$t"; say "$f is not what it should be"; exit 5; }
 tar -xJf "$t/$f" -C "$t/x" --no-same-owner && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; exit 5; }
 [ "$(cat "$t/x/needs_os" 2>/dev/null || echo 0)" -le "$os" ] || { rm -rf "$t"; say "$new needs a newer card"; exit 11; }
 [ -n "$new" ] && rm -rf "${S:?}/$new"; mv "$t/x" "$S/$new" && sync && ln -sfn "$new" "$S/current" && rm -rf "$t" "$S/tries" || exit 4
-for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || rm -rf "$d"; done; sync; say "$new lies ready"; exit 0
+at=$(readlink -f "$SHARE/.."); for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || [ "$(readlink -f "$d")" = "$at" ] || rm -rf "$d"; done      # (the one that is running stays: its screens and games are still to be started from it)
+sync; say "$new lies ready"; exit 0

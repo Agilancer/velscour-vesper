@@ -1,0 +1,11 @@
+title=Bugdom
+by=Pangea Software, kept alive by Iliyas Jorio
+about=Rollie McFly, a pill bug, rolls and kicks his way through lawn, pond, forest and hive to free the ladybugs from the king of the fire ants.
+players=1
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/Bugdom
+order=11
+needs=0.5.0
+exec=exec ./bugdom
+tint=6f9a2f
+with=pangea

@@ -1,0 +1,10 @@
+title=Open Surge
+by=Alexandre Martins and friends
+about=A rabbit, fast as they come: loops, springs, tubes, water and big machines at the end, in levels made for speed.
+players=2
+licence=GPL 3 or later, its pictures and music Creative Commons
+from=github.com/alemart/opensurge
+order=9
+needs=0.5.0
+exec=exec ./opensurge
+tint=2f6fd0

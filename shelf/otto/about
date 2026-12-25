@@ -1,0 +1,11 @@
+title=Otto Matic
+by=Pangea Software, kept alive by Iliyas Jorio
+about=A robot, a rocket and ten planets of giant brains from space, who are carrying mankind off. Punch, jump-jet and shoot your way to the humans.
+players=1
+licence=Creative Commons BY-NC-SA 4.0: not for sale
+from=github.com/jorio/OttoMatic
+order=10
+needs=0.5.0
+exec=exec ./otto
+tint=4f8f3f
+with=pangea

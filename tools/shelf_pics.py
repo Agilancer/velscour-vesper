@@ -21,6 +21,28 @@ def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'),
 def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def gish(): t = shot('title'); return cut(t, 300, 90, 1320), cut(shot('roll'), 500, 300, 1066), cut(t, 850, 370, 290, 290)
 def neverball(): return cut(shot('title'), 0, 0, 1920), cut(shot('turn'), 0, 0, 1920), cut(shot('stand'), 760, 480, 400, 400)
+def astromenace():      # (fight07: some twenty seconds longer in its first mission than the test stays)
+    t, f = shot('title'), shot('fight07'); f = ImageEnhance.Contrast(ImageEnhance.Brightness(f).enhance(1.5)).enhance(1.1); a = cut(f, 40, 380, 1240).resize((1280, 720), Image.LANCZOS); n = src('src/gamedata/menu/astromenace.tga'); n = n.crop(n.getchannel('A').getbbox())
+    n = n.resize((1180, round(n.height * 1180 / n.width)), Image.LANCZOS); a.paste(n, (50, 50), n); return a, cut(f, 260, 146, 1420), cut(t, 0, 240, 280, 280)
+def etr(): f = shot('fast'); a = f.resize((1280, 720), Image.LANCZOS); n = src('src/data/textures/menu_title.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((640, round(n.height * 640 / n.width)), Image.LANCZOS); a.paste(n, (320, 24), n); return a, f, cut(shot('intro'), 840, 640, 420, 420)
+def supertux():
+    f = shot('run0'); a = cut(f, 560, 130, 1120).resize((1280, 720), Image.LANCZOS); n = src('src/data/images/engine/menu/logo.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((round(n.width * 330 / n.height), 330), Image.LANCZOS); a.paste(n, ((1280 - n.width) // 2, 24), n)
+    i = src('src/data/images/engine/icons/supertux-256x256.png'); r = Image.new('RGB', (300, 300), (112, 166, 236)); r.paste(i, (22, 22), i); return a, f, r
+def cromag(): t = src('src/Data/Images/TitleScreen.jpg').convert('RGB').resize((1920, 1440), Image.LANCZOS); return cut(t, 230, 0, 1480), cut(shot('off'), 330, 40, 1440), cut(t, 580, 20, 740, 740)
+def bugdom(): t = shot('logo'); return cut(t, 60, 20, 1860), cut(shot('roll'), 300, 142, 1420), cut(t, 620, 520, 400, 400)
+MAEL = ((200, 640, 360, 7), (500, 210, 190, 5), (505, 1060, 560, 6), (508, 330, 600, 4), (404, 960, 130, 4), (1205, 1110, 330, 4), (900, 150, 430, 4), (1700, 860, 640, 4), (800, 540, 120, 3), (2002, 700, 610, 3))
+def maelstrom():      # (its name out of its own data over a sky set with its own rocks, prizes and ships, three times their size)
+    def sky(dim_, *l):
+        a = Image.new('RGB', (1280, 720)); d = ImageDraw.Draw(a); r = 7
+        for i in range(260): r = (r * 1103515245 + 12345) & 0x7fffffff; x = r >> 8 & 2047; r = (r * 1103515245 + 12345) & 0x7fffffff; y = r >> 8 & 1023; v = 60 + (r >> 20 & 127); d.rectangle((x, y, x + 2, y + 2), (v, v, v + 40 if v < 160 else v))
+        for n, x, y, k in l: b = src(f'src/Data/Sprites/icl8#{n}.png'); over(a, b, x, y, k)
+        return dim(a, dim_)
+    L = MAEL; n = src('src/Data/Images/Maelstrom_Titles#129.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((n.width * 4, n.height * 4), Image.LANCZOS); a = sky(.4, *L); b = Image.new('RGB', (1280, 720)); b.paste(n, ((1280 - n.width) // 2, 74), n); a = ImageChops.lighter(a, b); w = sky(1, *L); return a, w, w.crop((440, 160, 840, 560))
+def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
+def otto(): t = shot('again'); return cut(t, 235, 0, 1640), cut(shot('land'), 0, 0, 1920), cut(t, 766, 385, 540, 540)
+def pandora():      # (two moments its maker chose, dev/screenshots; its name from the title)
+    P = 'src/dev/screenshots/v0.%s.png'; t = shot('title').crop((360, 25, 1690, 210)); t = t.point(lambda v: max(0, v - 40) * 255 // 215); a = Image.open(f'{SRC}/{G}/' + P % '7-04').convert('RGB'); c = dim(cut(a, 0, 160, 860).resize((1280, 720), Image.LANCZOS), .8); n = Image.new('RGB', (1280, 720)); n.paste(t.resize((1240, 172), Image.LANCZOS), (20, 45)); c.paste(dim(c.crop((0, 0, 1280, 270)), .45), (0, 0)); return ImageChops.lighter(c, n), cut(Image.open(f'{SRC}/{G}/' + P % '6-06').convert('RGB'), 0, 118, 1000), cut(a, 130, 215, 470, 470)
+def surge(): t = shot('title'); [t.paste(t.getpixel((620, 20)), q) for q in ((0, 20, 450, 82), (1490, 20, 1920, 126))]; return cut(t, 105, 10, 1710), cut(shot('fast'), 440, 330, 1330), cut(t, 720, 120, 480, 480)
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():
     P = 'src/dev/screenshots/edgar%02d.png'; t = shot('title'); a = dim(src(P % 44).convert('RGB').resize((1440, 1080), Image.NEAREST), .5).crop((0, 255, 1440, 1065)); logo = t.crop((240, 0, 1680, 810)); return ImageChops.lighter(a, logo), cut(src(P % 44).convert('RGB'), 0, 113, 640), cut(src(P % 41).convert('RGB'), 285, 205, 130, 130)
@@ -39,5 +61,10 @@ def flare():
     return cut(shot('title'), 480, 290, 960), cut(shot('strike'), 240, 200, 1400), r
 def pekka(): m = src('src/res/gfx/menu.bmp'); return cut(m, 0, 0, 640), cut(shot('jump'), 200, 130, 1500), cut(m, 415, 85, 215, 215)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; im.quantize(200, dither=Image.Dither.NONE).save(f, optimize=True); return os.path.getsize(f) >> 10
+VIVID = {'etr', 'supertux'}
+def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and not (c[2] > c[0] and c[2] > c[1])]
+    if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
+    few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
+def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
 for G in sys.argv[2:] or sorted(d for d in os.listdir('shelf') if d in globals()): c, w, r = globals()[G](); print(G, save(c, 'cover', (640, 360)), save(w, 'wide', (1280, 720)), save(r, 'round', (512, 512)), 'KB')
