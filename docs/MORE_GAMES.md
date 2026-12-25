@@ -32,7 +32,7 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 | [Neverball, Neverputt](https://github.com/Neverball/neverball) `bdb5707` | Tilt the floor, roll the ball; and minigolf for four | GPL-2.0 or later; two fonts and one ball have terms of their own: leave the ball out | yes | On the shelf |
 | [Open Surge](https://github.com/alemart/opensurge) `162f8a6` | A fast platform game in the manner of the 16-bit ones | GPL-3.0; art and music CC BY, CC0, CC BY-SA, MIT, file by file in a list | yes | On the shelf |
 | [SuperTux](https://github.com/SuperTux/supertux) `372379e` | The penguin's great platform game | GPL-3.0, most of its data CC BY-SA as well | yes | On the shelf |
-| [LibreQuake](https://github.com/lavenderdotpet/LibreQuake) `b8a85ba` | Quake's game made anew. Not finished yet (0.09 beta) | Models, textures, sounds BSD-3-Clause; its game code GPL-2.0 | yes | An engine for our graphics chip |
+| [LibreQuake](https://github.com/lavenderdotpet/LibreQuake) `b8a85ba` | Quake's game made anew. Not finished yet (0.09 beta) | Models, textures, sounds BSD-3-Clause; its game code GPL-2.0 | yes | On the shelf |
 | Extreme Tux Racer (from Debian's copyright file) | Down the snow on one's belly | GPL-2.0 or later | yes | On the shelf |
 
 ## To give away, not to sell

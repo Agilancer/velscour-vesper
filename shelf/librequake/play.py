@@ -1,0 +1,8 @@
+# the castle behind its title, the menu, settings, buttons; a new game through two of its gates into a level; walking, turning, a shot; a save, another place, and back to the save
+SIZE = '960x540'
+KEEPS = ['.quakespasm/id1/config.cfg', '.quakespasm/id1/s0.sav']
+def play(g, ok):
+    g.wait(150); t = g.shot('title'); ok('the castle is there', drawn(t)); g.tap('start', w=20); m = g.shot('menu'); ok('its menu comes', differ(t, m) > 2, f'{differ(t, m):.1f}'); g.tap('dpdown', 'a', w=20); s = g.shot('settings'); g.tap('a', w=20); b = g.shot('buttons'); ok('settings and buttons have pages', differ(m, s) > 1 and differ(s, b) > 1, f'{differ(m, s):.1f} {differ(s, b):.1f}')
+    g.tap('b', 'b', 'dpup', 'a', 'a', w=20); g.wait(200); h = g.shot('hub'); ok('a new game begins', differ(t, h) > 3, f'{differ(t, h):.1f}'); g.hold('ly', 110, v=-30000); g.wait(200); g.hold('lx', 16, v=-30000); g.hold('ly', 130, v=-30000); g.wait(250); l = g.shot('level'); ok('and through two gates into a level', differ(h, l) > 3, f'{differ(h, l):.1f}')
+    g.hold('ly', 90, v=-30000); w = g.shot('walk'); g.hold('rx', 30, v=20000); c = g.shot('turn'); ok('one stick walks, the other looks', differ(l, w) > 2 and differ(w, c) > 2, f'{differ(l, w):.1f} {differ(w, c):.1f}'); g.say('pad 0 rt 30000', 'wait 10'); g.shot('shot'); g.say('pad 0 rt 0', 'wait 60')
+    a = g.shot('here'); g.tap('y', 'a', w=30); g.hold('ly', 90, v=-30000); f = g.shot('there'); g.tap('x', w=20); g.shot('load'); g.tap('a', w=200); k = g.shot('back'); ok('a save brings him back', differ(a, f) > 3 and differ(a, k) < differ(a, f) * .7, f'{differ(a, f):.1f} {differ(a, k):.1f}'); g.tap('start', 'dpup', 'a', w=20); g.shot('leave')
