@@ -1,0 +1,882 @@
+diff --git a/src/engine.c b/src/engine.c
+index a756293..05b2c64 100644
+--- a/src/engine.c
++++ b/src/engine.c
+@@ -39,16 +39,16 @@ bool boss=false;
+ 
+ pDesc player[2];
+ 
+-fDesc fire[256];
++fDesc fire[257];
+ fDesc *ffree=fire, *fused=NULL;
+ 
+-vDesc vefx[256];
++vDesc vefx[257];
+ vDesc *vfree=vefx, *vused=NULL;
+ 
+ oDesc objects[16];
+ oDesc *ofree=objects, *oused=NULL;
+ 
+-eDesc enemy[64];
++eDesc enemy[65];
+ eDesc *efree=enemy, *eused=NULL;
+ 
+ long int actCnt=0, actIdx=0;
+@@ -65,7 +65,7 @@ engine_init()
+ {
+ 	int i,j;
+ 	FILE *fd;
+-	char comm[32];
++	char comm[33];
+ 	char buffer[512];
+ 
+ 	/* that should be init once */
+@@ -202,7 +202,7 @@ engine_init()
+ 	fd=fopen(buffer,"rt");
+ 	if(!fd) {
+ 		fprintf(stderr,"ENGINE_ERROR: unable to open act file\n");
+-		exit(-1);
++		return;
+ 	}
+ 
+ 	if(fscanf(fd,"ITEMS=%i\n",&j)!=1) {
+@@ -492,7 +492,7 @@ engine_add_vefx(int type, int x, int y)
+ 
+ 	if(vfree==NULL) {
+ 		fprintf(stderr,"PANIC!!!! vfree reached limit\n");
+-		exit(-1);
++		return;
+ 	}
+ 
+ 	if(vused==NULL) {
+@@ -615,7 +615,7 @@ engine_add_fire(int from, int type, int x, int y, float incx, float incy, pDesc
+ 
+ 	if(ffree==NULL) {
+ 		fprintf(stderr,"PANIC!!!! ffree reached limit\n");
+-		exit(-1);
++		return;
+ 	}
+ 
+ 	if(fused==NULL) {
+@@ -1212,7 +1212,7 @@ engine_add_enemy(int type, int x, int y)
+ 
+ 	if(efree==NULL) {
+ 		fprintf(stderr,"PANIC!!!! efree reached limit\n");
+-		exit(-1);
++		return;
+ 	}
+ 
+ 	if(eused==NULL) {
+@@ -1685,7 +1685,7 @@ enemy_type5(eDesc *e)
+ 		break;
+ 		case 0:
+ 			e->init++;
+-			e->var[1]=(int)e & 0x0f; /* pseudo random :) */
++			e->var[1]=rand() & 0x0f;
+ 		case 1:
+ 			if(e->y>SCREENH)
+ 				e->init++;
+diff --git a/src/engine.h b/src/engine.h
+index dc90f7e..6181735 100644
+--- a/src/engine.h
++++ b/src/engine.h
+@@ -21,8 +21,9 @@
+ #ifndef __ENGINE__
+ #define __ENGINE__
+ 
++#include "pads.h"
+ #ifndef DD2_DATA
+-#define DD2_DATA="./data"
++#define DD2_DATA "data"
+ #endif
+ 
+ #include "SDL.h"
+diff --git a/src/main.c b/src/main.c
+index fbc4820..ba04f65 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -33,6 +33,7 @@
+ #include "SDL_plus.h"
+ #include "engine.h"
+ #include "cfg.h"
++#include <string.h>
+ 
+ #ifdef WIN32
+ static const char COPYRIGHT[]="Dodgin' Diamond 2 - Copyright (c) 2003,2004 Juan J. Martinez <jjm@usebox.net> This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License; either version 2 of the License, or (at your option) any later version, as published by the Free Software Foundation (www.fsf.org).";
+@@ -40,7 +41,6 @@ static const char COPYRIGHT[]="Dodgin' Diamond 2 - Copyright (c) 2003,2004 Juan
+ 
+ SDL_Surface *screen, *gfx;
+ extern pDesc player[2];
+-SDL_Joystick *joy[2]={ NULL, NULL };
+ SDL_Event event;
+ Uint32 tick, ntick;
+ float scroll=0,scroll2=0;
+@@ -81,7 +81,7 @@ soundLoad()
+ 		if(!efx[i]) {
+ 			fprintf(stderr,"Unable load efx: %s\n", SDL_GetError());
+ 		} else
+-			Mix_VolumeChunk(efx[i],MIX_MAX_VOLUME/2);
++			Mix_VolumeChunk(efx[i],22);
+ 	}
+ 
+ }
+@@ -91,74 +91,33 @@ gameLoop()
+ {
+ 	int afterdeath=0;
+ 
++	vv_begin();
+ 	for(done=false,tick=SDL_GetTicks();!done && afterdeath<400;) {
+ 
+-		while(SDL_PollEvent(&event)) {
+-			if (event.type==SDL_QUIT)
+-				done=true;
+-
+-			/* joystick control for the menu */
+-			if(player[0].joy && joy[0])
+-			{
+-				SDL_JoystickUpdate();
++		/* the pads: START halts it, BACK then leaves */
++		{
++			int what=vv_play(pause);
+ 
+-				if(SDL_JoystickGetButton(joy[0], 1))
+-				{
+-					event.type=SDL_KEYDOWN;
+-					event.key.keysym.sym=SDLK_p;
+-				}
++			if(pause && (what & 2)) {
++				done=true;
++				continue;
+ 			}
+-			else
+-				if(player[1].joy && joy[1])
+-				{
+-					SDL_JoystickUpdate();
+-
+-					if(SDL_JoystickGetButton(joy[1], 1))
+-					{
+-						event.type=SDL_KEYDOWN;
+-						event.key.keysym.sym=SDLK_p;
+-					}
+-				}
+-
+-			if(event.type==SDL_KEYDOWN) {
+-				if(event.key.keysym.sym==SDLK_ESCAPE) {
+-					done=true;
+-					continue;
+-				}
+-				else
+-				{
+-					if(event.key.keysym.sym==SDLK_p && pause_tick<SDL_GetTicks())
+-					{
+-						writeCString(gfx, screen, 98, 20, "game paused", 0);
+-						SDL_Flip(screen);
+-						pause=pause ? false : true;
+-						pause_tick=SDL_GetTicks()+200;
+-						continue;
+-					}
+-					else
+-						if(event.key.keysym.sym==SDLK_F12)
+-							SDL_SaveBMP(screen,"scnshot.bmp");
++			if(pause ? what : what & 3) {
++				pause=pause ? false : true;
++				if(pause) {
++					writeCString(gfx, screen, 98, 70, "game paused", 0);
++					writeCString(gfx, screen, 62, 90, "a goes on. back leaves", 1);
++					SDL_Flip(screen);
+ 				}
+ 			}
+ 		}
+ 
+-		/* player control */
+-		if(player[0].shield) {
+-			if(joy[0] && player[0].joy)
+-				control_player_joy(joy[0],&player[0]);
+-			else
+-				control_player(&player[0]);
+-		}
+-
+-		if(player[1].shield) {
+-			if(joy[1] && player[1].joy)
+-				control_player_joy(joy[1],&player[1]);
+-			else
+-				control_player(&player[1]);
+-		}
+-
+-		if(pause)
++		if(pause) {
++			SDL_UpdateRect(screen,0,0,0,0);
++			SDL_Delay(15);
++			tick=SDL_GetTicks();
+ 			continue;
++		}
+ 		
+ 		/* frame rate calculation */
+ 		ntick=SDL_GetTicks();
+@@ -269,36 +228,13 @@ main (int argc, char *argv[])
+ {
+     int i,j,k;
+     char buffer[512];
+-	SDL_VideoInfo *vi;
+-	unsigned char bpp=8;
+-
+-#ifndef WIN32
+-	if(argc==2)
+-		if(argv[1][0]=='-' && argv[1][1]=='v') {
+-			printf("%s v%s\nCopyright (c) 2003,2004 Juan J. Martinez <jjm@usebox.net>\n", PACKAGE, VERSION);
+-			printf("This is free software, and you are welcome\nto redistribute it"
+-                   " under certain conditions; read COPYING for details.\n");
+-			return 1;
+-		}
+ 
+-    /* try local configuration */
+-	sprintf(buffer,"%.500s/.dd2rc",getenv("HOME"));
+-	if(!loadCFG(buffer,&conf)) {
+-		/* if there's no local, use global */
+-		sprintf(buffer,"%s/dd2.cfg",DD2_DATA);
+-		if(!loadCFG(buffer,&conf))
+-			fprintf(stderr,"unable to read configuration, using defaults\n");
+-	}
+-#else
+-	sprintf(buffer,"%s/dd2.cfg",DD2_DATA);
+-	if(!loadCFG(buffer,&conf))
+-		fprintf(stderr,"unable to read configuration, using defaults\n");
+-#endif
++	conf.sound=SOUND_HI;
++	conf.control[0]=conf.control[1]=JOYSTICK;
++	srand(vv_chance());
+ 
+ 	/* read hi-scores */
+-	sprintf(buffer,"%s/dd2-hiscore",DD2_DATA);
+-	if(!loadScore(buffer,hiscore))
+-		fprintf(stderr,"unable to read hi-scores, using defaults\n");
++	loadScore(vv_scores(),hiscore);
+ 
+ 	/* don't init sound if it's not needed */
+ 	if(conf.sound!=NO_SOUND)
+@@ -334,29 +270,13 @@ main (int argc, char *argv[])
+ 			soundLoad();
+ 	}
+ 
+-	vi=(SDL_VideoInfo *)SDL_GetVideoInfo();
+-	if(vi)
+-		bpp=vi->vfmt->BitsPerPixel;
+-
+-	if(conf.fullscreen)
+-		screen=SDL_SetVideoMode(SCREENW, SCREENH, bpp, SDL_HWSURFACE|SDL_HWPALETTE|SDL_DOUBLEBUF|SDL_FULLSCREEN);
+-	else
+-		screen=SDL_SetVideoMode(SCREENW, SCREENH, bpp, SDL_HWSURFACE|SDL_HWPALETTE|SDL_DOUBLEBUF);
++	screen=SDL_SetVideoMode(SCREENW, SCREENH, 32, SDL_SWSURFACE);
+ 
+ 	if(!screen) {
+ 		fprintf(stderr, "Unable to set video mode: %s\n", SDL_GetError());
+ 		return 1;
+ 	}
+ 
+-	/* init the joystick */
+-	if(SDL_WasInit(SDL_INIT_JOYSTICK) & SDL_INIT_JOYSTICK)
+-		if(SDL_NumJoysticks()>=1)
+-		{
+-			joy[0]=SDL_JoystickOpen(0);
+-			if(SDL_NumJoysticks()>1)
+-				joy[1]=SDL_JoystickOpen(1);
+-		}
+-
+ 	/* hide the mouse */
+ 	SDL_ShowCursor(SDL_DISABLE);
+ 
+@@ -386,22 +306,18 @@ main (int argc, char *argv[])
+ 		SDL_Flip(screen);
+ 
+ 		if(sound && bgm) {
+-			Mix_VolumeMusic(MIX_MAX_VOLUME);
+-			Mix_FadeInMusic(bgm,-1,2000);
+-			SDL_Delay(2000);
++			Mix_VolumeMusic(56);
++			Mix_FadeInMusic(bgm,-1,1000);
+ 		}
+ 
+-		player[0].joy=(int)conf.control[0]==JOYSTICK;
+-		player[1].joy=(int)conf.control[1]==JOYSTICK;
+-
+ 		pause=0;
+ 		pause_tick=0;
+ 		boss=0;
+ 		gameLoop();
+ 
+ 		if(sound && bgm) {
+-			Mix_FadeOutMusic(2000);
+-			SDL_Delay(3000);
++			Mix_FadeOutMusic(1000);
++			SDL_Delay(1000);
+ 		}
+ 
+ 		for(i=0;i<2;i++) {
+@@ -421,6 +337,8 @@ main (int argc, char *argv[])
+ 				if(!getName(hiscore[j+1].name, j+2,i+1))
+ 					break; /* probably a problem if the user closes the window */
+ 
++				saveScore(vv_scores(),hiscore);
++
+ 				/* show the hall of fame */
+ 				hiscores();
+ 			}
+@@ -440,33 +358,11 @@ main (int argc, char *argv[])
+ 		Mix_CloseAudio();
+ 	}
+ 
+-	/* release the joystick */
+-	if(SDL_JoystickOpened(0))
+-		SDL_JoystickClose(joy[0]);
+-	if(SDL_JoystickOpened(1))
+-		SDL_JoystickClose(joy[1]);
+-
+ 	/* free all! */
+ 	SDL_FreeSurface(gfx);
+ 
+ 	/* free engine memory */
+ 	engine_release();
+ 
+-	/* now update conf changes */
+-#ifdef WIN32
+-	/* update cnf file */
+-	sprintf(buffer,"%s/dd2.cfg",DD2_DATA);
+-#else
+-	/* save conf into local */
+-	sprintf(buffer,"%.500s/.dd2rc",getenv("HOME"));
+-#endif
+-	saveCFG(buffer,&conf);
+-
+-	/* save hi-scores */
+-	sprintf(buffer,"%s/dd2-hiscore",DD2_DATA);
+-	if(!saveScore(buffer,hiscore))
+-		fprintf(stderr,"unable to save hi-scores\ndo you have permissions to write into %s?\n"
+-			,buffer);
+-
+ 	return 0;
+ }
+diff --git a/src/menu.c b/src/menu.c
+index e7a5443..184cb94 100644
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -27,7 +27,6 @@
+ #include"SDL_plus.h"
+ 
+ extern SDL_Surface *screen, *gfx;
+-extern SDL_Joystick *joy[2];
+ extern Mix_Chunk *efx[8];
+ extern Mix_Music *bgm;
+ extern int sound;
+@@ -78,6 +77,8 @@ drawGetName(char *name, int place, int playern)
+ 		strcpy(buffer,"+");
+ 
+ 	writeCString(gfx, screen, 175, 131, buffer, 1);
++	writeCString(gfx, screen, 10, 162, "up or down for a letter", 0);
++	writeCString(gfx, screen, 10, 179, "right. one more. a. done", 0);
+ 
+ 	SDL_Flip(screen);
+ }
+@@ -85,148 +86,45 @@ drawGetName(char *name, int place, int playern)
+ int
+ getName(char *name, int place, int playern)
+ {
+-	Uint32 tick;
++	static const char L[]="abcdefghijklmnopqrstuvwxyz0123456789";
+ 	SDL_Event mevent;
+-	int pos=0, i=0;
+-	char ckey='a';
+-
+-	if(joy[playern-1] && player[playern-1].joy)
+-	{
+-		name[pos]=ckey;
+-		name[pos+1]=0;
+-	}
++	int n;
++	char *c;
+ 
+-	drawGetName(name,place,playern);
++	strcpy(name,"a");
+ 
+-	tick=SDL_GetTicks();
+ 	while(1) {
+-		while(SDL_PollEvent(&mevent)) {
+-    			if (mevent.type==SDL_QUIT)
+-    				return 0;
+-
+-			/* joystick control */
+-			if(joy[playern-1] && player[playern-1].joy)
+-			{
+-				SDL_JoystickUpdate();
+-
+-				i=SDL_JoystickGetAxis(joy[playern-1],1);
+-				if(i>4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_DOWN;
+-				}
+-				if(i<-4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_UP;
+-				}
+-				i=SDL_JoystickGetAxis(joy[playern-1],0);
+-				if(i>4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_RIGHT;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[playern-1], 0))
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_RETURN;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[playern-1], 1))
+-				{
+-					pos++;
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_BACKSPACE;
+-				}
+-			}
+-
+-		
+-			if(mevent.type==SDL_KEYDOWN) {
+-				if(mevent.key.keysym.sym==SDLK_ESCAPE) {
+-					if(!name[0])
+-						strcpy(name,"nobody");
++		while(vv_poll(&mevent)) {
++			if(mevent.type!=SDL_KEYDOWN || (vv_pad_there(playern-1) && mevent.key.which!=playern-1))
++				continue;
++			n=strlen(name);
++			c=strchr(L,name[n-1]);
++			switch(mevent.key.keysym.sym) {
++				default:
++				break;
++				case SDLK_UP:
++					name[n-1]=c && c>L ? c[-1] : '9';
++				break;
++				case SDLK_DOWN:
++					name[n-1]=c && c[1] ? c[1] : 'a';
++				break;
++				case SDLK_RIGHT:
++					if(n<8)
++						strcpy(name+n,"a");
++				break;
++				case SDLK_LEFT:
++				case SDLK_ESCAPE:
++					if(n>1)
++						name[n-1]=0;
++				break;
++				case SDLK_RETURN:
++					/* pirutupiiii */
++					if(sound && efx[7])
++						Mix_PlayChannel(-1,efx[7],0);
+ 					return 1;
+-				}
+-
+-				if(mevent.key.keysym.sym==SDLK_DOWN)
+-				{
+-					ckey--;
+-
+-					if(ckey<'0')
+-						ckey='z';
+-					if(ckey+1=='a')
+-						ckey='9';
+-
+-					name[pos]=ckey;
+-					name[pos+1]=0;
+-					drawGetName(name,place,playern);
+-
+-					continue;
+-				}
+-
+-				if(mevent.key.keysym.sym==SDLK_UP)
+-				{
+-					ckey++;
+-
+-					if(ckey>'z')
+-						ckey='0';
+-					if(ckey-1=='9')
+-						ckey='a';
+-
+-					name[pos]=ckey;
+-					name[pos+1]=0;
+-					drawGetName(name,place,playern);
+-
+-					continue;
+-				}
+-			
+-				if(mevent.key.keysym.sym==SDLK_RIGHT)
+-				{
+-					if(pos<8) {
+-						name[pos]=ckey;
+-						pos++;
+-						name[pos]=0;
+-						drawGetName(name,place,playern);
+-
+-						ckey='a';
+-						continue;
+-					}
+-				}
+-				
+-				if(mevent.key.keysym.sym==SDLK_RETURN)
+-					if(name[0]) {
+-						/* pirutupiiii */
+-						if(sound && efx[7])
+-							Mix_PlayChannel(-1,efx[7],0);
+-						return 1;
+-					}
+-
+-				if(mevent.key.keysym.sym==SDLK_BACKSPACE) {
+-						if(pos>0) {
+-							pos--;
+-							name[pos]=0;
+-							drawGetName(name,place,playern);
+-						}
+-						continue;
+-				}
+-
+-				/* I don't know if this will work ever, in my system does */
+-				if((mevent.key.keysym.sym>=SDLK_a &&
+-					mevent.key.keysym.sym<=SDLK_z) ||
+-					(mevent.key.keysym.sym>=SDLK_0 &&
+-					mevent.key.keysym.sym<=SDLK_9)) {
+-						if(pos<8) {
+-							name[pos]=SDLK2ascii(mevent.key.keysym.sym);
+-							pos++;
+-							name[pos]=0;
+-							drawGetName(name,place,playern);
+-
+-							ckey='a';
+-						}
+-				}
+ 			}
+ 		}
++		drawGetName(name,place,playern);
+ 	}
+ 
+ 	return 0;
+@@ -272,20 +170,22 @@ hiscores()
+ 	SDL_Event mevent;
+ 	int i;
+ 
+-	for(i=0;i<10;i++) {
+-		drawHiscores(i+1);
+-		SDL_Delay(300);
++	for(i=0;i<60;i++) {
++		if(vv_poll(&mevent) && mevent.type==SDL_KEYDOWN)
++			return 1;
++		drawHiscores(i/6+1);
+ 	}
+ 
+ 	tick=SDL_GetTicks();
+ 	while(1) {
+-		while(SDL_PollEvent(&mevent)) {
++		while(vv_poll(&mevent)) {
+     		if (mevent.type==SDL_QUIT)
+     			return 0;
+ 			if(mevent.type==SDL_KEYDOWN) {
+ 				return 1;
+ 			}
+ 		}
++		drawHiscores(10);
+ 		/* wait some time and return */
+ 		if(SDL_GetTicks()-tick>10000) {
+ 			/* pirutupiiii */
+@@ -299,178 +199,33 @@ hiscores()
+ }
+ 
+ void
+-drawConfigure(int option)
++drawPads()
+ {
+-	/* erase the screen */
+-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
++	static const char *P[]={ "stick or cross", "fly", "a", "a shot", "right trigger", "many", "start", "halt", "back. when halted", "leave" };
++	int i;
+ 
+-	/* options */
+-	writeCString(gfx, screen, 20, 20,  "player 1", 0);
+-	if(conf.control[0]==KEYBOARD)
+-		writeCString(gfx, screen, 20, 37,  "   keyboard", (option==1));
+-	else
+-		writeCString(gfx, screen, 20, 37,  "   joystick 1", (option==1));
+-	writeCString(gfx, screen, 20, 54,  "player 2", 0);
+-	if(conf.control[1]==KEYBOARD)
+-		writeCString(gfx, screen, 20, 71,  "   keyboard", (option==2));
+-	else
+-		writeCString(gfx, screen, 20, 71,  "   joystick 2", (option==2));
+-	writeCString(gfx, screen, 20, 105,  "sound", 0);
+-	switch(conf.sound) {
+-		default:
+-		case SOUND_HI:
+-			writeCString(gfx, screen, 20, 122,  "   high quality", (option==3));
+-		break;
+-		case SOUND_MED:
+-			writeCString(gfx, screen, 20, 122,  "   medium quality", (option==3));
+-		break;
+-		case SOUND_LOW:
+-			writeCString(gfx, screen, 20, 122,  "   low quality", (option==3));
+-		break;
+-		case NO_SOUND:
+-			writeCString(gfx, screen, 20, 122,  "   no sound", (option==3));
+-		break;
+-	}
+-	writeCString(gfx, screen, 20, 139,  "graphic mode", 0);
+-	if(conf.fullscreen)
+-		writeCString(gfx, screen, 20, 156,  "   fullscreen", (option==4));
+-	else
+-		writeCString(gfx, screen, 20, 156,  "   windowed", (option==4));
++	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
++	writeCString(gfx, screen, 105, 12, "the pads", 1);
++	for(i=0;i<10;i++)
++		writeCString(gfx, screen, i%2 ? 245 : 30, 34+i/2*17, (char *)P[i], i%2);
++	writeCString(gfx, screen, 30, 122, "first pad. the red ship", 0);
++	writeCString(gfx, screen, 30, 139, "second pad. the blue one", 0);
++	writeCString(gfx, screen, 30, 168, "green things make you strong", 1);
+ 
+ 	SDL_Flip(screen);
+ }
+ 
+ int
+-configure()
++pads()
+ {
+ 	SDL_Event mevent;
+-	int option=1,i;
+-
+-	drawConfigure(option);
+ 
+ 	while(1) {
+-		while(SDL_PollEvent(&mevent)) {
+-    			if (mevent.type==SDL_QUIT)
+-    				return 0;
+-
+-			/* joystick control for the menu */
+-			if(joy[0])
+-			{
+-				SDL_JoystickUpdate();
+-
+-				i=SDL_JoystickGetAxis(joy[0],1);
+-				if(i>4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_DOWN;
+-				}
+-				if(i<-4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_UP;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[0], 0))
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_RETURN;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[0], 1))
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_ESCAPE;
+-				}
+-			}
+-
+-			if(mevent.type==SDL_KEYDOWN) {
+-				if(mevent.key.keysym.sym==SDLK_ESCAPE)
+-					return 1;
+-				if(mevent.key.keysym.sym==SDLK_DOWN ||
+-					mevent.key.keysym.sym==SDLK_s) {
+-					option++;
+-					if(option>4)
+-						option=1;
+-					drawConfigure(option);
+-				}
+-				if(mevent.key.keysym.sym==SDLK_UP ||
+-					mevent.key.keysym.sym==SDLK_w) {
+-					option--;
+-					if(option<1)
+-						option=4;
+-					drawConfigure(option);
+-				}
+-				if(mevent.key.keysym.sym==SDLK_RETURN) {
+-					switch(option) {
+-						default:
+-						break;
+-						case 1:
+-							if(joy[0]) {
+-								conf.control[0]=conf.control[0] ? 0 : 1;
+-								drawConfigure(option);
+-							}
+-						break;
+-						case 2:
+-							if(joy[1]) {
+-								conf.control[1]=conf.control[1] ? 0 : 1;
+-								drawConfigure(option);
+-							}
+-						break;
+-						case 3:
+-							conf.sound--;
+-							if(conf.sound<0)
+-								conf.sound=3;
+-
+-							if(sound) {
+-								if(bgm) {
+-									Mix_FreeMusic(bgm);
+-									bgm=NULL;
+-								}
+-
+-								for(i=0;i<NUM_EFX;i++)
+-									if(efx[i]) {
+-										Mix_FreeChunk(efx[i]);
+-										efx[i]=NULL;
+-									}
+-								Mix_CloseAudio();
+-							}
+-
+-							if(conf.sound!=NO_SOUND) {
+-								switch(conf.sound) {
+-										default:
+-										case SOUND_HI:
+-											i=44100;
+-										break;
+-										case SOUND_MED:
+-											i=22050;
+-										break;
+-										case SOUND_LOW:
+-											i=16000;
+-										break;
+-								}
+-								if(Mix_OpenAudio(i, MIX_DEFAULT_FORMAT, 2, 2048)<0) {
+-									fprintf(stderr, "Unable to set audio: %s\n", SDL_GetError());
+-									sound=0;
+-								} else {
+-									soundLoad();
+-									if(efx[7])
+-										Mix_PlayChannel(-1,efx[7],0);
+-									sound=1;
+-								}
+-							}
+-							drawConfigure(option);
+-						break;
+-						case 4:
+-							conf.fullscreen=conf.fullscreen ? 0 : 1;
+-							drawConfigure(option);
+-						break;
+-					}
+-				}
+-			}
+-		}
++		while(vv_poll(&mevent))
++			if(mevent.type==SDL_KEYDOWN)
++				return 1;
++		drawPads();
+ 	}
+-
+-	return 0;
+ }
+ 
+ void
+@@ -493,8 +248,10 @@ drawMenu(int option)
+ 	/* options */
+ 	writeCString(gfx, screen, 105, 50,  "one player", (option==1));
+ 	writeCString(gfx, screen, 105, 67,  "two players", (option==2));
++	if(option==2 && vv_pads_on()<2)
++		writeCString(gfx, screen, 20, 183, "needs a second pad", 1);
+ 	writeCString(gfx, screen, 105, 94, "hall of fame", (option==3));
+-	writeCString(gfx, screen, 105, 111, "configure", (option==4));
++	writeCString(gfx, screen, 105, 111, "the pads", (option==4));
+ 	writeCString(gfx, screen, 105, 138, "about", (option==5));
+ 	writeCString(gfx, screen, 105, 155, "exit game", (option==6));
+ 
+@@ -520,46 +277,14 @@ menu()
+ 	if(efx[7])
+ 		Mix_PlayChannel(-1,efx[7],0);
+ 
+-	drawMenu(option);
+-
+ 	/* some dirty init */
+ 	scroll=scroll2=0;
+ 
+ 	while(1) {
+-		while(SDL_PollEvent(&mevent)) {
++		while(vv_poll(&mevent)) {
+ 			if (mevent.type==SDL_QUIT)
+ 				return 0;
+ 
+-			/* joystick control for the menu */
+-			if(joy[0])
+-			{
+-				SDL_JoystickUpdate();
+-
+-				i=SDL_JoystickGetAxis(joy[0],1);
+-				if(i>4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_DOWN;
+-				}
+-				if(i<-4200)
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_UP;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[0], 0))
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_RETURN;
+-				}
+-
+-				if(SDL_JoystickGetButton(joy[0], 1))
+-				{
+-					mevent.type=SDL_KEYDOWN;
+-					mevent.key.keysym.sym=SDLK_ESCAPE;
+-				}
+-			}
+-			
+ 			if(mevent.type==SDL_KEYDOWN) {
+ 				if(mevent.key.keysym.sym==SDLK_ESCAPE)
+ 					return 0;
+@@ -588,6 +313,8 @@ menu()
+ 							player[0].stage=player[1].stage=0;
+ 							return 1;
+ 						case 2:
++							if(vv_pads_on()<2)
++								break;
+ 							player[0].shield=10;
+ 							player[1].shield=10;
+ 							player[0].score=player[1].score=0;
+@@ -599,7 +326,7 @@ menu()
+ 							drawMenu(option);
+ 						break;
+ 						case 4:
+-							if(!configure())
++							if(!pads())
+ 								return 0;
+ 							drawMenu(option);
+ 						break;
+@@ -615,6 +342,7 @@ menu()
+ 				}
+ 			}
+ 		}
++		drawMenu(option);
+ 	}
+ 
+ 	return 0;
+@@ -655,13 +383,14 @@ credits()
+ 
+ 	tick=SDL_GetTicks();
+ 	while(1) {
+-		while(SDL_PollEvent(&mevent)) {
++		while(vv_poll(&mevent)) {
+     		if (mevent.type==SDL_QUIT)
+     			return 0;
+ 			if(mevent.type==SDL_KEYDOWN) {
+ 				return 1;
+ 			}
+ 		}
++		drawCredits();
+ 		/* wait some time and return */
+ 		if(SDL_GetTicks()-tick>10000) {
+ 			/* pirutupiiii */

@@ -59,6 +59,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | Luola 1.3.2 (luolamies.org; Ubuntu's and Debian's archives) | Cave flying: small ships, five guns, 36 special weapons, a pilot who can get out; ten levels | 2 to 4, split screen | GPL-2.0 or later, its levels as well | yes | On the shelf |
 | [GNUjump](https://www.gnu.org/software/gnujump/) 1.0.8 | A falling tower: leap from floor to floor, faster and faster | 1 to 4, one screen | GPL-3.0 or later; one set of its pictures is not its own and stays out | yes | On the shelf |
 | Alien Blaster 1.1.0 (Ubuntu's and Debian's archives) | Fly over sea and desert and shoot what flies and crawls; two bosses; an arcade for points | 1 or 2 together | GPL-2.0 or later, all of it | yes | On the shelf |
+| Dodgin' Diamond II 0.2.2 (Ubuntu's and Debian's archives) | An old-school shooter: three stages that begin again, two bosses, bullets everywhere | 1 or 2 together | GPL-2.0 or later, all of it | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 
