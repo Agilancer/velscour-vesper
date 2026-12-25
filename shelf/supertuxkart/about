@@ -1,0 +1,10 @@
+title=SuperTuxKart
+by=The SuperTuxKart team
+about=The kart race of the free software world: its mascots, bananas and nitro on two dozen tracks, a story to race through, battles and football, one to four of you on a split screen.
+players=1-4
+licence=GPL-3.0 or later, tracks and karts CC BY-SA, CC BY or public domain
+from=github.com/supertuxkart/stk-code
+order=5
+tint=1f5fa8
+needs=0.5.0
+exec=exec ./supertuxkart

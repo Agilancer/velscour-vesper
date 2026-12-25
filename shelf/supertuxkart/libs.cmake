@@ -1,0 +1,11 @@
+# the libraries that lie in SuperTuxKart's own sources, by themselves: its own build file wants a network, a recorder and Vulkan's compiler, which are not here
+cmake_minimum_required(VERSION 3.12...4.0)
+project(SuperTuxKart)
+add_definitions(-DENABLE_IPV6 -DUSE_GLES2 -D_IRR_COMPILE_WITH_OGLES2_ -DNO_IRR_COMPILE_WITH_OPENGL_ -DDISABLE_SHADERC -DNDEBUG)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=gnu++11")
+set(NO_SHADERC ON)
+include_directories(${SDL2_INCLUDEDIR} /usr/include/freetype2 lib/libsquish lib/enet/include lib/bullet/src lib/graphics_engine/include lib/graphics_utils lib/irrlicht/include)
+foreach(l bullet enet libsquish graphics_engine graphics_utils tinygettext mcpp irrlicht sheenbidi)
+  add_subdirectory(lib/${l})
+endforeach()
+add_subdirectory(lib/angelscript/projects/cmake)
