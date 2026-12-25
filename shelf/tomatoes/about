@@ -1,0 +1,11 @@
+title=I Have No Tomatoes
+by=Mika Halttunen and Teemu Ruokolainen
+about=How many tomatoes can you smash in ten short minutes? Blow them to pulp with bombs on ten little fields, alone or together, and gather stones for fire, lightning, a will o' the wisp and a potato man.
+players=1-2
+licence=zlib: free for any use, its pictures, sounds and music as well
+from=tomatoes.sourceforge.net
+order=32
+needs=0.5.0
+exec=exec ./tomatoes
+tint=7a1810
+with=sdl12

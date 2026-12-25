@@ -1,0 +1,11 @@
+title=Dodgin' Diamond II
+by=Juan J. Martinez
+about=An old-school shooter for one or two: stars, walls and wave upon wave of machines, and bullets everywhere. Weave between them, gather weapons and a companion, and meet what waits at the end of each stage.
+players=1-2
+licence=GPL 2 or later, its pictures, sounds and music as well
+from=usebox.net/jjm/dd2
+order=33
+needs=0.5.0
+exec=exec ./dodgindiamond2
+tint=5a2a10
+with=sdl12

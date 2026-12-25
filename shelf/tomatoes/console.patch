@@ -1,0 +1,1697 @@
+diff --git a/include/font.h b/include/font.h
+index 93ac0c7..9450acd 100644
+--- a/include/font.h
++++ b/include/font.h
+@@ -48,12 +48,14 @@ extern GLuint font_num;
+ // Set the scale for the fonts
+ #define set_font_scale(a,b)		{ font_scale_x = a; font_scale_y = b; }
+ 
++extern float vv_wide;
++
+ // Begin font drawing
+ #define begin_fonts()	{	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); \
+ 							glDisable(GL_DEPTH_TEST); \
+ 							glMatrixMode(GL_PROJECTION); \
+ 							glLoadIdentity(); \
+-							gluPerspective(45.0f, 1.333333f, 1, 100); \
++							gluPerspective(45.0f, 1.333333f * vv_wide, 1, 100); \
+ 							glMatrixMode(GL_MODELVIEW); }
+ 
+ 
+diff --git a/include/menu.h b/include/menu.h
+index 1ec8d93..5e848d1 100644
+--- a/include/menu.h
++++ b/include/menu.h
+@@ -41,19 +41,13 @@
+ 	#define MENU_SINGLEPLAY			5
+ 	#define MENU_MULTIPLAY			6
+ #define MENU_ID_OPTIONS				7
+-	#define MENU_WHOSEKEYS			8
+-	#define MENU_MOVSTYLE			9
+-	#define MENU_KEYUP				10
+-	#define MENU_KEYDOWN			11
+-	#define MENU_KEYLEFT			12
+-	#define MENU_KEYRIGHT			13
+-	#define MENU_KEYBOMB			14
+-	#define MENU_KEYSPECIAL			15
+-	#define MENU_SOUNDVOL			16
+-	#define MENU_MUSICVOL			17
+-	#define MENU_PERSPECTIVE		18
+-	#define MENU_OK					19
+-	#define MENU_CANCEL				20
++	#define MENU_MOVSTYLE          8
++	#define MENU_MOVSTYLE2         9
++	#define MENU_SOUNDVOL          10
++	#define MENU_MUSICVOL          11
++	#define MENU_PERSPECTIVE       12
++	#define MENU_OK                13
++	#define MENU_CANCEL            14
+ 
+ 
+ // Background animation
+diff --git a/src/bonus.cpp b/src/bonus.cpp
+index b9c0c75..a691a96 100644
+--- a/src/bonus.cpp
++++ b/src/bonus.cpp
+@@ -36,6 +36,7 @@
+ #include "player.h"
+ #include "mymath.h"
+ #include "bonus.h"
++#include "pads.h"
+ #include "particle.h"
+ #include "game.h"
+ #include "special_power.h"
+@@ -119,7 +120,7 @@ void create_bonus_rain() {
+ 	enemy_creation_counter = 2 * 90;
+ 
+ 	killed_5_diamonds = bonuslist.size();
+-	killed_5_time = SDL_GetTicks();
++	killed_5_time = vv_now();
+ }
+ 
+ 
+@@ -141,7 +142,7 @@ void move_bonus() {
+ 				killed_5_diamonds--;
+ 				if(killed_5_diamonds == 0) {
+ 					// Restore the time spent collecting the diamonds.
+-					level_time += (SDL_GetTicks() - killed_5_time);
++					level_time += (vv_now() - killed_5_time);
+ 				}
+ 			}
+ 		}
+diff --git a/src/comments.cpp b/src/comments.cpp
+index dbc217e..798447c 100644
+--- a/src/comments.cpp
++++ b/src/comments.cpp
+@@ -42,7 +42,7 @@ const float comment_colors[5][3] = {
+ };
+ 
+ // Comment position
+-#define COMMENT_POS		-13.6f
++#define COMMENT_POS		(-13.4f * vv_wide)
+ 
+ 
+ // Comments array
+@@ -77,7 +77,7 @@ void move_comments() {
+ 
+ // Draw the comments
+ void draw_comments() {
+-	float ypos = -7.0f;
++	float ypos = -6.6f;
+ 
+ 	for(int f=0; f<NUM_COMMENTS; f++) {
+ 		if(comments[f].active) {
+@@ -149,7 +149,7 @@ void COMMENT::clear() {
+ 	memset(text, 0, sizeof(text));
+ 	color = COL_DEFAULT;
+ 	alpha = 1.0f;
+-	pos = 14.0f;
++	pos = 14.0f * vv_wide;
+ 	active = false;
+ }
+ 
+diff --git a/src/config.cpp b/src/config.cpp
+index 5878db0..2d7a1c9 100644
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -31,45 +31,9 @@
+ #include <stdlib.h>
+ #include "config.h"
+ #include "init.h"
++#include "pads.h"
+ 
+ 
+-// The config files are saved to the users HOME directory in Linux, but
+-// not in Windows.
+-#ifdef LINUX
+-#include <string>
+-#include <sys/stat.h>
+-#include <dirent.h>
+-using namespace std;
+-
+-
+-// Helper function which makes sure that .tomatoes directory
+-// exists in the user's home directory.
+-string get_tomatoes_dir() {
+-	// Get the HOME environment variable
+-	char *home = getenv("HOME");
+-	if(home != NULL) {
+-		string tmp = (string)home + "/.tomatoes/";
+-		// Check if the directory exists
+-		DIR *dp = NULL;
+-		dp = opendir(tmp.c_str());
+-		if(!dp) {
+-			// It doesn't exist, try to create it
+-			if(mkdir(tmp.c_str(), S_IRWXU))
+-				// Can't create it
+-				return "";
+-			return tmp;
+-		}
+-		else {
+-			// It does exist.
+-			closedir(dp);
+-			return tmp;
+-		}
+-	}
+-
+-	// The HOME variable wasn't available
+-	return "";
+-}
+-#endif
+ 
+ 
+ // Helper function which returns suitable path for the
+@@ -77,52 +41,24 @@ string get_tomatoes_dir() {
+ // and if that fails it uses the CONFIG_DIR defined in the
+ // makefile.
+ char *get_config_location(bool write) {
+-#ifdef LINUX
+-	// Get the path to the config file
+-	string tmp = get_tomatoes_dir() + "config.cfg";
+-
+-	// Check if the config file exists there
+-	if(!write) {
+-		FILE *ftest = fopen(tmp.c_str(), "rt");
+-		if(!ftest) {
+-			// It doesn't exist, try the default
+-			return (CONFIG_DIR "config.cfg");
+-		}
+-		fclose(ftest);
+-	}
+-
+-	return (char*)tmp.c_str();
+-#endif
+-
+-	// Return the CONFIG_DIR
+-	return (CONFIG_DIR "config.cfg");
++	return vv_file("config");
+ }
+ 
+ 
+ // Load config from file
+ void load_config(char *file, CONFIG *conf) {
+ 
++	CONFIG c = { 0, 0, 32, 1, 1, 44100, 92, 116, 0, { 276, 97 }, { 275, 100 }, { 273, 119 }, { 274, 115 }, { 32, 304 }, { 307, 306 }, 0, { 2, 2 } };
++	if(conf->vid_w) { c.vid_w = conf->vid_w; c.vid_h = conf->vid_h; }
+ 	FILE *f = fopen(file, "rt");
+-	if(!f)
+-		error_msg("Unable to load config file: %s!", file);
+-
+-	fscanf(f, "video_mode = %d x %d\n", &(conf->vid_w), &(conf->vid_h));
+-	fscanf(f, "video_mode_color_depth = %d\n", &(conf->vid_color_depth));
+-	fscanf(f, "video_mode_fullscreen = %d\n", &(conf->fullscreen));
+-	fscanf(f, "sound_enabled = %d\n", &(conf->sound));
+-	fscanf(f, "sound_freq = %d\n", &(conf->sound_freq));
+-	fscanf(f, "sound_volume = %d\n", &(conf->sound_vol));
+-	fscanf(f, "music_volume = %d\n", &(conf->music_vol));
+-	fscanf(f, "show_fps = %d\n", &(conf->show_fps));
+-	fscanf(f, "key_left = %d %d\n", &(conf->key_left[0]), &(conf->key_left[1]));
+-	fscanf(f, "key_right = %d %d\n", &(conf->key_right[0]), &(conf->key_right[1]));
+-	fscanf(f, "key_up = %d %d\n", &(conf->key_up[0]), &(conf->key_up[1]));
+-	fscanf(f, "key_down = %d %d\n", &(conf->key_down[0]), &(conf->key_down[1]));
+-	fscanf(f, "key_shoot = %d %d\n", &(conf->key_shoot[0]), &(conf->key_shoot[1]));
+-	fscanf(f, "key_special = %d %d\n", &(conf->key_special[0]), &(conf->key_special[1]));
+-	fscanf(f, "perspective = %d\n", &(conf->perspective_mode));
+-	fscanf(f, "moving_style = %d %d\n", &(conf->moving_style[0]), &(conf->moving_style[1]));
+-	fclose(f);
++	if(f) {
++		int s, m, p, a, b;
++		if(fscanf(f, "sound_volume = %d music_volume = %d perspective = %d moving_style = %d %d", &s, &m, &p, &a, &b) == 5 && s >= 0 && s < 256 && m >= 0 && m < 256) {
++			c.sound_vol = s; c.music_vol = m; c.perspective_mode = p != 0; c.moving_style[0] = a == 1 ? 1 : 2; c.moving_style[1] = b == 1 ? 1 : 2;
++		}
++		fclose(f);
++	}
++	*conf = c;
+ }
+ 
+ 
+@@ -131,24 +67,8 @@ void save_config(char *file, CONFIG *conf) {
+ 
+ 	FILE *f = fopen(file, "wt");
+ 	if(!f)
+-		error_msg("Unable to save config file: %s!", file);
+-
+-	fprintf(f, "video_mode = %d x %d\n", (conf->vid_w), (conf->vid_h));
+-	fprintf(f, "video_mode_color_depth = %d\n", (conf->vid_color_depth));
+-	fprintf(f, "video_mode_fullscreen = %d\n", (conf->fullscreen));
+-	fprintf(f, "sound_enabled = %d\n", (conf->sound));
+-	fprintf(f, "sound_freq = %d\n", (conf->sound_freq));
+-	fprintf(f, "sound_volume = %d\n", (conf->sound_vol));
+-	fprintf(f, "music_volume = %d\n", (conf->music_vol));
+-	fprintf(f, "show_fps = %d\n", (conf->show_fps));
+-	fprintf(f, "key_left = %d %d\n", (conf->key_left[0]), (conf->key_left[1]));
+-	fprintf(f, "key_right = %d %d\n", (conf->key_right[0]), (conf->key_right[1]));
+-	fprintf(f, "key_up = %d %d\n", (conf->key_up[0]), (conf->key_up[1]));
+-	fprintf(f, "key_down = %d %d\n", (conf->key_down[0]), (conf->key_down[1]));
+-	fprintf(f, "key_shoot = %d %d\n", (conf->key_shoot[0]), (conf->key_shoot[1]));
+-	fprintf(f, "key_special = %d %d\n", (conf->key_special[0]), (conf->key_special[1]));
+-	fprintf(f, "perspective = %d\n", (conf->perspective_mode));
+-	fprintf(f, "moving_style = %d %d\n", (conf->moving_style[0]), (conf->moving_style[1]));
++		return;
++	fprintf(f, "sound_volume = %d\nmusic_volume = %d\nperspective = %d\nmoving_style = %d %d\n", conf->sound_vol, conf->music_vol, conf->perspective_mode, conf->moving_style[0], conf->moving_style[1]);
+ 	fclose(f);
+ }
+ 
+diff --git a/src/game.cpp b/src/game.cpp
+index 0c540e3..4220d2b 100644
+--- a/src/game.cpp
++++ b/src/game.cpp
+@@ -35,6 +35,7 @@
+ #include "texture.h"
+ #include "init.h"
+ #include "timer.h"
++#include "pads.h"
+ #include "player.h"
+ #include "mymath.h"
+ #include "tilemap.h"
+@@ -125,9 +126,9 @@ void draw() {
+ 	glMatrixMode(GL_PROJECTION);
+ 	glLoadIdentity();
+ 	if(!config.perspective_mode)
+-		glOrtho(-11.0f, 11.0f, -8.0f, 8.0f, -50.0f, 50.0f);
++		glOrtho(-10.666667f * vv_wide, 10.666667f * vv_wide, -8.0f, 8.0f, -50.0f, 50.0f);
+ 	else {
+-		gluPerspective(30.0f, 1.333333f, 1, 100);
++		gluPerspective(30.0f, 1.333333f * vv_wide, 1, 100);
+ 		glTranslatef(0,0,-32);
+ 	}
+ 
+@@ -137,18 +138,19 @@ void draw() {
+ 	BIND_TEXTURE(cur_bground);
+ 	glDepthMask(GL_FALSE);
+ 	glColor3f(1,1,1);
++	float t = 0.5f / (vv_wide > 1 ? vv_wide : 1);
+ 	glBegin(GL_TRIANGLE_STRIP);
+ 		if(!config.perspective_mode) {
+-			glTexCoord2f(1,1); glVertex3f(11.0f, 8.0f, -2);
+-			glTexCoord2f(0,1); glVertex3f(-11.0f, 8.0f, -2);
+-			glTexCoord2f(1,0); glVertex3f(11.0f, -8.0f, -2);
+-			glTexCoord2f(0,0); glVertex3f(-11.0f, -8.0f, -2);
++			glTexCoord2f(1, 0.5f + t); glVertex3f(10.666667f * vv_wide, 8.0f, -2);
++			glTexCoord2f(0, 0.5f + t); glVertex3f(-10.666667f * vv_wide, 8.0f, -2);
++			glTexCoord2f(1, 0.5f - t); glVertex3f(10.666667f * vv_wide, -8.0f, -2);
++			glTexCoord2f(0, 0.5f - t); glVertex3f(-10.666667f * vv_wide, -8.0f, -2);
+ 		}
+ 		else {
+-			glTexCoord2f(1,1); glVertex3f(12.2f, 9.1f, -2);
+-			glTexCoord2f(0,1); glVertex3f(-12.2f, 9.1f, -2);
+-			glTexCoord2f(1,0); glVertex3f(12.2f, -9.1f, -2);
+-			glTexCoord2f(0,0); glVertex3f(-12.2f, -9.1f, -2);
++			glTexCoord2f(1, 0.5f + t); glVertex3f(12.2f * vv_wide, 9.1f, -2);
++			glTexCoord2f(0, 0.5f + t); glVertex3f(-12.2f * vv_wide, 9.1f, -2);
++			glTexCoord2f(1, 0.5f - t); glVertex3f(12.2f * vv_wide, -9.1f, -2);
++			glTexCoord2f(0, 0.5f - t); glVertex3f(-12.2f * vv_wide, -9.1f, -2);
+ 		}
+ 	glEnd();
+ 	glDepthMask(GL_TRUE);
+@@ -227,13 +229,13 @@ void draw() {
+ 	glColor3f(1,1,0.4f);
+ 	char str[10] = "";
+ 	sprintf(str, "%4d", kill_count);
+-	glprint_num(2.0f, 3.0f - 1.2f*icon_menu.pos, -10, str);
++	glprint_num(2.0f + 5.4f*(vv_wide - 1), 3.0f - 1.2f*icon_menu.pos, -10, str);
+ 
+ 	// Draw the remaining seconds
+ 	sprintf(str, "%2d", num_seconds_left);
+ 	glColor3f(1, 0.8f, 0.4f);
+ 	set_font_scale(0.25f, 0.3f);
+-	glprint_num(4.7f, 2.6f - 1.2f*icon_menu.pos, -10, str);
++	glprint_num(4.7f + 5.4f*(vv_wide - 1), 2.6f - 1.2f*icon_menu.pos, -10, str);
+ 	set_font_scale(1,1);
+ 
+ 
+@@ -243,6 +245,28 @@ void draw() {
+ 	// Draw the special power selection menu
+ 	draw_special_selection();
+ 
++	// Draw the word to begin
++	if(level_pause == LEVEL_PAUSE_BEGIN && !confirm_esc) {
++		char s[32];
++		sprintf(s, "FIELD %d OF 10", cur_level + 1);
++		glLoadIdentity();
++		BIND_TEXTURE(0);
++		glColor4f(0,0,0, 0.45f);
++		glBegin(GL_TRIANGLE_STRIP);
++			glVertex3f(30, 1.7f, -13);
++			glVertex3f(-30, 1.7f, -13);
++			glVertex3f(30, -1.1f, -13);
++			glVertex3f(-30, -1.1f, -13);
++		glEnd();
++		glColor3f(1,1,0.6f);
++		set_font_scale(0.8f, 0.9f);
++		glprintf_center(font1, 0, 0, 0.4f, -13, s);
++		set_font_scale(0.5f, 0.6f);
++		glColor3f(1,1,1);
++		glprintf_center(font1, 0, 0, -0.6f, -13, "Press A");
++		set_font_scale(1,1);
++	}
++
+ 	// Draw the ESC confirmation
+ 	if(confirm_esc) {
+ 		glLoadIdentity();
+@@ -257,8 +281,8 @@ void draw() {
+ 
+ 		glColor3f(1,1,1);
+ 		set_font_scale(0.4f, 0.6f);
+-		glprintf_center(font1, 0, 0, 2.0f, -13, "ARE YOU SURE YOU WANT TO EXIT?");
+-		glprintf_center(font1, 0, 0, 1.1f, -13, "Press ESC to exit, or ENTER to resume.");
++		glprintf_center(font1, 0, 0, 2.0f, -13, "HALTED");
++		glprintf_center(font1, 0, 0, 1.1f, -13, "START goes on, BACK gives this game up.");
+ 		set_font_scale(1,1);
+ 	}
+ 
+@@ -284,29 +308,6 @@ void draw() {
+ }
+ 
+ 
+-// Handle SDL events
+-// Return true if we're going to quit
+-bool handle_event(SDL_Event &event) {
+-
+-	switch(event.type) {
+-		case SDL_QUIT:		// Quit
+-			return true;
+-
+-		case SDL_KEYDOWN:
+-			// Update the 'key' array
+-			key[event.key.keysym.sym] = 1;
+-			return false;
+-
+-		case SDL_KEYUP:
+-			// Update the 'key' array
+-			key[event.key.keysym.sym] = 0;
+-			return false;
+-	}
+-
+-	return false;
+-}
+-
+-
+ // Start the game
+ void start_game(bool two_pls) {
+ 	// Initialize
+@@ -335,6 +336,7 @@ void start_game(bool two_pls) {
+ 
+ 
+ 	// Set up the main loop
++	vv_begin();
+ 	game_paused = false;
+ 	confirm_esc = false;
+ 	timer_count = 0;
+@@ -344,8 +346,7 @@ void start_game(bool two_pls) {
+ 	prev_ticks = SDL_GetTicks();
+ 	Uint32 confirm_time = 0;
+ 	bool main_loop_done = false;
+-	bool f12_down = false;
+-	bool key_return_down = false;
++	bool key_return_down = true;
+ 	bool key_esc_down = false;
+ 	bool finished = false;
+ 
+@@ -353,13 +354,13 @@ void start_game(bool two_pls) {
+ 	// Main loop
+ 	while(!main_loop_done) {
+ 		// Handle events
+-		SDL_Event event;
+-		while(SDL_PollEvent(&event)) {
+-			main_loop_done = handle_event(event);
+-		}
++		vv_tick();
+ 
+ 		// Game loop
+ 		while(timer_count > 0 && !game_paused) {
++			vv_play(confirm_esc, two_players);
++			if(level_pause != LEVEL_PAUSE_BEGIN && !confirm_esc)
++				key_return_down = true;
+ 			// Fade
+ 			if(fading) {
+ 				if(fading == 1) {
+@@ -389,7 +390,7 @@ void start_game(bool two_pls) {
+ 					if(!confirm_esc) {
+ 						confirm_esc = true;
+ 						// Keep track of the time, so we can restore it
+-						confirm_time = SDL_GetTicks();
++						confirm_time = vv_now();
+ 					}
+ 					else {
+ 						// Fade out
+@@ -408,7 +409,7 @@ void start_game(bool two_pls) {
+ 						key_return_down = true;
+ 						confirm_esc = false;
+ 						if(!killed_5_diamonds)
+-							level_time += (SDL_GetTicks() - confirm_time);
++							level_time += (vv_now() - confirm_time);
+ 					}
+ 				}
+ 				else
+@@ -416,16 +417,6 @@ void start_game(bool two_pls) {
+ 			}
+ 
+ 
+-			// Screenshot?
+-			if(key[SDLK_F12]) {
+-				if(f12_down == false) {
+-					f12_down = true;
+-					save_screenshot();
+-				}
+-			}
+-			else
+-				f12_down = false;
+-
+ 			if(!confirm_esc) {
+ 
+ 				// Handle the level pause
+@@ -439,8 +430,7 @@ void start_game(bool two_pls) {
+ 
+ 							// A little hack to prevent players firing their bombs accidentally,
+ 							// if they press their Shoot button to start the level.
+-							p1.reload = 10;
+-							p2.reload = 10;
++							vv_let_go();
+ 						}
+ 					}
+ 					else
+diff --git a/src/hiscore.cpp b/src/hiscore.cpp
+index 3d9ddf7..f85d8e3 100644
+--- a/src/hiscore.cpp
++++ b/src/hiscore.cpp
+@@ -41,12 +41,7 @@
+ #include "hiscore.h"
+ #include "menu.h"
+ #include "timer.h"
+-#include "screenshot.h"
+-
+-#ifdef LINUX
+-#include <string>
+-using namespace std;
+-#endif
++#include "pads.h"
+ 
+ 
+ // Hiscore lists
+@@ -60,50 +55,18 @@ extern int fading;
+ extern float fade_amount;
+ 
+ 
+-#ifdef LINUX
+-// Helper function from config.cpp
+-string get_tomatoes_dir();
+-#endif
+-
+ // Helper function which returns suitable path for the
+ // hiscore file. It first checks the user's home directory,
+ // and if that fails it uses the HISCORE_DIR defined in the
+ // makefile.
+ char *get_hiscore_location(int which, bool write) {
+-#ifdef LINUX
+-	// Get the path to the hiscore file
+-	string tmp;
+-	if(which == 1)
+-		tmp = get_tomatoes_dir() + HISCORE_FILE;
+-	else
+-		tmp = get_tomatoes_dir() + HISCORE_FILE2;
+-
+-	// Check if the hiscore file exists there
+-	if(!write) {
+-		FILE *ftest = fopen(tmp.c_str(), "rb");
+-		if(!ftest) {
+-			// It doesn't exist, try the default
+-			if(which == 1)
+-				return (HISCORE_DIR HISCORE_FILE);
+-			else
+-				return (HISCORE_DIR HISCORE_FILE2);
+-		}
+-		fclose(ftest);
+-	}
+-
+-	return (char*)tmp.c_str();
+-#endif
+-
+-	// Return the HISCORE_DIR
+-	if(which == 1)
+-		return (HISCORE_DIR HISCORE_FILE);
+-	else
+-		return (HISCORE_DIR HISCORE_FILE2);
++	return vv_file(which == 1 ? "best" : "best-of-two");
+ }
+ 
+ 
+-// From game.cpp
+-bool handle_event(SDL_Event &event);
++// The name typed last, and the letters there are
++static char vv_name[NAME_LEN] = "TOMATO";
++static const char vv_letters[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-!&";
+ 
+ // Input name and update the list
+ void HISCORE_LIST::input_name(int place) {
+@@ -113,8 +76,8 @@ void HISCORE_LIST::input_name(int place) {
+ 	char *str = list[place].name;
+ 
+ 	// Current position in string
+-	int pos = 0;
+-	bool typed = false;
++	strcpy(str, vv_name);
++	int pos = strlen(str) - 1;
+ 
+ 	int cursor_blink = 0;
+ 	back_anim = 0.0f;
+@@ -122,25 +85,20 @@ void HISCORE_LIST::input_name(int place) {
+ 	by_roll = RANDF(0,1);
+ 	bx_roll_dir = RANDF(-0.001f,0.001f);
+ 	by_roll_dir = RANDF(-0.001f,0.001f);
+-	memset(key, 0, sizeof(key));
++	vv_begin();
+ 
+ 	// Fade in
+ 	fading = 1;
+ 	fade_amount = 1.0f;
+ 
+ 
+-	SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
+-
+ 	// Loop
+ 	timer_count = 0;
+ 	bool done = false;
+ 	while(!done) {
++		vv_tick();
+ 		while(timer_count > 0) {
+-			// Handle events
+-			SDL_Event event;
+-			while(SDL_PollEvent(&event)) {
+-				done = handle_event(event);		// from 'game.cpp'
+-			}
++			vv_menu();
+ 
+ 			// Fade
+ 			if(fading) {
+@@ -163,116 +121,39 @@ void HISCORE_LIST::input_name(int place) {
+ 				}
+ 			}
+ 
+-			// Take a screenshot?
+-			if(key[SDLK_F12])
+-				save_screenshot();
+-
+ 			// Blink
+ 			cursor_blink++;
+-			cursor_blink %= 20;
+-
+-			// Get the keyboard modifiers
+-			SDLMod keymods = SDL_GetModState();
+-
+-			// Check input
+-			typed = true;
+-			if(key[SDLK_0])
+-				str[pos] = '0';
+-			else if(key[SDLK_EXCLAIM] || ((keymods & KMOD_SHIFT) && key[SDLK_1]))
+-				str[pos] = '!';
+-			else if(key[SDLK_1])
+-				str[pos] = '1';
+-			else if(key[SDLK_2])
+-				str[pos] = '2';
+-			else if(key[SDLK_3])
+-				str[pos] = '3';
+-			else if(key[SDLK_4])
+-				str[pos] = '4';
+-			else if(key[SDLK_5])
+-				str[pos] = '5';
+-			else if(key[SDLK_6])
+-				str[pos] = '6';
+-			else if(key[SDLK_7])
+-				str[pos] = '7';
+-			else if(key[SDLK_8])
+-				str[pos] = '8';
+-			else if(key[SDLK_9])
+-				str[pos] = '9';
+-			else if(key[SDLK_a])
+-				str[pos] = 'A';
+-			else if(key[SDLK_b])
+-				str[pos] = 'B';
+-			else if(key[SDLK_c])
+-				str[pos] = 'C';
+-			else if(key[SDLK_d])
+-				str[pos] = 'D';
+-			else if(key[SDLK_e])
+-				str[pos] = 'E';
+-			else if(key[SDLK_f])
+-				str[pos] = 'F';
+-			else if(key[SDLK_g])
+-				str[pos] = 'G';
+-			else if(key[SDLK_h])
+-				str[pos] = 'H';
+-			else if(key[SDLK_i])
+-				str[pos] = 'I';
+-			else if(key[SDLK_j])
+-				str[pos] = 'J';
+-			else if(key[SDLK_k])
+-				str[pos] = 'K';
+-			else if(key[SDLK_l])
+-				str[pos] = 'L';
+-			else if(key[SDLK_m])
+-				str[pos] = 'M';
+-			else if(key[SDLK_n])
+-				str[pos] = 'N';
+-			else if(key[SDLK_o])
+-				str[pos] = 'O';
+-			else if(key[SDLK_p])
+-				str[pos] = 'P';
+-			else if(key[SDLK_q])
+-				str[pos] = 'Q';
+-			else if(key[SDLK_r])
+-				str[pos] = 'R';
+-			else if(key[SDLK_s])
+-				str[pos] = 'S';
+-			else if(key[SDLK_t])
+-				str[pos] = 'T';
+-			else if(key[SDLK_u])
+-				str[pos] = 'U';
+-			else if(key[SDLK_v])
+-				str[pos] = 'V';
+-			else if(key[SDLK_w])
+-				str[pos] = 'W';
+-			else if(key[SDLK_x])
+-				str[pos] = 'X';
+-			else if(key[SDLK_y])
+-				str[pos] = 'Y';
+-			else if(key[SDLK_z])
+-				str[pos] = 'Z';
+-			else if(key[SDLK_COMMA])
+-				str[pos] = ',';
+-			else if(key[SDLK_PERIOD])
+-				str[pos] = '.';
+-			else if(key[SDLK_KP_MINUS] || key[SDLK_MINUS])
+-				str[pos] = '-';
+-			else if(key[SDLK_SPACE])
+-				str[pos] = ' ';
+-			else if(key[SDLK_BACKSPACE]) {
+-				play_sound(SND_MENU1, false);
+-				typed = false;
+-				str[pos] = '\0';
+-				pos--;
+-				if(pos < 0)
+-					pos = 0;
+-				str[pos] = '\0';
+-			}
+-			else if(key[SDLK_RETURN] && pos > 0 && str[0] != ' ') {
+-				fading = 2;
+-				typed = false;
+-			}
+-			else {
+-				typed = false;
++			cursor_blink %= 40;
++
++			// Up and down turn the letter, A or right goes on to the next, B or left back, START is done
++			if(!fading) {
++				const char *at = strchr(vv_letters, str[pos]);
++				int c = at && *at ? at - vv_letters : 1, n = sizeof(vv_letters) - 1;
++				if(key[SDLK_UP] || key[SDLK_DOWN]) {
++					c = (c + (key[SDLK_UP] ? 1 : n - 1)) % n;
++					str[pos] = vv_letters[c];
++					play_sound(SND_MENU1, false);
++				}
++				else if(vv_start) {
++					for(int e = strlen(str) - 1; e > 0 && str[e] == ' '; e--)
++						str[e] = '\0';
++					if(str[0] != ' ') {
++						strcpy(vv_name, str);
++						fading = 2;
++						play_sound(SND_MENU2, false);
++					}
++				}
++				else if((key[SDLK_RETURN] || key[SDLK_RIGHT]) && pos < 13) {
++					pos++;
++					if(!str[pos])
++						str[pos] = 'A';
++					play_sound(SND_MENU1, false);
++				}
++				else if((key[SDLK_ESCAPE] || key[SDLK_LEFT]) && pos > 0) {
++					str[pos] = '\0';
++					pos--;
++					play_sound(SND_MENU1, false);
++				}
+ 			}
+ 
+ 			// Clear the key array
+@@ -293,16 +174,6 @@ void HISCORE_LIST::input_name(int place) {
+ 				by_roll += 1.0f;
+ 
+ 
+-			// Modify string
+-			if(typed) {
+-				play_sound(SND_MENU1, false);
+-				pos++;
+-				if(pos > NAME_LEN-1)
+-					pos = NAME_LEN-1;
+-				str[pos] = '\0';
+-				typed = false;
+-			}
+-
+ 			timer_count--;
+ 		}
+ 		// Draw the menu (with the list)
+@@ -312,15 +183,16 @@ void HISCORE_LIST::input_name(int place) {
+ 
+ 		// Draw the cursor
+ 		float c = 1 - fade_amount;
+-		if(cursor_blink < 10 && fading != 2 && !done) {
++		if(cursor_blink < 26 && fading != 2 && !done) {
+ 			glLoadIdentity();
+ 			set_font_scale(0.6f, 0.6f);
+-			glTranslatef(-3.7f + glfont_length(str) + 0.15f, 2.2f - place * 0.7f, -13);
++			BIND_TEXTURE(0);
++			glTranslatef(-3.7f + pos * 0.33f + 0.12f, 2.2f - place * 0.7f, -13);
+ 			glColor3f(c,c,c);
+ 			glBegin(GL_TRIANGLE_STRIP);
+-				glVertex2f(0.3f, 0.6f);
+-				glVertex2f(0.0f, 0.6f);
+-				glVertex2f(0.3f, 0.0f);
++				glVertex2f(0.36f, 0.06f);
++				glVertex2f(0.0f, 0.06f);
++				glVertex2f(0.36f, 0.0f);
+ 				glVertex2f(0.0f, 0.0f);
+ 			glEnd();
+ 		}
+@@ -331,6 +203,9 @@ void HISCORE_LIST::input_name(int place) {
+ 		glColor3f(c,c,c);
+ 		glEnable(GL_BLEND);
+ 		glprintf_center(font1, 0, 0, -4.5f, -13, "CONGRATULATIONS");
++		set_font_scale(0.4f, 0.45f);
++		glprintf_center(font1, 0, 0, -5.2f, -13, "up and down: the letter   A: the next one   B: back   START: done");
++		set_font_scale(1,1);
+ 
+ 		end_fonts();
+ 
+@@ -340,7 +215,6 @@ void HISCORE_LIST::input_name(int place) {
+ 		SDL_GL_SwapBuffers();
+ 	}
+ 
+-	SDL_EnableKeyRepeat(0,0);
+ }
+ 
+ 
+@@ -405,7 +279,7 @@ void HISCORE_LIST::save(char *file) {
+ 	FILE *fout;
+ 	fout = fopen(file, "wb");
+ 	if(!fout)
+-		error_msg("Unable to save the hiscore list to %s!\n", file);
++		return;
+ 
+ 	// Write the scores
+ 	int f;
+diff --git a/src/init.cpp b/src/init.cpp
+index c82314d..4a5ef91 100644
+--- a/src/init.cpp
++++ b/src/init.cpp
+@@ -42,6 +42,7 @@
+ #include "config.h"
+ #include "mpak.h"
+ #include "mymath.h"
++#include "pads.h"
+ 
+ 
+ // Keep a global pointer to the screen
+@@ -94,7 +95,7 @@ void init_sdl_and_gl() {
+ 		error_msg("Sorry, 8-bit color depth is not supported!\nYou must use 15, 16, 24 or 32-bit mode.\n");
+ 
+ 	// Initialize SDL with video and timer support
+-	if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_TIMER|SDL_INIT_AUDIO) < 0)
++	if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO) < 0)
+ 		error_msg("Unable to init SDL: %s", SDL_GetError());
+ 
+ 	// Hide the mouse cursor
+@@ -108,26 +109,19 @@ void init_sdl_and_gl() {
+ 	if(!pakfile.open_mpk(MPAK_READ, MPK_DIR "tomatoes.mpk", OVERRIDE_DIR))
+ 		error_msg("Unable to open 'tomatoes.mpk'.\nThe file either doesn't exist or is corrupted.");
+ 
+-	// Load an icon
+-	SDL_Surface *icon = NULL;
+-	FILE *fin = pakfile.open_file("icon.bmp");
+-	if(!fin)
+-		error_msg("Unable to load the icon!\n");
+-	icon = SDL_LoadBMP_RW(SDL_RWFromFP(fin, 1), 1);
+-	if(!icon)
+-		error_msg("Unable to load the icon!\n");
+-	SDL_SetColorKey(icon, SDL_SRCCOLORKEY, SDL_MapRGB(icon->format, 255, 0, 255));
+-	SDL_WM_SetIcon(icon, NULL);
+-	SDL_FreeSurface(icon);
++	const SDL_VideoInfo *vi = SDL_GetVideoInfo();
++	config.vid_w = vi->current_w;
++	config.vid_h = vi->current_h;
++	vv_wide = (float)config.vid_w / config.vid_h / 1.333333f;
+ 
+ 	// Initialize math tables
+ 	init_math();
+ 
+ 	// Set the video mode
+-	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 5);
+-	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 5);
+-	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 5);
+-	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);
++	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
++	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
++	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
++	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+ 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+ 
+ 	screen = SDL_SetVideoMode(config.vid_w, config.vid_h, config.vid_color_depth, (config.fullscreen) ? (SDL_OPENGL|SDL_FULLSCREEN) : (SDL_OPENGL));
+diff --git a/src/levels.cpp b/src/levels.cpp
+index b046e08..b3034d7 100644
+--- a/src/levels.cpp
++++ b/src/levels.cpp
+@@ -33,6 +33,7 @@
+ #include "SDL_opengl.h"
+ #include "mpak.h"
+ #include "levels.h"
++#include "pads.h"
+ #include "enemy.h"
+ #include "particle.h"
+ #include "bonus.h"
+@@ -62,9 +63,6 @@ int level_list[NUM_LEVELS];
+ // Total number of level files
+ int num_level_files;
+ 
+-// Level names
+-static char level_names[NUM_LEVELS][16] = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+-
+ 
+ // Current level
+ int cur_level;
+@@ -88,7 +86,7 @@ int level_pause = 0;
+ 
+ // Return the number of seconds left
+ float get_level_seconds_left() {
+-	return ((float)level_change_interval/1000.0f - ((float)(SDL_GetTicks() - level_time) / 1000.0f));
++	return ((float)level_change_interval/1000.0f - ((float)(vv_now() - level_time) / 1000.0f));
+ }
+ 
+ 
+@@ -205,9 +203,6 @@ void init_levels() {
+ 	}
+ 
+ 
+-	// Add the comment
+-	add_comment(COL_DEFAULT, "Press ENTER to begin level %s.", level_names[cur_level]);
+-
+ 	// Clear the helpers
+ 	wisp.clear();
+ 	potatoman.clear();
+@@ -265,7 +260,7 @@ bool change_level() {
+ 
+ 
+ 	// Advance the level time
+-	Uint32 time = SDL_GetTicks() - level_time;
++	Uint32 time = vv_now() - level_time;
+ 	if(time >= level_change_interval) {
+ 		// Level is finished
+ 		level_time = 3 * 60;
+@@ -374,8 +369,6 @@ void next_level() {
+ 		potatoman.counter = old_counter;
+ 	}
+ 
+-	// Add the comment
+-	add_comment(COL_DEFAULT, "Press ENTER to begin level %s.", level_names[cur_level]);
+ 	level_pause = LEVEL_PAUSE_BEGIN;
+ 
+ 	start_level_timing();
+@@ -387,6 +380,6 @@ void next_level() {
+ 
+ // Start timing the level change
+ void start_level_timing() {
+-	level_time = SDL_GetTicks();
++	level_time = vv_now();
+ 	sec_counter = level_time;
+ }
+diff --git a/src/main.cpp b/src/main.cpp
+index 18b4c97..7046254 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -176,8 +176,6 @@ int main(int argc, char *argv[]) {
+ 	}
+ 	Mix_CloseAudio();
+ 
+-	// Save the config
+-	save_config(get_config_location(true), &config);
+ 	return 0;
+ }
+ 
+diff --git a/src/menu.cpp b/src/menu.cpp
+index ed990dd..a6d3257 100644
+--- a/src/menu.cpp
++++ b/src/menu.cpp
+@@ -39,11 +39,11 @@
+ #include "timer.h"
+ #include "mymath.h"
+ #include "font.h"
+-#include "screenshot.h"
+ #include "soundmusic.h"
+ #include "bgrounds.h"
+ #include "mpak.h"
+ #include "menu.h"
++#include "pads.h"
+ #include "hiscore.h"
+ 
+ 
+@@ -82,49 +82,6 @@ float bx_roll, by_roll;
+ float bx_roll_dir, by_roll_dir;
+ 
+ 
+-// Key setting stuff
+-int whose_keys;
+-int *key_to_set;
+-int prev_key;
+-bool setting_key;
+-
+-
+-
+-
+-// Helper function which returns a key name in upper case
+-char *key_name(int key) {
+-
+-	if(key != -1) {
+-		// Get the key name from SDL
+-		static char buf[32];
+-#ifdef WIN32
+-		_snprintf(buf, 32, "%s", SDL_GetKeyName((SDLKey)key));
+-#else
+-		snprintf(buf, 32, "%s", SDL_GetKeyName((SDLKey)key));
+-#endif
+-
+-		if(strcmp(buf, "left") == 0)
+-			return "LEFT ARROW";
+-		else if(strcmp(buf, "right") == 0)
+-			return "RIGHT ARROW";
+-		else if(strcmp(buf, "up") == 0)
+-			return "UP ARROW";
+-		else if(strcmp(buf, "down") == 0)
+-			return "DOWN ARROW";
+-
+-		// Convert it to upper case
+-		for(unsigned int c=0; c<strlen(buf); c++) {
+-			buf[c] = toupper(buf[c]);
+-		}
+-
+-		return buf;
+-	}
+-	else
+-		return "PRESS A KEY";	// This is displayed when we're setting
+-								// a key.
+-}
+-
+-
+ // Helper function which draws the credits
+ void draw_credits(float fade) {
+ 	set_font_scale(0.8f,0.7f);
+@@ -157,6 +114,20 @@ void draw_credits(float fade) {
+ }
+ 
+ 
++// Its stone, as large as is asked for: a wide screen shows more of it, not a broader one
++static void vv_back(float w, float h, float bx, float by, float a) {
++	float u = w / 28, v = h / 28;
++	glBegin(GL_TRIANGLE_STRIP);
++		glColor4f(.1f,1,1, a);
++		glTexCoord2f(-bx + .5f + u,-by + .5f + v); glVertex3f(w, h, -2);
++		glTexCoord2f(-bx + .5f - u,-by + .5f + v); glVertex3f(-w, h, -2);
++		glColor4f(0,0.4f,0.7f, a);
++		glTexCoord2f(-bx + .5f + u,-by + .5f - v); glVertex3f(w, -h, -2);
++		glTexCoord2f(-bx + .5f - u,-by + .5f - v); glVertex3f(-w, -h, -2);
++	glEnd();
++}
++
++
+ // Draw the menu
+ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *list) {
+ 	glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+@@ -165,7 +136,7 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 	// Set up the viewport
+ 	glMatrixMode(GL_PROJECTION);
+ 	glLoadIdentity();
+-	gluPerspective(30.0f, 1.333333f, 1, 100);
++	gluPerspective(30.0f, 1.333333f * vv_wide, 1, 100);
+ 	glTranslatef(0,0,-32);
+ 
+ 	// Draw the background
+@@ -175,26 +146,12 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 	glDepthMask(GL_FALSE);
+ 	float bx = bx_roll;
+ 	float by = by_roll;
+-	glBegin(GL_TRIANGLE_STRIP);
+-		glColor3f(.1f,1,1);
+-		glTexCoord2f(-bx + 1,-by + 1); glVertex3f(14, 14, -2);
+-		glTexCoord2f(-bx + 0,-by + 1); glVertex3f(-14, 14, -2);
+-		glColor3f(0,0.4f,0.7f);
+-		glTexCoord2f(-bx + 1,-by + 0); glVertex3f(14, -14, -2);
+-		glTexCoord2f(-bx + 0,-by + 0); glVertex3f(-14, -14, -2);
+-	glEnd();
++	vv_back(24, 14, bx, by, 1);
+ 	float rot = -5.0f;
+ 	glEnable(GL_BLEND);
+ 	for(int f=0; f<5; f++) {
+ 		glRotatef(rot * SIN(back_anim), 0,0,1);
+-		glBegin(GL_TRIANGLE_STRIP);
+-			glColor4f(0.1f,1,1,.25f);
+-			glTexCoord2f(-bx + 1,-by + 1); glVertex3f(14, 14, -2);
+-			glTexCoord2f(-bx + 0,-by + 1); glVertex3f(-14, 14, -2);
+-			glColor4f(0,0.4f,0.7f,.25f);
+-			glTexCoord2f(-bx + 1,-by + 0); glVertex3f(14, -14, -2);
+-			glTexCoord2f(-bx + 0,-by + 0); glVertex3f(-14, -14, -2);
+-		glEnd();
++		vv_back(24, 21, bx, by, .25f);
+ 		rot += (1.0f * COS(back_anim));
+ 	}
+ 
+@@ -309,6 +266,13 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 		glPopMatrix();
+ 	}
+ 	else if(menu_id == MENU_ID_START) {
++		if(menu_item == MENU_MULTIPLAY && vv_pads_on() < 2) {
++			set_font_scale(0.5f, 0.5f);
++			glColor4f(1,1,.7f,1);
++			glprintf_center(font1, 0, 0, -5.2f, -13, "The second player needs a pad as well.");
++			set_font_scale(1,1);
++		}
++
+ 		// SINGLE PLAYER
+ 		if(menu_item == MENU_SINGLEPLAY)
+ 			glColor3fv(col_selected);
+@@ -343,85 +307,30 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 		glPopMatrix();
+ 	}
+ 	else if(menu_id == MENU_ID_OPTIONS) {
+-		int who = whose_keys;
+-
+-		// Settings for ...
+ 		set_font_scale(0.6f, 0.5f);
+-		if(menu_item == MENU_WHOSEKEYS)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, 3.0f, -13, "Settings for:        %s", (whose_keys == 0) ? "PLAYER ONE" : "PLAYER TWO");
+-
+-		// Moving style
+ 		if(menu_item == MENU_MOVSTYLE)
+ 			glColor3fv(col_selected2);
+ 		else
+ 			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, 2.5f, -13, "Moving style:        %s", (config.moving_style[who] == 1) ? "RELATIVE" : "ABSOLUTE");
+-
+-		// Key up
+-		if(menu_item == MENU_KEYUP)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		if(config.moving_style[who] == 1)
+-			glprintf(font1, 0, -5.0f, 2.0f, -13, "Move forward:        %s", key_name(config.key_up[who]));
+-		else
+-			glprintf(font1, 0, -5.0f, 2.0f, -13, "Move up:             %s", key_name(config.key_up[who]));
+-
+-		// Key down
+-		if(menu_item == MENU_KEYDOWN)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		if(config.moving_style[who] == 1)
+-			glprintf(font1, 0, -5.0f, 1.5f, -13, "Turn around:         %s", key_name(config.key_down[who]));
+-		else
+-			glprintf(font1, 0, -5.0f, 1.5f, -13, "Move down:           %s", key_name(config.key_down[who]));
+-
+-		// Key left
+-		if(menu_item == MENU_KEYLEFT)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		if(config.moving_style[who] == 1)
+-			glprintf(font1, 0, -5.0f, 1.0f, -13, "Turn left:           %s", key_name(config.key_left[who]));
+-		else
+-			glprintf(font1, 0, -5.0f, 1.0f, -13, "Move left:           %s", key_name(config.key_left[who]));
+-
+-		// Key right
+-		if(menu_item == MENU_KEYRIGHT)
++		glprintf(font1, 0, -6.6f, 3.0f, -13, "Player one walks:    %s", (config.moving_style[0] == 1) ? "AS THE TOMATO LOOKS" : "AS THE STICK POINTS");
++		if(menu_item == MENU_MOVSTYLE2)
+ 			glColor3fv(col_selected2);
+ 		else
+ 			glColor3fv(col_normal2);
+-		if(config.moving_style[who] == 1)
+-			glprintf(font1, 0, -5.0f, 0.5f, -13, "Turn right:          %s", key_name(config.key_right[who]));
+-		else
+-			glprintf(font1, 0, -5.0f, 0.5f, -13, "Move right:          %s", key_name(config.key_right[who]));
+-
+-		// Key bomb
+-		if(menu_item == MENU_KEYBOMB)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, 0.0f, -13, "Throw a bomb:        %s", key_name(config.key_shoot[who]));
+-
+-		// Key special
+-		if(menu_item == MENU_KEYSPECIAL)
+-			glColor3fv(col_selected2);
+-		else
+-			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, -0.5f, -13, "Use a special:       %s", key_name(config.key_special[who]));
+-
++		glprintf(font1, 0, -6.6f, 2.5f, -13, "Player two walks:    %s", (config.moving_style[1] == 1) ? "AS THE TOMATO LOOKS" : "AS THE STICK POINTS");
++		glColor3f(.75f,.85f,.9f);
++		glprintf(font1, 0, -6.6f, -1.0f, -13, "Stick or cross       walks");
++		glprintf(font1, 0, -6.6f, -1.5f, -13, "A or RT              throws a bomb");
++		glprintf(font1, 0, -6.6f, -2.0f, -13, "B, X, Y or LT        opens the powers");
++		glprintf(font1, 0, -6.6f, -2.5f, -13, "START                halts the game");
+ 		// Sound volume slider
+ 		if(menu_item == MENU_SOUNDVOL)
+ 			glColor3fv(col_selected2);
+ 		else
+ 			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, -1.5f, -13, "Sound volume:");
++		glprintf(font1, 0, -6.6f, 1.5f, -13, "Sounds:");
+ 		glPushMatrix();
+-		glTranslatef(2.0f, -1.5f, -13);
++		glTranslatef(0.33f, 1.5f, -13);
+ 		glColor3f(0,0,0.5f);
+ 		BIND_TEXTURE(0);
+ 		glBegin(GL_TRIANGLE_STRIP);
+@@ -449,9 +358,9 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 			glColor3fv(col_selected2);
+ 		else
+ 			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, -2.0f, -13, "Music volume:");
++		glprintf(font1, 0, -6.6f, 1.0f, -13, "Music:");
+ 		glPushMatrix();
+-		glTranslatef(2.0f, -2.0f, -13);
++		glTranslatef(0.33f, 1.0f, -13);
+ 		BIND_TEXTURE(0);
+ 		glBegin(GL_TRIANGLE_STRIP);
+ 			glColor3f(0,0,0);
+@@ -478,7 +387,7 @@ void draw_menu(int menu_id, int menu_item, int place, float fade, HISCORE_LIST *
+ 			glColor3fv(col_selected2);
+ 		else
+ 			glColor3fv(col_normal2);
+-		glprintf(font1, 0, -5.0f, -3.0f, -13, "Perspective mode:    %s", (config.perspective_mode) ? "ON" : "OFF");
++		glprintf(font1, 0, -6.6f, 0.5f, -13, "Things far off:      %s", (config.perspective_mode) ? "ARE SMALLER" : "ARE NO SMALLER");
+ 
+ 
+ 		set_font_scale(1,1);
+@@ -549,10 +458,7 @@ int show_menu(int menu_id) {
+ 	mid_state = 1;
+ 	mid_state_wait = 3 * 60;
+ 	memset(key, 0, sizeof(key));
+-	setting_key = false;
+-	key_to_set = NULL;
+-	whose_keys = 0;
+-	prev_key = 0;
++	vv_begin();
+ 
+ 	// Load the hiscores
+ 	hiscore_1.load(get_hiscore_location(1));
+@@ -562,7 +468,6 @@ int show_menu(int menu_id) {
+ 	fading = 1;
+ 	fade_amount = 1.0f;
+ 
+-	SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
+ 
+ 
+ 	// Menu loop
+@@ -570,38 +475,11 @@ int show_menu(int menu_id) {
+ 	timer_count = 0;
+ 	while(menu_loop) {
+ 		// Handle events
+-		SDL_Event event;
+-		while(SDL_PollEvent(&event)) {
+-			switch(event.type) {
+-				case SDL_QUIT:		// Quit
+-					menu_loop = false;
+-					action = MENU_EXIT;
+-					break;
+-
+-				case SDL_KEYDOWN:
+-					// Update the 'key' array
+-					if(setting_key == false)
+-						key[event.key.keysym.sym] = 1;
+-					// Set the key if it's not ESC, F12, F1
+-					else if(setting_key == true && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_F12 && event.key.keysym.sym != SDLK_F1) {
+-						(*key_to_set) = event.key.keysym.sym;
+-						setting_key = false;
+-					}
+-					// ESC pressed -> cancel the key setting
+-					else if(setting_key == true && event.key.keysym.sym == SDLK_ESCAPE) {
+-						(*key_to_set) = prev_key;
+-						setting_key = false;
+-					}
+-					break;
+-
+-				case SDL_KEYUP:
+-					// Update the 'key' array
+-					key[event.key.keysym.sym] = 0;
+-					break;
+-			}
+-		}
+-
++		vv_tick();
+ 		while(timer_count > 0) {
++			vv_menu();
++			if(fading == 2)
++				memset(key, 0, sizeof(key));
+ 			// Fade
+ 			if(fading) {
+ 				if(fading == 1) {
+@@ -623,10 +501,6 @@ int show_menu(int menu_id) {
+ 				}
+ 			}
+ 
+-			// Take a screenshot?
+-			if(key[SDLK_F12])
+-				save_screenshot();
+-
+ 			// Handle the cursor movement
+ 			if(key[SDLK_UP] || (key[SDLK_LEFT] && menu_item != MENU_MUSICVOL && menu_item != MENU_SOUNDVOL)) {
+ 				play_sound(SND_MENU1, false);
+@@ -640,7 +514,7 @@ int show_menu(int menu_id) {
+ 						menu_item = MENU_MULTIPLAY;
+ 				}
+ 				else if(menu_id == MENU_ID_OPTIONS) {
+-					if(menu_item < MENU_WHOSEKEYS)
++					if(menu_item < MENU_MOVSTYLE)
+ 						menu_item = MENU_CANCEL;
+ 				}
+ 			}
+@@ -658,7 +532,7 @@ int show_menu(int menu_id) {
+ 				}
+ 				else if(menu_id == MENU_ID_OPTIONS) {
+ 					if(menu_item > MENU_CANCEL)
+-						menu_item = MENU_WHOSEKEYS;
++						menu_item = MENU_MOVSTYLE;
+ 				}
+ 			}
+ 
+@@ -666,10 +540,8 @@ int show_menu(int menu_id) {
+ 			if(key[SDLK_ESCAPE]) {
+ 				play_sound(SND_MENU2, false);
+ 				// In the main menu -> exit, otherwise return to the main menu
+-				if(menu_id == MENU_ID_MAIN) {
+-					action = MENU_EXIT;
+-					fading = 2;		// Fade out
+-				}
++				if(menu_id == MENU_ID_MAIN)
++					menu_item = MENU_EXIT;
+ 				if(menu_id == MENU_ID_START) {
+ 					menu_id = MENU_ID_MAIN;
+ 					menu_item = MENU_START;
+@@ -685,8 +557,8 @@ int show_menu(int menu_id) {
+ 
+ 					// Restore the settings
+ 					load_config(get_config_location(), &config);
+-					Mix_Volume(-1,config.sound_vol);
+-					Mix_VolumeMusic(config.music_vol);
++					Mix_Volume(-1,config.sound_vol/2);
++					Mix_VolumeMusic(config.music_vol/2);
+ 				}
+ 			}
+ 
+@@ -701,7 +573,7 @@ int show_menu(int menu_id) {
+ 						break;
+ 					case MENU_OPTIONS:			// Options menu
+ 						menu_id = MENU_ID_OPTIONS;
+-						menu_item = MENU_WHOSEKEYS;
++						menu_item = MENU_MOVSTYLE;
+ 						break;
+ 					case MENU_EXIT:				// Exit the game
+ 						action = MENU_EXIT;
+@@ -714,63 +586,16 @@ int show_menu(int menu_id) {
+ 						fading = 2;				// Fade out;
+ 						break;
+ 					case MENU_MULTIPLAY:		// Start a two player game
++						if(vv_pads_on() < 2)
++							break;
+ 						action = MENU_MULTIPLAY;
+ 						fading = 2;				// Fade out
+ 						break;
+ 
+ 					// OPTIONS MENU items
+-					case MENU_WHOSEKEYS:		// Toggle the player whose keys we're setting
+-						if(whose_keys == 0)
+-							whose_keys = 1;
+-						else if(whose_keys == 1)
+-							whose_keys = 0;
+-						break;
+ 					case MENU_MOVSTYLE:			// Toggle the moving style
+-						if(config.moving_style[whose_keys] == 1)
+-							config.moving_style[whose_keys] = 2;
+-						else if(config.moving_style[whose_keys] == 2)
+-							config.moving_style[whose_keys] = 1;
+-						break;
+-					case MENU_KEYUP:			// Set the key up
+-						key_to_set = &(config.key_up[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_up[whose_keys];
+-						config.key_up[whose_keys] = -1;
+-						break;
+-
+-					case MENU_KEYDOWN:			// Set the key down
+-						key_to_set = &(config.key_down[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_down[whose_keys];
+-						config.key_down[whose_keys] = -1;
+-						break;
+-
+-					case MENU_KEYLEFT:			// Set the key left
+-						key_to_set = &(config.key_left[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_left[whose_keys];
+-						config.key_left[whose_keys] = -1;
+-						break;
+-
+-					case MENU_KEYRIGHT:			// Set the key right
+-						key_to_set = &(config.key_right[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_right[whose_keys];
+-						config.key_right[whose_keys] = -1;
+-						break;
+-
+-					case MENU_KEYBOMB:			// Set the key bomb
+-						key_to_set = &(config.key_shoot[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_shoot[whose_keys];
+-						config.key_shoot[whose_keys] = -1;
+-						break;
+-
+-					case MENU_KEYSPECIAL:		// Set the key special
+-						key_to_set = &(config.key_special[whose_keys]);
+-						setting_key = true;
+-						prev_key = config.key_special[whose_keys];
+-						config.key_special[whose_keys] = -1;
++					case MENU_MOVSTYLE2:
++						config.moving_style[menu_item - MENU_MOVSTYLE] = 3 - config.moving_style[menu_item - MENU_MOVSTYLE];
+ 						break;
+ 
+ 					case MENU_PERSPECTIVE:		// Toggle the perspective mode
+@@ -800,8 +625,8 @@ int show_menu(int menu_id) {
+ 
+ 						// Restore the settings
+ 						load_config(get_config_location(), &config);
+-						Mix_Volume(-1,config.sound_vol);
+-						Mix_VolumeMusic(config.music_vol);
++						Mix_Volume(-1,config.sound_vol/2);
++						Mix_VolumeMusic(config.music_vol/2);
+ 				}
+ 			}
+ 
+@@ -812,14 +637,14 @@ int show_menu(int menu_id) {
+ 					if(config.music_vol < 0)
+ 						config.music_vol = 0;
+ 					// Update the volume levels
+-					Mix_VolumeMusic(config.music_vol);
++					Mix_VolumeMusic(config.music_vol/2);
+ 				}
+ 				if(key[SDLK_RIGHT]) {
+ 					config.music_vol += 10;
+ 					if(config.music_vol > 255)
+ 						config.music_vol = 255;
+ 					// Update the volume levels
+-					Mix_VolumeMusic(config.music_vol);
++					Mix_VolumeMusic(config.music_vol/2);
+ 				}
+ 			}
+ 			if(menu_item == MENU_SOUNDVOL) {
+@@ -828,7 +653,7 @@ int show_menu(int menu_id) {
+ 					if(config.sound_vol < 0)
+ 						config.sound_vol = 0;
+ 					// Update the volume levels
+-					Mix_Volume(-1,config.sound_vol);
++					Mix_Volume(-1,config.sound_vol/2);
+ 					play_sound(SND_MENU1, false);
+ 				}
+ 				if(key[SDLK_RIGHT]) {
+@@ -836,7 +661,7 @@ int show_menu(int menu_id) {
+ 					if(config.sound_vol > 255)
+ 						config.sound_vol = 255;
+ 					// Update the volume levels
+-					Mix_Volume(-1,config.sound_vol);
++					Mix_Volume(-1,config.sound_vol/2);
+ 					play_sound(SND_MENU1, false);
+ 				}
+ 			}
+@@ -902,7 +727,6 @@ int show_menu(int menu_id) {
+ 
+ 	}
+ 
+-	SDL_EnableKeyRepeat(0,0);
+ 	return action;
+ }
+ 
+diff --git a/src/mymath.cpp b/src/mymath.cpp
+index c42d29c..34c3943 100644
+--- a/src/mymath.cpp
++++ b/src/mymath.cpp
+@@ -31,6 +31,7 @@
+ #include <math.h>
+ #include <time.h>
+ #include "mymath.h"
++#include "pads.h"
+ 
+ // Look-up tables
+ float sintable[3601];
+@@ -54,7 +55,7 @@ void init_math() {
+ 		tantable[f] = (float)tan(degree_to_radian(a/10));
+ 	}
+ 
+-	srand(time(NULL));
++	srand(vv_chance());
+ }
+ 
+ 
+diff --git a/src/player.cpp b/src/player.cpp
+index 581ceab..dc8c10e 100644
+--- a/src/player.cpp
++++ b/src/player.cpp
+@@ -67,6 +67,8 @@ PLAYER p2;
+ 
+ // Player animations
+ GLuint player1_anim;
++static GLuint player2_anim;
++extern bool vv_other;
+ static int anim_frames[4] = { 0, 1, 0, 2 };
+ 
+ // Player sprite shadow
+@@ -97,6 +99,9 @@ extern GLuint part_teleport;
+ void load_players() {
+ 	// Load the animation
+ 	player1_anim = load_png("player1.png", true, false, false);
++	vv_other = true;
++	player2_anim = load_png("player1.png", true, false, false);
++	vv_other = false;
+ 
+ 	// Load the shadow
+ 	sprite_shadow = load_png("shadow.png", true, false, true);
+@@ -955,7 +960,7 @@ void PLAYER::draw() {
+ //	glRotatef(-30.0f, 1,0,0);
+ 
+ 	// Compute the texture coords according the animation frame and direction
+-	BIND_TEXTURE(player1_anim);
++	BIND_TEXTURE((this == &p1) ? player1_anim : player2_anim);
+ 	int f = anim_frames[(int)anim];
+ 	float textx = 0.25f * f;
+ 	float texty = 0.25f * (3-dir);
+diff --git a/src/select_special.cpp b/src/select_special.cpp
+index b46011b..56a5ee7 100644
+--- a/src/select_special.cpp
++++ b/src/select_special.cpp
+@@ -35,6 +35,7 @@
+ #include "init.h"
+ #include "font.h"
+ #include "select_special.h"
++#include "pads.h"
+ #include "special_power.h"
+ #include "player.h"
+ #include "game.h"
+@@ -313,7 +314,7 @@ void do_special_selection() {
+ 
+ 		// Restore the timing
+ 		if(!killed_5_diamonds) {
+-			Uint32 diff = SDL_GetTicks() - menu_time;
++			Uint32 diff = vv_now() - menu_time;
+ 			level_time += diff;
+ 		}
+ 
+@@ -330,7 +331,7 @@ void do_special_selection() {
+ 
+ 		// Restore the timing
+ 		if(!killed_5_diamonds) {
+-			Uint32 diff = SDL_GetTicks() - menu_time;
++			Uint32 diff = vv_now() - menu_time;
+ 			level_time += diff;
+ 		}
+ 
+@@ -379,7 +380,7 @@ void open_icon_menu(int who, bool standing_on_block) {
+ 		num_enemies_menu = enemylist.size();
+ 
+ 		// Save the level timing
+-		menu_time = SDL_GetTicks();
++		menu_time = vv_now();
+ 	}
+ }
+ 
+diff --git a/src/soundmusic.cpp b/src/soundmusic.cpp
+index a743979..ca37ddb 100644
+--- a/src/soundmusic.cpp
++++ b/src/soundmusic.cpp
+@@ -79,7 +79,7 @@ void search_music() {
+ 
+ 	// Search files from the music directory
+ 	dp = opendir(MUSIC_DIR);
+-	if(!dp || !config.sound || !config.music_vol) {
++	if(!dp || !config.sound) {
+ 		// No files found, or the sound is turned off
+ 		num_music_files = 0;
+ 		return;
+@@ -144,28 +144,6 @@ void search_music() {
+ }
+ 
+ 
+-// If the current music has finished, start playing another
+-void music_finished() {
+-	static bool f1_key_down = false;
+-
+-	if(!config.sound || !num_music_files || !config.music_vol)
+-		return;
+-	
+-	if(f1_key_down == false) {
+-		// Play the current song from the playlist
+-		play_music(music_files[cur_music]);
+-
+-		cur_music++;
+-		if(cur_music > num_music_files-1)
+-			shuffle_playlist();
+-		f1_key_down = true;
+-	}
+-	if(!key[SDLK_F1])
+-		f1_key_down = false;
+-
+-}
+-
+-
+ // This helper function loads a sound and stores it to the sound array
+ static int cur_sound = 0;
+ void load_sound(char *file) {
+@@ -204,7 +182,7 @@ void init_mixer() {
+ 		return;
+ 	
+ 	// Initialize the Mixer	
+-	if(Mix_OpenAudio(config.sound_freq, AUDIO_S16, 2, 4096))	// Frequency, 16 bit sound, channels (stereo), buffer size
++	if(Mix_OpenAudio(config.sound_freq, AUDIO_S16, 2, 1024))	// Frequency, 16 bit sound, channels (stereo), buffer size
+ 		error_msg("Unable to open the audio device!\nError: %s\n", Mix_GetError());
+ 	
+ 	// Load the sounds
+@@ -241,7 +219,7 @@ void init_mixer() {
+ 	search_music();
+ 	
+ 	// Set the volume
+-	Mix_Volume(-1,config.sound_vol);
++	Mix_Volume(-1,config.sound_vol/2);
+ 
+ 	// Start playing the music
+ 	if(num_music_files) {
+@@ -250,15 +228,12 @@ void init_mixer() {
+ 		if(cur_music > num_music_files-1)
+ 			cur_music = 0;
+ 	}
+-	
+-	// Tell Mixer what to do when the music stops
+-	Mix_HookMusicFinished(&music_finished);
+ }
+ 
+ 
+ // Play music
+ void play_music(char *file) {
+-	if(!config.sound || !config.music_vol)
++	if(!config.sound)
+ 		return;
+ 
+ 	game_paused = true;
+@@ -274,13 +249,10 @@ void play_music(char *file) {
+ 		error_msg("play_music():\nUnable to play music from '%s'!\nError: %s\n", file, Mix_GetError());
+ 
+ 	// Play
+-	Mix_PlayMusic(music_mod, 0);
+-
+-	// Add the comment
+-	add_comment(COL_DEFAULT, "Playing \"%s\"...", file);
++	Mix_PlayMusic(music_mod, -1);
+ 
+ 	// Set the volume
+-	Mix_VolumeMusic(config.music_vol);
++	Mix_VolumeMusic(config.music_vol/2);
+ 
+ 	game_paused = false;
+ }
+diff --git a/src/texture.cpp b/src/texture.cpp
+index 023752e..b8ebce8 100644
+--- a/src/texture.cpp
++++ b/src/texture.cpp
+@@ -38,6 +38,9 @@
+ #include "init.h"
+ #include "mpak.h"
+ 
++// Load the next ones in another colour
++bool vv_other = false;
++
+ /*
+ // This gets a pixel from a surface
+ Uint32 getpixel(SDL_Surface *bmp, int x, int y) {
+@@ -107,6 +110,15 @@ GLuint load_texture(char *file, char *img_type, bool alpha, bool repeat, bool mi
+ 	if(SDL_MUSTLOCK(img))
+ 		SDL_LockSurface(img);
+ 
++	// (another colour of the same: green and blue change places)
++	if(vv_other)
++		for(int y=0; y < img->h; y++)
++			for(int x=0; x < img->w; x++) {
++				Uint8 *p = (Uint8*)img->pixels + y*img->pitch + x*img->format->BytesPerPixel, g = p[1];
++				p[1] = p[2];
++				p[2] = g;
++			}
++
+ 	// Flip the surface pixels upside down
+ 	Uint8 *line = new Uint8[img->w*img->format->BytesPerPixel];
+ 	if(!line)
+diff --git a/src/timer.cpp b/src/timer.cpp
+index 9522ced..8a9b4fe 100644
+--- a/src/timer.cpp
++++ b/src/timer.cpp
+@@ -34,36 +34,25 @@
+ 
+ // Timer
+ int timer_count;
+-SDL_TimerID timer;
+ 
+ // Is the game paused?
+ bool game_paused;
+ 
+ 
+-// Timer callback
+-Uint32 timer_callback(Uint32 interval, void *param) {
+-	if(!game_paused)
+-		timer_count++;
+-	return interval;
+-}
+ 
+ 
+ // Start a timer
+ void start_timer(int fps) {
+ 
+-	// Add a timer to run at 'fps' frames per second
++	// (vv_tick in pads.cpp counts it on)
+ 	timer_count = 0;
+ 	game_paused = false;
+-	timer = SDL_AddTimer((1000/fps), timer_callback, 0);
+-	if(timer == NULL)
+-		error_msg("Error setting timer!\n%s", SDL_GetError());
+ }
+ 
+ 
+ // Destroy a timer
+ void kill_timer() {
+ 
+-	SDL_RemoveTimer(timer);
+ }
+ 
+ 

@@ -57,6 +57,27 @@ def luola():      # (a cave of its level "Bunker", its name from its first page,
     a = cut(b, 100, 330, 1038).resize((1280, 720), Image.LANCZOS); w = a.copy(); I = ((255, 64, 40), (70, 120, 255), (60, 230, 70), (255, 230, 60))
     for (x, y, t), ink in zip(((390, 500, 1.0), (700, 400, -2.0), (590, 560, .4), (800, 590, -.6)), I): ship(a, x, y, t, 30, ink); ship(w, x, y, t, 22, ink)
     e = Image.new('RGBA', n.size); e.putalpha(n.getchannel('A')); over(a, e, 647, 163, .68); over(a, n, 640, 156, .68); r = cut(b, 440, 480, 420, 420).resize((512, 512), Image.LANCZOS); ship(r, 235, 215, .7, 88, I[0]); return a, w, r
+def tomatoes():      # (its tomatoes, its player and its potato man off their sheets, on one of its skies, and its name in its own letters)
+    import io; b = open(f'{SRC}/tomatoes/src/tomatoes.mpk', 'rb').read(); u = lambda p: int.from_bytes(b[p:p + 4], 'little'); t = u(8); p = t + 4; at = {}
+    for _ in range(u(t)): l = b[p]; at[b[p + 1:p + 1 + l].split(b'\0')[0].decode()] = u(p + 1 + l); p += 5 + l
+    ends = sorted(at.values()) + [t]; pic = lambda f: Image.open(io.BytesIO(b[at[f]:ends[ends.index(at[f]) + 1]]))
+    def put(a, f, i, j, x, y, z, turn=0): m = pic(f + '.png').convert('RGBA').crop((i * 64, j * 64, i * 64 + 64, j * 64 + 64)); m = m.resize((z, z), Image.LANCZOS).rotate(turn, Image.BICUBIC); a.paste(m, (x - z // 2, y - z // 2), m)
+    sky = lambda: ImageEnhance.Brightness(pic('bg07.jpg').convert('RGB').resize((1280, 1280), Image.LANCZOS)).enhance(1.15); a = sky().crop((0, 60, 1280, 780)); n = pic('logotex.png').convert('RGBA').getchannel('A'); n = n.crop(n.getbbox()); n = n.resize((1080, round(n.height * 1080 / n.width)), Image.LANCZOS).point(lambda v: max(0, min(255, (v - 60) * 2)))
+    for f, i, j, x, y, z, turn in (('enemy2', 1, 1, 190, 540, 300, 0), ('enemy3', 2, 2, 1090, 540, 300, 0), ('enemy1', 0, 2, 860, 510, 380, 0), ('player1', 2, 1, 450, 500, 400, 0)): put(a, f, i, j, x, y, z, turn)
+    for d in range(1, 9): a.paste((20, 40, 4), (100 + d, 90 + d), n)
+    a.paste((255, 255, 255), (100, 90), n); r = sky().crop((300, 100, 1000, 800)); put(r, 'enemy1', 0, 1, 330, 380, 720); return a, cut(shot('alone'), 175, 28, 930), r
+def dodgindiamond2():      # (its two pilots, its ships and machines and its walls, larger than it draws them)
+    g = src('src/src/data/gfx.bmp').convert('RGB'); r, l, b = g.split(); k = ImageChops.invert(ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 250)), b.point(lambda v: 255 * (v > 250))), l.point(lambda v: 255 * (v < 5)))); g.putalpha(k)
+    def put(a, x, y, w, h, X, Y, z): m = g.crop((x, y, x + w, y + h)).resize((w * z, h * z), Image.NEAREST); a.paste(m, (X, Y), m)
+    def space(z):
+        a = Image.new('RGB', (320, 180), (4, 6, 14)); a.paste(g.crop((1, 204, 321, 384)).convert('RGB'), (0, 0)); a = a.resize((1280, 720), Image.NEAREST)
+        for x, X in ((324, 0), (358, 1280 - 25 * z)): [put(a, x, 204, 25, 100, X, Y, z) for Y in range(0, 720, 100 * z)]
+        return a
+    def shots(a, x, y, n, z): [put(a, *((735, 2, 5, 5) if n == 2 else (47 + 6 * n, 24, 5, 10)), x, y - i * 16 * z, z) for i in range(1, 7)]
+    a = space(4); put(a, 246, 84, 47, 46, 300, 40, 4); put(a, 72, 135, 30, 30, 160, 250, 4); shots(a, 402, 480, 1, 4); put(a, 2, 2, 20, 20, 370, 495, 4); put(a, 24, 24, 20, 20, 150, 470, 4); put(a, 450, 42, 211, 198, 590, 20, 3)
+    n = g.crop((101, 47, 211, 61)).resize((880, 112), Image.NEAREST); d = Image.new('RGB', n.size, (20, 6, 0)); [a.paste(d, (200 + x, 590 + y), n) for x in (-6, 0, 6) for y in (-6, 0, 8)]; a.paste(n, (200, 590), n)
+    w = space(4); put(w, 664, 203, 109, 51, 420, 60, 4); put(w, 72, 135, 30, 30, 200, 210, 4); put(w, 107, 135, 30, 30, 940, 240, 4); [put(w, 735, 2, 5, 5, x, y, 4) for x, y in ((520, 330), (640, 380), (760, 330), (470, 420), (820, 430), (590, 470), (700, 500))]; shots(w, 442, 560, 1, 4); put(w, 2, 2, 20, 20, 410, 580, 4); put(w, 2, 24, 20, 20, 790, 540, 4)
+    o = Image.new('RGB', (640, 640), (6, 10, 30)); o.paste(space(4).crop((320, 0, 960, 640)), (0, 0)); put(o, 24, 2, 20, 20, 60, 110, 26); return a, w, o
 def alienblaster():      # (its ships, its enemies and its desert, larger than it draws them, and the name off its first page)
     def pic(n, i=0, c=1):
         m = src(f'src/images/{n}.bmp').convert('RGB'); w = m.width // c; m = m.crop((i * w, 0, i * w + w, m.height)); r, g, b = m.split(); k = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 200)), b.point(lambda v: 255 * (v > 200))), g.point(lambda v: 255 * (v < 60)))
@@ -149,7 +170,7 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
     h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
