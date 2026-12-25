@@ -1,0 +1,783 @@
+diff --git a/src/animation.c b/src/animation.c
+index dde8011..f939d2d 100644
+--- a/src/animation.c
++++ b/src/animation.c
+@@ -62,14 +62,14 @@ static void set_quarter_geom(void)
+ /* Set half screens for two players */
+ static void set_half_geom(int p1,int p2)
+ {
+-    cam_rects[p1].w=screen->w;
+-    cam_rects[p1].h=screen->h/2;
++    cam_rects[p1].w=screen->w/2;      /* (side by side: the screen is wide, and caves are flown up and down as well) */
++    cam_rects[p1].h=screen->h;
+     cam_rects[p2] = cam_rects[p1];
+     viewport_rects[p1].x=0;
+     viewport_rects[p1].y=0;
+ 
+-    viewport_rects[p2].x=0;
+-    viewport_rects[p2].y=screen->h/2;
++    viewport_rects[p2].x=screen->w/2;
++    viewport_rects[p2].y=0;
+ 
+     screen_geometry = SCR_HALF;
+ }
+@@ -141,8 +141,8 @@ SDL_Rect get_viewport_size(void) {
+             size.w = screen->w;
+             size.h = screen->h;
+         } else if(num==2) {
+-            size.w = screen->w;
+-            size.h = screen->h/2;
++            size.w = screen->w/2;
++            size.h = screen->h;
+         } else {
+             size.w = screen->w/2;
+             size.h = screen->h/2;
+@@ -223,10 +223,10 @@ static void rearrange_half(int numplayers, int my_players[4])
+             fprintf(stderr,"%s: BUG: deadplr==%d, aliveplr==%d\n",
+                     __func__,deadplr,aliveplr);
+         }
+-        anim_update_rects[0].x = 0;
+-        anim_update_rects[0].y = (screen->h/2) * (aliveplr>deadplr);
+-        anim_update_rects[0].w = screen->w;
+-        anim_update_rects[0].h = screen->h/2;
++        anim_update_rects[0].x = (screen->w/2) * (aliveplr>deadplr);
++        anim_update_rects[0].y = 0;
++        anim_update_rects[0].w = screen->w/2;
++        anim_update_rects[0].h = screen->h;
+     }
+ }
+ 
+@@ -331,7 +331,9 @@ int pause_game (void)
+         anim_gamepaused = 1;
+ 
+         /* Render the message string */
++        SDL_Surface *pause_how;
+         pause_msg = renderstring(Bigfont,"Paused",font_color_red);
++        pause_how = renderstring(Smallfont,"START: play on     BACK: end the round",font_color_white);
+ 
+         /* Draw pause messages */
+         for (p = 0; p < 4; p++)
+@@ -345,9 +347,13 @@ int pause_game (void)
+                 msg_rect.x = rect.x + rect.w/2 - pause_msg->w/2;
+                 msg_rect.y = rect.y + rect.h/2 - pause_msg->h/2;
+                 SDL_BlitSurface(pause_msg,NULL,screen,&msg_rect);
++                msg_rect.x = rect.x + rect.w/2 - pause_how->w/2;
++                msg_rect.y = rect.y + rect.h/2 + pause_msg->h;
++                SDL_BlitSurface(pause_how,NULL,screen,&msg_rect);
+             }
+         SDL_UpdateRects (screen, anim_rects, anim_update_rects);
+         SDL_FreeSurface(pause_msg);
++        SDL_FreeSurface(pause_how);
+     }
+     return !anim_gamepaused;
+ }
+diff --git a/src/audio.c b/src/audio.c
+index 728c52f..4d8cba1 100644
+--- a/src/audio.c
++++ b/src/audio.c
+@@ -123,7 +123,7 @@ void init_audio ()
+         FILE *fp;
+         char tmps[512];
+         char *line = NULL;
+-        fp = fopen (getfullpath (HOME_DIRECTORY, "battle.pls"), "r");
++        fp = fopen (getfullpath (DATA_DIRECTORY, "battle.pls"), "r");
+         if (!fp) {
+             fprintf (stderr,"No playlist file battle.pls\n");
+             return;
+diff --git a/src/console.c b/src/console.c
+index 5f7a1e2..e9503a0 100644
+--- a/src/console.c
++++ b/src/console.c
+@@ -24,6 +24,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#include "pads.h"
+ #include "SDL_endian.h"
+ 
+ #include "fs.h"
+@@ -122,24 +123,7 @@ void close_joypads() {
+ 
+ /** Initialize video **/
+ void init_video () {
+-    int swidth,sheight;
+-    switch(luola_options.videomode) {
+-        case VID_640:
+-            swidth = 640;
+-            sheight = 480;
+-            break;
+-        case VID_800:
+-            swidth = 800;
+-            sheight = 600;
+-            break;
+-        case VID_1024:
+-            swidth = 1024;
+-            sheight = 768;
+-            break;
+-        default:
+-            fprintf(stderr,"Bug! init_video(): unknown video mode %d!\n",luola_options.videomode);
+-            exit(1);
+-    }
++    int swidth=768,sheight=432;      /* (a television is 16 wide to 9 high; its ships are small, and are seen from a sofa) */
+     screen =
+         SDL_SetVideoMode (swidth, sheight, SCREEN_DEPTH,
+                           (luola_options.fullscreen?SDL_FULLSCREEN:0)|SDL_SWSURFACE);
+@@ -430,13 +414,15 @@ SDL_Surface *zoom_surface(SDL_Surface *original, float aspect, float zoom) {
+ void wait_for_enter(void) {
+     SDL_Event e;
+     while(1) {
+-        SDL_WaitEvent(&e);
++        vv_wait(&e);
+         if(e.type==SDL_KEYDOWN) {
+             if(e.key.keysym.sym == SDLK_RETURN || e.key.keysym.sym == SDLK_KP_ENTER) {
+                 if((e.key.keysym.mod & (KMOD_LALT|KMOD_RALT)))
+                     toggle_fullscreen();
+                 else
+                     break;
++            } else if(e.key.keysym.sym == SDLK_ESCAPE) {
++                break;
+             } else if(e.key.keysym.sym == SDLK_F11) {
+                 screenshot();
+             }
+diff --git a/src/demo.c b/src/demo.c
+index ccfa33d..50f0be8 100644
+--- a/src/demo.c
++++ b/src/demo.c
+@@ -26,6 +26,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <stdio.h>
++#include "pads.h"
+ #include "defines.h"    /* FADE_STEPS */
+ #include "physics.h"    /* GAME_SPEED */
+ #include "console.h"
+@@ -136,7 +137,7 @@ void fade_to_black (void) {
+ 
+     for (r = 0; r <= FADE_STEPS; r++) {
+         lasttime=SDL_GetTicks();
+-        while (SDL_PollEvent (&Event)) {
++        while (vv_poll (&Event)) {
+             if (Event.type == SDL_KEYDOWN
+                 && (Event.key.keysym.sym == SDLK_ESCAPE
+                     || Event.key.keysym.sym == SDLK_RETURN) && r < FADE_STEPS)
+@@ -166,7 +167,7 @@ void fade_from_black (SDL_Surface * surface) {
+     /* Fade */
+     for (r = 0; r <= FADE_STEPS; r++) {
+         lasttime=SDL_GetTicks();
+-        while (SDL_PollEvent (&Event)) {
++        while (vv_poll (&Event)) {
+             if (Event.type == SDL_KEYDOWN
+                 && (Event.key.keysym.sym == SDLK_ESCAPE
+                     || Event.key.keysym.sym == SDLK_RETURN) && r < FADE_STEPS)
+diff --git a/src/font.c b/src/font.c
+index e389154..0515d46 100644
+--- a/src/font.c
++++ b/src/font.c
+@@ -177,7 +177,7 @@ int init_font (void) {
+             /* Set functions pointers */
+             ttf_sizetext = TTF_SizeText;
+             ttf_rendertext_blended = TTF_RenderText_Blended;
+-            MENU_SPACING = TTF_FontHeight (tfont_big);
++            MENU_SPACING = TTF_FontHeight (tfont_big) + 5;
+         }
+     }
+ #endif
+diff --git a/src/game.c b/src/game.c
+index 1a5148b..1359d46 100644
+--- a/src/game.c
++++ b/src/game.c
+@@ -27,6 +27,7 @@
+ #include <dirent.h>
+ #include <SDL.h>
+ 
++#include "pads.h"
+ #include "startup.h"
+ #include "console.h"
+ #include "fs.h"
+@@ -88,7 +89,7 @@ void init_game (LDAT *miscfile)
+     game_settings.controller[3].keys[5] = SDLK_KP2;
+ 
+     for (p = 0; p < 4; p++) {
+-        game_settings.controller[p].number = 0;
++        game_settings.controller[p].number = p + 1;
+         game_settings.controller[p].device = NULL;
+     }
+     game_settings.ls.indstr_base = 0;
+@@ -111,7 +112,7 @@ void init_game (LDAT *miscfile)
+     game_settings.ls.stars = 1;
+     game_settings.endmode = 0;
+     game_settings.levels = NULL;
+-    game_settings.large_bullets = 0;
++    game_settings.large_bullets = 1;
+     game_settings.weapon_switch = 0;
+     game_settings.eject = 1;
+     game_settings.explosions = 1;
+@@ -119,11 +120,11 @@ void init_game (LDAT *miscfile)
+     game_settings.criticals = 0;
+     game_settings.bigscreens = 1;
+ 
+-    game_settings.sounds = 0;
+-    game_settings.music = 0;
+-    game_settings.playlist = PLS_ORDERED;
+-    game_settings.sound_vol = 128;
+-    game_settings.music_vol = 128;
++    game_settings.sounds = 1;
++    game_settings.music = 1;
++    game_settings.playlist = PLS_SHUFFLED;
++    game_settings.sound_vol = 62;
++    game_settings.music_vol = 66;
+ 
+     /* Set the temporary settings */
+     game_settings.mbg_anim = luola_options.mbg_anim;
+@@ -254,7 +255,7 @@ void game_statistics (void)
+         sprintf (summary, "Tie game between teams");
+         for (t = 0; t < 4; t++)
+             if (teams[t] == mostwins)
+-                sprintf (summary, "%s %d ", summary, t + 1);
++                sprintf (summary + strlen (summary), " %d", t + 1);
+     } else {
+         for (t = 0; t < 4; t++)
+             if (teams[t] == mostwins) {
+@@ -303,7 +304,7 @@ void game_statistics (void)
+     putstring_direct (screen, Bigfont, x, y, summary, font_color_white);
+     /* Draw the "press enter to continue" message */
+     centered_string (screen, Bigfont, rect.y + rect.h - 30,
+-                     "Press enter to continue", font_color_white);
++                     "Press A", font_color_white);
+     SDL_UpdateRect (screen, rect.x, rect.y, rect.w, rect.h);
+     /* Wait for Enter to be pressed */
+     wait_for_enter();
+@@ -337,60 +338,22 @@ void game_eventloop (void) {
+     Uint32 lasttime = SDL_GetTicks (), delay;
+     Uint8 is_not_paused = 1;
+     game_loop = 1;
++    vv_begin ();
++    vv_gave_up = 0;
+     while (game_loop) {
+-        while (SDL_PollEvent (&Event)) {
+-            switch (Event.type) {
+-            case SDL_KEYDOWN:
+-                /* Key down event */
+-                if (Event.key.keysym.sym == SDLK_ESCAPE) return;
+-                else if (Event.key.keysym.sym == SDLK_F1)
+-                    radars_visible = !radars_visible;
+-                else if (Event.key.keysym.sym == SDLK_F5) {
+-                    game_settings.sound_vol -= 10;
+-                    if(game_settings.sound_vol<0) game_settings.sound_vol=0;
+-                    audio_setsndvolume(game_settings.sound_vol);
+-                    playwave(WAV_BLIP);
+-                } else if (Event.key.keysym.sym == SDLK_F6) {
+-                    game_settings.sound_vol += 10;
+-                    if(game_settings.sound_vol>128) game_settings.sound_vol=128;
+-                    audio_setsndvolume(game_settings.sound_vol);
+-                    playwave(WAV_BLIP);
+-                } else if (Event.key.keysym.sym == SDLK_F7) {
+-                    game_settings.music_vol -= 10;
+-                    if(game_settings.music_vol<0) game_settings.music_vol=0;
+-                    audio_setmusvolume(game_settings.music_vol);
+-                    playwave(WAV_BLIP2);
+-                } else if (Event.key.keysym.sym == SDLK_F8) {
+-                    game_settings.music_vol += 10;
+-                    if(game_settings.music_vol>128) game_settings.music_vol=128;
+-                    audio_setmusvolume(game_settings.music_vol);
+-                    playwave(WAV_BLIP2);
+-                } else if (Event.key.keysym.sym == SDLK_F11)
+-                    screenshot ();
+-                else if (Event.key.keysym.sym == SDLK_PAUSE)
+-                    is_not_paused = pause_game ();
+-
+-            case SDL_KEYUP:
+-                /* Key up event. Fall through from key down */
+-                if (Event.key.keysym.sym == SDLK_RETURN
+-                         && Event.type == SDL_KEYUP
+-                         && (Event.key.keysym.mod & (KMOD_LALT|KMOD_RALT)))
+-                    toggle_fullscreen();
+-                else
+-                    player_keyhandler (&Event.key, Event.type);
+-                break;
+-            case SDL_JOYBUTTONDOWN:
+-            case SDL_JOYBUTTONUP:
+-                player_joybuttonhandler (&Event.jbutton);
+-                break;
+-            case SDL_JOYAXISMOTION:
+-                player_joyaxishandler (&Event.jaxis);
+-                break;
+-            case SDL_QUIT:
+-                exit(0);
+-            default:
+-                break;
+-            }
++        int pads = vv_play ();
++        if (pads & 1)
++            is_not_paused = pause_game ();
++        else if ((pads & 2) && !is_not_paused)
++{
++            vv_gave_up = 1;      /* (BACK gives a halted round up) */
++            return;
++        }
++        while (SDL_PollEvent (&Event))
++            if (Event.type == SDL_QUIT) exit(0);
++        if (!is_not_paused) {
++            SDL_UpdateRect (screen, 0, 0, 0, 0);
++            SDL_Delay (25);
+         }
+         if (is_not_paused) {
+             lasttime = SDL_GetTicks ();
+@@ -415,19 +378,7 @@ void save_game_config (void)
+     fp = fopen (filename, "w");
+     if (!fp) {
+         printf ("Error! Cannot open file \"%s\" for writing\n", filename);
+-        exit (1);
+-    }
+-    /* Write controllers */
+-    fprintf (fp, "[controllers]\n");
+-    for (p = 0; p < 4; p++) {
+-        fprintf (fp, "%d=%d\n", p, game_settings.controller[p].number);
+-    }
+-    /* Write keys */
+-    for (p = 0; p < 4; p++) {
+-        fprintf (fp, "[keys%d]\n", p + 1);
+-        for (k = 0; k < 6; k++) {
+-            fprintf (fp, "%d=%d\n", k, game_settings.controller[p].keys[k]);
+-        }
++        return;
+     }
+     /* Write settings */
+     fprintf (fp, "[settings]\n");
+diff --git a/src/hotseat.c b/src/hotseat.c
+index d7dbd68..b12b845 100644
+--- a/src/hotseat.c
++++ b/src/hotseat.c
+@@ -23,6 +23,7 @@
+ 
+ #include <stdlib.h>
+ #include <string.h>
++#include "pads.h"
+ #include "startup.h"
+ #include "console.h"
+ #include "fs.h"
+@@ -148,16 +149,12 @@ void init_hotseat (void) {
+ 
+     /* Set menu options */
+     opts.area.x = 0;
+-    switch(luola_options.videomode) {
+-        case VID_640: opts.area.y = 100; break;
+-        case VID_800: opts.area.y = 120; break;
+-        case VID_1024: opts.area.y = 200; break;
+-    }
++    opts.area.y = 40;
+     opts.area.w = screen->w;
+     opts.area.h = screen->h-opts.area.h;
+     opts.spacing = MENU_SPACING;
+     opts.selection_color = map_rgba(0,128,255,255);
+-    opts.left_offset = screen->h/2;
++    opts.left_offset = 330;
+     opts.right_offset = 0;
+ 
+     /* Create menu */
+@@ -211,6 +208,24 @@ void init_hotseat (void) {
+                 label,MnuNullValue);
+ }
+ 
++/* Whoever switches a pad on is in, and out when it goes */
++static int pads_seen;
++static void pads_join (void)
++{
++    int r, on = vv_pads_on ();
++    for (r = 0; r < 4; r++)
++        if ((on ^ pads_seen) >> r & 1) {
++            struct MenuItem *item = get_menu_item (hotseat_startup_menu, r + 1);
++            players[r].state = on >> r & 1 ? ALIVE : INACTIVE;
++            item->label.color = on >> r & 1 ? font_color_white : font_color_gray;
++            if (item->label.cache)
++                SDL_FreeSurface (item->label.cache);
++            item->label.cache = NULL;
++        }
++    pads_seen = on;
++    startgame_item->sensitive = active_players () > 0;
++}
++
+ /* Draw the hotseat startup screen */
+ static void draw_hotseat_startup (void)
+ {
+@@ -218,6 +233,9 @@ static void draw_hotseat_startup (void)
+     if (game_settings.mbg_anim)
+         draw_starfield ();
+     draw_menu (screen, hotseat_startup_menu);
++    centered_string (screen, Smallfont, screen->h - 58, active_players () < 2 ? "Alone you fly to practise: every pad that is switched on is one more player"
++        : "Left, right on a player: which team", font_color_gray);
++    centered_string (screen, Smallfont, screen->h - 34, "A: choose     B: back", font_color_gray);
+     SDL_UpdateRect (screen, 0, 0, 0, 0);
+ }
+ 
+@@ -230,13 +248,14 @@ static int hotseat_startup_eventloop (void)
+     int command;
+     Uint32 delay, lasttime;
+     while (1) {
++        pads_join ();
+         if (game_settings.mbg_anim) {
+             needupdate = 1;
+-            isevent = SDL_PollEvent (&Event);
++            isevent = vv_poll (&Event);
+         } else {
+             needupdate = 0;
+             isevent = 1;
+-            if (!SDL_WaitEvent (&Event)) {
++            if (!vv_wait (&Event)) {
+                 fprintf(stderr,"Error occured while waiting for an event: %s\n",
+                         SDL_GetError ());
+                 exit (1);
+@@ -318,6 +337,10 @@ void hotseat_game (void)
+     for (r = 1; r <= 4; r++)
+         get_menu_item(hotseat_startup_menu, r)->label.color = font_color_gray;
+     hotseat_startup_menu->selection = 1;
++    pads_seen = 0;
++    pads_join ();
++    if (active_players () > 0)
++        while (hotseat_startup_menu->selection < 9) menu_control (&hotseat_startup_menu, MNU_DOWN);      /* (Go!) */
+ 
+     /* Draw hotseat startup screen and enter eventloop */
+     draw_hotseat_startup ();
+@@ -330,8 +353,6 @@ void hotseat_game (void)
+     /* Get player viewport size */
+     viewport = get_viewport_size();
+ 
+-    /* Open player joypads now */
+-    open_joypads();
+ 
+     /* Game started */
+     game_status.total_rounds = 0;
+@@ -347,7 +368,7 @@ void hotseat_game (void)
+             if(curlevel==NULL)
+                 selections_done = -1;
+             else
+-                selections_done = select_weapon(curlevel);
++                selections_done = game_settings.playmode==RndWeapon || select_weapon(curlevel);
+         }
+         if(selections_done<0)
+             break;
+@@ -364,7 +385,7 @@ void hotseat_game (void)
+                 "Increase level zoom or use quarter screens.",NULL
+             };
+             error_screen(curlevel->settings->mainblock.name,
+-                    "Press enter to skip level", toosmall);
++                    "Press A for another level", toosmall);
+             close_level(curlevel);
+             continue;
+         }
+@@ -421,7 +442,7 @@ void hotseat_game (void)
+         /* Check who won */
+         game_status.lastwin = -1;
+         for (r = 0; r < 4; r++) {
+-            if (players[r].state==ALIVE) {
++            if (players[r].state==ALIVE && !vv_gave_up) {
+                 game_status.wins[r]++;
+                 game_status.lastwin = r + 1;
+             }
+@@ -434,7 +455,6 @@ void hotseat_game (void)
+         game_status.total_rounds++;
+     }
+     /* Game ended */
+-    close_joypads();
+ 
+     /* Display statistics if at least one round was played */
+     if (game_status.total_rounds>0)
+diff --git a/src/intro.c b/src/intro.c
+index 8a760d2..6a85546 100644
+--- a/src/intro.c
++++ b/src/intro.c
+@@ -21,6 +21,7 @@
+  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
+ 
++#include "pads.h"
+ #include "SDL.h"
+ #include <stdlib.h>
+ #include <string.h>
+@@ -561,6 +562,20 @@ static int save_settings (MenuCommand cmd, struct MenuItem * item)
+     return 0;
+ }
+ 
++/* What the pad does */
++static struct Menu *make_pad_menu(struct Menu *parent) {
++    static const char *line[] = {"Stick or cross left, right: turn", "RT, LT, stick or cross up: thrust", "A: the gun     B, X, LB, RB: the special weapon", "Y: leave the ship", "On a base, down and left, right: another weapon",
++        "On foot: left, right walks, up jumps, or throws the rope", "On foot, B: parachute, off the rope; held with up, down: aim", "START: halt, and then BACK: end the round"};
++    struct Menu *m = create_menu(0,parent,NULL,NULL,NULL,0);
++    unsigned r;
++    m->options.left_offset = 60;
++    add_caption(m,"What the buttons do");
++    for(r=0;r<sizeof line/sizeof *line;r++)
++        add_menu_item(m,MNU_ITEM_SEP,0,menu_txt_label(line[r]),MnuNullValue);
++    add_ok(m);
++    return m;
++}
++
+ /* Create the options menu */
+ static struct Menu *make_options_menu(struct Menu *parent,struct MenuDrawingOptions *options) {
+     struct MenuText save,back;
+@@ -575,13 +590,11 @@ static struct Menu *make_options_menu(struct Menu *parent,struct MenuDrawingOpti
+     opts = create_menu(0,parent,options,NULL,NULL,0);
+ 
+     add_caption(opts,"Luola configuration");
+-    add_submenu(opts,1,"Input settings", make_input_menu(opts));
+     add_submenu(opts,2,"Game settings", make_game_menu(opts));
+     add_submenu(opts,3,"Level settings", make_level_menu(opts));
+     audiomenu = add_submenu(opts,4,"Audio settings", make_audio_menu(opts));
+-    add_submenu(opts,5,"Startup settings", make_startup_menu(opts));
++    add_submenu(opts,5,"What the buttons do", make_pad_menu(opts));
+     add_menu_item(opts,MNU_ITEM_SEP,0,menu_txt_label("- - -"),MnuNullValue);
+-    add_menu_item(opts,MNU_ITEM_LABEL,0,save,MnuNullValue)->action = save_settings;
+     add_menu_item(opts,MNU_ITEM_PARENT,0,back,MnuNullValue);
+ 
+     if(SDL_WasInit(SDL_INIT_AUDIO)==0)
+@@ -601,23 +614,9 @@ void init_intro (LDAT *miscfile) {
+     keyb_icon = load_image_ldat (miscfile, 1, T_ALPHA, "KEYBOARD", 0);
+     pad_icon = load_image_ldat (miscfile, 1, T_ALPHA, "PAD", 0);
+ 
+-    switch(luola_options.videomode) {
+-        case VID_640:
+-            yoffset = 250;
+-            logoy = 10;
+-            optionsy = 80;
+-            break;
+-        case VID_800:
+-            yoffset = 280;
+-            logoy = 40;
+-            optionsy = 120;
+-            break;
+-        case VID_1024:
+-            yoffset = 380;
+-            logoy = 90;
+-            optionsy = 220;
+-            break;
+-    }
++    logoy = 16;
++    yoffset = 262;
++    optionsy = 50;
+ 
+     /* Menu drawing options */
+     mainmenu.area.x = 0;
+@@ -626,11 +625,11 @@ void init_intro (LDAT *miscfile) {
+     mainmenu.area.h = screen->h-yoffset;
+     mainmenu.spacing = MENU_SPACING;
+     mainmenu.selection_color = map_rgba(0,128,255,255);
+-    mainmenu.left_offset = screen->h/2;
++    mainmenu.left_offset = 330;
+ 
+     optionsmenu = mainmenu;
+     optionsmenu.area.y = optionsy;
+-    optionsmenu.left_offset = 130;
++    optionsmenu.left_offset = 210;
+ 
+     /* Load graphics */
+     intr_logo = load_image_ldat (miscfile, 1, 2, "LOGO", 0);
+@@ -677,11 +676,11 @@ static int intro_event_loop (void) {
+     while (1) {
+         if (game_settings.mbg_anim) {
+             needupdate = 1;
+-            isevent = SDL_PollEvent (&Event);
++            isevent = vv_poll (&Event);
+         } else {
+             needupdate = 0;
+             isevent = 1;
+-            if (!SDL_WaitEvent (&Event)) {
++            if (!vv_wait (&Event)) {
+                 printf ("Error occured while waiting for an event: %s\n",
+                         SDL_GetError ());
+                 exit (1);
+@@ -726,8 +725,10 @@ static int intro_event_loop (void) {
+                         playwave (WAV_BLIP2);
+                     rval = menu_control (&intro_menu, command);
+                     if (rval == INTRO_RVAL_STARTGAME
+-                        || rval == INTRO_RVAL_EXIT)
++                        || rval == INTRO_RVAL_EXIT) {
++                        save_game_config ();
+                         return rval;
++                    }
+                     needupdate = 1;
+                 }
+                 break;
+diff --git a/src/main.c b/src/main.c
+index a680094..8700348 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -26,6 +26,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ 
++#include "pads.h"
+ #include "fs.h"
+ #include "console.h"
+ #include "intro.h"
+@@ -117,7 +118,7 @@ int main (int argc, char *argv[]) {
+     check_homedir ();
+ 
+     /* Seed the random number generator */
+-    srand (time (NULL));
++    srand (vv_chance ());
+ 
+     /* Initialize */
+     init_sdl ();
+diff --git a/src/pilot.c b/src/pilot.c
+index c68ed3e..297b7f6 100644
+--- a/src/pilot.c
++++ b/src/pilot.c
+@@ -85,7 +85,7 @@ void reinit_pilots(void) {
+     pilot_list = 0;
+ 
+     for(plr=0;plr<4;plr++) {
+-        memset (&players[plr].pilot, 0, sizeof (Pilot));
++        memset (&players[plr].pilot, 0, sizeof (struct Pilot));
+ 
+         init_walker(&players[plr].pilot.walker);
+         players[plr].pilot.walker.physics.radius = PILOT_STD_RADIUS;
+diff --git a/src/pilot.h b/src/pilot.h
+index 33d729e..58fa978 100644
+--- a/src/pilot.h
++++ b/src/pilot.h
+@@ -45,7 +45,7 @@ struct Pilot {
+     int toofast;                /* How long has the pilot been falling too fast */
+     struct Spring *rope;        /* The ninjarope */
+     int ropectrl;               /* -1 retracts rope, 1 extends it */
+-} Pilot;
++};
+ 
+ /* Rope length limits. Actual rope length is nodelen*nodecount */
+ static const double pilot_rope_minlen = 0.1;
+diff --git a/src/selection.c b/src/selection.c
+index b1b7395..c738c64 100644
+--- a/src/selection.c
++++ b/src/selection.c
+@@ -24,6 +24,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ 
++#include "pads.h"
+ #include "defines.h" /* GAME_SPEED */
+ #include "console.h"
+ #include "font.h"
+@@ -248,10 +249,10 @@ struct LevelFile *select_level(int fade) {
+     while(loop) {
+         enum {DO_NOTHING,MOVE_LEFT,MOVE_RIGHT,CHOOSE,CANCEL} cmd = DO_NOTHING;
+         if(animate) {
+-            if(SDL_PollEvent(&event)==0)
++            if(vv_poll(&event)==0)
+                 event.type = SDL_NOEVENT;
+         } else {
+-            SDL_WaitEvent(&event);
++            vv_wait(&event);
+         }
+         /* Handle event */
+         switch(event.type) {
+@@ -340,6 +341,7 @@ struct LevelFile *select_level(int fade) {
+ }
+ 
+ /* Draw a single weapon selection bar */
++static int weapon_ready[4];
+ static SDL_Rect draw_weapon_bar(SDL_Surface *surface,int plr) {
+     SDL_Rect rect;
+     Uint32 color;
+@@ -377,6 +379,8 @@ static SDL_Rect draw_weapon_bar(SDL_Surface *surface,int plr) {
+ 
+     putstring_direct(surface, Bigfont, rect.x + 10, rect.y,
+             special_weapon[players[plr].specialWeapon].name, font_color_white);
++    if(weapon_ready[plr])
++        putstring_direct(surface, Bigfont, screen->w - 110, rect.y, "Ready", font_color_green);
+ 
+     rect.x = 0;
+     rect.w = screen->w;
+@@ -389,8 +393,10 @@ static SDL_Rect draw_weapon_bar(SDL_Surface *surface,int plr) {
+ int select_weapon(struct LevelFile *level) {
+ 
+     int i;
++    memset(weapon_ready,0,sizeof weapon_ready);
+     memset(screen->pixels,0,screen->pitch*screen->h);
+     draw_header(screen,level->settings->mainblock.name);
++    centered_string (screen, Smallfont, screen->h - 44, "Up, down: the gun     Left, right: the special weapon     A: ready     B: back", font_color_gray);
+     for(i=0;i<4;i++)
+         if(players[i].state != INACTIVE)
+             draw_weapon_bar(screen,i);
+@@ -399,38 +405,35 @@ int select_weapon(struct LevelFile *level) {
+ 
+     while(1) {
+         SDL_Event event;
+-        SDL_WaitEvent(&event);
++        vv_wait(&event);
+ 
+         /* Handle event */
+         if(event.type == SDL_KEYDOWN) {
+             if (event.key.keysym.sym == SDLK_F11)
+                 screenshot ();
+-            else if(event.key.keysym.sym == SDLK_RETURN) {
+-                if((event.key.keysym.mod & (KMOD_LALT|KMOD_RALT)))
+-                    toggle_fullscreen();
+-                else
+-                    return 1;
+-            } else if(event.key.keysym.sym == SDLK_ESCAPE)
+-                break;
+-            else for(i=0;i<4;i++) {
++            else if(event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_ESCAPE) {
++                int p = event.key.which, all = 1, on = vv_pads_on();
++                if(event.key.keysym.sym == SDLK_ESCAPE && (players[p].state == INACTIVE || !weapon_ready[p]))
++                    break;
++                if(players[p].state == INACTIVE)
++                    continue;
++                weapon_ready[p] = event.key.keysym.sym == SDLK_RETURN;
++                playwave(WAV_BLIP2);
++                draw_weapon_bar(screen,p);
++                SDL_UpdateRect(screen,0,0,0,0);
++                for(i=0;i<4;i++)
++                    if(players[i].state != INACTIVE && !weapon_ready[i] && (on >> i & 1)) all = 0;
++                if(all) return 1;
++            } else {
+                 int update = 0;
+-                if(players[i].state == INACTIVE) continue;
+-                if(event.key.keysym.sym ==
+-                        game_settings.controller[i].keys[2]) {
+-                    players[i].specialWeapon--;
+-                    update=1;
+-                } else if (event.key.keysym.sym ==
+-                        game_settings.controller[i].keys[3]) {
+-                    players[i].specialWeapon++;
+-                    update=1;
+-                } else if (event.key.keysym.sym ==
+-                           game_settings.controller[i].keys[1]) {
+-                    players[i].standardWeapon--;
+-                    update=1;
+-                } else if (event.key.keysym.sym ==
+-                           game_settings.controller[i].keys[0]) {
+-                    players[i].standardWeapon++;
+-                    update=1;
++                i = event.key.which;
++                if(players[i].state == INACTIVE || weapon_ready[i]) continue;
++                switch(event.key.keysym.sym) {
++                    case SDLK_LEFT: players[i].specialWeapon--; update=1; break;
++                    case SDLK_RIGHT: players[i].specialWeapon++; update=1; break;
++                    case SDLK_DOWN: players[i].standardWeapon--; update=1; break;
++                    case SDLK_UP: players[i].standardWeapon++; update=1; break;
++                    default: break;
+                 }
+                 if(update) {
+                     SDL_Rect rect;
+diff --git a/src/startup.c b/src/startup.c
+index 39ac862..ea91c5a 100644
+--- a/src/startup.c
++++ b/src/startup.c
+@@ -50,14 +50,14 @@ void init_startup_options (void) {
+     /* Built in values */
+     luola_options.fullscreen = 0;
+     luola_options.hidemouse = 1;
+-    luola_options.joystick = 1;
++    luola_options.joystick = 0;      /* (pads.c) */
+ #if HAVE_LIBSDL_MIXER
+     luola_options.sounds = 1;
+ #else
+     luola_options.sounds = 0;
+ #endif
+-    luola_options.audio_rate = MIX_DEFAULT_FREQUENCY;
+-    luola_options.audio_chunks = 256;
++    luola_options.audio_rate = 48000;
++    luola_options.audio_chunks = 1024;
+     luola_options.sfont = 0;
+     luola_options.mbg_anim = 1;
+     luola_options.videomode = VID_640;
