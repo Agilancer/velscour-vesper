@@ -31,6 +31,9 @@ def openliero():
     b = shot('dug'); a = b.crop((96, 0, 950, 480)); c = dim(a.resize((1280, 720), Image.NEAREST), .62); n = liero('OPENLIERO', 24); x, y = (1280 - n.width) // 2, 200
     for d in range(1, 13): c.paste((40, 14, 4), (x + d, y + d), n)
     c.paste((255, 214, 90), (x, y), n); r = dim(b.crop((300, 100, 812, 612)), .8); return c, b.crop((96, 0, 950, 480)), over(r, src('src/pkg/icon_win.png'), 270, 270, 12)
+def flare():
+    b = src('game/mods/fantasycore/images/menus/backgrounds/fire_temple.png').convert('RGB'); l = src('src/distribution/flare_logo_icon.png'); r = dim(cut(b, (b.width - b.height) // 2, 0, b.height, b.height), .55); l = l.resize((r.width * 3 // 4, l.height * r.width * 3 // 4 // l.width), Image.LANCZOS); r.paste(l, ((r.width - l.width) // 2, (r.height - l.height) // 2), l)
+    return cut(shot('title'), 480, 290, 960), cut(shot('strike'), 240, 200, 1400), r
 def pekka(): m = src('src/res/gfx/menu.bmp'); return cut(m, 0, 0, 640), cut(shot('jump'), 200, 130, 1500), cut(m, 415, 85, 215, 215)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; im.quantize(200, dither=Image.Dither.NONE).save(f, optimize=True); return os.path.getsize(f) >> 10

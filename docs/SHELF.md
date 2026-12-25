@@ -15,6 +15,7 @@ Each game's `shelf/<game>/about` says whose it is, on what terms, and where its 
 | Freedoom, Phase 1 and Phase 2 | 1 | on Chocolate Doom, with its settings made for a pad, which may come and go |
 | L'Abbaye des Morts | 1 | its title names a pad's buttons (`title.py`, in the picture's own letters) |
 | The Legend of Edgar | 1 | pads press its keys, and it calls them by a pad's names; drawn as large as the screen |
+| Flare: Empyrean Campaign | 1 | the game as it stood before its art was doubled (3.4 GB unpacked; this is 333 MB and 540 lines, twice over a television); pictures over 2048 in pieces (`pieces.inc`); languages whose letters it does not bring are out. Its makers take nothing made by machines: send them nothing |
 | Pekka Kana 2 | 1 | knows pads by itself; on its map the stick goes from level to level (`map.inc`), where one had to push an arrow; nobody has to write a name; it started only where a language was set |
 | Project: Starfighter | 1 | knows pads by itself; BACK leaves, a shoulder changes over; no Pango (`pango.h` does the little it is asked for) |
 | Dave Gnukem | 1 | pads press its keys; no count of pictures in the corner; it ends when told to |
