@@ -131,7 +131,8 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 | `menu`, `resume`, `quit` | The menu over a game; back to the game; end it |
 | `sticks` | Look for USB sticks (`vesper-sticks`); `job done <code>` follows |
 | `tell <keep, back or disc>` | A word to the game that is being played: keep this moment, go back to it, the next disc (signals `USR1`, `USR2`, `HUP`) |
-| `apply`, `update`, `report` | Run that script; `job done <code>` follows |
+| `apply`, `report` | Run that script; `job done <code>` follows |
+| `update`, `update look`, `update stop` | The console's own newest version: fetch it, only ask whether there is one, stop fetching. An errand beside the others, for it takes minutes; `updated <code>` follows. How far it is stands in `<run>/update.status` (see *RELEASING*) |
 | `poweroff`, `reboot` | |
 | `learn on`, `learn off`, `teach <pad> a=b304 up=a17- ...` | Teaching a controller its buttons |
 | `press <key>`, `hold <key> <0 or 1>`, `type <text>` | For tests: a button from nowhere |
@@ -143,7 +144,7 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 | `pads <n>` and a line each: `slot\|name\|battery or -1\|known or guessed\|vendor:product` | A controller came or went |
 | `raw <pad> <what>` | While teaching: `b304` a button, `a17-` an axis toward its low end |
 | `shown`, `ended <id> <code>` | The game is up; the game is over (0: as asked) |
-| `job <what> ...`, `busy`, `power button`, `taught <1 or 0>` | |
+| `job <what> ...`, `updated <code>`, `busy`, `power button`, `taught <1 or 0>` | |
 
 ## Controllers
 
@@ -282,6 +283,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `clock`, `zone` | `12` `24`; `Europe/Paris` ... | |
 | `github` | a GitHub name | Whose games *Find games on GitHub* lists, in the Web Player |
 | `updates` | `owner/repo` | Where `vesper-update` looks |
+| `told`, `seen` | a version | The newest one the player has been told of; the one whose first start has been said. Written by the screens |
 
 **A game's entry**: `<share>/library/<id>.game` under `<data>/library/<id>.game`.
 
