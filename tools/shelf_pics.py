@@ -75,6 +75,14 @@ def meritous():      # (its name in its own blue over a room full of shadows; Me
     c = Image.composite(tint(t), a, g.resize((1280, 720))); w = cut(shot('3'), 197, 44, 862)
     r = Image.new('L', (128, 128), 40); q = src('src/dat/i/tileset.png').convert('L').crop((33 * 32, 0, 34 * 32, 32)); [r.paste(q, (x, y)) for x in range(0, 128, 32) for y in range(0, 128, 32)]; z = src('src/dat/i/inrange.png').convert('L'); r.paste(z, (0, 0), z.point(lambda v: 255 * (0 < v < 250)))
     h = src('src/dat/i/player.png').convert('L').crop((0, 24, 16, 48)); r = r.resize((512, 512), Image.NEAREST); h = h.resize((192, 288), Image.NEAREST); r.paste(h, (160, 112), h.point(lambda v: 255 * (v > 0))); return c, w, tint(r)
+def kobodeluxe():      # (its name, filled as its title fills it, over a fortress; its ship, larger, before another)
+    g = lambda n: src(f'src/data/gfx/{n}.png'); up = lambda a, w, h: a.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA'); part = lambda n, y: up(shot(n).crop((138, y, 570, y + 243)), 1280, 720).convert('RGB')
+    def put(im, a, x, y): im.paste(a, (x - a.width // 2, y - a.height // 2), a)
+    def ship(im, way, x, y, k): q = g('player').crop((way % 4 * 40, way // 4 * 40, way % 4 * 40 + 40, way // 4 * 40 + 40)); put(im, up(q, 40 * k, 40 * k), x, y)
+    a = dim(part('1', 60), .75); n = g('logo-outline'); m = g('logomask3'); m = (m.getchannel('A') if m.getchannel('A').getextrema()[0] < 255 else m.convert('L')).resize(n.size); f = Image.new('RGB', n.size); q = g('focusfx').convert('RGB').crop((16, 6, 240, 60)); f.paste(q.resize((n.width, n.height * 7 // 10), Image.LANCZOS), (0, n.height * 3 // 10)); f.paste(q.transpose(Image.FLIP_TOP_BOTTOM).resize((n.width, n.height * 5 // 10), Image.LANCZOS), (0, 0))
+    r = f.convert('RGBA'); r.putalpha(m); r.alpha_composite(n); put(a, up(r, 1140, 1140 * n.height // n.width), 640, 300); d = g('deluxe'); put(a, up(d, 780, 780 * d.height // d.width), 640, 530)
+    w = part('2', 20); ship(w, 2, 330, 470, 4); b = g('bolt'); [put(w, up(b.crop((16 * (i % 2), 16, 16 * (i % 2) + 16, 32)), 64, 64), 330 + j * 90, 470 - j * 90) for i, j in enumerate((-3, -2, 2, 3))]
+    o = dim(part('3', 20), .6).crop((330, 60, 930, 660)); ship(o, 2, 300, 300, 13); return a, w, o
 def dodgindiamond2():      # (its two pilots, its ships and machines and its walls, larger than it draws them)
     g = src('src/src/data/gfx.bmp').convert('RGB'); r, l, b = g.split(); k = ImageChops.invert(ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 250)), b.point(lambda v: 255 * (v > 250))), l.point(lambda v: 255 * (v < 5)))); g.putalpha(k)
     def put(a, x, y, w, h, X, Y, z): m = g.crop((x, y, x + w, y + h)).resize((w * z, h * z), Image.NEAREST); a.paste(m, (X, Y), m)
@@ -195,9 +203,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino') or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10

@@ -1,0 +1,828 @@
+diff --git a/config.h b/config.h
+index 375bbd1..3c1ae38 100644
+--- a/config.h
++++ b/config.h
+@@ -25,6 +25,13 @@
+ 
+ #include <aconfig.h>
+ 
++/* where it lives on the console: its things beside it, what it keeps in the home it is given */
++#define KOBO_DATA_DIR "."
++#define KOBO_SCORE_DIR "HOME>>.kobodl/scores"
++#define KOBO_CONFIG_DIR "HOME>>.kobodl"
++#define KOBO_CONFIG_FILE "kobodlrc"
++#define SYSCONF_DIR "."
++
+ #ifndef DEBUG
+ #	undef	DBG
+ #	undef	DBG2
+diff --git a/dashboard.cpp b/dashboard.cpp
+index 385b61f..0239aec 100644
+--- a/dashboard.cpp
++++ b/dashboard.cpp
+@@ -43,6 +43,8 @@ void screen_window_t::border(int top, int left, int right, int bottom)
+ 
+ void screen_window_t::refresh(SDL_Rect *r)
+ {
++	if(wmain->visible())
++		return;
+ 	int x, y, w, h;
+ 	foreground(map_rgb(0x000000));
+ 	x = 0;
+diff --git a/enemies.h b/enemies.h
+index 2971f61..c9a875c 100644
+--- a/enemies.h
++++ b/enemies.h
+@@ -72,7 +72,7 @@ extern const enemy_kind bombdeto;
+ extern const enemy_kind cannon;
+ extern const enemy_kind pipe1;
+ extern const enemy_kind core;
+-extern const enemy_kind pipe2;
++extern const enemy_kind pipe_2;
+ extern const enemy_kind rock;
+ extern const enemy_kind ring;
+ extern const enemy_kind enemy_m1;
+@@ -430,7 +430,7 @@ inline int _enemy::realize()
+ 
+ inline int _enemy::is_pipe()
+ {
+-	return ((_state != notuse) && ((ek == &pipe1) || (ek == &pipe2)));
++	return ((_state != notuse) && ((ek == &pipe1) || (ek == &pipe_2)));
+ }
+ 
+ 
+diff --git a/enemy.cpp b/enemy.cpp
+index 136eefb..b92fc05 100644
+--- a/enemy.cpp
++++ b/enemy.cpp
+@@ -755,10 +755,10 @@ void _enemy::move_core()
+ 
+ void _enemy::kill_core()
+ {
+-	enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 3);
+-	enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 7);
+-	enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 1);
+-	enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 5);
++	enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 3);
++	enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 7);
++	enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 1);
++	enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 5);
+ 	enemies.make(&explosion4, CS2PIXEL(x), CS2PIXEL(y));
+ 	sound.g_base_core_explo(x, y);
+ 	release();
+@@ -863,7 +863,7 @@ const enemy_kind pipe1 = {
+ 
+ /*
+  * ===========================================================================
+- *                                pipe2
++ *                                pipe_2
+  * ===========================================================================
+  */
+ void _enemy::make_pipe2()
+@@ -978,19 +978,19 @@ void _enemy::move_pipe2()
+ 	}
+ 	p ^= a;
+ 	if(p & U_MASK)
+-		enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 1);
++		enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 1);
+ 	if(p & R_MASK)
+-		enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 3);
++		enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 3);
+ 	if(p & D_MASK)
+-		enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 5);
++		enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 5);
+ 	if(p & L_MASK)
+-		enemies.make(&pipe2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 7);
++		enemies.make(&pipe_2, CS2PIXEL(x), CS2PIXEL(y), 0, 0, 7);
+ 	manage.add_score(10);
+ 	release();
+ }
+ 
+ 
+-const enemy_kind pipe2 = {
++const enemy_kind pipe_2 = {
+ 	0,
+ 	&_enemy::make_pipe2,
+ 	&_enemy::move_pipe2,
+diff --git a/gamectl.cpp b/gamectl.cpp
+index 48c7054..7490a3a 100644
+--- a/gamectl.cpp
++++ b/gamectl.cpp
+@@ -219,6 +219,20 @@ void gamecontrol_t::press(int k)
+ 	gamecontrol_t::change();
+ }
+ 
++/* what the pads say, all at once: a diagonal is not two ways one after the other */
++void gamecontrol_t::pads(int l, int r, int u, int d, int fire)
++{
++	l = !!l; r = !!r; u = !!u; d = !!d; shot = !!fire;
++	if(l == left && r == right && u == up && d == down)
++		return;
++	left = l;
++	right = r;
++	up = u;
++	down = d;
++	gamecontrol_t::change();
++}
++
++
+ void gamecontrol_t::release(int k)
+ {
+ 	switch(k)
+diff --git a/gamectl.h b/gamectl.h
+index dfdebf2..aa24710 100644
+--- a/gamectl.h
++++ b/gamectl.h
+@@ -108,6 +108,7 @@ class gamecontrol_t
+ 	static int map(SDLKey sym);
+ 	static void process();	// Call every frame!
+ 	static void press(int k);
++	static void pads(int l, int r, int u, int d, int fire);
+ 	static void release(int k);
+ 	static void mouse_press(int n);
+ 	static void mouse_release(int n);
+diff --git a/graphics/gfxengine.cpp b/graphics/gfxengine.cpp
+index c70a4b1..0e7ddc5 100644
+--- a/graphics/gfxengine.cpp
++++ b/graphics/gfxengine.cpp
+@@ -1356,7 +1356,7 @@ void gfxengine_t::flip()
+ 	}
+ 	else
+ 	{
+-		SDL_UpdateRects(screen_surface, dirtyrects[0], dirtytable[0]);
++		SDL_Flip(screen_surface);
+ 		dirtyrects[0] = 0;
+ 	}
+ }
+diff --git a/graphics/window.cpp b/graphics/window.cpp
+index 9a889c7..6198c39 100644
+--- a/graphics/window.cpp
++++ b/graphics/window.cpp
+@@ -398,7 +398,7 @@ void window_t::center_token_fxp(int _x, int _y, const char *txt, char token)
+ 		 */
+ 		if(token)
+ 		{
+-			char *tok = strchr(txt, token);
++			const char *tok = strchr(txt, token);
+ 			if(tok)
+ 				tokpos = tok-txt;
+ 			else
+diff --git a/kobo.cpp b/kobo.cpp
+index 5ae1baa..733715f 100644
+--- a/kobo.cpp
++++ b/kobo.cpp
+@@ -61,6 +61,9 @@ extern "C" {
+ #include "options.h"
+ #include "myship.h"
+ #include "enemies.h"
++#include "vv.h"
++
++#include <sys/stat.h>
+ 
+ #define	MAX_FPS_RESULTS	64
+ 
+@@ -450,8 +453,6 @@ int KOBO_main::quit_requested()
+ 			switch(e.key.keysym.sym)
+ 			{
+ 			  case SDLK_ESCAPE:
+-				if(escape_hammering())
+-					exit_game_fast = 1;
+ 				break;
+ 			  default:
+ 				break;
+@@ -1390,8 +1391,7 @@ int KOBO_main::open()
+ 	ct_engine.render_highlight = kobo_render_highlight;
+ 	wdash->mode(DASHBOARD_GAME);
+ 	wradar->mode(RM_NOISE);
+-	pubrand.init();
+-	init_js(prefs);
++	pubrand.init(vv_chance());
+ 	gamecontrol.init(prefs->always_fire);
+ 	manage.init();
+ 
+@@ -1547,8 +1547,6 @@ int KOBO_main::run()
+ 			log_printf(ELOG, "OS_RESTART_ENGINE not implemented!\n");
+ 		if(global_status & OS_RESTART_INPUT)
+ 		{
+-			close_js();
+-			init_js(prefs);
+ 			gamecontrol.init(prefs->always_fire);
+ 		}
+ 		if(global_status & OS_RESTART_LOGGER)
+@@ -1617,32 +1615,6 @@ void kobo_gfxengine_t::frame()
+ 				break;
+ 			  }
+ #endif
+-			  case SDLK_DELETE:
+-				if(prefs->cmd_debug)
+-				{
+-					manage.ships = 1;
+-					myship.hit(1000);
+-				}
+-				break;
+-			  case SDLK_RETURN:
+-				ms = SDL_GetModState();
+-				if(ms & (KMOD_CTRL | KMOD_SHIFT | KMOD_META))
+-					break;
+-				if(!(ms & KMOD_ALT))
+-					break;
+-				km.pause_game();
+-				prefs->fullscreen = !prefs->fullscreen;
+-				prefs->changed = 1;
+-				global_status |= OS_RELOAD_GRAPHICS |
+-						OS_RESTART_VIDEO;
+-				stop();
+-				return;
+-			  case SDLK_PRINT:
+-			  case SDLK_SYSREQ:
+-// FIXME: Doesn't this trigger when entering names and stuff...?
+-			  case SDLK_s:
+-				gengine->screenshot();
+-				break;
+ 			  default:
+ 				break;
+ 			}
+@@ -1651,29 +1623,6 @@ void kobo_gfxengine_t::frame()
+ 			gsm.press(k, ev.key.keysym.unicode);
+ 			break;
+ 		  case SDL_KEYUP:
+-			if((ev.key.keysym.sym == SDLK_ESCAPE) && km.escape_hammering())
+-			{
+-				km.pause_game();
+-				prefs->fullscreen = 0;
+-				prefs->videodriver = (int)GFX_DRIVER_SDL2D;
+-				prefs->width = 640;
+-				prefs->height = 480;
+-				prefs->aspect = 1000;
+-				prefs->depth = 0;
+-				prefs->doublebuf = 0;
+-				prefs->pages = -1;
+-				prefs->shadow = 1;
+-				prefs->scalemode = (int)GFX_SCALE_NEAREST;
+-				prefs->brightness = 100;
+-				prefs->contrast = 100;
+-				global_status |= OS_RELOAD_GRAPHICS |
+-						OS_RESTART_VIDEO;
+-				stop();
+-				st_error.message("Safe video settings applied!",
+-					"Enter Options menu to save.");
+-				gsm.push(&st_error);
+-				return;
+-			}
+ 			k = gamecontrol.map(ev.key.keysym.sym);
+ 			if(k == SDLK_PAUSE)
+ 			{
+@@ -1689,142 +1638,25 @@ void kobo_gfxengine_t::frame()
+ 		  case SDL_VIDEOEXPOSE:
+ 			gengine->invalidate();
+ 			break;
+-		  case SDL_ACTIVEEVENT:
+-			// Any type of focus loss should activate pause mode!
+-			if(!ev.active.gain)
+-				km.pause_game();
+-			break;
+ 		  case SDL_QUIT:
+ 			/*gsm.press(BTN_CLOSE);*/
+ 			km.brutal_quit();
+ 			break;
+-		  case SDL_JOYBUTTONDOWN:
+-			if(ev.jbutton.button == km.js_fire)
+-			{
+-				gamecontrol.press(BTN_FIRE);
+-				gsm.press(BTN_FIRE);
+-			}
+-			else if(ev.jbutton.button == km.js_start)
+-			{
+-				gamecontrol.press(BTN_START);
+-				gsm.press(BTN_START);
+-			}
+-			break;
+-		  case SDL_JOYBUTTONUP:
+-			if(ev.jbutton.button == km.js_fire)
+-			{
+-				gamecontrol.release(BTN_FIRE);
+-				gsm.release(BTN_FIRE);
+-			}
+-			break;
+-		  case SDL_JOYAXISMOTION:
+-			// FIXME: We will want to allow these to be
+-			// redefined, but for now, this works ;-)
+-			if(ev.jaxis.axis == km.js_lr)
+-			{
+-				if(ev.jaxis.value < -3200)
+-				{
+-					gamecontrol.press(BTN_LEFT);
+-					gsm.press(BTN_LEFT);
+-				}
+-				else if(ev.jaxis.value > 3200)
+-				{
+-					gamecontrol.press(BTN_RIGHT);
+-					gsm.press(BTN_RIGHT);
+-				}
+-				else
+-				{
+-					gamecontrol.release(BTN_LEFT);
+-					gamecontrol.release(BTN_RIGHT);
+-					gsm.release(BTN_LEFT);
+-					gsm.release(BTN_RIGHT);
+-				}
+-
+-			}
+-			else if(ev.jaxis.axis == km.js_ud)
+-			{
+-				if(ev.jaxis.value < -3200)
+-				{
+-					gamecontrol.press(BTN_UP);
+-					gsm.press(BTN_UP);
+-				}
+-				else if(ev.jaxis.value > 3200)
+-				{
+-					gamecontrol.press(BTN_DOWN);
+-					gsm.press(BTN_DOWN);
+-				}
+-				else
+-				{
+-					gamecontrol.release(BTN_UP);
+-					gamecontrol.release(BTN_DOWN);
+-					gsm.release(BTN_UP);
+-					gsm.release(BTN_DOWN);
+-				}
+-
+-			}
+-		  case SDL_MOUSEMOTION:
+-			mouse_x = (int)(ev.motion.x / gengine->xscale()) - km.xoffs;
+-			mouse_y = (int)(ev.motion.y / gengine->yscale()) - km.yoffs;
+-			if(prefs->use_mouse)
+-				gamecontrol.mouse_position(
+-						mouse_x - 8 - MARGIN - WSIZE/2,
+-						mouse_y - MARGIN - WSIZE/2);
+-			break;
+-		  case SDL_MOUSEBUTTONDOWN:
+-			mouse_x = (int)(ev.motion.x / gengine->xscale()) - km.xoffs;
+-			mouse_y = (int)(ev.motion.y / gengine->yscale()) - km.yoffs;
+-			gsm.press(BTN_FIRE);
+-			if(prefs->use_mouse)
+-			{
+-				gamecontrol.mouse_position(
+-						mouse_x - 8 - MARGIN - WSIZE/2,
+-						mouse_y - MARGIN - WSIZE/2);
+-				switch(ev.button.button)
+-				{
+-				  case SDL_BUTTON_LEFT:
+-					mouse_left = 1;
+-					break;
+-				  case SDL_BUTTON_MIDDLE:
+-					mouse_middle = 1;
+-					break;
+-				  case SDL_BUTTON_RIGHT:
+-					mouse_right = 1;
+-					break;
+-				}
+-				gamecontrol.press(BTN_FIRE);
+-			}
+-			break;
+-		  case SDL_MOUSEBUTTONUP:
+-			mouse_x = (int)(ev.motion.x / gengine->xscale()) - km.xoffs;
+-			mouse_y = (int)(ev.motion.y / gengine->yscale()) - km.yoffs;
+-			if(prefs->use_mouse)
+-			{
+-				gamecontrol.mouse_position(
+-						mouse_x - 8 - MARGIN - WSIZE/2,
+-						mouse_y - MARGIN - WSIZE/2);
+-				switch(ev.button.button)
+-				{
+-				  case SDL_BUTTON_LEFT:
+-					mouse_left = 0;
+-					break;
+-				  case SDL_BUTTON_MIDDLE:
+-					mouse_middle = 0;
+-					break;
+-				  case SDL_BUTTON_RIGHT:
+-					mouse_right = 0;
+-					break;
+-				}
+-			}
+-			if(!mouse_left && !mouse_middle && !mouse_right)
+-			{
+-				if(prefs->use_mouse)
+-					gamecontrol.release(BTN_FIRE);
+-				gsm.release(BTN_FIRE);
+-			}
+-			break;
+ 		}
+ 	}
++	vv_steer(gsm.current() != &st_game);
++	if(prefs->changed && gsm.current() != &st_options_game)
++	{
++		KOBO_main::save_config(prefs);
++		prefs->changed = 0;
++	}
+ 	gamecontrol.process();
++	if(!gsm.current())
++	{
++		exit_game = 1;
++		stop();
++		return;
++	}
+ 
+ 	/*
+ 	 * Run the current gamestate for one frame
+@@ -1846,8 +1678,11 @@ void kobo_gfxengine_t::frame()
+ 
+ void kobo_gfxengine_t::pre_render()
+ {
++	vv_look();
+ 	sound.run();
+ 	gsm.pre_render();
++	if(wmain->visible())
++		vv_sky(xoffs(LAYER_BASES), yoffs(LAYER_BASES));
+ }
+ 
+ 
+@@ -2049,7 +1884,6 @@ extern "C" RETSIGTYPE breakhandler(int dummy)
+ int main(int argc, char *argv[])
+ {
+ 	int cmd_exit = 0;
+-	atexit(emergency_close);
+ 	signal(SIGTERM, breakhandler);
+ 	signal(SIGINT, breakhandler);
+ 
+@@ -2064,6 +1898,14 @@ int main(int argc, char *argv[])
+ 	km.open_logging(NULL);
+ 
+ 	setup_dirs(argv[0]);
++	{	/* (nothing else makes these) */
++		char d[1024];
++		const char *h = getenv("HOME") ? getenv("HOME") : ".";
++		snprintf(d, sizeof(d), "%s/.kobodl", h);
++		mkdir(d, 0755);
++		snprintf(d, sizeof(d), "%s/.kobodl/scores", h);
++		mkdir(d, 0755);
++	}
+ 	--argc;
+ 	++argv;
+ 
+diff --git a/options.cpp b/options.cpp
+index 2161c6c..fec3984 100644
+--- a/options.cpp
++++ b/options.cpp
+@@ -444,63 +444,64 @@ void control_options_t::build()
+ void game_options_t::build()
+ {
+ 	medium();
+-	label("Game Options");
++	label("Options");
+ 	space();
+ 	small();
+ 	xoffs = 0.6;
+-	list("Radar Scroll Mode", &prf->scrollradar, 0);
+-		item("Off", 0);
+-// FIXME: Radar sweep mode is broken!
+-//		item("Sweep", 1);
+-		item("Scroll", 2);
+-	space();
++	yesno("Always Fire", &prf->always_fire, 0);
+ 	list("Get Ready Countdown", &prf->countdown, 0);
+ 		item("Quick Start", 0);
+ 		item("1 second", 1);
+ 		item("2 seconds", 2);
+ 		item("3 seconds", 3);
+-		item("4 seconds", 4);
+ 		item("5 seconds", 5);
+-		item("6 seconds", 6);
+-		item("7 seconds", 7);
+-		item("8 seconds", 8);
+ 		item("9 seconds", 9);
+ 		item("Wait Forever", 10);
++	list("Radar", &prf->scrollradar, 0);
++		item("Still", 0);
++		item("Scrolling", 2);
++	list("Stars", &prf->stars, 0);
++		item("Few", 250);
++		item("Normal", 500);
++		item("Many", 1000);
+ 	space();
+-	list("Starfield Mode", &prf->starfield, OS_REBUILD);
+-		item("None", STARFIELD_NONE);
+-		item("Old (Flat)", STARFIELD_OLD);
+-		item("Parallax", STARFIELD_PARALLAX);
+-	if(prf->starfield == STARFIELD_PARALLAX)
+-	{
+-		list("Starfield Density", &prf->stars, 0);
+-			item("Minimal", 50);
+-			item("Low", 250);
+-			item("Normal", 500);
+-			item("High", 1000);
+-			item("Massive", 2500);
+-			item("Insane", 8000);
+-	}
+-	space();
+-	xoffs = 0.7;
+-	list("Cannon Overheat Warning", &prf->overheatloud, 0);
++	list("Sound Effects", &prf->sfx_vol, OS_UPDATE_AUDIO);
++		item("OFF", 0);
++		perc_list(10, 90, 10);
++		perc_list(100, 200, 25);
++	list("Title Music", &prf->intro_vol, OS_UPDATE_AUDIO);
++		item("OFF", 0);
++		perc_list(10, 90, 10);
++		perc_list(100, 200, 25);
++	list("In-Game Music", &prf->music_vol, OS_UPDATE_AUDIO);
++		item("OFF", 0);
++		perc_list(10, 90, 10);
++		perc_list(100, 200, 25);
++	list("Ambience", &prf->reverb, OS_UPDATE_AUDIO);
++		item("OFF", 0);
++		item("Low", 50);
++		item("Normal", 100);
++		item("High", 175);
++		item("Extreme", 250);
++	list("Own Cannon", &prf->cannonloud, 0);
++		item("Loud", 200);
++		item("Normal", 100);
++		item("Quiet", 50);
++	list("Overheat Warning", &prf->overheatloud, 0);
+ 		item("Off", 0);
+ 		item("Soft", 50);
+ 		item("Normal", 100);
+ 		item("Loud", 200);
+-	list("Cannon Sound Suppression", &prf->cannonloud, 0);
+-		item("Off", 200);
+-		item("Low", 100);
+-		item("High", 50);
+ 	big();
+ 	space();
+ 	xoffs = 0.5;
+ 	button("ACCEPT", OS_CLOSE);
+-	button("CANCEL", OS_CANCEL | OS_UPDATE_ENGINE);
++	button("CANCEL", OS_CANCEL | OS_UPDATE_ENGINE | OS_UPDATE_AUDIO);
+ }
+ 
++
+ void game_options_t::undo_hook()
+ {
+ 	clearstatus(OS_RELOAD | OS_RESTART | OS_UPDATE);
+-	setstatus(OS_UPDATE_ENGINE);
++	setstatus(OS_UPDATE_ENGINE | OS_UPDATE_AUDIO);
+ }
+diff --git a/prefs.cpp b/prefs.cpp
+index ea60a1e..96d775f 100644
+--- a/prefs.cpp
++++ b/prefs.cpp
+@@ -22,6 +22,7 @@
+ 
+ #include "kobolog.h"
+ #include "prefs.h"
++#include "vv.h"
+ #include "gfxengine.h"
+ #include "gamectl.h"
+ #include "a_types.h"
+@@ -48,7 +49,7 @@ void prefs_t::init()
+ 	yesno("broken_numdia", broken_numdia, 0); desc("Broken NumPad Diagonals");
+ 	key("dia_emphasis", dia_emphasis, 0); desc("Diagonals Emphasis Filter");
+ 	yesno("always_fire", always_fire, 0); desc("Always Fire");
+-	yesno("mousecapture", mousecapture, 1); desc("In-game Mouse Capture");
++	yesno("mousecapture", mousecapture, 0); desc("In-game Mouse Capture");
+ 
+ 	comment("--- Game options ---------------------------");
+ 	key("scrollradar", scrollradar, 2); desc("Radar Scroll Mode");
+@@ -78,27 +79,27 @@ void prefs_t::init()
+ 	key("sfx_vol", sfx_vol, 100); desc("Sound Effects Volume");
+ 	key("music_vol", music_vol, 30); desc("In-Game Music Volume");
+ 	key("reverb", reverb, 100); desc("Reverb Level");
+-	key("vol_boost", vol_boost, 0); desc("Volume Boost");
++	key("vol_boost", vol_boost, 4, 0); desc("Volume Boost");
+ 
+ 	comment("--- Video settings -------------------------");
+-	yesno("fullscreen", fullscreen, 0); desc("Fullscreen Display");
++	yesno("fullscreen", fullscreen, 1, 0); desc("Fullscreen Display");
+ 	key("videodriver", videodriver, GFX_DRIVER_SDL2D);
+ 			desc("Display Driver");
+-	key("width", width, 640); desc("Horizontal Resolution");
+-	key("height", height, 480); desc("Vertical Resolution");
++	key("width", width, VW, 0); desc("Horizontal Resolution");
++	key("height", height, VH, 0); desc("Vertical Resolution");
+ 	key("aspect", aspect, 1000); desc("Pixel Aspect Ratio");
+ 	key("depth", depth, 0); desc("Display Depth");
+-	key("maxfps", max_fps, 100); desc("Maximum fps");
++	key("maxfps", max_fps, 0, 0); desc("Maximum fps");
+ 	key("maxfpsstrict", max_fps_strict, 0); desc("Strictly Regulated fps");
+-	key("buffer", doublebuf, 1); desc("Display Buffer Mode");
+-	yesno("shadow", shadow, 1); desc("Use Software Shadow Buffer");
++	key("buffer", doublebuf, 0, 0); desc("Display Buffer Mode");
++	yesno("shadow", shadow, 0, 0); desc("Use Software Shadow Buffer");
+ 	key("videomode", videomode, 0x04330); desc("Video Mode");
+ 	yesno("vsync", vsync, 1); desc("Enable Vertical Sync");
+-	key("videopages", pages, -1); desc("Number of Video Pages");
++	key("videopages", pages, 1, 0); desc("Number of Video Pages");
+ 
+ 	comment("--- Graphics settings ----------------------");
+-	key("scalemode", scalemode, 1); desc("Scaling Filter Mode");
+-	yesno("dither", use_dither, 1); desc("Use Dithering");
++	key("scalemode", scalemode, 0, 0); desc("Scaling Filter Mode");
++	yesno("dither", use_dither, 0, 0); desc("Use Dithering");
+ 	key("dither_type", dither_type, 0); desc("Dither Type");
+ 	yesno("broken_rgba8", broken_rgba8, 0); desc("Broken RGBA (OpenGL)");
+ 	yesno("alpha", alpha, 1); desc("Use Alpha Blending");
+diff --git a/random.h b/random.h
+index 97c69c7..93a5e64 100644
+--- a/random.h
++++ b/random.h
+@@ -25,6 +25,7 @@
+ 
+ #include <time.h>
+ #include "glSDL.h"
++#include "vv.h"
+ 
+ class rand_num_t
+ {
+@@ -35,7 +36,7 @@ class rand_num_t
+ 		if(_seed)
+ 			seed = _seed;
+ 		else
+-			seed = SDL_GetTicks();
++			seed = vv_chance();
+ 	}
+ 	Uint32 get_seed()	{ return seed; }
+ 	Uint32 get()
+diff --git a/score.cpp b/score.cpp
+index a99530d..517eed8 100644
+--- a/score.cpp
++++ b/score.cpp
+@@ -478,6 +478,8 @@ FIXME: are rather foreign matters to the average winuser...)
+ 	}
+ 
+ 	numProfiles = numberSaveGamesFound;
++	if(!numProfiles)
++		addPlayer("Pilot");
+ 
+ 	// If there are no save files, introbase in states.cpp will take
+ 	// them to the enter_name screen.
+@@ -489,6 +491,12 @@ FIXME: are rather foreign matters to the average winuser...)
+ 
+ int score_manager_t::addPlayer(const char *name)
+ {
++	for(int i = 0; i < numProfiles; ++i)
++		if(!strcmp(profiles[i].name, name))
++		{
++			currentProfile = i;
++			return 0;
++		}
+ 	log_printf(D3LOG, "creating profile %d\n", numProfiles);
+ 	if(numProfiles == MAX_PROFILES)
+ 		return -1;
+@@ -688,7 +696,7 @@ void score_manager_t::gather_high_scores(int placeholders)
+ 		{
+ 			if(!sc[i])
+ 				break;
+-			memcpy(high_tbl[highs].name, nm[i], SCORE_NAME_LEN);
++			strcpy(high_tbl[highs].name, nm[i]);
+ 			high_tbl[highs].skill = SKILL_CLASSIC;
+ 			high_tbl[highs].gametype = GAME_SINGLE;
+ 			high_tbl[highs].score = sc[i];
+diff --git a/screen.cpp b/screen.cpp
+index e16243a..f7e68a1 100644
+--- a/screen.cpp
++++ b/screen.cpp
+@@ -198,8 +198,7 @@ void _screen::title(int t, float fade, int mode)
+ 	if(!flashin(t - 2000))
+ 	{
+ 		wmain->font(B_MEDIUM_FONT);
+-		wmain->center(170, "This is a Work in Progress!");
+-		wmain->center(180, "Check http://olofson.net/kobodl");
++		wmain->center(170, "Press A to play");
+ 	}
+ #endif
+ }
+@@ -266,14 +265,6 @@ void _screen::highscores(int t, float fade)
+ 		wmain->center_token_fxp(PIXEL2CS((70+125)/2)+(int)xo, real_y, s, -1);
+ 		wmain->string_fxp(PIXEL2CS(125)+(int)xo, real_y, hi_nm[i]);
+ 	}
+-#if 1
+-	if(!flashin(t - 1000))
+-	{
+-		wmain->font(B_MEDIUM_FONT);
+-		wmain->center(170, "NOTE: Highscores for \"Classic\" only!");
+-		wmain->center(180, "The new skill levels are experimental.");
+-	}
+-#endif
+ }
+ 
+ 
+@@ -339,8 +330,8 @@ void _screen::help(int t)
+ 			screen.set_highlight(0, 0);
+ 		wmain->font(B_MEDIUM_FONT);
+ 		wmain->sprite(wmain->width() / 2, 105, B_PLAYER, (t / 50) % 16);
+-		wmain->center(125, "Use arrow keys or NumPad.");
+-		wmain->center(135, "to control the ship.");
++		wmain->center(125, "The left stick or the cross");
++		wmain->center(135, "flies the ship.");
+ 	}
+ 	else if(t < 3000)
+ 		return;
+@@ -363,7 +354,8 @@ void _screen::help(int t)
+ 					B_BOLT, 8 + (t2 / 50) % 4);
+ 		}
+ 		wmain->sprite(wmain->width() / 2, 105, B_PLAYER, 4);
+-		wmain->center(135, "Use any SHIFT or CONTROL keys to fire.");
++		wmain->center(125, "A, B, X, Y or a trigger fires,");
++		wmain->center(135, "ahead and behind at once.");
+ 	}
+ 	else if(t < 6000)
+ 		return;
+diff --git a/sound/a_limiter.c b/sound/a_limiter.c
+index 18c078e..9fc993f 100644
+--- a/sound/a_limiter.c
++++ b/sound/a_limiter.c
+@@ -68,11 +68,11 @@ void lims_process(limiter_t *lim, int *in, int *out, unsigned frames)
+ 		if(maxp > lim->peak)
+ 		{
+ 			lim->peak = maxp;
+-			gain = (32767<<16) / ((lim->peak+255)>>8);
++			gain = (30000<<16) / ((lim->peak+255)>>8);
+ 		}
+ 		else
+ 		{
+-			gain = (32767<<16) / ((lim->peak+255)>>8);
++			gain = (30000<<16) / ((lim->peak+255)>>8);
+ 			lim->peak -= lim->release;
+ 			if(lim->peak < lim->threshold)
+ 				lim->peak = lim->threshold;
+@@ -111,11 +111,11 @@ void limss_process(limiter_t *lim, int *in, int *out, unsigned frames)
+ 		if(p > lim->peak)
+ 		{
+ 			lim->peak = p;
+-			gain = (32767<<16) / ((lim->peak+255)>>8);
++			gain = (30000<<16) / ((lim->peak+255)>>8);
+ 		}
+ 		else
+ 		{
+-			gain = (32767<<16) / ((lim->peak+255)>>8);
++			gain = (30000<<16) / ((lim->peak+255)>>8);
+ 			lim->peak -= lim->release;
+ 			if(lim->peak < lim->threshold)
+ 				lim->peak = lim->threshold;
+diff --git a/sound/a_midicon.c b/sound/a_midicon.c
+index 57de3cf..c4f6a0e 100644
+--- a/sound/a_midicon.c
++++ b/sound/a_midicon.c
+@@ -120,7 +120,8 @@ static inline void __press(unsigned ch, unsigned key)
+ {
+ 	m[ch].next[key] = -1;
+ 	m[ch].prev[key] = m[ch].last;
+-	m[ch].next[m[ch].last] = (char)key;
++	if(m[ch].last >= 0)
++		m[ch].next[m[ch].last] = (char)key;
+ 	m[ch].last = (char)key;
+ }
+ 
+diff --git a/states.cpp b/states.cpp
+index 6c1c3a9..6da60ef 100644
+--- a/states.cpp
++++ b/states.cpp
+@@ -901,8 +901,8 @@ void new_player_t::build()
+ {
+ 	medium();
+ 	space(2);
+-	label("Use arrows, joystick or keyboard");
+-	label("to enter name");
++	label("Up and down: another letter");
++	label("Left and right: one less, one more");
+ 
+ 	big();
+ 	space();
+@@ -963,8 +963,6 @@ void st_new_player_t::press(int button)
+ 			break;
+ 
+ 		  case BTN_FIRE:
+-			if(!prefs->use_joystick)
+-				break;
+ 		  case BTN_START:
+ 		  case BTN_SELECT:
+ 			sound.ui_ok();
+@@ -1285,7 +1283,7 @@ void main_menu_t::build()
+ 		button("Return to Intro", 0);
+ 	else
+ 		button("Abort Current Game", 101);
+-	button("Quit Kobo Deluxe", MENU_TAG_CANCEL);
++	button("Quit", MENU_TAG_CANCEL);
+ }
+ 
+ void main_menu_t::rebuild()
+@@ -1357,7 +1355,7 @@ void st_main_menu_t::select(int tag)
+ 		gsm.change(&st_skill_menu);
+ 		break;
+ 	  case 2:
+-		gsm.push(&st_options_main);
++		gsm.push(&st_options_game);
+ 		break;
+ 	  case 3:
+ 		gsm.push(&st_new_player);
+@@ -1582,6 +1580,7 @@ void st_options_base_t::select(int tag)
+ 		cfg_form->undo();
+ 	else if(cfg_form->status() & OS_CLOSE)
+ 	{
++		gamecontrol.init(prefs->always_fire);
+ 		if(cfg_form->status() & (OS_RESTART | OS_RELOAD))
+ 		{
+ 			exit_game = 0;
