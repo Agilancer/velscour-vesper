@@ -54,6 +54,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | [Triplane Classic](https://github.com/vranki/triplane) `9944e62` | Dogfights of the first war, 1996 | **up to 4** | GPL-3.0 or later, everything | yes | On the shelf |
 | [Armagetron Advanced](https://github.com/ArmagetronAd/armagetronad) `c8489cf` (0.2.9.3.1) | Light cycles | **up to 4**, and the machine's | GPL-2.0 or later, everything | yes | On the shelf |
 | [Block Attack - Rise of the Blocks](https://github.com/blockattack/blockattack-game) `14085a8` | Swapping blocks in a rising stack | 1 or 2 | GPL-2.0 or later, everything | yes | On the shelf |
+| [SDL Sopwith](https://github.com/fragglet/sdl-sopwith) `044d9e6` | The biplane game of 1984 | 1, 2 by network (here on one screen) | GPL-2.0 or later; its tune replaced by a free one | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 

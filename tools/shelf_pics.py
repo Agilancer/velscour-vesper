@@ -41,6 +41,8 @@ def maelstrom():      # (its name out of its own data over a sky set with its ow
 def triplane(): a = src('src/data_src/pcx/menus/fokkuva3.pcx').convert('RGB').resize((1280, 800), Image.NEAREST); w = a.crop((0, 40, 1280, 760)); return w, w, a.crop((60, 120, 700, 760))
 def armagetron(): t = src('src/textures/title.jpg').convert('RGB'); a = t.crop((0, 0, 800, 450)); return a, cut(shot('walls'), 270, 100, 1180), t.crop((372, 118, 754, 500))
 def blockattack(): m = shot('machine2'); return cut(m, 290, 372, 1200), cut(m, 0, 0, 1920), cut(m, 1015, 560, 425, 425)
+def sopwith():
+    w = cut(shot('title'), 640, 160, 600, 60).resize((1500, 150), Image.NEAREST); p = shot('fight'); a = Image.new('RGB', (1920, 1080)); a.paste(p.crop((0, 0, 1920, 1080)), (0, 0)); a.paste(w, (210, 90)); return a, p, cut(shot('title'), 280, 90, 130, 130).resize((512, 512), Image.NEAREST)
 def openmrac(): n = src('data/logo-silver-d.png'); n.putalpha(src('data/logo-silver-a.png').getchannel('R')); w = cut(shot('road'), 320, 170, 1280); c = w.copy(); over(c, n.crop(n.getchannel('A').getbbox()), 640, 110, 1.6); return c, w, cut(shot('road'), 700, 390, 520, 520)
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
 def nanosaur2():
