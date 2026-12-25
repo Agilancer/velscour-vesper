@@ -1,0 +1,11 @@
+title=Triplane Classic
+by=Dodekaedron Software Creations; Teemu Takanen, Ville Ranki and helpers
+about=Dogfights over the trenches of a small war, seen from the side: biplanes, bombs, flak and foot soldiers. Four countries with six missions each, or a battle for one to four on one screen, the computer flying the rest.
+players=1-4
+licence=GPL 3 or later, its pictures, sounds and music as well
+from=github.com/vranki/triplane
+order=37
+needs=0.5.0
+exec=exec ./triplane
+tint=3a5a7a
+with=sdl12

@@ -44,6 +44,15 @@ Small C or C++ programs that draw a 2D picture: a Pi 3 does it without effort.
 | [Nanosaur 2](https://github.com/jorio/Nanosaur2) `56cac5b`, [Bugdom 2](https://github.com/jorio/Bugdom2) `a0e5976`, [Billy Frontier](https://github.com/jorio/BillyFrontier) `3c0b52a`, [Mighty Mike](https://github.com/jorio/MightyMike) `fd98a62` | The other four: a flying dinosaur (**two on one screen**), a grasshopper, a gunslinger, a toy soldier | the same | On the shelf as well |
 | [The Pandora War](https://github.com/stephenjsweeney/tbftss) `79d1a78` | A space shooter in missions, with a story | Art and sound CC BY-NC-SA 3.0; one font for non-commercial use only | On the shelf |
 
+## The third search: "even more open source games" (December 2026)
+
+PortMaster's index once more (for what was passed over), LibreGameWiki's lists, itch.io's pages of games under the GPL, Gentoo's and Ubuntu's archives; games for several on one sofa first. Each licence is read in the game's own repository before it is built; what turns out not to be allowed is listed below the table.
+
+| Game | What it is | Players here | Licence | Sold? | The work |
+| --- | --- | --- | --- | --- | --- |
+| [OpenMRac](https://github.com/Franticware/OpenMRac) `c301961` | Small cars on short tracks | **up to 4** | BSD-2-Clause, data CC0 | yes | On the shelf |
+| [Triplane Classic](https://github.com/vranki/triplane) `9944e62` | Dogfights of the first war, 1996 | **up to 4** | GPL-3.0 or later, everything | yes | On the shelf |
+
 ## The second, wider search (December 2026)
 
 Where it looked: the homebrew databases of Game Boy, GBA and NES (`gbdev/database`, `gbadev-org/games`, `nesdev-org/homebrew-db`: half of the first, all of the others), every game in Ubuntu's archive that stands on a
