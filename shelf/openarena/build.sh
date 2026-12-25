@@ -7,9 +7,9 @@ printf '#define PRODUCT_VERSION "1.1"\n#define ARCH_STRING "%s"\n#define BASEGAM
 python3 -I "$R/shelf/$ID/console.py" "$W/src" "$W/game" "$R/shelf/$ID"
 export EXTRA="$(find /usr/lib -name libvorbisfile.a | head -1) $(find /usr/lib -name libvorbis.a | head -1) $(find /usr/lib -name libogg.a | head -1) $(find /usr/lib -name libz.a | head -1)"
 M=$(cat "$R/shelf/$ID/engine.txt"); [ "$A" != x86_64 ] || M="$M code/asm/ftola.c code/asm/snapvector.c"
-OLDGL=1 compile openarena "-include $W/vv.h -DUSE_ICON -DUSE_INTERNAL_JPEG -Icode/jpeg-8c -DUSE_CODEC_VORBIS -DBOTLIB -DNDEBUG -fno-strict-aliasing -ffast-math -fno-tree-vectorize -fvisibility=hidden" "" $M
+OLDGL=1 compile openarena "-include $W/vv.h -DUSE_ICON -DUSE_INTERNAL_JPEG -Icode/jpeg-8c -DUSE_CODEC_VORBIS -DBOTLIB -DNO_VM_COMPILED -DNDEBUG -fsigned-char -fno-strict-aliasing -ffast-math -fno-tree-vectorize -fvisibility=hidden" "" $M
 cd "$W/game"; mkdir -p "$O/share/baseoa"
-for m in cgame game; do mkdir -p "$W/m/$m"; D=GAME; [ $m = game ] || D=CGAME; grep "^$m " "$R/shelf/$ID/modules.txt" | cut -d' ' -f2 | xargs -P "$J" -I{} sh -c 'cc -Wno-implicit-function-declaration '"$FLAGS -include $W/vv.h -D$D"' -fPIC -fvisibility=hidden -fno-strict-aliasing -ffast-math -fno-tree-vectorize -DNDEBUG -c "$1" -o "'"$W/m/$m"'/$(echo "$1" | tr / _).o"' _ {}; cc $FLAGS -shared -s "$W/m/$m/"*.o -lm -o "$O/share/baseoa/mint-${m}_$A.so"; done
+for m in cgame game; do mkdir -p "$W/m/$m"; D=GAME; [ $m = game ] || D=CGAME; grep "^$m " "$R/shelf/$ID/modules.txt" | cut -d' ' -f2 | xargs -P "$J" -I{} sh -c 'cc -Wno-implicit-function-declaration '"$FLAGS -include $W/vv.h -D$D"' -fPIC -fsigned-char -fvisibility=hidden -fno-strict-aliasing -ffast-math -fno-tree-vectorize -DNDEBUG -c "$1" -o "'"$W/m/$m"'/$(echo "$1" | tr / _).o"' _ {}; cc $FLAGS -shared -s "$W/m/$m/"*.o -lm -o "$O/share/baseoa/mint-${m}_$A.so"; done
 # the data: OpenArena 0.8.8 and its players' first pack of arenas, as Ubuntu packs them (sound of its licences, which goes along). Laid over one another, thinned out and sized for a Pi by data.py; the fighters in next to nothing are not fetched
 U=http://archive.ubuntu.com/ubuntu/pool/universe/o
 fetch openarena-081-maps.deb 31b1ab053c3734c85b1909ca75323c826b1fff78c9b2925f8c7b4820c96d1237 $U/openarena-maps/openarena-081-maps_0.8.5split-14_all.deb

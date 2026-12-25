@@ -105,7 +105,6 @@ code/qcommon/q_shared.c
 code/qcommon/unzip.c
 code/qcommon/vm.c
 code/qcommon/vm_interpreted.c
-code/qcommon/vm_x86.c
 code/renderercommon/tr_font.c
 code/renderercommon/tr_image_bmp.c
 code/renderercommon/tr_image_dds.c
