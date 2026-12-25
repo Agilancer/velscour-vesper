@@ -66,6 +66,9 @@ def tomatoes():      # (its tomatoes, its player and its potato man off their sh
     for f, i, j, x, y, z, turn in (('enemy2', 1, 1, 190, 540, 300, 0), ('enemy3', 2, 2, 1090, 540, 300, 0), ('enemy1', 0, 2, 860, 510, 380, 0), ('player1', 2, 1, 450, 500, 400, 0)): put(a, f, i, j, x, y, z, turn)
     for d in range(1, 9): a.paste((20, 40, 4), (100 + d, 90 + d), n)
     a.paste((255, 255, 255), (100, 90), n); r = sky().crop((300, 100, 1000, 800)); put(r, 'enemy1', 0, 1, 330, 380, 720); return a, cut(shot('alone'), 175, 28, 930), r
+def chromiumbsu():      # (its name in its blue lightning over a fight; its ship, larger, out of its own picture)
+    a = ImageEnhance.Brightness(cut(shot('fight'), 560, 520, 990)).enhance(1.35).resize((1280, 720), Image.LANCZOS); t = shot('title').crop((190, 0, 1730, 440)).resize((1280, 366), Image.LANCZOS).point(lambda v: max(0, (v - 48) * 255 // 207)); m = Image.new('L', (1, 720)); m.putdata([max(0, min(255, (y - 330) * 2)) for y in range(720)])
+    c = Image.composite(a, dim(a, .4), m.resize((1280, 720))); c.paste(ImageChops.screen(c.crop((0, 40, 1280, 406)), t), (0, 40)); ship = src('src/data/png/hero.png').resize((430, 430), Image.LANCZOS); r = dim(cut(shot('fight'), 700, 100, 512, 512), .9); r.paste(ship, (41, 41), ship); return c, a, r
 def dodgindiamond2():      # (its two pilots, its ships and machines and its walls, larger than it draws them)
     g = src('src/src/data/gfx.bmp').convert('RGB'); r, l, b = g.split(); k = ImageChops.invert(ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 250)), b.point(lambda v: 255 * (v > 250))), l.point(lambda v: 255 * (v < 5)))); g.putalpha(k)
     def put(a, x, y, w, h, X, Y, z): m = g.crop((x, y, x + w, y + h)).resize((w * z, h * z), Image.NEAREST); a.paste(m, (X, Y), m)

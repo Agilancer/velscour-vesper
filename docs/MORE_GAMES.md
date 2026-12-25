@@ -62,6 +62,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | Dodgin' Diamond II 0.2.2 (Ubuntu's and Debian's archives) | An old-school shooter: three stages that begin again, two bosses, bullets everywhere | 1 or 2 together | GPL-2.0 or later, all of it | yes | On the shelf |
 | I Have No Tomatoes 1.55 (Ubuntu's and Debian's archives) | Smash tomatoes with bombs, fire and lightning, ten fields of a minute each | 1 or 2 together | zlib, all of it | yes | On the shelf |
 | Don Ceferino Hazaña 0.97.8 (Ubuntu's and Debian's archives) | A gaucho bursts green slime from space with a knife on a rope, for his cow; thirty levels, in the manner of Pang | 1 (here 1 or 2 together) | GPL-2.0 or later, all of it | yes | On the shelf |
+| Chromium B.S.U. 0.9.16.1 (Ubuntu's and Debian's archives) | A shooter from above, in which no enemy may get past; three grounds that go round, a great ship at the end of each | 1 | Clarified Artistic License (not to be sold by itself), sounds Expat | yes | On the shelf |
 
 Left out: **Njam** (GPL-2.0). Its heroes are Pac-Man and his ghosts, plainly drawn, and those belong to somebody else.
 
