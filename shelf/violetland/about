@@ -1,0 +1,10 @@
+title=Violetland
+by=Nikita Makarov, Sergey Fedoseev and others
+about=Violet stands alone in a wasteland, and everything in it wants to eat her. Walk with one stick, aim with the other: eight guns, grenades and teleports, eight talents to learn, a flashlight for the night. Alone, or up to four together on one screen.
+players=1-4
+licence=GPL 3, CC BY-SA 3.0
+from=github.com/ooxi/violetland
+order=24
+needs=0.5.0
+exec=exec ./violetland
+tint=5a2a78
