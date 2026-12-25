@@ -1,0 +1,10 @@
+title=AstroMenace
+by=Mikhail Kurinnoi and others
+about=A starfighter over burning worlds: fifteen missions, twenty-two ships, nineteen weapons. What you shoot down buys a better one.
+players=1
+licence=GPL 3; pictures and models CC BY-SA 4.0 or GPL 3; letters OFL
+from=github.com/viewizard/astromenace
+order=18
+needs=0.5.0
+exec=exec ./astromenace --dir=share
+tint=2c4668

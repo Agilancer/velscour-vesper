@@ -19,6 +19,7 @@ Each game's `shelf/<game>/about` says whose it is, on what terms, and where its 
 | Azimuth | 1 | the first that draws with old OpenGL (`shelf/oldgl.c`); its pages were for a mouse: the stick goes from button to button (`hop.inc`); LB and RB choose the two guns, where it had eight keys |
 | FreeGish | 1 to 4 | seen as wide as the television is; its songs could not be sold, so C-Dogs' are in it; seven levels of a story so far, and versus for four |
 | Neverball & Neverputt | 1 to 4 | two games in one program, each on the other's title page; its 431 maps are made into levels by the build; reflections off, English only, no shop; the Octocat ball is left out (GitHub gave that one to Neverball) |
+| AstroMenace | 1 | made for a mouse: `pads.cpp` stands in for its own joystick code, notes every place a page asks the mouse about and lets the stick go from one to the next (A clicks, B is the page's way back, LB and RB the wheel; a weapon is taken up and put down with A). Old OpenGL; always the settings it keeps for small machines |
 | Pekka Kana 2 | 1 | knows pads by itself; on its map the stick goes from level to level (`map.inc`), where one had to push an arrow; nobody has to write a name; it started only where a language was set |
 | Project: Starfighter | 1 | knows pads by itself; BACK leaves, a shoulder changes over; no Pango (`pango.h` does the little it is asked for) |
 | Dave Gnukem | 1 | pads press its keys; no count of pictures in the corner; it ends when told to |

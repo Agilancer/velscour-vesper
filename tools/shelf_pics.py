@@ -21,6 +21,9 @@ def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'),
 def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def gish(): t = shot('title'); return cut(t, 300, 90, 1320), cut(shot('roll'), 500, 300, 1066), cut(t, 850, 370, 290, 290)
 def neverball(): return cut(shot('title'), 0, 0, 1920), cut(shot('turn'), 0, 0, 1920), cut(shot('stand'), 760, 480, 400, 400)
+def astromenace():      # (fight07: some twenty seconds longer in its first mission than the test stays)
+    t, f = shot('title'), shot('fight07'); f = ImageEnhance.Contrast(ImageEnhance.Brightness(f).enhance(1.5)).enhance(1.1); a = cut(f, 40, 380, 1240).resize((1280, 720), Image.LANCZOS); n = src('src/gamedata/menu/astromenace.tga'); n = n.crop(n.getchannel('A').getbbox())
+    n = n.resize((1180, round(n.height * 1180 / n.width)), Image.LANCZOS); a.paste(n, (50, 50), n); return a, cut(f, 260, 146, 1420), cut(t, 0, 240, 280, 280)
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():
     P = 'src/dev/screenshots/edgar%02d.png'; t = shot('title'); a = dim(src(P % 44).convert('RGB').resize((1440, 1080), Image.NEAREST), .5).crop((0, 255, 1440, 1065)); logo = t.crop((240, 0, 1680, 810)); return ImageChops.lighter(a, logo), cut(src(P % 44).convert('RGB'), 0, 113, 640), cut(src(P % 41).convert('RGB'), 285, 205, 130, 130)
