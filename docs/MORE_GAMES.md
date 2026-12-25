@@ -68,6 +68,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | Tower Toppler 1.3 (Ubuntu's and Debian's archives) | A little green climber walks round towers that turn under him, up to the last door before the time is out | 1 | GPL 3 or later, all of it; two of its nine missions left out, whose towers are those of a bought game | yes | On the shelf |
 | LBreakoutHD 1.1.6 (Ubuntu's and Debian's archives) | Brick breaker by the maker of LBreakout2, drawn anew in full HD: its own thirty levels, sixteen hundred by its players, six mini games | 1-4, taking turns | GPL 3 or later, pictures free or in the public domain; about half of the level sets left out (borrowed heroes, brands, emblems, crude names) | yes | On the shelf |
 | Frozen Bubble 2.212 (Ubuntu's and Debian's archives) | Penguins shoot bubbles: a hundred levels, random ones, training, matches against each other or the machine's penguins | 1-4 on one screen | GPL 2, all of it | yes, with an engine of our own in place of its Perl | On the shelf |
+| [Violetland](https://github.com/ooxi/violetland) `a03bd44` | An arena shooter from above: hordes by day and by night, eight guns, talents to learn | 1 (1-4 by us) | Code GPL 3, pictures and sounds CC BY-SA 3.0 | yes, with an engine of our own on SDL 2 | On the shelf |
 
 Left out: **Njam** (GPL-2.0). Its heroes are Pac-Man and his ghosts, plainly drawn, and those belong to somebody else. **Tennix** (GPL 2). Its courts are photographs of real stadiums full of brands, and nobody says where its music is from.
 

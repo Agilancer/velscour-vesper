@@ -81,6 +81,12 @@ def frozenbubble():      # (its two penguins in the ice under its name; three bo
     w = shot('1').crop((480, 152, 1920, 962)).resize((1280, 720), Image.LANCZOS); o = src(g + 'back_one_player.png').convert('RGB').crop((462, 116, 618, 272)).resize((640, 640), Image.LANCZOS)
     for k, x, y in ((5, -20, -40), (3, 100, -70), (7, 225, -80), (4, 350, -70), (6, 480, -45)): a = up(b(k), 5.4); o.paste(a, (x, y), a)
     return c, w, o
+def violetland():      # (Violet as her title shows her, closer, beside her name; a night with the flamethrower; her head and her gun)
+    a = src('src/images/splash_1.png').convert('RGB'); k = a.crop((130, 20, 830, 620)).resize((840, 720), Image.LANCZOS); c = Image.new('RGB', (1280, 720)); c.paste(k.crop((2, 0, 4, 720)).resize((640, 720)), (0, 0)); m = Image.new('L', (840, 720), 255); [m.paste(x * 255 // 60, (x, 0, x + 1, 720)) for x in range(60)]; c.paste(k, (440, 0), m)
+    from PIL import ImageFont
+    f = lambda z: ImageFont.truetype(f'{SRC}/{G}/src/fonts/xolonium/Xolonium-Bold.otf', z); d = ImageDraw.Draw(c); d.text((46, 262), 'VIOLET', font=f(122), fill=(74, 28, 104)); d.text((46, 384), 'LAND', font=f(122), fill=(74, 28, 104))
+    dusk = lambda im: ImageChops.multiply(im, Image.merge('RGB', [Image.radial_gradient('L').resize(im.size).point(lambda v, z=z: int(255 - (255 - z) * min(1, v / 190) ** 1.6)) for z in (120, 84, 158)]))
+    return dusk(c), cut(shot('1'), 240, 200, 1440), dusk(a.crop((262, 24, 602, 364)).resize((640, 640), Image.LANCZOS))
 def lbreakouthd():      # (its own title, closer; a level of its own; the ball coming down on the paddle, larger than it draws them)
     t = lambda n: src(f'src/src/themes/Standard/{n}.png'); up = lambda a, k: a.convert('RGBa').resize((int(a.width * k), int(a.height * k)), Image.LANCZOS).convert('RGBA')
     a = src('src/src/themes/Standard/menuback.jpg').convert('RGB'); b = a.crop((0, 0, 1440, 810)).resize((1280, 720), Image.LANCZOS); w = shot('1').crop((0, 0, 1422, 800)).resize((1280, 720), Image.LANCZOS)
@@ -223,9 +229,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble') or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
