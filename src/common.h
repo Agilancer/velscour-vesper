@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 
-#define VV_VERSION "0.5.2"
+#define VV_VERSION "0.6.0"
 #define VV_USER "vesper"             // who the screens and the games run as; vesperd alone is root
 
 const char *dir_data(void);          // what outlives the power: /data/vesper        ($VV_DATA)

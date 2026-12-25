@@ -28,7 +28,7 @@ void panel(float x, float w, bool right, float in) {
   soft(e - 40, -20, 80, 1120, 0, 160, 0x00000090); glass(a, -20, w + 900, 1120, 0, 0x0c0814c4); box2(a, -20, w + 900, 1120, 0, 0xffffff0a, 0x00000030); box2(e, -20, 3, 1120, 0, alpha(PALE, .10f), alpha(PALE, 1)); soft2(e + 1, -20, 2, 1120, 0, 64, glow(EMBER, 0), glow(EMBER, .75f)); pop();
 }
 // what is in hand, in any list
-void lit(float x, float y, float w, float h, float r, float k) { box2(x, y, w, h, r, alpha(0xffe9b8ff, .05f + .15f * k), alpha(0xe8a84cff, .04f + .09f * k)); if (k > .02f) rule2(x, y, w, h, r, 2.4f, alpha(PALE, k), alpha(BRONZE, k)); }
+void lit(float x, float y, float w, float h, float r, float k) { box2(x, y, w, h, r, alpha(0xffe9b8ff, .05f + .15f * k), alpha(0xe8a84cff, .04f + .09f * k)); if (k > .02f) rule2(x, y, w, h, r, 2.4f, alpha(PALE, k), alpha(BRONZE, k)); if (k > .5f) comet(x, y, w, h, r, 1, 190, k * 2 - 1); }
 
 // ---- rows: every list in the console ----
 Row *row(Rows *l, int kind, int id, int ic, const char *label, const char *fmt, ...) { if (l->n >= 80) l->n = 79; Row *r = &l->r[l->n++]; memset(r, 0, sizeof *r); r->kind = (unsigned)kind; r->id = id; r->icon = ic; r->tone = IVORY; snprintf(r->label, sizeof r->label, "%s", label); if (fmt) { va_list a; va_start(a, fmt); vsnprintf(r->value, sizeof r->value, fmt, a); va_end(a); } return r; }
@@ -37,13 +37,13 @@ static float rowh(const Row *r) { return r->kind == R_HEAD ? 66 : 74; }
 static void settle(Rows *l) { if (l->sel >= l->n) l->sel = l->n - 1; if (l->sel < 0) l->sel = 0; if (l->n && !stops(&l->r[l->sel])) { for (int d = 1; d < l->n; d++) { if (l->sel + d < l->n && stops(&l->r[l->sel + d])) { l->sel += d; return; } if (l->sel - d >= 0 && stops(&l->r[l->sel - d])) { l->sel -= d; return; } } } }
 void rows_draw(Rows *l, float x, float y, float w, float h, bool on) {
   settle(l); float at = 0, all = 0; for (int i = 0; i < l->n; i++) { if (i == l->sel) at = all; all += rowh(&l->r[i]); } float to = at + 37 - h * .5f, top = all - h; if (to > top) to = top; if (to < 0) to = 0; ease(&l->y, to, 14); ease(&l->glow, at, 24); clip(x - 28, y - 6, w + 56, h + 12); push(); move(0, y - l->y);
-  if (l->n && stops(&l->r[l->sel])) lit(x - 20, l->glow + 3, w + 40, 68, 14, on ? 1 : 0);
-  float q = 0; for (int i = 0; i < l->n; i++) { Row *r = &l->r[i]; float rh = rowh(r); if (q + rh > l->y - 10 && q < l->y + h + 10) { bool s = on && i == l->sel; float bx = x, m = q + 37;
+  if (l->n && stops(&l->r[l->sel])) lit(x - 20, l->glow + 3, w + 40, 68, 14, on ? 1 : 0); int nth = 0; bool come = page_t < 1 && !calm() && !modal();      // (as a page opens its rows come in one after the other)
+  float q = 0; for (int i = 0; i < l->n; i++) { Row *r = &l->r[i]; float rh = rowh(r); if (q + rh > l->y - 10 && q < l->y + h + 10) { bool s = on && i == l->sel; float bx = x, m = q + 37, in = come ? seg_((page_t - .05f - .028f * (float)nth++) / .34f) : 1; if (come) { push(); fade(in); move((1 - in) * 90, 0); moving = true; }
       if (r->kind == R_HEAD) { track = .14f; text(F_BOLD, 21, x, q + 46, LEFT, alpha(GOLD, .8f), r->label); track = 0; } else {
         if (r->icon >= 0) { icon(r->icon, x, m - 18, 36, s ? GOLD : alpha(r->tone, .7f)); bx += 58; } float vw = 0; Col vc = s ? IVORY : DIM;
         if (r->kind == R_SLIDE) { vw = r->label[0] || w - (bx - x) > 400 ? 330 : w - (bx - x) - 6; float sx = x + w - vw, f = r->at < 0 ? 0 : r->at > 1 ? 1 : r->at; box(sx, m - 4, vw - 80, 8, 4, HAIR); box2(sx, m - 4, (vw - 80) * f, 8, 4, GOLD, mix(GOLD, EMBER, .35f)); box(sx + (vw - 80) * f - 11, m - 11, 22, 22, 11, s ? IVORY : 0xbdb3a8ff); text(F_TEXT, 28, x + w, m + 10, RIGHT, vc, r->value); }
         else if (r->value[0]) { vw = textw(F_TEXT, 28, r->value); if (vw > w * .55f) vw = w * .55f; float vx = x + w; if (r->kind == R_PICK) { icon(I_CHEV, x + w - 26, m - 13, 26, s ? GOLD : FAINT); vx -= 36; push(); move(vx - vw - 36, 0); zoom(-1, 13, m); icon(I_CHEV, 0, m - 13, 26, s ? GOLD : FAINT); pop(); text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); vw += 80; } else text_fit(F_TEXT, 28, vx, m + 10, vw + 2, RIGHT, vc, r->value); }
-        if (r->label[0]) text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } } q += rh; }
+        if (r->label[0]) text_fit(F_TEXT, 31, bx, m + 11, w - (bx - x) - vw - 24, LEFT, r->kind == R_INFO ? DIM : r->tone, r->label); } if (come) pop(); } q += rh; }
   pop(); unclip();
 }
 bool rows_hush;                                          // whoever draws the list makes its own sounds

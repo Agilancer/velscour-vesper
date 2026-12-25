@@ -1,5 +1,6 @@
 title=Jump World Jamie
 by=Agilancer
+own=1
 type=native
 exec=exec "$VV_LIB/jwj"
 cover=jwj.png

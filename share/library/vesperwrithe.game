@@ -1,5 +1,6 @@
 title=Vesperwrithe
 by=Agilancer
+own=1
 type=native
 exec=exec "$VV_LIB/vesperwrithe"
 build=exec "$VV_LIB/vesperwrithe-build"

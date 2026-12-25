@@ -41,6 +41,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - **The look** (the owner's: "a modern console interface, like the Xbox Series X", with Vesperwrithe's own air; sleek, never a picture of the case's parts, nothing bevelled):
   big tiles on a living background, glass over it (`glass`, `panel`, `lit`), Marcellus for names, Barlow for the rest, gold hairlines, one slanted lit edge. Everything
   moves on springs (`spr`) and pages slide past each other (`draw` in `main.c`; a `Page` says how the background lies under it).
+- **The owner's own games stand on the left of Home, always** (their wish of 25 December 2026; a switch in *Settings, Screen* turns it off): `own=1` in the `.game`, `by_played` in `main.c`. A game of theirs that is added gets that line.
+- **Skies that are reckoned** (`src/ui/skies.c`: twelve; asked for as "like the black sun, but different and unique"): no two may move alike. How to add one, and what it may cost a Pi 3: `docs/DEVELOPING.md`. **The shine** on the interface is `src/ui/shine.c`; everything in it asks `calm()` first.
 - **The backgrounds** are `src/ui/scene.c`: Vesperwrithe's own skies, drawn 360 rows high and laid over the screen, layer by layer. A new one is a line in `S`; then
   `python3 tools/make_backgrounds.py <vesperwrithe checkout>` gathers its pictures and, with the desk running, `tools/bake_thumbs.sh <id>` takes its small one.
 - **The start-up film** (`src/ui/boot.c`) is cut to the owner's own track (`share/sounds/start-up.wav`; its beats are `start-up.cues`) and runs on the sound card's clock.

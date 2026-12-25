@@ -4,7 +4,7 @@ CFLAGS ?= -O2 -pipe
 W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -Wno-cast-function-type -Wno-unused-function -Wno-restrict
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
-UI = main scene show boot pages roms shelf update widgets gfx window sound net
+UI = main scene skies shine show boot pages roms shelf update widgets gfx window sound net
 all: $(B)/vesper-ember $(B)/vesper-drop $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game $(B)/retro-game
 $(B):
 	mkdir -p $(B)

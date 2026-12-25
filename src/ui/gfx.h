@@ -41,6 +41,7 @@ void back_keep(void); void back_old(float a);                                   
 void back_lay(float blur, float head, float foot, float from, Col under);              // over the screen: 0 sharp to 1 frosted; how bright at its head and its foot, from where down it darkens, into what
 void glass(float x, float y, float w, float h, float r, Col tint);                     // a pane over the background
 void sun(float cx, float cy, float r, float t, float fire, float dusk);                // a black sun and its corona, over the whole canvas
+void effect(int i, const char *program, const float u[12]);                             // a program of somebody else's (skies.c), the i-th of them, over the whole canvas; u: its A, B and D
 void forged(const Tex *t, float x, float y, float w, float h, float ax, float ay, float line, float tail, float heat, float gold, Col c);   // a picture as metal: hot up to `line` along (ax, ay) from its middle
 void iris(float cx, float cy, float r, float r0, float spread, Col rim);               // the canvas that was kept, its middle r0 wide grown to r, and there a hole
 void light_dart(float x0, float y0, float x1, float y1, float w, Col c); void whirl(float cy, float r, float t, float wide, float k);    // a point of light on its way; a whirlpool of fire round a hole
@@ -48,6 +49,7 @@ typedef struct { float ring, force, width, bulge, part, light, flash, reach, t; 
 extern float back_zoom; void gfx_read(unsigned char *rgba, int w, int h);
 void light_line(float cx, float cy, float w, float h, Col c);                              // a glow drawn out sideways
 void pic(const Tex *t, float x, float y, float w, float h, float r, Col tint);
+extern float fill_zoom, fill_x, fill_y;                 // pic_fill shows so much less of the picture, and that part of it: -1 to 1
 void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col tint);   // cut to fill the place, its shape kept
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col tint);
 void moon(float cx, float cy, float r, float dx, float mr, float spread, Col rim);      // over a round picture of radius r: a black disc of radius mr standing dx to its right, and the light round that disc's edge
