@@ -1,0 +1,10 @@
+title=Azimuth
+by=Matthew D. Steele
+about=One small ship, one hollow planet. Fly its tunnels, find better guns and engines, and get to where you could not go before. In the spirit of Metroid.
+players=One player
+licence=GPL-3.0 or later, all of it
+from=github.com/mdsteele/azimuth
+order=28
+tint=2f6b52
+exec=exec ./azimuth
+needs=0.5.0

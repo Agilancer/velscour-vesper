@@ -18,6 +18,7 @@ def liero(words, k):                                                            
         i = (ord(c) - 2) * 8; g = f.crop((0, i, 7, i + 8)); g = g.point(lambda v, top=g.getpixel((g.getbbox()[2] - 1, 7)): 255 if v and v != top else 0); w = g.getbbox()[2]; out.paste(g, (at, 0)); at += w + 1      # (a bar in another ink says where a letter ends)
     out = out.crop(out.getbbox()); return out.resize((out.width * k, out.height * k), Image.NEAREST)
 def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'), 240, 0, 1440), cut(t, 860, 60, 620, 620)
+def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():
     P = 'src/dev/screenshots/edgar%02d.png'; t = shot('title'); a = dim(src(P % 44).convert('RGB').resize((1440, 1080), Image.NEAREST), .5).crop((0, 255, 1440, 1065)); logo = t.crop((240, 0, 1680, 810)); return ImageChops.lighter(a, logo), cut(src(P % 44).convert('RGB'), 0, 113, 640), cut(src(P % 41).convert('RGB'), 285, 205, 130, 130)
