@@ -1,0 +1,8 @@
+title=PlayStation
+type=system
+exec=exec "$VV_LIB/retro" psx
+cover=psx.jpg
+face=psx-round.jpg
+hero=psx.jpg
+tint=#5a7088
+order=7

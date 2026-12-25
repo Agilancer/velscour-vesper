@@ -1,0 +1,8 @@
+title=NES
+type=system
+exec=exec "$VV_LIB/retro" nes
+cover=nes.jpg
+face=nes-round.jpg
+hero=nes.jpg
+tint=#a8322c
+order=3

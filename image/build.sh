@@ -12,7 +12,7 @@ step() { echo; echo "==== $* ($(date +%T))"; }
 rm -rf "$W"; mkdir -p "$W" "$R"; VERSION=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)
 
 step "tools"
-apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev libdeflate-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev >/dev/null
+apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev libdeflate-dev nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev g++ cmake >/dev/null
 
 step "Raspberry Pi's packages, and the key they are signed with"
 RPI=https://archive.raspberrypi.com/debian KEY=CF8A1AF502A2AA2D763BAE7E82B129927FA3303E
@@ -24,6 +24,9 @@ apt-cache policy linux-image-rpi-v8 linux-image-rpi-2712 chromium cage libgl1-me
 
 step "the console's own programs"
 make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game build/jwj-game build/vesperwrithe-game
+
+step "the emulators for the consoles of old (CORES: where they are kept from one build to the next)"
+CORES=${CORES:-$W/cores}; tools/cores.sh "$W/cores-src" "$CORES"; mkdir -p build/cores; cp "$CORES"/* build/cores/; [ "$(find build/cores -name '*.so' | wc -l)" = 7 ]; du -sh build/cores
 
 step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie and Vesperwrithe, whole, for the player of browser games"
 tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)
@@ -81,7 +84,7 @@ P
 for k in "$R"/usr/lib/modules/*; do depmod -b "$R/usr" "${k##*/}" 2>/dev/null || depmod -b "$R" "${k##*/}"; done
 in_root /usr/lib/chromium/chromium --version 2>/dev/null || in_root chromium --version || true; { cat "$R"/etc/chromium.d/* 2>/dev/null | grep -v '^#' | head -60; } || true
 du -xsh "$R"; du -xk "$R/usr" --max-depth=3 | sort -rn | head -24 || true
-if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj /usr/lib/vesper/vesperwrithe | grep 'not found'; then exit 1; fi
+if in_root ldd /usr/lib/vesper/vesper-ui /usr/lib/vesper/vesper-web /usr/lib/vesper/vesperd /usr/lib/vesper/aces /usr/lib/vesper/jwj /usr/lib/vesper/vesperwrithe /usr/lib/vesper/retro /usr/lib/vesper/vesper-drop $(cd build/cores && printf '/usr/lib/vesper/cores/%s ' *.so) | grep 'not found'; then exit 1; fi
 tools/no_llvm.sh "$R"; python3 tools/warm.py "$R"
 
 step "the card"
@@ -90,7 +93,7 @@ import sys; from PIL import Image
 i = Image.open(sys.argv[1]).convert('RGB').quantize(220, dither=Image.Dither.NONE).convert('RGB'); i.save(sys.argv[2], compression=None); print('splash', i.size, len(i.getcolors(1 << 20)), 'colours')
 P
 mkdir -p "$W/splash/lib/firmware"; cp "$W/logo.tga" "$W/splash/lib/firmware/"; (cd "$W/splash" && find . | LC_ALL=C sort | cpio --quiet -o -H newc) >"$B/splash.cpio"
-cp image/boot/config.txt image/boot/vesper.txt "$B/"; sed "s/@DISK@/$ID/" image/boot/cmdline.txt >"$B/cmdline.txt"
+cp image/boot/config.txt image/boot/vesper.txt "$B/"; cp -r image/boot/roms "$B/"; for i in $(grep -l '^type=system' share/library/*.game); do i=${i##*/}; mkdir -p "$B/roms/${i%.game}"; done; sed "s/@DISK@/$ID/" image/boot/cmdline.txt >"$B/cmdline.txt"
 IMG=$W/vesper-$VERSION.img P1=$((256 * 2048)) P2=$((2560 * 2048)) S1=8192; S2=$((S1 + P1)); truncate -s $(((S2 + P2) * 512)) "$IMG"
 printf 'label: dos\nlabel-id: 0x%s\nstart=%d, size=%d, type=c, bootable\nstart=%d, size=%d, type=83\n' $ID $S1 $P1 $S2 $P2 | sfdisk --quiet "$IMG"
 truncate -s $((P1 * 512)) "$W/p1"; mkfs.vfat -F 32 -n VESPER "$W/p1" >/dev/null; mcopy -s -i "$W/p1" "$B"/* ::/; dd if="$W/p1" of="$IMG" bs=512 seek=$S1 conv=notrunc,sparse status=none

@@ -1,0 +1,78 @@
+# The consoles of old
+
+Eight machines, each a tile of its own on home: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
+The console brings **no games and no maker's start-up files** for them, and must never: the owner puts in the ones they own.
+
+## The parts
+
+| | |
+| --- | --- |
+| `src/systems.c`, `src/systems.h` | The table of them: names, core, what their games' files end in, what a folder for them may be called, which way round their buttons lie. Everything below reads it |
+| `games/retro/player.c` | The player, installed as `<lib>/retro <system>`: opens the core and the game, draws, sounds, pads, saves |
+| `tools/cores.sh` | The emulators themselves ("cores"), each built from its own source at a commit named there. Nothing of theirs is in this repository |
+| `src/ui/roms.c` | The page of a console: its games, and *Add games* |
+| `system/bin/vesper-sticks` | USB sticks, laid out under `/run/vesper-usb` to be read and nothing else |
+| `src/drop.c`, `share/drop.html` | *From another computer*: a page any browser in the house can open, only while *Add games* is on the screen |
+| `share/library/<system>.game` | Its tile (`type=system`), with three pictures that `tools/make_systems.py` draws |
+| `tests/roms.py` | Eight small games made for the tests, byte by byte: red; yellow if a save was found; green while A is held; a hum |
+
+## Where games are looked for
+
+1. `/data/vesper/roms/<system>/`: on the console. What is copied off a stick or sent from a browser lands here, and saves never do.
+2. A USB stick, in any folder. What a file ends in says whose it is (`.nes`, `.sfc`, `.gba` ...). Endings that say too little (`.zip`, `.bin`, `.cue`, `.chd`, `.iso`) count in a folder named after the console, in any of the usual spellings.
+3. `roms/<system>/` on the card's small part (`VESPER`), which any computer can open. It has about 100 MB free.
+
+`roms.c` looks in a thread of its own. A disc's `.cue` stands for the files it names; a lone `.bin` is a disc by itself; discs named `(Disc 1)`, `(Disc 2)` ... become one game (an `.m3u` in `roms/<system>/.sets`), and the pause
+menu has *Put the next disc in*. `Name (USA) (Rev 1) [!].sfc` is shown as `Name`; two that come out the same are shown in full.
+
+A maker's own start-up file (`ask` in the table: `scph5501.bin`, `saturn_bios.bin`, `gba_bios.bin`, `disksys.rom`) found on a stick or on the card is copied to `/data/vesper/roms/bios`, where the cores look. None is needed, but for discs of the Famicom Disk System (`.fds`).
+
+## The player
+
+- **Speed**: where the game's pictures and the screen's come within 2.5 % of each other (60 a second: nearly everything), one is shown for each of the other and the sound is stretched by up to .6 %, which nobody hears. Else it goes by the clock.
+- **The picture** is enlarged by whole dots, sharply, with the last half dot smoothed. At its sides lies its own light, or black. *Settings, Screen, The consoles of old*: sides, shape, a tube's lines.
+- **Saves** are written a second after the game did so, and when it ends: `home/.local/share/retro/<system>/<file's name>.srm`; `.rtc` a clock; `.moment` what *Keep this moment* kept.
+- **Signals**: `USR1` keep this moment, `USR2` go back to it, `HUP` the next disc, `TERM` save and leave. The pause menu sends them by way of `vesperd` (`tell keep`, `tell back`, `tell disc`).
+- **The right trigger** runs a game four times as fast while it is held (not one on discs).
+- What went wrong is one line for a person in `<run>/web/<system>.status`, and home says it.
+
+| Pad | Game Boy, GBA, NES | Super Nintendo | Master System | Genesis | PlayStation | Saturn |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | A | B | 1 | B | Cross | A |
+| B | B | A | 2 | C | Circle | B |
+| X | B | Y | 1 | A | Square | X |
+| Y | A | X | 2 | Y | Triangle | Y |
+| LB, RB | L, R (GBA) | L, R | | X, Z | L1, R1 | Z, C |
+| LT, RT | faster: RT | faster: RT | faster: RT | faster: RT | L2, R2 | L, R |
+
+## The cores, and what may be done with them
+
+| Core | For | Licence |
+| --- | --- | --- |
+| mGBA | Game Boy, Color, Advance | MPL-2.0 |
+| FCEUmm | NES | GPL-2.0 |
+| Snes9x; Snes9x 2010 on a Pi 3 and its like | Super Nintendo | **Their own: free to hand out, not to be sold** |
+| Genesis Plus GX | Master System, Genesis | **Their own: free to hand out, not to be sold** |
+| PCSX-ReARMed | PlayStation | GPL-2.0 |
+| Yabause | Saturn | GPL-2.0 |
+
+Each lies in `/usr/lib/vesper/cores` with its licence and with `<core>.source`: where its source is, and the very commit. They are built unchanged.
+**A console with Snes9x or Genesis Plus GX on it may be given away, not sold.** Whoever wants to sell one leaves those out of `tools/cores.sh` and the table, or finds others.
+
+## How fast
+
+On a desk computer a picture takes between .3 and 3 ms. **Nothing of this has been measured on a real Pi 3 yet.** From what is known of these cores there: Game Boy to Genesis and the PlayStation should run at full speed; the Super
+Nintendo with the smaller core should, with a few games slowing down; **the Saturn will be slow on a Pi 3 or 4** (no core for it has a fast path for 64-bit ARM), and its page says so. `RT_STATS=1` in an entry's `exec` line writes the numbers into the log.
+
+## Trying it
+
+```sh
+tools/cores.sh build/cores-src build/cores             # once, some minutes (tools/setup.sh games does it too)
+python3 tests/retro_play.py                             # each of the eight: picture, pad, sound, save, kept moment, a broken file
+python3 tests/systems_test.py                           # by its buttons on the desk: tiles, sticks, a browser's games, discs, the pause menu
+python3 tests/roms.py /tmp/roms                         # the test games as files, to look at one by hand
+python3 tools/make_systems.py [id]                      # draws a tile's pictures anew
+```
+
+**Another console**: a line in `src/systems.c` (and `NSYS` in `systems.h`); its core in `tools/cores.sh` (look at the licence first); an entry in `share/library`; a picture in `tools/make_systems.py`; a game of its own in `tests/roms.py`. An update brings
+only `/usr/lib/vesper` and `/usr/share/vesper`: a core may need no library that a card written long ago does not have (`tests/old_card.py`).

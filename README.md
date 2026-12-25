@@ -35,6 +35,19 @@ Writing a newer image over an old card keeps games, saves, Wi-Fi and paired cont
 The **guide button** (the Xbox or PS button) holds the game and brings up the menu; Back and Start held together do the same on a pad
 that has none. Up to four can play. A keyboard works everywhere too: arrows, Enter, Escape, and the Windows key for the menu.
 
+## The consoles of old
+
+Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Genesis, PlayStation and Sega Saturn, each a tile of its own. **They come with no games**: put in the ones you own. Open one, press X, and take the way that suits you:
+
+- **A USB stick.** Games in any folder, stick into the console: they are in the list at once and play from there. Y copies one over. (`.zip` files and discs go in a folder named after their console: `snes`, `psx` ...)
+- **From another computer or a phone.** The page shows an address; open it in any browser in the house and drop the games in.
+- **The card itself.** The small drive `VESPER` has a folder `roms` with one for each console. Room for cartridges, hardly for a disc.
+
+![The home screen with the consoles of old, a console's games, and adding some](docs/old-consoles.jpg)
+
+Games save as they always did, and the guide button has more: *Keep this moment* and *Back to that moment*. The right trigger runs a cartridge four times as fast. Discs want `.cue` with `.bin`, `.chd` or `.pbp`; several discs of one game are one
+game, and the menu changes them. The Saturn is too much for a Raspberry Pi 3: it runs, slowly. More in [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md).
+
 ## Backgrounds
 
 Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
@@ -125,9 +138,13 @@ all, the console writes it by itself. It holds no passwords, network names or ha
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it all works: programs, start, messages, files |
 | [docs/RELEASING.md](docs/RELEASING.md) | How a card is made and a version put out |
 | [docs/NATIVE_GAMES.md](docs/NATIVE_GAMES.md) | Aces of the Hollow, Jump World Jamie, Vesperwrithe, and the next one |
+| [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md) | The eight emulated machines: where games are looked for, the player, the cores and their licences |
 | [docs/GAMES.md](docs/GAMES.md) | Making a web game feel at home |
 | [docs/LESSONS.md](docs/LESSONS.md) | Every fault so far and its cause |
 | [CLAUDE.md](CLAUDE.md) | The short rules, for Claude |
 
 Fonts: Marcellus and Barlow on the console's screens, Cinzel and Alegreya Sans in Aces (all SIL Open Font License). `stb_image` and `stb_truetype` are public domain. The image contains Debian, Raspberry Pi and
 Chromium packages under their own licences.
+
+The consoles of old are emulated by mGBA (MPL-2.0), FCEUmm, PCSX-ReARMed and Yabause (GPL-2.0), Snes9x and Genesis Plus GX (free to hand out, **not to be sold**), all built unchanged from their sources; each lies on the console with its
+licence and a line that says where its source is. The names of the machines belong to their makers, who have nothing to do with this.

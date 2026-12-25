@@ -1,0 +1,18 @@
+// The consoles of old that this one can be: what the screens (src/ui/roms.c), the player (games/retro/player.c) and whatever takes games in (src/drop.c) must agree on.
+// A new one is a line in the table (systems.c), its core in tools/cores.sh, an entry in share/library, a picture (tools/make_systems.py), and a home-made game of its own in tests/roms.py.
+#ifndef VV_SYSTEMS_H
+#define VV_SYSTEMS_H
+#include "common.h"
+enum { TWO, FOUR, SEGA2, SEGA6, DISC };       // which way round its buttons lie under a modern pad (games/retro/player.c, MAP)
+typedef struct { const char *id, *name, *core, *small, *ext, *folders, *ask; int pad; bool disc, heavy; } Sys;
+// ext: what its games' files end in; the first ones are its alone and say by themselves whose they are, those after the | must lie in its folder. folders: what such a folder may be called (letters and figures only, small).
+// small: the core for a Pi 3 and its like, where the other is too much for them; ask: a file of the maker's own it can do with or without; heavy: too much for a Pi 3 whatever is done
+enum { NSYS = 8 }; extern const Sys SYS[NSYS];      // the table itself: systems.c (one for all: some reckon with where in it one stands)
+const Sys *sys_get(const char *id);
+bool sys_takes(const Sys *s, const char *file, bool in_its_folder);       // is this one of its games? (`.zip` counts when it lies in its folder)
+const Sys *sys_of_file(const char *file);                                 // whose it is by its ending alone; NULL if that does not say
+const Sys *sys_of_folder(const char *folder);                             // whose games a folder of that name holds
+bool sys_part(const char *file);                                          // a part of a disc's game (.bin, .sub, .img ...), which another file names
+void sys_clean(char *out, size_t n, const char *file);                    // "Castle of Somebody (USA) (Rev 1) [!].sfc" -> "Castle of Somebody"
+const char *sys_own(const Sys *s, const char *file);                       // a file of the maker's own it asks for: the name it is kept under (in <data>/roms/bios); NULL if it is none
+#endif

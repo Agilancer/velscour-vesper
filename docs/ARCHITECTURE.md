@@ -46,6 +46,8 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-web` | `src/web.c` | vesper | The Web Player: finds, fetches, keeps and serves web games, and opens the browser on them |
 | `vesper-ember` | `src/ember.c` | root | What is on the screen while it starts; also reads the screens' programs ahead |
 | `aces`, `jwj`, `vesperwrithe` | `games/` | vesper | The native games ([NATIVE_GAMES.md](NATIVE_GAMES.md)) |
+| `retro` | `games/retro/player.c` | vesper | Plays the consoles of old, with the cores in `<lib>/cores` ([OLD_CONSOLES.md](OLD_CONSOLES.md)) |
+| `vesper-drop` | `src/drop.c` | vesper | Takes games in from a browser, only while *Add games* is on the screen |
 | `vesper-start` | `system/bin` | root | Chooses between the card's own programs and an update, waits for the graphics driver, starts `vesperd` |
 | `vesper-data` | `system/bin` | root | The card's writable part, the owner's `vesper.txt`, squeezed memory |
 | `vesper-sound` | `system/bin` | root | Which sound card everything plays on |
@@ -54,6 +56,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-apply` | `system/bin` | root | Runs the last two after a setting was changed |
 | `vesper-update` | `system/bin` | root | Fetches a newer release |
 | `vesper-report` | `system/bin` | root | Writes `vesper-report.txt` |
+| `vesper-sticks` | `system/bin` | root | Lays out USB sticks under `/run/vesper-usb`, to be read only |
 | `vesper-lib` | `system/bin` | | Sourced by the others: paths, `note`, `say`, `setting`, `boot_in`, `card` |
 
 Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper`; the games' packs in `/usr/share/aces`, `/usr/share/jwj` and `/usr/share/vesperwrithe`.
@@ -125,6 +128,8 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 | `shown` | "My picture is up": from a native game or the loading screen |
 | `up` | The screens have shown their first picture |
 | `menu`, `resume`, `quit` | The menu over a game; back to the game; end it |
+| `sticks` | Look for USB sticks (`vesper-sticks`); `job done <code>` follows |
+| `tell <keep, back or disc>` | A word to the game that is being played: keep this moment, go back to it, the next disc (signals `USR1`, `USR2`, `HUP`) |
 | `apply`, `update`, `report` | Run that script; `job done <code>` follows |
 | `poweroff`, `reboot` | |
 | `learn on`, `learn off`, `teach <pad> a=b304 up=a17- ...` | Teaching a controller its buttons |
@@ -246,6 +251,7 @@ BlueZ over D-Bus (`net.c`); `rootfs/etc/dbus-1/system.d/vesper.conf` lets the pl
   web/<id>/listing pages/ browser/
   pads/<vendor>-<product>.map controllers that were taught
   home/                       $HOME of the games: home/.local/share/aces, home/.local/share/jwj/save.json
+  roms/<system>/              games of the consoles of old; roms/bios the makers' own start-up files, if somebody has them
   games/vesperwrithe/        newer versions of the game, fetched when asked for: <commit>/, current, before ([NATIVE_GAMES.md](NATIVE_GAMES.md))
 /data/system/<version>/       updates; `current` points at the one to use, `tries` counts its starts
 /data/var/{bluetooth,iwd,systemd/timesync}    paired controllers, Wi-Fi, the clock; bound over /var/lib
@@ -271,6 +277,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `rest` | minutes, 0 never | When the screensaver begins |
 | `saver` | `show` `mark` | The Vesper Theatre, or the mark in the dark |
 | `sound_move` and seven more | empty, `none`, a name, `mine/<file>` | See *Sound* |
+| `retro_sides` (`glow` `black`), `retro_shape` (`right` `wide`), `retro_lines` (`off` `on`) | The picture of the consoles of old |
 | `clock`, `zone` | `12` `24`; `Europe/Paris` ... | |
 | `github` | a GitHub name | Whose games *Find games on GitHub* lists, in the Web Player |
 | `updates` | `owner/repo` | Where `vesper-update` looks |
@@ -280,7 +287,9 @@ journal, is checked at each start, and to which whole files are written beside a
 | Key | |
 | --- | --- |
 | `title`, `by`, `tint` | Its name, whose it is, the light behind its tile |
-| `type` | `web` (if none is given) or `native` |
+| `type` | `web` (if none is given), `native`, or `system`: a console of old, with a page of games |
+| `rom`, `rom_name` | `system`: the game that was last chosen on its page |
+| `order` | Where it stands among those that have never been played |
 | `exec` | Native: a shell line. `$VV_LIB` is the console's programs' folder |
 | `build`, `takes` | Native, with `repo` and `branch`: how a newer version is put together, and what is fetched for it. Such a game has *Look for an update* |
 | `url`, `repo`, `branch` | Web: the site, the repository, its branch |
@@ -305,7 +314,8 @@ journal, is checked at each start, and to which whole files are written beside a
 
 - `vesperd` is root. The compositor, the screens, the games and the browser are the user `vesper` (uid 1000; groups `video`, `render`, `audio`; no password, no login; not in `input`).
 - The root is read-only; the package manager is not on the card; nobody can log in, over the network or at a keyboard.
-- The browser runs in its own sandbox. No service listens on the network; the Web Player's server only on the machine itself.
+- The browser runs in its own sandbox. The Web Player's server listens on the machine itself only. **One thing listens on the network, and only while *Add games* is on the screen**: `vesper-drop`. It takes files the table of systems knows, under plain names, into `roms/` and nowhere else; it answers only to
+  the console's own address, and a page from elsewhere cannot make a browser send it anything (the header `X-Vesper`).
 - An update is checked against the checksum beside it, which comes from the same release over HTTPS. It is not signed: whoever can publish a release in the repository named by `updates` can change the console.
 - A report has hardware addresses, network names and passwords taken out.
 
@@ -324,6 +334,7 @@ For trying things out; none is set on a console, except by `vesperd` for its chi
 | `VV_API`, `VV_RAW`, `VV_PACK`, `VV_PAGES`, `VV_PORT` | The Web Player against another GitHub, on another port (`tests/web_test.py`) |
 | `VV_SYSTEM`, `VV_RELEASES`, `VV_ASOUND`, `VV_DRM` | The scripts against a made-up world (`tests/system_test.sh`) |
 | `BROWSER` | Which browser `vesper-browser` starts |
+| `RT_*`, `DROP_PORT` | The player of the consoles of old (its header lists them); the port of the page that takes games in |
 | `ACES*`, `JWJ*` | The native games: see [NATIVE_GAMES.md](NATIVE_GAMES.md) |
 
 On a real console `/run/vesper-etc/env` is read by `vesper-start` if it exists (the emulated Pi's test uses it).

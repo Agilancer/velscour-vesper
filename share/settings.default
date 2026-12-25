@@ -9,3 +9,6 @@ clock=12
 zone=America/New_York
 github=Agilancer
 updates=Agilancer/velscour-vesper
+retro_sides=glow
+retro_shape=right
+retro_lines=off

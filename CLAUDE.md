@@ -21,6 +21,9 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - `games/page/`: the player of browser games, JavaScriptCore with no browser round it, shared by Jamie (`games/jwj/`, installed as `<lib>/jwj`) and Vesperwrithe (`games/vesperwrithe/`, `<lib>/vesperwrithe`). `page.js` is the page they think
   they are in, `canvas.c` the 2D canvas (a thread of its own, no graphics chip), `synth.c` Web Audio, `music.c`, `load.c`, `page.c` window, pads, saves. A change there is a change to both: run both games' tests. Their scripts are never in this
   repository: `tools/game_fetch.sh` gets them at the commit in `SOURCE`; `tools/jwj_pack.py` (hands Jamie's slowest loops to C: each replacement must match exactly once), `tools/jwj_bake.py`; `tools/vw_pack.sh`.
+- **The consoles of old** (`docs/OLD_CONSOLES.md`): eight tiles (`type=system`), one table (`src/systems.c`), one player (`games/retro/player.c`, `<lib>/retro <system>`) for libretro cores that `tools/cores.sh` builds from their own sources at fixed commits.
+  **No game and no maker's start-up file is ever committed, shipped or linked to**; the tests play games made for them in `tests/roms.py`. Their pictures are our own drawings with no maker's name or mark (`tools/make_systems.py`). `src/drop.c` listens on the
+  network only while *Add games* is on the screen; keep it so. Snes9x and Genesis Plus GX may not be sold: say so where it matters.
 - **Vesperwrithe renews itself when asked** (`vesper-web renew|back <id>`, `src/web.c`): what is on the game's `main`, only what differs, put together and tried on the console before it is taken. Never by itself: the owner asks. `docs/NATIVE_GAMES.md`.
 - **Every version must reach a console that is out there through its own updater** (the owner's): an update brings `/usr/lib/vesper` and `/usr/share/vesper` and nothing else, so link new libraries in and leave `share/os` alone. `tests/old_card.py`.
 - **No mouse arrow, ever** (the owner's): `share/cursors` is a cursor set of nothing. `tests/no_cursor.py`.
@@ -55,6 +58,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - The version is `VV_VERSION` in `src/common.h`: a merge into `main` with a new one puts it out under Releases (`docs/RELEASING.md`), so write `docs/RELEASE_NOTES.md` with it. Raise `share/os` when the programs need something a card written before does not have.
 
 ## Trying it
+- The consoles of old: `tools/cores.sh build/cores-src build/cores` once, then `python3 tests/retro_play.py` and `python3 tests/systems_test.py` must report 0 faults.
 - `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && python3 tests/show_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
 - **A `//` comment goes at the END of its line**: in the middle it takes the code after it along (home forgot what was last played that way, from the first commit on).
 - Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`

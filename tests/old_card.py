@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """tests/old_card.py <vesper-system-arm64.tar.xz> <vesperwrithe as its repository has it> [0.1.0]: can a console that is out there take this update? As root, on 64-bit ARM.
    The card of that release is fetched and unpacked. Inside it, its OWN updater fetches the new version, from a GitHub of our making; every new program must find what it needs among the OLD card's
-   libraries; its games must play; and Vesperwrithe, which that card never had, must be fetched, put together and played there. Nothing of the running machine is touched."""
+   libraries; its games must play, and a home-made one on each of the consoles of old; and Vesperwrithe, which that card never had, must be fetched, put together and played there. Nothing of the running machine is touched."""
 import glob, hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import roms
 NEW, GAME = (os.path.abspath(a) for a in sys.argv[1:3]); OLD = sys.argv[3] if len(sys.argv) > 3 else '0.1.0'; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); bad = 0; W = tempfile.mkdtemp(prefix='vesper-old-', dir='/var/tmp'); R = W + '/root'
 def ok(what, cond, extra=''):
     global bad; print(('ok    ' if cond else 'FAULT ') + what + (f'   {str(extra)[-900:]}' if not cond else ''), flush=True); bad += not cond
@@ -32,9 +33,13 @@ def inside(cmd, stdin='', **env): return subprocess.run(['chroot', R, '/usr/bin/
 try:
     if os.path.islink(R + '/etc/resolv.conf'): pass      # (nothing in there is asked by name)
     r = inside('/usr/lib/vesper/vesper-update', VV_API=U + '/api', VV_RELEASES=U + '/rel'); ok(f'its own updater takes {VERSION}', r.returncode == 0 and os.readlink(R + '/data/system/current') == VERSION, (r.returncode, r.stderr)); mb = os.path.getsize(NEW) / 1e6; ok(f'and it is small enough for it ({mb:.1f} MB; it gives up after 300 seconds)', mb < 40)
-    r = inside(f'for f in {lib}/*; do ldd $f 2>/dev/null | grep "not found" | sed "s,^,$f ,"; done; {lib}/esbuild --version'); ok('every new program finds its libraries on the old card', 'not found' not in r.stdout and re.search(r'^\d+\.\d+', r.stdout), r.stdout + r.stderr)
+    r = inside(f'for f in {lib}/* {lib}/cores/*.so; do ldd $f 2>/dev/null | grep "not found" | sed "s,^,$f ,"; done; {lib}/esbuild --version'); ok('every new program finds its libraries on the old card', 'not found' not in r.stdout and re.search(r'^\d+\.\d+', r.stdout), r.stdout + r.stderr)
     env = dict(VV_LIB=lib, VV_SHARE='/data/system/current/share', VV_API=U + '/api', VV_RAW=U + '/raw', VV_PACK=U + '/pack', XDG_DATA_HOME='/tmp/home')
     r = inside(f'exec {lib}/jwj', 'frames 120\ntime\nquit\n', JWJ_DRIVE=1, JWJ_QUERY='level=3', **env); ok("Jamie plays from the old card's files", r.returncode == 0 and ' 0 faults' in r.stdout, r.stdout + r.stderr)
+    os.makedirs(R + '/tmp/home', exist_ok=True)
+    for system, (ext, make) in roms.ALL.items():
+        open(f'{R}/tmp/{system}.{ext}', 'wb').write(make()); r = inside(f'exec {lib}/retro {system} /tmp/{system}.{ext}', f'frames {700 if system in ("psx", "saturn") else 90}\ncolour\nquit\n', RT_DRIVE=1, **env); c = next((l.split() for l in r.stdout.split('\n') if len(l.split()) == 5 and l.replace(' ', '').isdigit()), ['0'] * 5)
+        ok(f'the {system} plays from the old card (red: {" ".join(c[2:])})', r.returncode == 0 and int(c[2]) > 140 and int(c[3]) < 90, r.stdout + r.stderr)
     r = inside(f'exec {lib}/vesperwrithe', 'frames 5\nquit\n', VW_DRIVE=1, **env); ok('Vesperwrithe is not there yet', r.returncode != 0)
     t = time.time(); r = inside(f'exec {lib}/vesper-web renew vesperwrithe', **env); ok(f'it is fetched, put together and tried on the old card ({time.time() - t:.0f} s)', r.returncode == 0, (r.returncode, r.stderr))
     r = inside(f'exec {lib}/vesperwrithe', 'frames 200\ntime\nquit\n', VW_DRIVE=1, VW_QUERY='play=new&room=road', **env); ok('and it plays', r.returncode == 0 and ' 0 faults' in r.stdout, r.stdout + r.stderr); print('      ' + r.stdout.split('\n')[2])

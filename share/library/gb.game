@@ -1,0 +1,8 @@
+title=Game Boy
+type=system
+exec=exec "$VV_LIB/retro" gb
+cover=gb.jpg
+face=gb-round.jpg
+hero=gb.jpg
+tint=#7d8c3a
+order=1

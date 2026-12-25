@@ -92,10 +92,11 @@ static GLuint pg(int i) {                                // each program is made
   switch (i) { case P_SKY: uB = B; break; case P_SPREAD: uD = D; break; case P_BACK: uKB = B; uKD = D; break; case P_SUN: uSB = B; break; case P_DISC: uDB = B; break; case P_FILM: uFB = B; uFD = D; uFE = glGetUniformLocation(p, "E"); uFN = glGetUniformLocation(p, "N"); break; default: break; } return p;
 }
 
+static void corners(void) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBindBuffer(GL_ARRAY_BUFFER, vbo); static const struct { int n, o, t; } A[] = {{2, 0, GL_FLOAT}, {2, 8, GL_FLOAT}, {4, 16, GL_FLOAT}, {2, 32, GL_FLOAT}, {4, 40, GL_UNSIGNED_BYTE}}; for (unsigned i = 0; i < 5; i++) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, A[i].n, (GLenum)A[i].t, A[i].t == GL_UNSIGNED_BYTE, sizeof(Vtx), (void *)(intptr_t)A[i].o); } }
 bool gfx_init(void) {
   static uint16_t ix[MAXQ * 6]; for (int i = 0; i < MAXQ; i++) { static const uint16_t k[6] = {0, 1, 2, 2, 1, 3}; for (int j = 0; j < 6; j++) ix[i * 6 + j] = (uint16_t)(i * 4 + k[j]); }
   glGenBuffers(1, &ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof ix, ix, GL_STATIC_DRAW); glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, sizeof V, NULL, GL_STREAM_DRAW);
-  static const struct { int n, o, t; } A[] = {{2, 0, GL_FLOAT}, {2, 8, GL_FLOAT}, {4, 16, GL_FLOAT}, {2, 32, GL_FLOAT}, {4, 40, GL_UNSIGNED_BYTE}}; for (unsigned i = 0; i < 5; i++) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, A[i].n, (GLenum)A[i].t, A[i].t == GL_UNSIGNED_BYTE, sizeof(Vtx), (void *)(intptr_t)A[i].o); }
+  corners();
   glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); for (int i = 0; i < F_N; i++) if (!font_load(i, gfx_fonts[i])) return false; atlas_clear();
   char p[400]; int w, h, c; size_t n; char *b = read_all(fmts(p, sizeof p, "%s/art/icons.png", home()), &n); unsigned char *d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 1) : NULL; if (d) { icons = (Tex){tex_make(w, h, GL_ALPHA, d, true, false), w, h}; stbi_image_free(d); } free(b);
   b = read_all(fmts(p, sizeof p, "%s/art/noise.png", home()), &n); d = b ? stbi_load_from_memory((stbi_uc *)b, (int)n, &w, &h, &c, 2) : NULL; if (d) { noise = tex_make(w, h, GL_LUMINANCE_ALPHA, d, true, true); unsigned char *q = malloc((size_t)(w * h)); for (int i = 0; i < w * h; i++) q[i] = d[i * 2 + 1]; dither = tex_make(w, h, GL_ALPHA, q, false, true); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); free(q); stbi_image_free(d); } free(b);
@@ -110,6 +111,7 @@ static void quad(float x, float y, float w, float h, float pad, float u0, float 
   for (int i = 0; i < 4; i++) { float sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, lx = sx * (hw + pad), ly = sy * (hh + pad), px = x + hw + lx, py = y + hh + ly; q[i] = (Vtx){t->a * px + t->c * py + t->e, t->b * px + t->d * py + t->f, i & 1 ? u1 : u0, i & 2 ? v1 : v0, lx * z, ly * z, hw * z, hh * z, r * z, s > 1.5f || s < 0 ? s * z : s, {0}}; memcpy(q[i].c, i & 2 ? b : a, 4); }
 }
 void gfx_begin(int pw, int ph, bool clear) { PW = pw; PH = ph; K = (float)ph / 1080; SW = (float)pw / K; glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, pw, ph); glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, clear ? 0 : 1); glClear(GL_COLOR_BUFFER_BIT); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); curp = -1; curt = 0; xi = 0; X[0] = (Xf){1, 0, 0, 1, 0, 0, 1}; nq = 0; track = 0; }
+void gfx_over(int pw, int ph) { corners(); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); PW = pw; PH = ph; K = (float)ph / 1080; SW = (float)pw / K; glViewport(0, 0, pw, ph); curp = -1; curt = 0; xi = 0; X[0] = (Xf){1, 0, 0, 1, 0, 0, 1}; nq = 0; track = 0; }
 void gfx_end(void) { flush(); }
 void gfx_sky(float t, const float tint[3], float a) {
   a *= X[xi].o; if (a <= 0) return; flush(); static float last = -1;

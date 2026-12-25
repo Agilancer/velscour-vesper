@@ -10,6 +10,8 @@ the console is, where everything stands, what is proven and what is not, and wha
 | [DEVELOPING.md](DEVELOPING.md) | To get a working copy in one command, try the console with no Pi, and run every test |
 | [RELEASING.md](RELEASING.md) | To make a card, put out a version, or understand the build on GitHub and the console's updater |
 | [NATIVE_GAMES.md](NATIVE_GAMES.md) | For Aces of the Hollow, Jump World Jamie and Vesperwrithe, taking over their newer versions, or porting another game |
+| [OLD_CONSOLES.md](OLD_CONSOLES.md) | For the emulated machines, their games, their cores and what their licences allow |
+| [MORE_GAMES.md](MORE_GAMES.md) | Which other games could ship, and which may not |
 | [GAMES.md](GAMES.md) | For making a web game feel at home on the console |
 | [LESSONS.md](LESSONS.md) | When something is wrong, or before "simplifying" something that looks odd: every fault so far, its cause, and the measurements |
 
@@ -19,7 +21,8 @@ the console is, where everything stands, what is proven and what is not, and wha
 - It starts into its own screens (C and OpenGL ES 2, no desktop, no toolkit), is driven by a controller, and plays:
   - **web games** out of GitHub repositories, full screen in Chromium (the *Web Player*);
   - **Aces of the Hollow**, remade in C at 1920 x 1080;
-  - **Jump World Jamie** and **Vesperwrithe**, the browser games' own scripts in a small player with no browser. Vesperwrithe fetches newer versions of itself when asked.
+  - **Jump World Jamie** and **Vesperwrithe**, the browser games' own scripts in a small player with no browser. Vesperwrithe fetches newer versions of itself when asked;
+  - **eight consoles of old**, Game Boy to Saturn, with games the owner puts in.
 - The rule everything answers to: **a game gets the machine.** The screens leave memory while a game is played.
 - Everything is made on GitHub: each push builds the card, tests it, and starts it in an emulated Raspberry Pi 3. A merge to
   `main` that carries a new version number puts it out under Releases.
@@ -38,7 +41,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.2.1, December 2026)
+## Where it stands (version 0.3.0, December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -57,6 +60,7 @@ Everything the owner has asked for is built and on the card:
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
+| Emulators for Game Boy, Game Boy Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn: each its own app with an icon in the manner of its console, no games shipped, an easy way to put them in | Done; none tried on a real Pi |
 | Every performance improvement that could be found | Done for now; what is left is listed below |
 
 ### What is proven, and how
@@ -72,7 +76,8 @@ Everything the owner has asked for is built and on the card:
 | Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
 | Vesperwrithe's speed | **not confirmed** | runs | 63 rooms and 32 lords played |
-| The console's own updater | **0.2.0 is its first real trial** | no | a card of 0.1.0 in a container |
+| The consoles of old | **not tried**; the Saturn will be slow | a stick is put in and two games are played from it | all eight, with games made for the tests, on x86 and on GitHub's ARM machines |
+| The console's own updater | **not confirmed yet** | no | a card of 0.1.0 in a container |
 | Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
 | Pi 4, 5, 400, 500, Zero 2 W | **never tried** | no | |
 
@@ -85,6 +90,9 @@ driver, see LESSONS) the owner flashed a card that could not show a picture.
 2. Is the start-up film smooth or choppy? Does Jump World Jamie run smoothly in its busy levels?
 3. How long does it take from power to the home screen?
 4. Do Wi-Fi and a Bluetooth controller work from Settings?
+
+5. Which of the consoles of old run at full speed, and does a real game of each start? (`RT_STATS=1` in the `exec` line of `library/<system>.game` writes numbers into the log.)
+6. **May the player and what it is built from be put under a free licence?** This repository has none yet. Some of the cores the player opens are GPL-2.0, so what is handed out together with them should be under one that goes with it (MIT would do).
 
 If anything is off, ask for `vesper-report.txt`: *Settings, System, Write a report to the card*, then the small drive
 named `VESPER` on any computer. If the screens never come up, the console writes it by itself after 75 seconds. How to
@@ -99,9 +107,7 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
 4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
-6. **Asked for, not made yet**, in this order: emulators (Game Boy, Game Boy
-   Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn), each its own app on home with an icon in the manner of its console, no ROMs, an easy place to put the owner's; then a list of other open source games
-   whose art and sound may be handed out.
+6. **Other open source games** whose art and sound may be handed out: the list, with licences read at their source, is [MORE_GAMES.md](MORE_GAMES.md). The owner chooses; port none before they name it.
 
 Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.
 
@@ -135,7 +141,7 @@ Kept from what they have said while this was made; they outrank anybody's own id
 | `src/` | The console's own programs in C: `vesperd` (`vesperd.c`, `pads.c`), `vesper-ember` (`ember.c`), `vesper-web` (`web.c`, `json.h`), and what they share (`common.c`) |
 | `src/ui/` | `vesper-ui`: the screens (see the table in ARCHITECTURE) |
 | `system/bin/` | Shell scripts for what happens seldom: the first start, sound, picture size, browser flags, update, report |
-| `games/` | The native games, and the player two of them share (`games/page/`) |
+| `games/` | The native games, the player two of them share (`games/page/`), and the player of the consoles of old (`games/retro/`) |
 | `share/` | What is shown and heard: pictures, fonts, sounds, backgrounds, the shipped library, default settings |
 | `image/` | The card: `build.sh`, the files laid over the system (`rootfs/`), the small part any computer can read (`boot/`) |
 | `tools/` | Everything used while working on it (listed in DEVELOPING) |
