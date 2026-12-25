@@ -1,0 +1,11 @@
+title=TUMIKI Fighters
+by=Kenta Cho
+about=Toy aeroplanes over a toy world. Shoot one to pieces, catch the pieces, and they stick to you and shoot too. Five stages, each with a gigantic toy at its end.
+players=1
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/TUMIKI_Fighters
+order=38
+needs=0.5.0
+exec=exec ./tumiki
+tint=c07a2f
+with=abagames

@@ -1,0 +1,11 @@
+title=A7Xpg
+by=Kenta Cho
+about=Gather the gold, keep away from everything else, and be quick about it. With enough of it taken at full speed the hunted becomes the hunter for a while.
+players=1
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/a7xpg
+order=39
+needs=0.5.0
+exec=exec ./a7xpg
+tint=b09a2f
+with=abagames

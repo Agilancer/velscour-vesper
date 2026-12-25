@@ -1,0 +1,11 @@
+title=Mu-cade
+by=Kenta Cho
+about=A ship with a tail on a plate with no walls. Push the others over the edge and stay on it yourself: each one that falls makes the tail longer, and a long tail makes every point worth more.
+players=1
+licence=BSD 2-Clause: code, pictures and sound
+from=github.com/M-HT/mucade
+order=43
+needs=0.5.0
+exec=exec ./mucade
+tint=5a7f3a
+with=abagames

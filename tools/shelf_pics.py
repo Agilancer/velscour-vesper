@@ -60,6 +60,22 @@ def flare():
     b = src('game/mods/fantasycore/images/menus/backgrounds/fire_temple.png').convert('RGB'); l = src('src/distribution/flare_logo_icon.png'); r = dim(cut(b, (b.width - b.height) // 2, 0, b.height, b.height), .55); l = l.resize((r.width * 3 // 4, l.height * r.width * 3 // 4 // l.width), Image.LANCZOS); r.paste(l, ((r.width - l.width) // 2, (r.height - l.height) // 2), l)
     return cut(shot('title'), 480, 290, 960), cut(shot('strike'), 240, 200, 1400), r
 def pekka(): m = src('src/res/gfx/menu.bmp'); return cut(m, 0, 0, 640), cut(shot('jump'), 200, 130, 1500), cut(m, 415, 85, 215, 215)
+def own(n): return Image.open(f'build/shelf/{G}/images/{n}')
+def cho(im, name, w, x, y, k=.62):      # one of Kenta Cho's: a moment of it, darkened, and its own name as it is drawn, large, its edges made firm again
+    a = dim(im.resize((1280, 720), Image.LANCZOS), k); n = (name if isinstance(name, Image.Image) else own(name)).convert('L'); n = n.crop(n.getbbox()); n = n.resize((w, round(n.height * w / n.width)), Image.LANCZOS).point(lambda v: max(0, min(255, (v - 70) * 2)))
+    a.paste((250, 250, 255), (x, y), n); return a
+def gunroar(): f = shot('fight'); a = cut(f, 450, 130, 1026); return cho(a, 'title.bmp', 1040, 120, 60), a, cut(f, 1140, 340, 280, 280)
+def titanion(): f = shot('fight'); a = cut(f, 230, 315, 1180); return cho(a, 'title.bmp', 1100, 90, 60), a, cut(f, 830, 0, 300, 300)
+def torustrooper(): f = shot('later'); a = cut(f, 260, 190, 1240); return cho(a, 'title.bmp', 700, 290, 170), a, cut(f, 700, 40, 560, 560)
+def tumiki(): f = shot('later'); return cut(shot('title'), 60, 20, 1560), cut(f, 160, 110, 1700), cut(f, 470, 700, 360, 360)
+def a7xpg(): a = cut(shot('run'), 250, 78, 1420); c = cho(a, 'title.bmp', 300, 490, 160, .9); return c, a, c.crop((420, 90, 860, 530))
+def parsec47(): a = cut(shot('later'), 604, 20, 712); return cho(a, 'title.bmp', 520, 380, 100), a, own('title.bmp').convert('RGB')
+def rrootage(): f = shot('fight'); a = cut(f, 604, 70, 640); return cho(a, 'title.bmp', 1000, 140, 420, .8), a, cut(f, 728, 0, 400, 400)
+def noiz2sa(): t = shot('title'); return cut(t, 592, 0, 740), dim(cut(shot('fight'), 604, 60, 712), .6), own('title_2.bmp').convert('RGB')
+def mucade():
+    f = shot('fight'); t = own('title.bmp').convert('L'); n = Image.new('L', (320, 64)); x = 0
+    for i in range(5): l = t.crop((i * 64, 0, i * 64 + 64, 64)); b = l.getbbox(); l = l.crop((b[0], 0, b[2], 64)); n.paste(l, (x, 0)); x += l.width + 9
+    return cho(cut(f, 330, 100, 1260), n, 900, 190, 230), cut(f, 256, 60, 1408), cut(shot('later'), 800, 220, 340, 340)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
 VIVID = {'etr', 'supertux'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown

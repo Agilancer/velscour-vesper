@@ -1,0 +1,2 @@
+// Kenta Cho's two buttons and his arrows on a pad: A (and RT) shoots, B and X are the other one, START stops the game, BACK stops it and then gives it up
+static const SDL_Scancode keys[][16] = {{SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_X, SDL_SCANCODE_P, 0, 0, SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_Z}};
