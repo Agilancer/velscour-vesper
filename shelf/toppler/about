@@ -1,0 +1,10 @@
+title=Tower Toppler
+by=Andreas Roever, Pasi Kallinen and Clarence Ball
+about=Climb towers that turn as you walk round them, over steps that slide or vanish, up lifts and through doors, past everything that rolls and bounces. Forty-six towers in seven missions, and a little fishing on the way from one to the next.
+players=1
+licence=GPL 3 or later
+from=gitlab.com/roever/toppler
+order=27
+needs=0.5.0
+exec=exec ./toppler
+tint=101840

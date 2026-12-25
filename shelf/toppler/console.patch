@@ -1,0 +1,1910 @@
+diff --git a/src/bonus.cc b/src/bonus.cc
+index bdbd242..b1ae861 100644
+--- a/src/bonus.cc
++++ b/src/bonus.cc
+@@ -101,7 +101,9 @@ static void bonus_background_proc() {
+ static bool escape() {
+ 
+   set_men_bgproc(bonus_background_proc);
+-  return men_game();
++  bool leave = men_game();
++  key_wait_for_none();
++  return leave;
+ }
+ 
+ static void bns_pause() {
+@@ -152,7 +154,7 @@ bool bns_game() {
+     /* move torpedo */
+     if (torpedox >= 0) {
+       torpedox += 8;
+-      if (torpedox > (640+SPR_TORPWID))
++      if (torpedox > SCREENWID)
+         torpedox = -1;
+       for (b = 0; b < fishcnt; b++) {
+         if (fish[b].x > 0 && fish[b].state >= 32) {
+diff --git a/src/configuration.cc b/src/configuration.cc
+index 268968c..f2c9f7f 100644
+--- a/src/configuration.cc
++++ b/src/configuration.cc
+@@ -40,7 +40,7 @@ void configuration::parse(const std::string & inf)
+     char line[201], param[201];
+ 
+     while (!feof(in))
+-        if (fscanf(in, "%200s%*[\t ]%200s\n", line, param) == 2)
++        if (fscanf(in, "%200s%*[\t ]%200[^\n]\n", line, param) == 2)
+             for (auto & t : data)
+                 if (strstr(line, t.cnf_name.c_str()))
+                 {
+@@ -52,16 +52,12 @@ void configuration::parse(const std::string & inf)
+                         case CT_STRING:
+                             {
+                                 std::string tmp = param;
+-                                *(std::string *)t.cnf_var = std::string(tmp).substr(1, tmp.size()-2);
++                                if (tmp.size() >= 2) *(std::string *)t.cnf_var = tmp.substr(1, tmp.size()-2);
+                             }
+                             break;
+                         case CT_INT:
+                             *(int *)t.cnf_var = atoi(param);
+                             break;
+-                        case CT_KEY:
+-                            if (atoi(param) > 0)
+-                                key_redefine((ttkey)t.maxlen, (SDL_Keycode)atoi(param));
+-                            break;
+                         default:
+                             assert_msg(0, "Unknown config data type.");
+                             break;
+@@ -93,6 +89,8 @@ configuration::configuration(const std::string & glob, const std::string & local
+ {
+     i_fullscreen = false;
+     i_nosound  = false;
++    i_nomusic = false;
++    i_player = "Player";
+     i_use_water = true;
+     i_use_alpha_sprites = true;
+     i_use_alpha_layers = true;
+@@ -111,29 +109,13 @@ configuration::configuration(const std::string & glob, const std::string & local
+ 
+     need_save = local.empty();
+ 
+-    CNF_BOOL( "fullscreen",          &i_fullscreen );
+     CNF_BOOL( "nosound",             &i_nosound );
+     CNF_BOOL( "nomusic",             &i_nomusic );
+-    CNF_CHAR( "editor_towername",    &i_editor_towername);
+-    CNF_BOOL( "use_alpha_sprites",   &i_use_alpha_sprites );
+-    CNF_BOOL( "use_alpha_font",      &i_use_alpha_font );
+-    CNF_BOOL( "use_alpha_layers",    &i_use_alpha_layers );
+-    CNF_BOOL( "use_alpha_darkening", &i_use_alpha_darkening );
+-    CNF_BOOL( "use_full_scroller",   &i_use_full_scroller );
+-    CNF_BOOL( "use_shadows",         &i_shadows );
+     CNF_BOOL( "status_top",          &i_status_top );
+-    CNF_INT(  "editor_pagesize",     &i_editor_towerpagesize );
+-    CNF_INT(  "editor_towerstarthei",&i_editor_towerstarthei );
+-    CNF_INT(  "waves_type",          &i_waves_type );
+-    CNF_KEY(  "key_fire",             fire_key );
+-    CNF_KEY(  "key_up",               up_key );
+-    CNF_KEY(  "key_down",             down_key );
+-    CNF_KEY(  "key_left",             left_key );
+-    CNF_KEY(  "key_right",            right_key );
+-    CNF_CHAR( "password",            &i_curr_password);
+     CNF_INT(  "start_lives",         &i_start_lives );
+     CNF_INT(  "game_speed",          &i_game_speed);
+     CNF_BOOL( "nobonus",             &i_nobonus);
++    CNF_CHAR( "player",              &i_player);
+ 
+     parse(glob);
+     parse(local);
+@@ -144,7 +126,8 @@ configuration::configuration(const std::string & glob, const std::string & local
+     i_game_speed = std::clamp(i_game_speed, 0, MAX_GAME_SPEED);
+ }
+ 
+-configuration::~configuration(void)
++configuration::~configuration(void) { save(); }
++void configuration::save(void)
+ {
+     FILE * f = nullptr;
+ 
+@@ -172,9 +155,6 @@ configuration::~configuration(void)
+                     case CT_INT:
+                         fprintf(f, "%i", *(int *)t.cnf_var);
+                         break;
+-                    case CT_KEY:
+-                        fprintf(f, "%i", (int)key_conv2sdlkey((ttkey)t.maxlen, true));
+-                        break;
+                     default:
+                         assert_msg(0, "Unknown config data type.");
+                         break;
+@@ -183,6 +163,7 @@ configuration::~configuration(void)
+                 fprintf(f, "\n");
+             }
+             fclose(f);
++            need_save = false;
+         }
+     }
+ }
+diff --git a/src/configuration.h b/src/configuration.h
+index 31cf3cf..ccde82f 100644
+--- a/src/configuration.h
++++ b/src/configuration.h
+@@ -107,6 +107,10 @@ public:
+   void nobonus(bool on) { need_save = true; i_nobonus = on; }
+ 
+   void requestsave() { need_save = true; }
++  void save();
++
++  const std::string & player() const { return i_player; }
++  void player(const std::string & n) { need_save = true; i_player = n; save(); }
+ 
+ private:
+ 
+@@ -148,6 +152,7 @@ private:
+   int  i_editor_towerstarthei;
+   int  i_start_lives;
+   std::string i_curr_password;
++  std::string i_player;
+   int  i_debug_level;
+   int  i_game_speed;
+   int  i_nobonus;
+diff --git a/src/decl.cc b/src/decl.cc
+index f80f83e..bd96bea 100644
+--- a/src/decl.cc
++++ b/src/decl.cc
+@@ -17,6 +17,8 @@
+  */
+ 
+ #include "decl.h"
++#include "keyb.h"
++#include "soundsys.h"
+ #include "configuration.h"
+ 
+ #include <SDL.h>
+@@ -35,7 +37,6 @@
+ #include <libintl.h>
+ #endif
+ 
+-static bool wait_overflow = false;
+ /* Not read from config file */
+ int  curr_scr_update_speed = MENU_DCLSPEED;
+ 
+@@ -46,21 +47,14 @@ int dcl_update_speed(int spd) {
+ }
+ 
+ void dcl_wait(void) {
+-  static Uint32 last;
+-
+-  if (SDL_GetTicks() >= last + (Uint32)(55-(curr_scr_update_speed*5))) {
+-    wait_overflow = true;
+-    last = SDL_GetTicks();
+-    return;
+-  }
+-
+-  wait_overflow = false;
+-  while ((SDL_GetTicks() - last) < (Uint32)(55-(curr_scr_update_speed*5)) ) SDL_Delay(2);
+-  last = SDL_GetTicks();
++  static Uint32 next;
++  key_turn(); ttsounds::instance()->fade();
++  Uint32 w = 55 - curr_scr_update_speed * 5, now = SDL_GetTicks();
++  if ((Sint32)(next - now) <= 0 || next - now > w) { next = now + w; return; }
++  while ((Sint32)(next - SDL_GetTicks()) > 0) SDL_Delay(2);
++  next += w;
+ }
+ 
+-bool dcl_wait_overflow(void) { return wait_overflow; }
+-
+ static int current_debuglevel;
+ 
+ void dcl_setdebuglevel(int level) {
+@@ -109,7 +103,7 @@ std::string homedir()
+ }
+ 
+ /* checks if home/.toppler exists and creates it, if not */
+-static void checkdir(void) {
++void checkdir(void) {
+ 
+ #ifndef _WIN32
+ 
+@@ -119,9 +113,8 @@ static void checkdir(void) {
+ 
+   if (!d) {
+     mkdir(n.c_str(), S_IRWXU);
+-  }
+-
+-  closedir(d);
++  } else
++    closedir(d);
+ #endif
+ 
+ }
+@@ -336,12 +329,12 @@ size_t mbrtowc (wchar_t * out, const char *s, int n, mbstate_t * st) {
+ 
+ std::string _(const std::string & in) {
+ #if ENABLE_NLS == 1
+-    return gettext(in.c_str());
++    return in;
+ #else
+     return in;
+ #endif
+ }
+ std::string N_(const std::string & in) { return in; }
+ 
+-int currentScreenWidth = 640;
++int currentScreenWidth = 854;
+ 
+diff --git a/src/decl.h b/src/decl.h
+index c58a5fb..7cb6fa7 100644
+--- a/src/decl.h
++++ b/src/decl.h
+@@ -42,7 +42,7 @@ extern int currentScreenWidth;
+ #define TOWER_ANGLES (TOWER_COLUMNS*TOWER_STEPS_PER_COLUMN)
+ 
+ /* title sprite "NEBULUS" width and height, in pixels */
+-#define SPR_TITLEWID 602
++#define SPR_TITLEWID 800
+ #define SPR_TITLEHEI 90
+ 
+ /* star sprite size */
+@@ -169,8 +169,8 @@ void debugprintf(int lvl, const char *fmt, ...);
+ /* waits around 1/18 of a second */
+ void dcl_wait(void);
+ 
+-/* returns true, if the last wait didn't have enough time */
+-bool dcl_wait_overflow(void);
++/* the folder it keeps things in, made when it is not there */
++void checkdir(void);
+ 
+ /* true, if files exitst */
+ bool dcl_fileexists(const std::string & n);
+@@ -190,9 +190,6 @@ std::string homedir();
+  */
+ bool get_data_file_path(const std::string & fname, std::string & f);
+ 
+-/* Is the TT window active? */
+-extern bool tt_has_focus;
+-
+ #define MENU_DCLSPEED 4
+ #define DEFAULT_GAME_SPEED 0
+ #define MAX_GAME_SPEED 3  /* from 0 to this; bigger == faster */
+diff --git a/src/game.cc b/src/game.cc
+index d84594f..345546d 100644
+--- a/src/game.cc
++++ b/src/game.cc
+@@ -63,7 +63,6 @@ void gam_arrival(void) {
+ 
+   rob_initialize();
+   snb_init();
+-  std::string passwd = lev_get_passwd();
+ 
+   bool svisible = true;
+   int substart = 0;
+@@ -86,8 +85,6 @@ void gam_arrival(void) {
+     else
+       scr_writetext_broken_center((SCREENHEI*2 / 6), _("Nameless Tower"));
+ 
+-    if (passwd.size() && lev_show_passwd(lev_towernr()))
+-      scr_writetext_center(SCREENHEI * 5 / 6, _("Password:    ") + passwd);
+ 
+     scr_swap();
+     ttsounds::instance()->play();
+@@ -145,11 +142,11 @@ void gam_arrival(void) {
+       break;
+     }
+     dcl_wait();
+-  } while (!((b == 5) || key_keypressed(fire_key)));
++  } while (!((b == 5) || key_keypressed((ttkey)(fire_key | break_key))));
+ 
+   /* wait until the key has been released otherwise the space key
+    might already result in a snowball being thrown */
+-  key_wait_for_none(NULL);
++  key_wait_for_none();
+   svisible = false;
+ }
+ 
+@@ -308,7 +305,7 @@ static void writebonus(int &tower_position, int tower_anglepos, int zeit, int te
+     scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) - FONTHEI * 3, _("Time:") + "      " + tab + "10 X " + std::to_string(zeit));
+     scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) - FONTHEI, _("Technique:") + " " + tab + "10 X " + std::to_string(tec));
+     scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) + FONTHEI, _("Extra:") + "     " + tab + "10 X " + std::to_string(extra));
+-    scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) + FONTHEI * 3, _("Lifes:") + "     " + tab + "5000 X " + std::to_string(lif));
++    scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) + FONTHEI * 3, _("Lives:") + "     " + tab + "5000 X " + std::to_string(lif));
+   } else {
+     scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2) - FONTHEI * 3, _("Time:") + "      " + tab + "10 X " + std::to_string(zeit));
+     scr_writeformattext(90+(SCREENWID-640)/2, (SCREENHEI / 2), _("Technique:") + " " + tab + "10 X " + std::to_string(tec));
+@@ -449,6 +446,7 @@ static void escape(gam_states &state, int &tower_position, int &tower_anglepos,
+   set_men_bgproc(game_background_proc);
+   if (men_game())
+     state = STATE_ABORTED;
++  key_wait_for_none();
+ 
+   ttsounds::instance()->startsound(SND_WATER);
+   towerpos(top_verticalpos(), tower_position,
+@@ -465,6 +463,7 @@ static void pause(int &tower_position, int tower_anglepos, int time) {
+ 
+   set_men_bgproc(game_background_proc);
+   men_info(_("Pause"), -1, 1);
++  key_wait_for_none();
+ 
+   ttsounds::instance()->startsound(SND_WATER);
+   towerpos(top_verticalpos(), tower_position,
+@@ -520,7 +519,7 @@ gam_result gam_towergame(Uint8 &anglepos, Uint16 &resttime, std::vector<Uint16>
+     if (!demo.empty() && (demopos < demo.size())) {
+       demokeys = demo[demopos++];
+       get_keys(left_right, up_down, space, demokeys);
+-      if ((demopos >= demo.size()) || key_keystat()) state = STATE_ABORTED;
++      if ((demopos >= demo.size()) || key_keystat() || key_keypressed(any_key)) state = STATE_ABORTED;
+     } else {
+       demokeys = key_keystat();
+       get_keys(left_right, up_down, space, demokeys);
+diff --git a/src/keyb.cc b/src/keyb.cc
+index c3c13df..bfcb399 100644
+--- a/src/keyb.cc
++++ b/src/keyb.cc
+@@ -20,24 +20,13 @@
+ 
+ #include "decl.h"
+ #include "screen.h"
++#include "vv.h"
+ 
+ #include <SDL.h>
+ 
+ static ttkey keydown, keytyped;
+ static char chartyped;
+ static SDL_Keycode sdlkeytyped;
+-static Uint16 mouse_x, mouse_y;
+-static bool mouse_moved;
+-static Uint16 mouse_button;
+-static int joy_inited = 0;
+-static SDL_Joystick *joy;
+-
+-class quit_action_class {};
+-
+-#define JOYSTICK_DEADZONE 6000
+-
+-bool tt_has_focus;
+-
+ struct _ttkeyconv {
+    ttkey outval;
+    SDL_Keycode key;
+@@ -59,146 +48,38 @@ struct _ttkeyconv {
+    {pause_key, SDLK_p},
+ };
+ 
+-void key_redefine(ttkey code, SDL_Keycode key) {
+-  int i;
+-
+-  for (i = SIZE(ttkeyconv) - 1; i >= 0; i--)
+-    if (ttkeyconv[i].outval == code) {
+-      ttkeyconv[i].key = key;
+-      break;
+-    }
+-}
++static int hit, asleep; static Uint32 since, again;
+ 
+-void key_init(void) {
+-  SDL_EventState(SDL_MOUSEBUTTONDOWN, SDL_IGNORE);
+-  SDL_EventState(SDL_SYSWMEVENT, SDL_IGNORE);
++void key_init(void) { chartyped = 0; keytyped = keydown = no_key; sdlkeytyped = SDLK_UNKNOWN; hit = asleep = 0; vv_pads_begin(); }
++void key_turn(void) { hit = 0; }
+ 
+-  if (joy_inited == 0) {
+-    if (SDL_Init(SDL_INIT_JOYSTICK) < 0) {
+-      joy_inited = 2;
+-    } else {
+-      joy = SDL_JoystickOpen(0);
+-      if (!joy) {
+-        joy_inited = 2;
+-      } else {
+-        SDL_JoystickEventState(SDL_ENABLE);
+-        printf("Joystick enabled\n");
+-        joy_inited = 1;
+-      }
+-    }
+-  }
+-
+-  chartyped = 0;
+-  keytyped = keydown = no_key;
+-  sdlkeytyped = SDLK_UNKNOWN;
+-  mouse_button = mouse_x = mouse_y = 0;
+-  mouse_moved = false;
+-}
++static void pressed(int k, SDL_Keycode s) { hit |= k; keytyped = (ttkey)(keytyped | k); sdlkeytyped = s; }
++static int raw(void) { return keydown | vv_held; }
+ 
+ static void handleEvents(void) {
+   SDL_Event e;
+-
+-  while (SDL_PollEvent(&e)) {
+-
+-    switch (e.type) {
+-    case SDL_WINDOWEVENT:
+-       switch (e.window.event)
+-       {
+-           case SDL_WINDOWEVENT_FOCUS_LOST:
+-               tt_has_focus = false;
+-               break;
+-           case SDL_WINDOWEVENT_FOCUS_GAINED:
+-               tt_has_focus = true;
+-               break;
+-           case SDL_WINDOWEVENT_RESIZED:
+-               scr_resize_event(e.window.data1, e.window.data2);
+-               break;
+-       }
+-       break;
+-    case SDL_MOUSEMOTION:
+-      mouse_x = e.motion.x;
+-      mouse_y = e.motion.y;
+-      mouse_moved = true;
+-      break;
+-    case SDL_JOYAXISMOTION:
+-      if (e.jaxis.axis == 0) {
+-        if (e.jaxis.value < -JOYSTICK_DEADZONE) {
+-          keydown = (ttkey) (keydown | left_key);
+-        } else
+-        if (e.jaxis.value > JOYSTICK_DEADZONE) {
+-          keydown = (ttkey) (keydown | right_key);
+-        } else
+-          keydown = (ttkey) (keydown & ~(right_key|left_key));
+-      }
+-      if (e.jaxis.axis == 1) {
+-        if (e.jaxis.value < -JOYSTICK_DEADZONE) {
+-          keydown = (ttkey) (keydown | up_key);
+-        } else
+-        if (e.jaxis.value > JOYSTICK_DEADZONE) {
+-          keydown = (ttkey) (keydown | down_key);
+-        } else
+-          keydown = (ttkey) (keydown & ~(up_key|down_key));
+-      }
+-      keytyped = keydown;
+-      break;
+-    case SDL_JOYBUTTONDOWN:
+-      keydown = (ttkey)(keydown | fire_key);
+-      keytyped = keydown;
+-      break;
+-    case SDL_JOYBUTTONUP:
+-      keydown = (ttkey)(keydown & ~fire_key);
+-      keytyped = keydown;
+-      break;
+-    case SDL_MOUSEBUTTONDOWN:
+-    case SDL_MOUSEBUTTONUP:
+-      mouse_x = e.button.x;
+-      mouse_y = e.button.y;
+-      mouse_button = e.button.button;
+-      break;
+-    case SDL_QUIT:
+-      fprintf(stderr, _("Wheee!!\n").c_str());
+-      exit(0);
+-      break;
+-
+-    case SDL_TEXTINPUT:
+-      if ((e.text.text[0] & 0x80) == 0)
+-          chartyped = e.text.text[0] & 0x7f;
+-      else
+-          chartyped = 0;
+-      break;
+-
+-    case SDL_KEYDOWN:
+-    case SDL_KEYUP:
+-
+-      ttkey key = no_key;
+-      for (int tmpk = 0; tmpk < SIZE(ttkeyconv); tmpk++)
+-        if (ttkeyconv[tmpk].key == e.key.keysym.sym) {
+-          key = ttkeyconv[tmpk].outval;
+-          break;
+-        }
+-
+-      if (e.key.state == SDL_PRESSED) {
+-
+-        sdlkeytyped = e.key.keysym.sym;
+-
+-        keydown = (ttkey)(keydown | key);
+-        keytyped = (ttkey)(keytyped | key);
+-
+-      } else {
+-        keydown = (ttkey)(keydown & ~key);
+-      }
++  while (SDL_PollEvent(&e)) switch (e.type) {
++    case SDL_QUIT: exit(0);
++    case SDL_CONTROLLERBUTTONDOWN: { SDL_Keycode s; if (int k = vv_button(e.cbutton.button, s)) pressed(k, s); break; }
++    case SDL_TEXTINPUT: chartyped = (e.text.text[0] & 0x80) == 0 ? e.text.text[0] & 0x7f : 0; break;
++    case SDL_KEYDOWN: case SDL_KEYUP: {
++      ttkey key = key_sdlkey2conv(e.key.keysym.sym, false);
++      if (e.key.state == SDL_PRESSED) { keydown = (ttkey)(keydown | key); pressed(key, e.key.keysym.sym); } else keydown = (ttkey)(keydown & ~key);
+       break;
+     }
+   }
++  int way = up_key | down_key | left_key | right_key, was = vv_held; vv_look();
++  if (int n = vv_held & ~was) pressed(n, n & up_key ? SDLK_UP : n & down_key ? SDLK_DOWN : n & left_key ? SDLK_LEFT : n & right_key ? SDLK_RIGHT : sdlkeytyped);
++  asleep &= raw(); Uint32 now = SDL_GetTicks(); static int held; int ways = vv_held & way & ~asleep;
++  if (ways != held) { held = ways; since = again = now; }
++  else if (held && now - since > 380 && now - again > 110) { again = now; sdlkeytyped = held & up_key ? SDLK_UP : held & down_key ? SDLK_DOWN : held & left_key ? SDLK_LEFT : SDLK_RIGHT; }      // (only menus and names listen to these)
+ }
+ 
+-void key_done(void) {
+-  SDL_JoystickClose(joy);
+-}
++void key_done(void) { }
+ 
+ Uint16 key_keystat(void) {
+   handleEvents();
+-  return keydown;
++  return (raw() & ~asleep) | hit;
+ }
+ 
+ bool key_keypressed(ttkey key) {
+@@ -272,18 +153,6 @@ ttkey key_readkey(void) {
+   return i;
+ }
+ 
+-void wait_for_focus(void) {
+-
+-  while (!tt_has_focus) {
+-    SDL_Delay(200);
+-    handleEvents();
+-  }
+-
+-  keytyped = no_key;
+-  chartyped = 0;
+-  sdlkeytyped = SDLK_UNKNOWN;
+-}
+-
+ char key_chartyped(void) {
+   handleEvents();
+   int erg = chartyped;
+@@ -291,31 +160,5 @@ char key_chartyped(void) {
+   return erg;
+ }
+ 
+-void key_wait_for_none(keyb_wait_proc bg) {
+-
+-  do {
+-    handleEvents();
+-    if (bg) (*bg)();
+-  } while (keydown);
+-
+-  keytyped = no_key;
+-  chartyped = 0;
+-  sdlkeytyped = SDLK_UNKNOWN;
+-}
+-
+-bool key_mouse(Uint16 *x, Uint16 *y, ttkey *bttn) {
+-  bool tmp = mouse_moved;
+-  handleEvents();
+-  switch (mouse_button) {
+-  default: *bttn = no_key; break;
+-  }
+-  mouse_moved = false;
+-  mouse_button = 0;
+-  if (tmp) {
+-    *x = mouse_x;
+-    *y = mouse_y;
+-  } else {
+-    *x = *y = 0;
+-  }
+-  return tmp;
+-}
++/* what is held now does not count until it has been let go */
++void key_wait_for_none(void) { handleEvents(); asleep = raw(); hit = 0; keytyped = no_key; chartyped = 0; sdlkeytyped = SDLK_UNKNOWN; }
+diff --git a/src/keyb.h b/src/keyb.h
+index abe2bed..be59bc3 100644
+--- a/src/keyb.h
++++ b/src/keyb.h
+@@ -36,14 +36,9 @@ typedef enum {
+   any_key      =  0xFFFF
+ } ttkey;
+ 
+-typedef void FDECL((*keyb_wait_proc), (void));
+-
+ void key_init(void);
+ void key_done(void);
+ 
+-/* waits until the game window gets focus */
+-void wait_for_focus(void);
+-
+ /* returns bitmask with currently pressed keys */
+ Uint16 key_keystat(void);
+ 
+@@ -70,14 +65,11 @@ char key_chartyped(void);
+ /* combines key_sdlkey(), key_readkey() and key_chartyped() */
+ void key_keydatas(SDL_Keycode &sdlkey, ttkey &tkey, char &ch);
+ 
+-/* waits until no key is pressed, calling bg while waiting */
+-void key_wait_for_none(keyb_wait_proc bg);
+-
+-/* returns the current mouse coordinate and button pressed. */
+-bool key_mouse(Uint16 *x, Uint16 *y, ttkey *bttn);
++/* what is held now does not count until it has been let go */
++void key_wait_for_none(void);
+ 
+-/* redefine a key, so that it returns code  */
+-void key_redefine(ttkey code, SDL_Keycode key);
++/* a turn of the game is over */
++void key_turn(void);
+ 
+ #endif
+ 
+diff --git a/src/main.cc b/src/main.cc
+index 522d041..49e296a 100644
+--- a/src/main.cc
++++ b/src/main.cc
+@@ -24,6 +24,7 @@
+ #include "level.h"
+ #include "configuration.h"
+ #include "highscore.h"
++#include "vv.h"
+ 
+ #include <stdexcept>
+ 
+@@ -33,28 +34,6 @@
+ #include <dirent.h>
+ #endif
+ 
+-static void printhelp(void) {
+-  printf(_("\n\tOptions:\n\n  -f\tEnable fullscreen mode\n  -s\tSilence, disable all sound\n  -dX\tSet debug level to X  (default: %i)\n").c_str(), config.debug_level());
+-}
+-
+-static bool parse_arguments(int argc, char *argv[]) {
+-  for (int t = 1; t < argc; t++) {
+-    if (!strncmp(argv[t], "-f", 2)) config.fullscreen(true);
+-    else if (!strncmp(argv[t], "-s", 2)) config.nosound(true);
+-    else if (strstr(argv[t], "-d") == argv[t]) {
+-      char parm = argv[t][2];
+-      if (parm >= '0' && parm <= '9') {
+-        printf(_("Debug level is now %c.\n").c_str(), parm);
+-        config.debug_level(parm - '0');
+-      } else printf(_("Illegal debug level value, using default.\n").c_str());
+-    } else {
+-      printhelp();
+-      return false;
+-    }
+-  }
+-  return true;
+-}
+-
+ static void startgame(void) {
+ 
+   lev_findmissions();
+@@ -75,45 +54,14 @@ static void QuitFunction(void) {
+   SDL_Quit();
+ }
+ 
+-int main(int argc, char *argv[]) {
+-
+-  // The following line was moved from a global variable to a pointer.
+-  // This was to allow the Mac OS X version of SDL to reposition the current
+-  // working directory so that the hardcoded paths in the binary to point
+-  // to the right spot without a lot of jiggery pokery.
+-  // - jasonk@toast442.org
+-
++int main(int, char **) {
+   dataarchive = std::make_unique<archive>(open_data_file("toppler.dat"));
+-
+-#if ENABLE_NLS == 1
+-  setlocale(LC_MESSAGES, "");
+-  setlocale(LC_CTYPE, "");
+-
+-  DIR *dir = opendir("locale");
+-  bindtextdomain("toppler", dir == nullptr ? LOCALEDIR : "locale");
+-  closedir(dir);
+-  textdomain("toppler");
+-#endif
+-
+-  printf(_("Nebulus version %s").c_str(), VERSION);
+-  printf("\n");
+-
+-
+-  if (parse_arguments(argc, argv)) {
+-
+-    hsc_init();
+-
+-    SDL_InitSubSystem(SDL_INIT_VIDEO);
+-
+-    int mouse = SDL_ShowCursor(config.fullscreen() ? 0 : 1);
+-    tt_has_focus = true;
+-    atexit(QuitFunction);
+-    srand(time(0));
+-    startgame();
+-    printf(_("Thanks for playing!\n").c_str());
+-    SDL_ShowCursor(mouse);
+-    SDL_Quit();
+-  }
+-
++  checkdir();
++  hsc_init();
++  SDL_Init(SDL_INIT_VIDEO);
++  SDL_ShowCursor(0);
++  atexit(QuitFunction);
++  srand(vv_chance());
++  startgame();
+   return 0;
+ }
+diff --git a/src/menu.cc b/src/menu.cc
+index 1b5a7ee..4897a43 100644
+--- a/src/menu.cc
++++ b/src/menu.cc
+@@ -28,12 +28,12 @@
+ #include "decl.h"
+ #include "level.h"
+ #include "sound.h"
+-#include "leveledit.h"
+ #include "stars.h"
+ #include "robots.h"
+ #include "configuration.h"
+ #include "highscore.h"
+ #include "menusys.h"
++#include "vv.h"
+ 
+ #include <SDL_endian.h>
+ 
+@@ -45,6 +45,7 @@
+ 
+ static unsigned short menupicture, titledata;
+ static unsigned char currentmission = 0;
++static int vv_from = 0;   // the tower a game begins with
+ 
+ static void men_reload_sprites(Uint8 what) {
+   Uint8 pal[3*256];
+@@ -86,78 +87,6 @@ men_main_background_proc(_menusystem *ms)
+   return "";
+ }
+ 
+-#define REDEFINEREC 5
+-static int times_called = 0;
+-static std::string redefine_menu_up(_menusystem *ms) {
+-  static char buf[50];
+-  const std::string code[REDEFINEREC] = {_("Up"), _("Down"), _("Left"), _("Right"), _("Fire")};
+-  const char *keystr;
+-  static int blink, times_called;
+-  const ttkey key[REDEFINEREC] = {up_key, down_key, left_key, right_key, fire_key};
+-  const char *redef_fmt = "%s:  %s";
+-  buf[0] = '\0';
+-  if (ms) {
+-    switch (ms->mstate) {
+-    default:
+-      if (key_sdlkey2conv(ms->key, false) == fire_key) {
+-        ms->mstate = 1;
+-        ms->opt_steal_control = ms->hilited;
+-        ms->key = SDLK_UNKNOWN;
+-      }
+-      break;
+-    case 1:
+-      if (ms->key != SDLK_UNKNOWN) {
+-        key_redefine(key[ms->hilited % REDEFINEREC], ms->key);
+-        config.requestsave();
+-        ms->mstate = 2;
+-        ms->opt_steal_control = ms->hilited;
+-        blink = 0;
+-      } else blink++;
+-      break;
+-    case 2:
+-      ms->mstate = 0;
+-      ms->opt_steal_control = -1;
+-      break;
+-    }
+-    if ((blink & 4) || (ms->mstate != 1))
+-      keystr = SDL_GetKeyName(key_conv2sdlkey(key[ms->hilited % REDEFINEREC], true));
+-    else keystr = "";
+-    snprintf(buf, 50, redef_fmt, code[ms->hilited % REDEFINEREC].c_str(), keystr);
+-  } else {
+-    keystr = SDL_GetKeyName(key_conv2sdlkey(key[times_called], true));
+-    snprintf(buf, 50, redef_fmt, code[times_called].c_str(), keystr);
+-    times_called = (times_called + 1) % REDEFINEREC;
+-  }
+-  return buf;
+-}
+-
+-static std::string game_options_menu_password(_menusystem *prevmenu) {
+-
+-  if (prevmenu) {
+-    std::string pwd = config.curr_password();
+-    while (!men_input(pwd, PASSWORD_LEN, -1, -1, PASSWORD_CHARS)) ;
+-    config.curr_password(pwd);
+-    /* FIXME: change -1, -1 to correct position; Need to fix menu system
+-     first... */
+-  }
+-  return _("Password: ") + config.curr_password();
+-}
+-
+-static std::string game_options_menu_statustop(_menusystem *prevmenu) {
+-  std::string txt = _("Status on top") + " ";
+-
+-  if (prevmenu) {
+-    config.status_top(!config.status_top());
+-  }
+-
+-  if (config.status_top())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+ static std::string game_options_menu_lives(_menusystem *prevmenu) {
+   std::string buf = _("Lives: ");
+ 
+@@ -171,6 +100,7 @@ static std::string game_options_menu_lives(_menusystem *prevmenu) {
+       config.start_lives(config.start_lives() - 1);
+       if (config.start_lives() < 1) config.start_lives(1);
+       break;
++    case fire_key: config.start_lives(config.start_lives() % 3 + 1); break;
+     default: return "";
+     }
+   }
+@@ -209,7 +139,7 @@ static std::string game_options_menu_speed(_menusystem *prevmenu)
+ 
+ static std::string game_options_bonus(_menusystem *ms)
+ {
+-  std::string txt = _("Bonus") + " ";
++  std::string txt = _("Fishing between towers") + " ";
+ 
+   if (ms)
+     config.nobonus(!config.nobonus());
+@@ -223,65 +153,6 @@ static std::string game_options_bonus(_menusystem *ms)
+ }
+ 
+ 
+-static std::string men_game_options_menu(_menusystem *prevmenu) {
+-  static auto s = _("Game Options");
+-  if (prevmenu) {
+-    _menusystem *ms = new_menu_system(s, NULL, 0, fontsprites.data(titledata)->h+30);
+-
+-    ms = add_menu_option(ms, "", game_options_menu_password, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, "", game_options_menu_lives, SDLK_UNKNOWN, (menuoptflags)((int)MOF_PASSKEYS|(int)MOF_LEFT));
+-    ms = add_menu_option(ms, "", game_options_menu_statustop);
+-    ms = add_menu_option(ms, "", game_options_menu_speed, SDLK_UNKNOWN, (menuoptflags)((int)MOF_PASSKEYS|(int)MOF_LEFT));
+-    ms = add_menu_option(ms, "", game_options_bonus);
+-
+-    ms = add_menu_option(ms, "", NULL);
+-    ms = add_menu_option(ms, _("Back"), NULL);
+-
+-    ms = run_menu_system(ms, prevmenu);
+-
+-    free_menu_system(ms);
+-  }
+-  return s;
+-}
+-
+-static std::string run_redefine_menu(_menusystem *prevmenu) {
+-  if (prevmenu) {
+-    _menusystem *ms = new_menu_system(_("Redefine Keys"), NULL, 0, fontsprites.data(titledata)->h+30);
+-
+-    times_called = 0;
+-
+-    ms = add_menu_option(ms, "", redefine_menu_up, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, "", redefine_menu_up, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, "", redefine_menu_up, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, "", redefine_menu_up, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, "", redefine_menu_up, SDLK_UNKNOWN, MOF_LEFT);
+-    ms = add_menu_option(ms, _("Back"), NULL);
+-
+-    ms = run_menu_system(ms, prevmenu);
+-
+-    free_menu_system(ms);
+-  }
+-  return _("Redefine Keys");
+-}
+-
+-static std::string men_options_windowed(_menusystem *ms)
+-{
+-  std::string txt = _("Fullscreen") + " ";
+-
+-  if (ms) {
+-    config.fullscreen(!config.fullscreen());
+-    scr_reinit();
+-    SDL_ShowCursor(config.fullscreen() ? 0 : 1);
+-  }
+-
+-  if (config.fullscreen())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+ static std::string men_options_sounds(_menusystem *ms)
+ {
+   std::string txt = _("Sounds") + " ";
+@@ -331,207 +202,19 @@ static std::string men_options_music(_menusystem *ms)
+ }
+ 
+ 
+-static void reload_font_graphics(void)
+-{
+-  fontsprites.freedata();
+-
+-  scr_reload_sprites(RL_FONT);
+-  men_reload_sprites(2);
+-}
+-
+-static void reload_robot_graphics(void)
+-{
+-  objectsprites.freedata();
+-  scr_reload_sprites(RL_OBJECTS);
+-}
+-
+-static void reload_layer_graphics(void)
+-{
+-  layersprites.freedata();
+-  scr_reload_sprites(RL_SCROLLER);
+-}
+-
+-static std::string men_alpha_font(_menusystem *ms)
+-{
+-  std::string txt = _("Font alpha") + " ";
+-
+-  if (ms) {
+-    config.use_alpha_font(!config.use_alpha_font());
+-    reload_font_graphics();
+-  }
+-
+-  if (config.use_alpha_font())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+-static std::string men_alpha_sprites(_menusystem *ms)
+-{
+-  std::string txt = _("Sprites alpha") + " ";
+-
+-  if (ms) {
+-    config.use_alpha_sprites(!config.use_alpha_sprites());
+-    reload_robot_graphics();
+-  }
+-
+-  if (config.use_alpha_sprites())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+-static std::string men_alpha_layer(_menusystem *ms)
+-{
+-  std::string txt = _("Scroller alpha") + " ";
+-
+-  if (ms) {
+-    config.use_alpha_layers(!config.use_alpha_layers());
+-    reload_layer_graphics();
+-  }
+-
+-  if (config.use_alpha_layers())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+-static std::string men_alpha_menu(_menusystem *ms)
+-{
+-  std::string txt = _("Shadowing") + " ";
+-
+-  if (ms) {
+-    config.use_alpha_darkening(!config.use_alpha_darkening());
+-  }
+-
+-  if (config.use_alpha_darkening())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+-static std::string men_waves_menu(_menusystem *ms)
+-{
+-  if (ms) {
+-    switch (key_sdlkey2conv(ms->key, false)) {
+-    case fire_key:
+-      config.waves_type((config.waves_type() + 1) % configuration::num_waves);
+-      break;
+-    case right_key:
+-      config.waves_type(config.waves_type() + 1);
+-      if (config.waves_type() >= configuration::num_waves) config.waves_type(configuration::num_waves - 1);
+-      break;
+-    case left_key:
+-      config.waves_type(config.waves_type() - 1);
+-      if (config.waves_type() < 0) config.waves_type(0);
+-      break;
+-    default: return "";
+-    }
+-  }
+-  switch(config.waves_type()) {
+-  case configuration::waves_nonreflecting: return _("Nonreflecting waves");
+-  case configuration::waves_simple: return _("Simple waves");
+-  case configuration::waves_expensive: return _("Expensive waves");
+-  default: return _("Error");
+-  }
+-}
+-
+-static std::string men_full_scroller(_menusystem *ms)
+-{
+-  if (ms) {
+-    config.use_full_scroller(!config.use_full_scroller());
+-  }
+-  if (config.use_full_scroller()) return _("Complete Scroller");
+-  else return _("2 layers Scoller");
+-}
+-
+-static std::string men_shadows(_menusystem *ms)
+-{
+-  std::string txt = _("Shadows") + " ";
+-
+-  if (ms) {
+-    config.use_shadows(!config.use_shadows());
+-  }
+-
+-  if (config.use_shadows())
+-      txt += fonttagedtagbox;
+-  else
+-      txt += fontemptytagbox;
+-
+-  return txt;
+-}
+-
+-
+-static std::string men_alpha_options(_menusystem *mainmenu) {
+-  static auto s = _("Alpha Options");
+-  if (mainmenu) {
+-
+-    _menusystem *ms = new_menu_system(s, NULL, 0, fontsprites.data(titledata)->h+30);
+-
+-    if (!ms) return "";
+-
+-    ms = add_menu_option(ms, "", men_alpha_font, SDLK_UNKNOWN, MOF_RIGHT);
+-    ms = add_menu_option(ms, "", men_alpha_sprites, SDLK_UNKNOWN, MOF_RIGHT);
+-    ms = add_menu_option(ms, "", men_alpha_layer, SDLK_UNKNOWN, MOF_RIGHT);
+-    ms = add_menu_option(ms, "", men_alpha_menu, SDLK_UNKNOWN, MOF_RIGHT);
+-
+-    ms = add_menu_option(ms, "", NULL);
+-    ms = add_menu_option(ms, _("Back"), NULL);
+-
+-    ms = run_menu_system(ms, mainmenu);
+-
+-    free_menu_system(ms);
+-  }
+-  return s;
+-}
+-
+-static std::string men_options_graphic(_menusystem *mainmenu) {
+-  static auto s = _("Graphics");
+-  if (mainmenu) {
+-
+-    _menusystem *ms = new_menu_system(s, NULL, 0, fontsprites.data(titledata)->h+30);
+-
+-    if (!ms) return "";
+-
+-    ms = add_menu_option(ms, "", men_options_windowed);
+-    ms = add_menu_option(ms, "", men_alpha_options);
+-    ms = add_menu_option(ms, "", men_waves_menu, SDLK_UNKNOWN, MOF_PASSKEYS);
+-    ms = add_menu_option(ms, "", men_full_scroller, SDLK_UNKNOWN);
+-    ms = add_menu_option(ms, "", men_shadows, SDLK_UNKNOWN);
+-
+-    ms = add_menu_option(ms, "", NULL);
+-    ms = add_menu_option(ms, _("Back"), NULL);
+-
+-    ms = run_menu_system(ms, mainmenu);
+-
+-    free_menu_system(ms);
+-  }
+-  return s;
+-}
+-
+ static std::string men_options(_menusystem *mainmenu) {
+   static auto s = _("Options");
+   if (mainmenu) {
+ 
+-    _menusystem *ms = new_menu_system(s, NULL, 0, fontsprites.data(titledata)->h+30);
++    _menusystem *ms = new_menu_system(s, vv_halted ? NULL : men_main_background_proc, 0, fontsprites.data(titledata)->h+30);
+ 
+     if (!ms) return "";
+ 
+-    ms = add_menu_option(ms, "", men_game_options_menu);
+-    ms = add_menu_option(ms, "", run_redefine_menu);
+-    ms = add_menu_option(ms, "", men_options_graphic);
++    if (!vv_halted) ms = add_menu_option(ms, "", game_options_menu_lives, SDLK_UNKNOWN, MOF_PASSKEYS);
++    if (!vv_halted) ms = add_menu_option(ms, "", game_options_menu_speed, SDLK_UNKNOWN, MOF_PASSKEYS);
++    ms = add_menu_option(ms, "", game_options_bonus);
+     ms = add_menu_option(ms, "", men_options_sounds);
+     ms = add_menu_option(ms, "", men_options_music);
+-
+-    ms = add_menu_option(ms, "", NULL);
+     ms = add_menu_option(ms, _("Back"), NULL);
+ 
+     ms = run_menu_system(ms, mainmenu);
+@@ -559,8 +242,8 @@ static void get_hiscores_string(int p, std::string & pos, std::string & points,
+ 
+   hsc_entry(p, buf3, pt, tw);
+ 
+-  pos = std::to_string(p)+".";
+-  points = std::to_string(pt);
++  pos = std::to_string(p + 1)+".";
++  points = pt ? std::to_string(pt) : "-";
+   name = buf3;
+ }
+ 
+@@ -723,7 +406,8 @@ congrats_background_proc(void)
+   if (!line.empty())
+       scr_writetext_center(ypos, line);
+ 
+-  scr_writetext_center(270, _("Please enter your name"));
++  scr_writetext_center(270, _("Your name:"));
++  scr_writetext_center(SCREENHEI - FONTHEI - 20, _("Up, down: a letter   A: done"));
+ }
+ 
+ /* highscores, after the game
+@@ -747,13 +431,11 @@ static void men_highscore(unsigned long pt, int twr) {
+ 
+     std::string name;
+ 
+-#ifndef _WIN32
+-    /* copy the login name into the name entered into the highscore table */
+-    name = getenv("LOGNAME");
+-#endif
++    name = config.player(); key_wait_for_none();      // (who fell with the stick held does not write with it)
+ 
+     while (!men_input(name, SCORENAMELEN-1)) ;
+ 
++    if (!name.empty()) config.player(name);
+     pos = hsc_enter(pt, twr, name);
+   }
+ 
+@@ -780,7 +462,7 @@ main_game_loop()
+       return;
+   }
+ 
+-  tower = lev_tower_passwd_entry(config.curr_password());
++  tower = vv_from < lev_towercount() ? vv_from : 0;
+ 
+   gam_newgame();
+   bns_restart();
+@@ -788,6 +470,7 @@ main_game_loop()
+   do {
+     ttsounds::instance()->startsound(SND_WATER);
+     do {
++      vv_reach(lev_missionname(currentmission), tower);
+       gam_loadtower(tower);
+       scr_settowercolor(lev_towercol_red(), lev_towercol_green(), lev_towercol_blue());
+       ttsounds::instance()->setsoundvol(SND_WATER, 128);
+@@ -833,45 +516,74 @@ men_main_bonusgame_proc(_menusystem *ms)
+ }
+ #endif /* HUNT_THE_FISH */
+ 
++static std::string start_text() { return std::string("") + fontptrleft + " " + _("Start:") + " " + _(lev_missionname(currentmission)) + " " + fontptrright; }
++static std::string from_text() { return std::string("") + fontptrleft + " " + _("First Tower:") + " " + std::to_string(vv_from + 1) + " " + fontptrright; }
++static void start_game() {
++  dcl_update_speed(config.game_speed());
++  snd_musicVolume(MIX_MAX_VOLUME/4);
++  main_game_loop();
++  snd_musicVolume(MIX_MAX_VOLUME);
++  dcl_update_speed(MENU_DCLSPEED);
++  vv_from = vv_reached(lev_missionname(currentmission));
++}
++
+ static std::string
+ men_main_startgame_proc(_menusystem *ms)
+ {
+   if (ms) {
+     int missioncount = lev_missionnumber();
+     switch (key_sdlkey2conv(ms->key, false)) {
+-    case fire_key:
+-      dcl_update_speed(config.game_speed());
+-      snd_musicVolume(MIX_MAX_VOLUME/4);
+-      main_game_loop();
+-      snd_musicVolume(MIX_MAX_VOLUME);
+-      dcl_update_speed(MENU_DCLSPEED);
+-      break;
+-    case right_key: currentmission = (currentmission + 1) % missioncount; break;
+-    case left_key: currentmission = (currentmission + missioncount - 1) % missioncount; break;
++    case fire_key: start_game(); break;
++    case right_key: currentmission = (currentmission + 1) % missioncount; vv_from = vv_reached(lev_missionname(currentmission)); break;
++    case left_key: currentmission = (currentmission + missioncount - 1) % missioncount; vv_from = vv_reached(lev_missionname(currentmission)); break;
+     default: return "";
+     }
++    ms->moption[1].oname = from_text();
+   }
+-
+-  return std::string("") + fontptrleft + " " + _("Start:") + " " + _(lev_missionname(currentmission)) + " " + fontptrright;
++  return start_text();
+ }
+ 
++/* any tower he has once stood on may be the first */
+ static std::string
+-men_main_highscore_proc(_menusystem *ms)
++men_main_from_proc(_menusystem *ms)
+ {
+   if (ms) {
+-    show_scores();
++    int n = vv_reached(lev_missionname(currentmission)) + 1;
++    switch (key_sdlkey2conv(ms->key, false)) {
++    case fire_key: start_game(); break;
++    case right_key: vv_from = (vv_from + 1) % n; break;
++    case left_key: vv_from = (vv_from + n - 1) % n; break;
++    default: return "";
++    }
+   }
+-  return _("Highscores");
++  return from_text();
+ }
+ 
+ static std::string
+-men_main_leveleditor_proc(_menusystem *ms)
++men_main_howto_proc(_menusystem *ms)
+ {
+   if (ms) {
+-    le_edit();
++    static const char *say[] = { "Climb each tower to its last door", "before the time runs out.", "", "Left, right: walk", "Up: through a door", "Up, down: ride a lift", "A: throw a snowball", "A while walking: jump", "", "START: a rest" };
++    key_readkey();
++    do {
++      scr_blit_center(restsprites.data(menupicture));
++      scr_darkenscreen();
++      for (int i = 0; i < SIZE(say); i++) scr_writetext_center(30 + i * 42, say[i]);
++      scr_swap();
++      dcl_wait();
++    } while (!key_keypressed((ttkey)(fire_key | break_key)));
+     (void)key_sdlkey();
+   }
+-  return _("Level Editor");
++  return _("How to Play");
++}
++
++static std::string
++men_main_highscore_proc(_menusystem *ms)
++{
++  if (ms) {
++    show_scores();
++  }
++  return _("Highscores");
+ }
+ 
+ static std::string
+@@ -964,20 +676,21 @@ void men_main() {
+ 
+   if (!ms) return;
+ 
+-  ms = set_menu_system_timeproc(ms, 200, men_main_timer_proc);
++  ms = set_menu_system_timeproc(ms, 600, men_main_timer_proc);
+ 
++  vv_from = vv_reached(lev_missionname(currentmission));
+   ms = add_menu_option(ms, "", men_main_startgame_proc, SDLK_s, MOF_PASSKEYS);
++  ms = add_menu_option(ms, "", men_main_from_proc, SDLK_UNKNOWN, MOF_PASSKEYS);
+   ms = add_menu_option(ms, "", NULL);
+   ms = add_menu_option(ms, "", men_main_highscore_proc, SDLK_h);
++  ms = add_menu_option(ms, "", men_main_howto_proc);
+   ms = add_menu_option(ms, "", men_options, SDLK_o);
+-  ms = add_menu_option(ms, "", men_main_leveleditor_proc, SDLK_e);
+ #ifdef HUNT_THE_FISH
+   ms = add_menu_option(ms, "", men_main_bonusgame_proc);
+ #endif
+-  ms = add_menu_option(ms, "", NULL);
+   ms = add_menu_option(ms, _("Quit"), NULL, SDLK_q);
+ 
+-  ms->wraparound = true;
++  ms->wraparound = ms->stays = true;
+ 
+   ms = run_menu_system(ms, 0);
+ 
+@@ -987,6 +700,7 @@ void men_main() {
+ bool men_game() {
+   _menusystem *ms;
+   bool do_quit;
++  vv_halted = true;
+   int  speed = dcl_update_speed(MENU_DCLSPEED);
+ 
+   ms = new_menu_system("", NULL, 0, fontsprites.data(titledata)->h + 30);
+@@ -1003,6 +717,7 @@ bool men_game() {
+   ms = run_menu_system(ms, 0);
+ 
+   do_quit = ms->mstate != 0;
++  vv_halted = false;
+ 
+   free_menu_system(ms);
+ 
+diff --git a/src/menusys.cc b/src/menusys.cc
+index 057e652..31222b9 100644
+--- a/src/menusys.cc
++++ b/src/menusys.cc
+@@ -23,8 +23,12 @@
+ #include "configuration.h"
+ #include "keyb.h"
+ 
++#include "vv.h"
++
+ #include <utility>
+ 
++bool vv_halted = false;
++
+ static menubg_callback_proc menu_background_proc = nullptr;
+ 
+ void set_men_bgproc(menubg_callback_proc proc) {
+@@ -62,7 +66,7 @@ _menusystem *new_menu_system(const std::string & title, menuopt_callback_proc pr
+     ms->mproc = pr;
+     ms->maxoptlen = molen;
+     ms->exitmenu = false;
+-    ms->wraparound = false;
++    ms->wraparound = ms->stays = false;
+     ms->curr_mtime = ms->hilited = 0;
+     ms->ystart = ystart;
+     ms->key = SDLK_UNKNOWN;
+@@ -259,7 +263,6 @@ _menusystem *
+ run_menu_system(_menusystem *ms, _menusystem *parent)
+ {
+   Uint16 x,y;
+-  ttkey bttn;
+   bool stolen = false;
+ 
+   if (!ms) return ms;
+@@ -275,7 +278,6 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+   do {
+ 
+     stolen = false;
+-    bttn = no_key;
+     x = y = 0;
+ 
+     ms->key = SDLK_UNKNOWN;
+@@ -292,9 +294,8 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+       ms->hilited = ms->opt_steal_control;
+       stolen = true;
+     } else {
+-      if (!config.fullscreen() && !key_mouse(&x, &y, &bttn) && bttn)
+-        ms->key = key_conv2sdlkey(bttn, false);
+-      else ms->key = key_sdlkey();
++      ms->key = key_sdlkey();
++      if (ms->key == VV_START) ms->key = vv_halted ? SDLK_ESCAPE : SDLK_RETURN;
+     }
+ 
+     draw_menu_system(ms, x, y);
+@@ -314,6 +315,7 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+       if ((((ms->moption[ms->hilited].oflags & MOF_PASSKEYS)) || stolen) &&
+           (ms->moption[ms->hilited].oproc) && ((ms->key != SDLK_UNKNOWN) || stolen)) {
+         menu_system_caller(ms);
++        config.save();
+       }
+       if (!stolen) {
+         switch (key_sdlkey2conv(ms->key, false)) {
+@@ -323,10 +325,9 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+               ms->hilited = (ms->hilited + 1) % ms->moption.size();
+             } while (ms->moption[ms->hilited].oname.empty());
+           } else {
+-            if (cmp_less(ms->hilited, ms->moption.size())) {
+-              ms->hilited++;
+-              if (ms->moption[ms->hilited].oname.empty()) ms->hilited++;
+-            }
++            int to = ms->hilited + 1;
++            while (cmp_less(to, ms->moption.size()) && ms->moption[to].oname.empty()) to++;
++            if (cmp_less(to, ms->moption.size())) ms->hilited = to;
+           }
+           break;
+         case up_key:
+@@ -336,16 +337,9 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+               if (ms->hilited < 0) ms->hilited = ms->moption.size() - 1;
+             } while (ms->moption[ms->hilited].oname.empty());
+           } else {
+-            int tmpz = ms->hilited;
+-            if (ms->hilited > 0) {
+-              do {
+-                if (ms->hilited < 0) {
+-                  ms->hilited = tmpz;
+-                  break;
+-                }
+-                ms->hilited--;
+-              } while (ms->moption[ms->hilited].oname.empty());
+-            }
++            int to = ms->hilited - 1;
++            while (to >= 0 && ms->moption[to].oname.empty()) to--;
++            if (to >= 0) ms->hilited = to;
+           }
+           break;
+         case fire_key:
+@@ -358,10 +352,13 @@ run_menu_system(_menusystem *ms, _menusystem *parent)
+               auto olen = scr_textlength(tmpbuf);
+               if (ms->maxoptlen < olen) ms->maxoptlen = olen;
+             }
++            config.save();
+             break;
+           }
+-          [[fallthrough]];
+-        case break_key : ms->exitmenu = true; break;
++          ms->exitmenu = true; break;
++        case break_key :
++          if (ms->stays) ms->hilited = ms->moption.size() - 1; else ms->exitmenu = true;
++          break;
+         default:
+           break;
+         }
+@@ -377,13 +374,13 @@ void men_info(const std::string & s, long timeout, int fire) {
+     if (menu_background_proc) (*menu_background_proc) ();
+     scr_writetext_center((SCREENHEI / 5), s);
+     if (fire)
+-      scr_writetext_center((SCREENHEI / 5) + 2 * FONTHEI, (fire == 1) ? _("Press fire") : _("Press space"));
++      scr_writetext_center((SCREENHEI / 5) + 2 * FONTHEI, _("A: go on"));
+     scr_swap();
+     dcl_wait();
+     if (timeout > 0) timeout--;
+     if (!timeout) ende = true;
+     else if ((fire == 2) && (key_chartyped() == ' ')) ende = true;
+-    else if ((fire != 2) && key_keypressed(fire_key)) ende = true;
++    else if ((fire != 2) && key_keypressed((ttkey)(fire_key | break_key))) ende = true;
+   } while (!ende);
+   (void)key_sdlkey();
+ }
+@@ -465,22 +462,21 @@ bool men_input(std::string & origs, int max_len, int xpos, int ypos, const std::
+   switch (sdlinp) {
+   case SDLK_RIGHT: if ((unsigned)pos < s.size()) pos++; break;
+   case SDLK_LEFT: if (pos > 0) pos--; break;
+-  case SDLK_ESCAPE:if (!s.empty()) {
+-    s.clear();
+-    pos = 0;
+-    restore_origs = false;
+-  } else {
+-    restore_origs = true;
+-    ende = true;
++  case SDLK_UP: case SDLK_DOWN: {      // (a pad writes: this letter, or the first of a new place)
++    int by = sdlinp == SDLK_UP ? 1 : -1;
++    if ((unsigned)pos < s.size()) s.replace(pos, 1, vv_letter(s[pos], by));
++    else if (s.size() < (unsigned)max_len) s += vv_letter(0, by);
+   }
+   break;
++  case VV_START:
+   case SDLK_RETURN: restore_origs = false; copy_origs = true; ende = true;
+   break;
+   case SDLK_DELETE:
+-    if (s.size() >= (unsigned)pos) {
++    if (s.size() > (unsigned)pos) {
+       s.erase(s.begin()+pos);
+     }
+     break;
++  case SDLK_ESCAPE:
+   case SDLK_BACKSPACE:
+     if (pos > 0) {
+       if (pos <= max_len) {
+diff --git a/src/menusys.h b/src/menusys.h
+index c0cfa45..c7d629c 100644
+--- a/src/menusys.h
++++ b/src/menusys.h
+@@ -63,6 +63,9 @@ typedef struct {
+ } _menuoption;
+ 
+ 
++/* a game is under way behind this menu: START goes back to it */
++extern bool vv_halted;
++
+ typedef struct _menusystem {
+    std::string title;     /* title of the menu */
+    std::vector<_menuoption> moption;
+@@ -75,6 +78,7 @@ typedef struct _menusystem {
+    int maxoptlen;                /* longest option name length, in pixels.
+                                   * the hilite bar is slightly longer than this
+                                   */
++   bool stays;                   /* if true, B only goes to its last line (Quit) */
+    bool exitmenu;                /* if true, the menu exits */
+    bool wraparound;              /* if true, the hilite bar wraps around */
+    int ystart;                   /* y pos where this menu begins, in pixels */
+diff --git a/src/screen.cc b/src/screen.cc
+index eb18543..994a4ae 100644
+--- a/src/screen.cc
++++ b/src/screen.cc
+@@ -29,6 +29,7 @@
+ #include "decl.h"
+ #include "keyb.h"
+ #include "configuration.h"
++#include "vv.h"
+ 
+ static SDL_Surface *display = nullptr;
+ static SDL_Window *sdlWindow = nullptr;
+@@ -183,6 +184,7 @@ Uint16 scr_loadsprites(spritecontainer *spr, archive::file * fi, int num, int w,
+ 
+   for (int t = 0; t < num; t++) {
+     z = SDL_CreateRGBSurface(0, w, h, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
++    if (!sprite) SDL_SetSurfaceBlendMode(z, SDL_BLENDMODE_NONE);
+ 
+     if (sprite & !use_alpha)
+       SDL_SetColorKey(z, SDL_TRUE, SDL_MapRGB(z->format, 1, 1, 1));
+@@ -233,6 +235,7 @@ static Uint16 scr_gensprites(spritecontainer *spr, int num, int w, int h, bool s
+ 
+   for (int t = 0; t < num; t++) {
+     z = SDL_CreateRGBSurface(0, w, h, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
++    if (!sprite) SDL_SetSurfaceBlendMode(z, SDL_BLENDMODE_NONE);
+ 
+     if (sprite & !use_alpha)
+       /* SDL_RLEACCEL is not allowed here, because we need to edit the data later
+@@ -644,10 +647,9 @@ static void setupDisplay(int width, int height)
+   if (w % 2) w++;
+ 
+   if (w > 1280) w = 1280;
+-  if (w < 640) w = SCREENWID;
+-
+-  SDL_RenderSetLogicalSize(sdlRenderer, w, SCREENHEI);
+ 
++  SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
++  if (w < 854) SDL_RenderSetLogicalSize(sdlRenderer, w = 854, SCREENHEI);      // (an old television has it between two bars)
+   sdlTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, SCREENHEI);
+   display = SDL_CreateRGBSurface(0, w, SCREENHEI, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+ 
+@@ -659,24 +661,11 @@ void scr_reinit() {
+ 
+   doneWindow();
+ 
+-  SDL_CreateWindowAndRenderer(SCREENWID, SCREENHEI, config.fullscreen() ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0, &sdlWindow, &sdlRenderer);
+-  SDL_SetWindowMinimumSize(sdlWindow, 640, 480);
+-  SDL_SetWindowTitle(sdlWindow, "Nebulus");
+-  SDL_SetWindowResizable(sdlWindow, SDL_TRUE);
++  SDL_CreateWindowAndRenderer(1280, 720, SDL_WINDOW_FULLSCREEN_DESKTOP, &sdlWindow, &sdlRenderer);
++  SDL_SetWindowTitle(sdlWindow, "Tower Toppler");
+ 
+   int width; int height;
+-  SDL_GetWindowSize(sdlWindow, &width, &height);
+-
+-  setupDisplay(width, height);
+-}
+-
+-void scr_resize_event(int width, int height)
+-{
+-  if (display)
+-  {
+-    SDL_FreeSurface(display);
+-    SDL_DestroyTexture(sdlTexture);
+-  }
++  SDL_GetRendererOutputSize(sdlRenderer, &width, &height);
+ 
+   setupDisplay(width, height);
+ }
+@@ -783,106 +772,13 @@ static void putbattlement(long angle, long height) {
+ 
+ static void putwater(long height) {
+ 
+-  static const char simple_waves[] = {
+-    4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6,
+-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+-    7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4,
+-    4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1,
+-    1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+-    0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
+-    3, 3 };
+-
+   static int wavetime = 0;
+ 
+   height *= 4;
+ 
+   if (height < (SCREENHEI / 2)) {
+ 
+-    switch(config.waves_type()) {
+-
+-    case configuration::waves_expensive:
+-      {
+-        int source_line = (SCREENHEI / 2) + height - 1;
+-
+-        Uint8 buffer[4] = {0,0,0,0};
+-
+-        for (int y = 0; y < (SCREENHEI / 2) - height; y++) {
+-
+-          Uint8 * target = (Uint8*)display->pixels + ((SCREENHEI/2) + height + y) * display->pitch;
+-
+-          for (int x = 0; x < SCREENWID; x++) {
+-            Sint16 dx = waves[(x+y+12*wavetime) & 0x7f] + waves[(2*x-y+11*wavetime) & 0x7f];
+-            Sint16 dy = waves[(x-y+13*wavetime) & 0x7f] + waves[(2*x-3*y-14*wavetime) & 0x7f];
+-
+-            dx = dx * y / (SCREENHEI/2);
+-            dy = dy * y / (SCREENHEI/2);
+-
+-            if ((x+dx < 0) || (x+dx > SCREENWID) || (source_line+dy < 0))
+-              memcpy(target, &buffer, display->format->BytesPerPixel);
+-            else
+-              memcpy(target, (Uint8*)display->pixels +
+-                     (x+dx) * display->format->BytesPerPixel +
+-                     (source_line+dy) * display->pitch, display->format->BytesPerPixel);
+-
+-            target += display->format->BytesPerPixel;
+-          }
+-          scr_putbar(0, (SCREENHEI/2) + height + y, SCREENWID, 1, 0, 0, y, 128);
+-          source_line --;
+-        }
+-      }
+-      break;
+-    case configuration::waves_simple:
+-      {
+-        int horizontal_shift;
+-
+-        scr_putbar(0, (SCREENHEI / 2) + height, 10,  (SCREENHEI / 2) - height, 0, 0, 0, 255);
+-        scr_putbar(SCREENWID-10, (SCREENHEI / 2) + height, 10,  (SCREENHEI / 2) - height, 0, 0, 0, 255);
+-
+-        for (int y = 0; y < (SCREENHEI / 2) - height; y++) {
+-
+-          int target_line = (SCREENHEI / 2) + height + y;
+-          int source_line = (SCREENHEI / 2) + height - y - 1 - simple_waves[(wavetime * 4 + y * 2) & 0x7f];
+-          if (source_line < 0)
+-            source_line = 0;
+-
+-          int z = simple_waves[(wavetime*5 + y) & 0x7f];
+-          if (abs(z - 4) > y) {
+-            if (z < 4)
+-              horizontal_shift = 4 - y;
+-            else
+-              horizontal_shift = 4 + y;
+-          } else {
+-            horizontal_shift = z;
+-          }
+-
+-          SDL_Rect r1;
+-          SDL_Rect r2;
+-
+-          r1.w = r2.w = SCREENWID;
+-          r1.h = r2.h = 1;
+-
+-          r2.y = target_line;
+-          r1.y = source_line;
+-
+-          if (horizontal_shift > 0) {
+-            r1.x = horizontal_shift;
+-            r2.x = 0;
+-          } else {
+-            r1.x = 0;
+-            r2.x = -horizontal_shift;
+-          }
+-
+-          SDL_BlitSurface(display, &r1, display, &r2);
+-          scr_putbar(0, target_line, SCREENWID, 1, 0, 0, y, 128);
+-
+-        }
+-      }
+-      break;
+-    case configuration::waves_nonreflecting:
+-      for (int y = 0; y < (SCREENHEI / 2) - height; y++)
+-        scr_putbar(0, SCREENHEI/2 + height + y, SCREENWID, 1, 0, 0, 30 + y/2, 255);
+-      break;
+-    }
++    vv_water(display, SCREENHEI / 2 + height, waves, wavetime);
+   }
+ 
+   wavetime++;
+@@ -958,21 +854,7 @@ void scr_putbar(int x, int y, int br, int h, Uint8 colr, Uint8 colg, Uint8 colb,
+ 
+   if (alpha != 255) {
+ 
+-    SDL_Surface *s = SDL_CreateRGBSurface(0, br, h, 32,
+-                                          display->format->Rmask, display->format->Gmask,
+-                                          display->format->Bmask, display->format->Amask);
+-
+-    SDL_Rect r;
+-    r.w = br;
+-    r.h = h;
+-    r.x = 0;
+-    r.y = 0;
+-
+-    SDL_FillRect(s, &r, SDL_MapRGBA(s->format, colr, colg, colb, alpha));
+-
+-    scr_blit(s, x, y);
+-
+-    SDL_FreeSurface(s);
++    vv_bar(display, x, y, br, h, colr, colg, colb, alpha);
+ 
+   } else {
+ 
+@@ -996,15 +878,6 @@ scr_putrect(int x, int y, int br, int h, Uint8 colr, Uint8 colg, Uint8 colb, Uin
+ 
+ /* exchange active and inactive page */
+ void scr_swap(void) {
+-  if (!tt_has_focus)
+-  {
+-      scr_darkenscreen();
+-      SDL_UpdateTexture(sdlTexture, NULL, display->pixels, display->pitch);
+-      SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
+-      SDL_RenderPresent(sdlRenderer);
+-      wait_for_focus();
+-  }
+-
+   SDL_UpdateTexture(sdlTexture, NULL, display->pixels, display->pitch);
+   SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
+   SDL_RenderPresent(sdlRenderer);
+@@ -1384,37 +1257,10 @@ static void drawdarkenedRobot(int nr, int x, int y, int depth)
+ {
+     auto obj = objectsprites.data(nr);
+ 
+-    // create copy of obj
+-    // overdraw that one with a different surface that is black
+-    // and translucent to darken it and finally blit
+-    // that object
+-    auto obj2 = SDL_CreateRGBSurface(0, obj->w, obj->h, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+-    SDL_Surface *s = SDL_CreateRGBSurface(0, obj->w, obj->h, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+-
+-    SDL_SetSurfaceBlendMode(obj, SDL_BLENDMODE_NONE);
+-    SDL_BlitSurface(obj, nullptr, obj2, nullptr);
+-    SDL_SetSurfaceBlendMode(obj, SDL_BLENDMODE_BLEND);
+-
+-    SDL_Rect r;
+-
+-    r.w = obj2->w;
+-    r.h = obj2->h;
+-    r.x = 0;
+-    r.y = 0;
+-
+-    SDL_FillRect(s, &r, SDL_MapRGBA(s->format, 255-depth, 255-depth, 255-depth, depth));
+-
+-    SDL_SetSurfaceBlendMode(s, SDL_BLENDMODE_MOD);
+-
+-    SDL_BlitSurface(s, nullptr, obj2, nullptr);
+-
+-    r.x = x;
+-    r.y = y;
+-
+-    SDL_BlitSurface(obj2, nullptr, display, &r);
+-
+-    SDL_FreeSurface(s);
+-    SDL_FreeSurface(obj2);
++    // (darker the further round the tower it is)
++    if (config.use_shadows()) SDL_SetSurfaceColorMod(obj, 255-depth, 255-depth, 255-depth);
++    scr_blit(obj, x, y);
++    if (config.use_shadows()) SDL_SetSurfaceColorMod(obj, 255, 255, 255);
+ }
+ 
+ static void putcase_editor(unsigned char w, long x, long h, int state, int depth) {
+@@ -2120,9 +1966,6 @@ void scr_drawall(long vert,
+ 
+   draw_data(time, flags);
+ 
+-  if (dcl_wait_overflow())
+-    scr_putbar(0, 0, 5, 5, 255, 0, 0, 255);
+-
+   boxstate = (boxstate + 1) & 0xf;
+ }
+ 
+diff --git a/src/screen.h b/src/screen.h
+index 75562eb..cec33e7 100644
+--- a/src/screen.h
++++ b/src/screen.h
+@@ -144,8 +144,5 @@ void scr_draw_torpedo(long vert, long x);
+ /* returns the number of robots in the currently loaded data set */
+ Uint8 scr_numrobots(void);
+ 
+-// the window has been resized to the given dimensions
+-void scr_resize_event(int width, int height);
+-
+ #endif
+ 
+diff --git a/src/soundsys.cc b/src/soundsys.cc
+index ddd5329..a057f63 100644
+--- a/src/soundsys.cc
++++ b/src/soundsys.cc
+@@ -20,11 +20,17 @@
+ #include "soundsys.h"
+ #include "archi.h"
+ 
++#include <algorithm>
++
++/* (its song and sounds fill the whole range by themselves, and clip together) */
++static int loud(int v) { return v * 7 / 16; }
++
+ ttsounds::ttsounds(void)
+ {
+   useSound = false;
+   debugprintf(9, "ttsounds::ttsounds\n");
+   title = 0;
++  musicVolume = musicGoal = MIX_MAX_VOLUME;
+ }
+ 
+ ttsounds::~ttsounds(void)
+@@ -64,7 +70,7 @@ void ttsounds::play(void)
+       if (s.play)
+       {
+           s.channel = Mix_PlayChannel(-1, s.sound, s.loops);
+-          Mix_Volume(s.channel, s.volume);
++          if (s.channel != -1) Mix_Volume(s.channel, loud(s.volume));
+           s.play = false;
+       }
+   debugprintf(9,"ttsounds::play()\n");
+@@ -81,7 +87,7 @@ void ttsounds::stopsound(size_t snd)
+     if (snd < sounds.size()) {
+       if (sounds[snd].channel != -1)
+       {
+-        Mix_HaltChannel(sounds[snd].channel);
++        if (Mix_GetChunk(sounds[snd].channel) == sounds[snd].sound) Mix_HaltChannel(sounds[snd].channel);
+         sounds[snd].channel = -1;
+       }
+       sounds[snd].play = false;
+@@ -103,9 +109,9 @@ void ttsounds::setsoundvol(size_t snd, int vol)
+ {
+   if (useSound) {
+     if (snd < sounds.size()) {
+-      if (sounds[snd].channel != -1) {
++      if (sounds[snd].channel != -1 && Mix_GetChunk(sounds[snd].channel) == sounds[snd].sound) {
+ 
+-        Mix_Volume(sounds[snd].channel, vol);
++        Mix_Volume(sounds[snd].channel, loud(vol));
+ 
+       }
+       sounds[snd].volume = vol;
+@@ -133,7 +139,7 @@ void ttsounds::opensound(void)
+         return;
+     }
+ 
+-    if (Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, 1024) < 0)
++    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 1024) < 0)
+     {
+         debugprintf(0, "Could not open audio, muting.\n");
+         SDL_QuitSubSystem(SDL_INIT_AUDIO);
+@@ -147,7 +153,8 @@ void ttsounds::closesound(void)
+ {
+     if (!useSound) return;
+ 
+-    while (Mix_Playing(-1)) dcl_wait();
++    stopmusic();
++    Mix_HaltChannel(-1);
+ 
+     Mix_CloseAudio();
+     SDL_QuitSubSystem(SDL_INIT_AUDIO);
+@@ -163,8 +170,9 @@ void ttsounds::playmusic(const std::string & fname)
+ 
+     if (get_data_file_path(fname, f)) {
+         title = Mix_LoadMUS(f.c_str());
+-        Mix_PlayMusic(title, -1);
+-        musicVolume = MIX_MAX_VOLUME;
++        if (title) Mix_PlayMusic(title, -1);
++        musicVolume = musicGoal = MIX_MAX_VOLUME;
++        Mix_VolumeMusic(loud(musicVolume));
+     }
+ }
+ 
+@@ -174,31 +182,18 @@ void ttsounds::stopmusic(void)
+ 
+     if (title)
+     {
+-        Mix_FadeOutMusic(1000);
+-
+-        while (Mix_FadingMusic() != MIX_NO_FADING)
+-            dcl_wait();
++        Mix_HaltMusic();
++        Mix_FreeMusic(title);
++        title = nullptr;
+     }
+ }
+ 
+-void ttsounds::fadeToVol(int vol)
++void ttsounds::fadeToVol(int vol) { musicGoal = vol; }
++
++void ttsounds::fade(void)
+ {
+-    if (!title) return;
++    if (!useSound || !title || musicVolume == musicGoal) return;
+ 
+-    while (musicVolume != vol)
+-    {
+-        if (musicVolume > vol) {
+-            musicVolume -= 4;
+-            if (musicVolume < vol)
+-                musicVolume = vol;
+-        } else {
+-            musicVolume += 4;
+-            if (musicVolume > vol)
+-                musicVolume = vol;
+-        }
+-
+-        Mix_VolumeMusic(musicVolume);
+-        dcl_wait();
+-    }
++    musicVolume = musicVolume > musicGoal ? std::max(musicVolume - 6, musicGoal) : std::min(musicVolume + 6, musicGoal);
++    Mix_VolumeMusic(loud(musicVolume));
+ }
+-
+diff --git a/src/soundsys.h b/src/soundsys.h
+index 3b9c0f7..225a1f5 100644
+--- a/src/soundsys.h
++++ b/src/soundsys.h
+@@ -49,6 +49,7 @@ public:
+   void playmusic(const std::string & file); //start playing a background music
+   void stopmusic(void);            // stop playing the background music
+   void fadeToVol(int vol);
++  void fade(void);                 // a step of it: with every turn
+ 
+   /* tries to open and initialize the sound device */
+   void opensound(void);
+@@ -71,7 +72,7 @@ private:
+   std::vector<ttsnddat> sounds;
+ 
+   Mix_Music * title;
+-  int musicVolume;
++  int musicVolume, musicGoal;
+ 
+   static class ttsounds *inst;
+ 

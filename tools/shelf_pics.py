@@ -75,6 +75,16 @@ def meritous():      # (its name in its own blue over a room full of shadows; Me
     c = Image.composite(tint(t), a, g.resize((1280, 720))); w = cut(shot('3'), 197, 44, 862)
     r = Image.new('L', (128, 128), 40); q = src('src/dat/i/tileset.png').convert('L').crop((33 * 32, 0, 34 * 32, 32)); [r.paste(q, (x, y)) for x in range(0, 128, 32) for y in range(0, 128, 32)]; z = src('src/dat/i/inrange.png').convert('L'); r.paste(z, (0, 0), z.point(lambda v: 255 * (0 < v < 250)))
     h = src('src/dat/i/player.png').convert('L').crop((0, 24, 16, 48)); r = r.resize((512, 512), Image.NEAREST); h = h.resize((192, 288), Image.NEAREST); r.paste(h, (160, 112), h.point(lambda v: 255 * (v > 0))); return c, w, tint(r)
+def toppler():      # (its towers by moonlight, its name and its hero, larger than it draws him; a tower close by; his face)
+    import struct, zlib
+    d = open(f'build/shelf/{G}/toppler.dat', 'rb').read(); p = 1; one = {}
+    for i in range(d[0]): e = d.index(0, p); at, _, n = struct.unpack('<III', d[e + 1:e + 13]); one[d[p:e].decode()] = d[at:at + n]; p = e + 13
+    def pic(f, w, h, i=0, alpha=2):      # the i-th picture of a file of them behind one palette
+        b = zlib.decompress(one[f]); c = 3 * b[0] + 4; q = c + i * w * h * alpha; q = b[q:q + w * h * alpha]; m = Image.frombytes('P', (w, h), q[::alpha]); m.putpalette(b[1:c]); m = m.convert('RGBA')
+        if alpha == 2: m.putalpha(Image.frombytes('L', (w, h), q[1::2]))
+        return m
+    a = pic('menu.dat', 1280, 480, alpha=1).convert('RGB').crop((250, 0, 1050, 450)).resize((1280, 720), Image.LANCZOS); a = ImageEnhance.Brightness(a).enhance(1.25); n = pic('titles.dat', 800, 90); n = n.crop(n.getchannel('A').getbbox()); n = n.convert('RGBa').resize((1180, n.height * 1180 // n.width), Image.LANCZOS).convert('RGBA'); a.paste(n, (50, 26), n); over(a, pic('dude.dat', 40, 40, 0), 1090, 560, 7)
+    w = shot('1').crop((404, 170, 1304, 676)).resize((1280, 720), Image.LANCZOS); o = shot('1').crop((720, 130, 960, 370)).resize((640, 640), Image.LANCZOS); return a, w, over(dim(o, .8), pic('dude.dat', 40, 40, 11), 320, 330, 13)
 def kobodeluxe():      # (its name, filled as its title fills it, over a fortress; its ship, larger, before another)
     g = lambda n: src(f'src/data/gfx/{n}.png'); up = lambda a, w, h: a.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA'); part = lambda n, y: up(shot(n).crop((138, y, 570, y + 243)), 1280, 720).convert('RGB')
     def put(im, a, x, y): im.paste(a, (x - a.width // 2, y - a.height // 2), a)
@@ -203,9 +213,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe') or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
