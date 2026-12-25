@@ -30,6 +30,14 @@ def supertux():
     i = src('src/data/images/engine/icons/supertux-256x256.png'); r = Image.new('RGB', (300, 300), (112, 166, 236)); r.paste(i, (22, 22), i); return a, f, r
 def cromag(): t = src('src/Data/Images/TitleScreen.jpg').convert('RGB').resize((1920, 1440), Image.LANCZOS); return cut(t, 230, 0, 1480), cut(shot('off'), 330, 40, 1440), cut(t, 580, 20, 740, 740)
 def bugdom(): t = shot('logo'); return cut(t, 60, 20, 1860), cut(shot('roll'), 300, 142, 1420), cut(t, 620, 520, 400, 400)
+MAEL = ((200, 640, 360, 7), (500, 210, 190, 5), (505, 1060, 560, 6), (508, 330, 600, 4), (404, 960, 130, 4), (1205, 1110, 330, 4), (900, 150, 430, 4), (1700, 860, 640, 4), (800, 540, 120, 3), (2002, 700, 610, 3))
+def maelstrom():      # (its name out of its own data over a sky set with its own rocks, prizes and ships, three times their size)
+    def sky(dim_, *l):
+        a = Image.new('RGB', (1280, 720)); d = ImageDraw.Draw(a); r = 7
+        for i in range(260): r = (r * 1103515245 + 12345) & 0x7fffffff; x = r >> 8 & 2047; r = (r * 1103515245 + 12345) & 0x7fffffff; y = r >> 8 & 1023; v = 60 + (r >> 20 & 127); d.rectangle((x, y, x + 2, y + 2), (v, v, v + 40 if v < 160 else v))
+        for n, x, y, k in l: b = src(f'src/Data/Sprites/icl8#{n}.png'); over(a, b, x, y, k)
+        return dim(a, dim_)
+    L = MAEL; n = src('src/Data/Images/Maelstrom_Titles#129.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((n.width * 4, n.height * 4), Image.LANCZOS); a = sky(.4, *L); b = Image.new('RGB', (1280, 720)); b.paste(n, ((1280 - n.width) // 2, 74), n); a = ImageChops.lighter(a, b); w = sky(1, *L); return a, w, w.crop((440, 160, 840, 560))
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
 def otto(): t = shot('again'); return cut(t, 235, 0, 1640), cut(shot('land'), 0, 0, 1920), cut(t, 766, 385, 540, 540)
 def surge(): t = shot('title'); [t.paste(t.getpixel((620, 20)), q) for q in ((0, 20, 450, 82), (1490, 20, 1920, 126))]; return cut(t, 105, 10, 1710), cut(shot('fast'), 440, 330, 1330), cut(t, 720, 120, 480, 480)
