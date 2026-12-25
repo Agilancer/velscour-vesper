@@ -1,0 +1,11 @@
+title=Tux Football
+by=Jason Wood, Christoph Brill
+about=Football as it was played on home computers: seen from above, fast, and with a ball that bends in the air. Thirty national teams, friendly matches and a cup, tackles, corners, penalties, and every goal seen again. One to four players, with each other or against each other.
+players=1-4
+licence=GPL 2 or later
+from=tuxfootball.sourceforge.net
+order=23
+needs=0.5.0
+exec=exec ./tuxfootball
+tint=1c6a34
+with=stage
