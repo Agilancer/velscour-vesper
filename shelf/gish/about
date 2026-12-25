@@ -1,0 +1,10 @@
+title=FreeGish
+by=Cryptic Sea and the FreeGish project
+about=You are a ball of tar. Stick to walls, grow slick, grow heavy, squeeze through and smash down. Seven levels alone or together, and versus: sumo, football, races and duels.
+players=One to four players
+licence=Code GPL-2.0 or later, art and levels CC BY-SA 3.0, songs CC0 and CC BY (see licences)
+from=github.com/freegish/freegish
+order=30
+tint=3a3a30
+exec=exec ./gish
+needs=0.5.0

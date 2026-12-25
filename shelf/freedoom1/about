@@ -1,0 +1,10 @@
+title=Freedoom: Phase 1
+by=The Freedoom project
+about=The free Doom: four episodes of corridors, demons and shotguns with pictures, monsters and music all of their own.
+players=One player
+licence=Levels, pictures and sound BSD-3-Clause; the engine, Chocolate Doom, GPL-2.0
+from=github.com/freedoom/freedoom
+order=20
+tint=a02818
+exec=exec sh play.sh freedoom1
+needs=0.5.0

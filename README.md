@@ -66,6 +66,12 @@ instead, and has *See it now*.
 *Settings, Sound, Choose each of the console's sounds*: moving about, choosing, going back, what cannot be done, opening a page, starting a game, turning off, switching on. Each can keep its
 own, have one of about seventy out of the games, or none; you hear each as you come to it. For sounds of **your own**, make a folder named `sounds` on the card's small part (`VESPER`) with a computer and put `.wav` files in it.
 
+## More games
+
+*More games*, the first card under the tiles, is a shelf of free games you can have or leave: rabbits that land on each other's heads for four players, beach volleyball, worms with bazookas, two whole Freedooms, a haunted abbey, a long adventure with a
+sword. A fetches one, and it stands among your tiles when it is here; Y puts it back; START gets them all. You can go on playing and choosing while they come. New ones appear there by themselves, with no update of the console. Who made each, and on what
+terms, stands beside it ([docs/SHELF.md](docs/SHELF.md)).
+
 ## The Web Player
 
 It opens from its tile on home. *Find games on GitHub* lists every repository of a GitHub name that publishes a page; *Add by address*

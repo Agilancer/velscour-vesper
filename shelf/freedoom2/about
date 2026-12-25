@@ -1,0 +1,11 @@
+title=Freedoom: Phase 2
+by=The Freedoom project
+about=The free Doom II: thirty-two levels, more monsters, and a shotgun with two barrels.
+players=One player
+licence=Levels, pictures and sound BSD-3-Clause; the engine, Chocolate Doom, GPL-2.0
+from=github.com/freedoom/freedoom
+order=21
+tint=705020
+exec=exec sh play.sh freedoom2
+needs=0.5.0
+with=freedoom1

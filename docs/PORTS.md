@@ -1,5 +1,7 @@
 # Games made elsewhere
 
+This is about the games made elsewhere that come **with** the console. Those that can be fetched from it, and how to add one: [SHELF.md](SHELF.md).
+
 The owner chose C-Dogs SDL, and then **all of the games in [MORE_GAMES.md](MORE_GAMES.md) that may be shipped** (25 December 2026). Each is built from its makers' own source at a fixed commit, with a small patch and one file of ours. Nothing of theirs
 lies in this repository: not their code, not their pictures. The three pictures of a tile are the exception, made from the game's own art and credited in the script that makes them.
 

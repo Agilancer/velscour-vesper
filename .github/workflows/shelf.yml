@@ -1,0 +1,66 @@
+name: shelf
+# The games' shelf (docs/SHELF.md): games for the console that do not come with it. Those that are not out yet as they are here are built, packed, fetched the way a console does and played, each by itself; on main they are put out, in the
+# release `shelf`. One that fails holds back only itself. The console and its card: console.yml
+on:
+  push:
+    branches: ["**"]
+    paths: ["shelf/**", "tools/shelf.sh", "tools/sdl.sh", "tests/shelf_games.py", "tests/shelf_through.py", "tests/shelf_put.py", "src/common.*", ".github/workflows/shelf.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "shelf-${{ github.ref }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+jobs:
+  which:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs: { games: "${{ steps.due.outputs.games }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/shelf_put.py
+      - id: due
+        run: tools/shelf.sh due | tee -a "$GITHUB_OUTPUT"
+  libraries:                         # once for all of them
+    needs: which
+    if: needs.which.outputs.games != '[]'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    container: { image: "debian:trixie" }
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - id: kept
+        uses: actions/cache@v4
+        with: { path: "build/sdl\nbuild/shelf-sdl", key: "shelf-sdl-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/shelf.sh') }}" }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: git config --global --add safe.directory "$PWD"; tools/shelf.sh needs && tools/shelf.sh build
+  game:
+    needs: [which, libraries]
+    strategy: { fail-fast: false, matrix: { game: "${{ fromJSON(needs.which.outputs.games) }}" } }
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    container: { image: "debian:trixie" }
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: "build/sdl\nbuild/shelf-sdl", key: "shelf-sdl-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/shelf.sh') }}" }
+      - run: git config --global --add safe.directory "$PWD"; tools/shelf.sh needs && tools/shelf.sh build ${{ matrix.game }}
+      - run: tools/shelf.sh pack out ${{ matrix.game }} && tools/shelf.sh list out && make build/vesper-web >/dev/null
+      - name: fetched as a console does, and played from where it lies then
+        run: SEEN=seen python3 tests/shelf_through.py out ${{ matrix.game }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "seen-${{ matrix.game }}", path: seen/, retention-days: 14, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: "pack-${{ matrix.game }}", path: "out/${{ matrix.game }}*", compression-level: 0, retention-days: 14 }
+  put:
+    needs: [which, game]
+    if: always() && needs.which.result == 'success' && github.ref == 'refs/heads/main'          # (also when a game has failed: the others go out)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with: { pattern: "pack-*", merge-multiple: true, path: out }
+      - run: mkdir -p out && tools/shelf.sh put out
+        env: { GH_TOKEN: "${{ github.token }}" }

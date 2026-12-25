@@ -1,0 +1,10 @@
+title=L'Abbaye des Morts
+by=LocoMalito, Gryzor87 and nevat
+about=The thirteenth century. Jean Raymond, a Cathar on the run from the crusaders, hides in an old church and finds its dead awake. An afternoon's adventure in the manner of a home computer of 1982: twelve crosses, twenty-odd rooms, nine lives.
+players=One player
+licence=Code GPL-3.0, pictures and sound CC BY 3.0
+from=github.com/nevat/abbayedesmorts-gpl
+order=30
+tint=b03030
+exec=exec ./abbaye -fullscreen
+needs=0.5.0

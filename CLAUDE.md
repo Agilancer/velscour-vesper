@@ -12,7 +12,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
   `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files, or what somebody chose instead), `show.c` the screensaver.
-- `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop|renew|back <id>`, `add <where>`, `scan <name>`.
+- `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop|renew|back <id>`, `add <where>`, `scan <name>`, `shelf list`, `get <id>`.
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
   Slab, `fx.c` the blows, `look.c` its pictures, `snd.c`, `pad.c`. The story runs as a coroutine: `frame()` hands the turn to the loop. Its art is never in
@@ -26,6 +26,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
   network only while *Add games* is on the screen; keep it so. Snes9x and Genesis Plus GX may not be sold: say so where it matters.
 - **Games made elsewhere** (`docs/PORTS.md`; the owner chose every game in `docs/MORE_GAMES.md` that may be shipped): built from their makers' source at the commit in `games/<id>/SOURCE` with `console.patch` and `own.c`, by `tools/<id>.sh`, every library inside
   (`tools/sdl.sh`). C-Dogs SDL: `tools/cdogs.sh build/cdogs-src build/cdogs`, then `python3 tests/cdogs_play.py` must report 0 faults. Mr. Boom is a core (`tools/cores.sh`, `games/mrboom/console.patch`; `tests/mrboom_play.py`). Never send patches, issues or comments to a project that wants no machine-made ones (C-Dogs is such).
+- **The games' shelf** (`docs/SHELF.md`): games that do not come with the console, each a pack of its own in the release `shelf`, fetched from *More games* (`src/ui/shelf.c`, `vesper-web shelf|get`). `shelf/<game>/` says how each is built; `shelf/own.c` goes into all of them;
+  `tools/shelf.sh build|pack|list|due|put`, `.github/workflows/shelf.yml`. A new one needs no version of the console. `python3 tests/shelf_games.py <game>` must report 0 faults, and its pictures must be looked at.
 - **Vesperwrithe renews itself when asked** (`vesper-web renew|back <id>`, `src/web.c`): what is on the game's `main`, only what differs, put together and tried on the console before it is taken. Never by itself: the owner asks. `docs/NATIVE_GAMES.md`.
 - **Every version must reach a console that is out there through its own updater** (the owner's): an update brings `/usr/lib/vesper` and `/usr/share/vesper` and nothing else, so link new libraries in and leave `share/os` alone. `tests/old_card.py`.
 - **No mouse arrow, ever** (the owner's): `share/cursors` is a cursor set of nothing. `tests/no_cursor.py`.

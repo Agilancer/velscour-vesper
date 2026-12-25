@@ -1,0 +1,10 @@
+title=Jump 'n Bump
+by=Brainchild Design and friends
+about=Rabbits hop about a meadow and land on one another's heads. That is all, and it has emptied living rooms since 1998. Hop over the log to join in.
+players=One to four players
+licence=GPL-2.0 or later
+from=github.com/LibreGames/jumpnbump
+order=10
+tint=5a9a48
+exec=exec ./jumpnbump -fullscreen
+needs=0.5.0

@@ -1,0 +1,10 @@
+title=Flare: Empyrean Campaign
+by=Clint Bellanger, Justin Jacobs and friends
+about=An action RPG in the old, dark way. Exiled from Empyrean, you fight through crypts, caves and frozen wastes, find better arms and learn the powers of a warrior, an archer or a mage.
+players=One player
+licence=Code GPL-3.0 or later, game CC BY-SA 3.0 or later
+from=github.com/flareteam/flare-game
+order=22
+tint=6a2f22
+exec=exec ./flare --data-path=share/
+needs=0.5.0

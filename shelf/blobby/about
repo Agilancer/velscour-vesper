@@ -1,0 +1,10 @@
+title=Blobby Volley 2
+by=Daniel Knobe and friends
+about=Beach volleyball for two blobs with no arms. Quick to learn, and never quite over.
+players=One or two players
+licence=GPL-2.0 or later
+from=github.com/danielknobe/blobbyvolley2
+order=11
+tint=4aa0d0
+exec=exec ./blobby
+needs=0.5.0

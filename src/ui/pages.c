@@ -13,14 +13,14 @@ static pid_t adding, scanning; static char launched[104]; static float launch_t,
 float seg_(float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
 static float seg(float a, float b, float t) { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
 static float send_at; void start(Game *g) { if (g->sys) { if (!roms_for(g->id)) return; sound(S_OPEN); go(&ROMS); return; } if (g->absent) { fetch_first(g); return; } cur = g; snprintf(launched, sizeof launched, "%s", g->id); if (*g->hero) tex_ahead(g->hero, 2048); sound(S_LAUNCH); send_at = g->web ? 0 : T + .95f; if (g->web) ask("launch %s", g->id); go(&LOADING); }   // (a game of the console's own is there in no time: its tile is let open, and its sound be heard, first)
-typedef struct { float v, d; } Spr;                       // a spring: k how stiff, z how much it is held back (1: it never passes its mark)
-static float spr(Spr *s, float to, float k, float z) { float c = 2 * z * sqrtf(k), h; int n = (int)(DT / .004f) + 1; h = DT / (float)n; if (fabsf(to - s->v) < .0008f && fabsf(s->d) < .02f) { s->v = to; s->d = 0; return to; } for (int i = 0; i < n; i++) { s->d += ((to - s->v) * k - s->d * c) * h; s->v += s->d * h; } moving = true; return s->v; }
+void from_at(float x, float y, float w, float h, float r) { from_[0] = x; from_[1] = y; from_[2] = w; from_[3] = h; from_[4] = r; }
+float spr(Spr *s, float to, float k, float z) { float c = 2 * z * sqrtf(k), h; int n = (int)(DT / .004f) + 1; h = DT / (float)n; if (fabsf(to - s->v) < .0008f && fabsf(s->d) < .02f) { s->v = to; s->d = 0; return to; } for (int i = 0; i < n; i++) { s->d += ((to - s->v) * k - s->d * c) * h; s->v += s->d * h; } moving = true; return s->v; }
 void busy(float cx, float cy, float r) { for (int i = 0; i < 16; i++) { float a = T * 3.4f - (float)i * .16f, f = 1 - (float)i / 16; float s = r * .07f * (.4f + .6f * f); soft(cx + cosf(a) * r - s, cy + sinf(a) * r - s, s * 2, s * 2, s, s * 2.5f, glow(mix(EMBER, PALE, f * f), f * f)); } moving = true; }
 
 // ==== home: the games in a row, what they are said large over them, the rest of the console under them ====
-typedef struct { const char *name, *line; int icon; const Page *to; } Card; static const Card cards[] = {{"Backgrounds", "Choose what is behind all this", I_PICTURE, &BACKS}, {"Settings", "Network, controllers, screen and sound", I_GEAR, &SETTINGS}, {"Power", "Turn off, or restart", I_POWER, NULL}};
-#define NCARD 3
-#define SHELF 20                                         // so many games and consoles of old, the last played first, stand on home; the Web Player has them all
+typedef struct { const char *name, *line; int icon; const Page *to; } Card; static const Card cards[] = {{"More games", "Free ones, to be fetched", I_PLUS, &SHOP}, {"Backgrounds", "Choose what is behind all this", I_PICTURE, &BACKS}, {"Settings", "Network, controllers, screen and sound", I_GEAR, &SETTINGS}, {"Power", "Turn off, or restart", I_POWER, NULL}};
+#define NCARD 4
+#define SHELF 28                                         // so many games and consoles of old, the last played first, stand on home; the Web Player has them all
 #define TY 596.0f
 #define TH 272.0f
 #define TWW 484.0f
@@ -110,7 +110,7 @@ static void find_draw(void) {
 static void find_key(int k, bool again) { if (!again && k == K_B) { sound(S_BACK); go(&LIBRARY); return; } if (!again && k == K_Y) { ask_text("Whose games?", "A GitHub name", kv_get(&set, "github", ""), false, scan_who); return; } int a = rows_key(&fr, k); if (again || a < 10 || a >= 1000) return; int i = a - 10; if (hit[i].have) return; if (adding) { toast("One at a time"); return; } hit[i].have = 2; adding = run_web("add", hit[i].repo); sound(S_OK); }
 const Page FIND = {find_open, find_draw, find_key, NULL, 2, 1, .5f, .42f, .3f, true, false};
 void on_child(pid_t p, int code) {
-  if (roms_child(p)) return;
+  if (roms_child(p) || shelf_child(p, code)) return;
   Kv s = {0}; if (p == adding) { adding = 0; web_status("add", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "It could not be added"); toast("%s", m); sound(S_NO); for (int i = 0; i < nhit; i++) if (hit[i].have == 2) hit[i].have = 0; } else { games_load(); for (int i = 0; i < ngames; i++) if (!strcmp(games[i].id, e)) { toast("%s is in the library", games[i].title); if (page == &LIBRARY) lsel = i; } sound(S_OK); find_marks(); } }
   else if (p == scanning) { scanning = 0; web_status("scan", &s); const char *e = kv_get(&s, "error", ""); if (code) { char m[120]; snprintf(m, sizeof m, "%s", *e ? e : "GitHub gave no answer"); toast("%s", m); sound(S_NO); } else { find_read(); find_marks(); } } else if (!kept_child(p, code)) games_load(); kv_free(&s); moving = true;
 }
