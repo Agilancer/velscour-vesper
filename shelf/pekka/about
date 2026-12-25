@@ -1,0 +1,10 @@
+title=Pekka Kana 2
+by=Janne Kivilahti, Danilo Lemos, Samuli Tuomola and friends
+about=Pekka the Rooster is after his chickens, who have been carried off to an island. A platform game of the old school with eggs to throw, secrets behind walls, and two whole islands of levels.
+players=One player
+licence=MIT
+from=github.com/danilolc/pk2
+order=36
+tint=d8a030
+exec=exec ./pekka path share
+needs=0.5.0
