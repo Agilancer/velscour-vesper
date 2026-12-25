@@ -13,6 +13,7 @@ rel 0.1.0 0; ok "update: this is the newest" "$(up)" 10; rel 0.0.9 0; ok "update
 rel 0.10.0 0; ok "update: a newer one is fetched" "$(up)" 0; ok "update: and stands ready" "$(readlink "$T/sys/current") $("$T/sys/current/lib/vesperd")" "0.10.0 0.10.0"; ok "update: once" "$(up)" 0
 rel 0.11.0 0; echo x >>"$T/web/ann/vv/releases/download/v0.11.0/vesper-system-arm64.tar.xz"; ok "update: a damaged one is refused" "$(up)" 5; ok "update: and the old one stays" "$(readlink "$T/sys/current")" 0.10.0
 rel 0.12.0 99; ok "update: one that needs a newer card" "$(up)" 11; rel 0.13.0 0; up >/dev/null; ok "update: old ones are cleared away" "$(ls "$T/sys" | tr '\n' ' ')" "0.13.0 current "; ls -d "$T/sys/coming" 2>/dev/null
+mv "$T/share" "$T/own"; mkdir -p "$T/sys/0.13.0/share"; echo 0.13.0 >"$T/sys/0.13.0/share/version"; echo updates=ann/vv >"$T/sys/0.13.0/share/settings.default"; ln -s sys/0.13.0/share "$T/share"; rel 0.14.0 0; ok "update: a console that runs an update takes the next" "$(up)" 0; ok "update: and what it runs from stays until then" "$(ls "$T/sys" | tr '\n' ' ')" "0.13.0 0.14.0 current "; rm "$T/share"; mv "$T/own" "$T/share"
 
 # ---- vesper-sound ----
 snd() { rm -rf "$T/drm"; for c in $2; do mkdir -p "$T/drm/${c%=*}"; echo "${c#*=}" >"$T/drm/${c%=*}/status"; done; printf '%b' "$3" >"$T/cards"; echo "sound_out=$1" >"$T/data/settings.conf"; VV_SHARE=$T/share VV_DATA=$T/data VV_ASOUND=$T/cards VV_DRM=$T/drm "$R/system/bin/vesper-sound" 2>/dev/null; sed -n 's/defaults.pcm.card //p' /run/vesper-etc/asound.conf; }

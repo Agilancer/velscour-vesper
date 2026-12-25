@@ -4,7 +4,7 @@
 # and build/vesperwrithe (tools/vw_pack.sh) are.
 import glob, json, os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
-A = sys.argv[1:]; every = int(A[0]) if A and A[0].isdigit() else 4; what = [a for a in A if not a.isdigit()] or ['lords', 'rooms']; D = 'build/vesperwrithe'; J = int(os.environ.get('JOBS', max(1, (os.cpu_count() or 2) - 1)))
+A = sys.argv[1:]; every = int(A[0]) if A and A[0].isdigit() else 4; what = [a for a in A if not a.isdigit()] or ['lords', 'rooms']; D = os.environ.get('GAME', 'build/vesperwrithe'); J = int(os.environ.get('JOBS', max(1, (os.cpu_count() or 2) - 1)))
 rooms = [r for r in list(json.load(open(D + '/assets/art.json'))['rooms']) + sorted(json.load(open(D + '/assets/whole.json'))) if not r.endswith('_dawn')][::every]; atl = json.load(open(D + '/assets/art.json'))['atlases']; lords = sorted(b for b in (os.path.basename(f)[:-3] for f in glob.glob(D + '/src/bosses/*.js')) if any(k == 'boss_' + b or k.startswith('boss_' + b + '_') for k in atl))
 def run(name, q, cmd, long):
     p = subprocess.run(['build/vesperwrithe-game'], input='\n'.join(cmd + ['time', 'quit']) + '\n', capture_output=True, text=True, timeout=900, env={**os.environ, 'VW': D, 'VW_DRIVE': '1', 'VW_SEED': '7', 'VW_QUERY': q, 'XDG_DATA_HOME': tempfile.mkdtemp()}); out = p.stdout.split('\n'); T = [l for l in out if ' pictures, ' in l]; looks = {l for l in out if re.fullmatch('[0-9a-f]{16}', l)}

@@ -89,13 +89,13 @@ What was measured: 56 rooms against Chromium, 330 pictures, at worst 0.11 % of t
 
 1. *Look for an update* on the game's sheet runs `vesper-web renew vesperwrithe`. It asks GitHub for the head of `main`. The repository has no releases, so what is on `main` is what is out.
 2. It fetches only files that differ from the card's own, each checked against its git hash, and lays them in `/data/vesper/games/vesperwrithe/coming`.
-3. The entry's `build` line puts the scripts together **on the console** and plays four places of the game with no window. A fault there means the version needs a newer console: it is thrown away and nothing has changed.
+3. The entry's `build` line puts the scripts together **on the console** and plays four places of the game with no window. A fault there, a promise refused with nobody to hear it, or a picture of one colour means the version needs a newer console: it is thrown away and nothing has changed.
 4. Then it is renamed to its commit, `current` points to it and `before` to the last one. *Go back to the version before* swaps the two.
 
 A version holds only what differs, so it is good over that very card only (`over=` in its `version`): with a newly written card it is passed over and the card's own is played. A card made before the game came with it has nothing at all;
 then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 
-**Taking over a newer version for the card:** put the commit in `games/vesperwrithe/SOURCE`; `tools/game_fetch.sh vesperwrithe <dir>`; `tools/vw_pack.sh <dir> build/vesperwrithe`; `python3 tests/vw_play.py 1` and
+**Taking over a newer version for the card:** put the commit in `games/vesperwrithe/SOURCE`; `tools/game_fetch.sh vesperwrithe <dir>`; `tools/vw_pack.sh <dir> build/vesperwrithe`; `python3 tests/vw_play.py 1` (`GAME=<folder>`: a pack that lies elsewhere) and
 `node tests/vw_parity.mjs <dir>`. A script fault names what the page is missing: add it to `page.js`. No need to raise `share/os`: older cards fetch it themselves.
 
 ## Another native game

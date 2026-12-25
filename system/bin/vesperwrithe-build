@@ -12,5 +12,5 @@ cp --remove-destination "${VV_SLAB:-$SHARE/vesperwrithe-slab.js}" "$t/src/vendor
 [ -s "$t/game.js" ] && mv -f "$t/game.js" "$new/game.js" || exit 1; [ -n "$card" ] || exit 0
 echo "Trying it out"
 for q in "" "play=new&room=road" "play=new&room=hall" "practice=cloister"; do
-  printf 'frames 90\nquit\n' | XDG_DATA_HOME="$t/home" VW="$card" VW_OVER="$new" VW_DRIVE=1 VW_QUERY="$q" timeout 180 "$LIB/vesperwrithe" >/dev/null || { say "it does not play: $q"; exit 2; }
+  printf 'frames 90\nseen\nquit\n' | XDG_DATA_HOME="$t/home" VW="$card" VW_OVER="$new" VW_DRIVE=1 VW_QUERY="$q" timeout 180 "$LIB/vesperwrithe" >/dev/null || { say "it does not play: $q"; exit 2; }
 done
