@@ -1,0 +1,10 @@
+title=LBreakoutHD
+by=Michael Speck
+about=The brick breaker of LBreakout2's maker, anew and in full HD. Thirty levels of its own, sixteen hundred more by its players, thirty kinds of things that fall from the bricks, six mini games, five strengths. One to four take turns.
+players=1-4
+licence=GPL 3 or later
+from=lgames.sourceforge.io/LBreakoutHD
+order=26
+needs=0.5.0
+exec=exec ./lbreakouthd
+tint=203050

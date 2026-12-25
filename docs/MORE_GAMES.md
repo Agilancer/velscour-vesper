@@ -66,6 +66,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | Meritous 1.5 (Ubuntu's and Debian's archives) | A crawl through a dome of three thousand rooms: charge the circuit, let it go, find three weapons and a seal | 1 | GPL 3 or later; its songs replaced | yes | On the shelf |
 | Kobo Deluxe 0.5.1 (Ubuntu's and Debian's archives) | A shooter in eight directions through fifty stages of fortresses: shoot out the cores that hold them together | 1 | GPL 2 or later, all of it | yes | On the shelf |
 | Tower Toppler 1.3 (Ubuntu's and Debian's archives) | A little green climber walks round towers that turn under him, up to the last door before the time is out | 1 | GPL 3 or later, all of it; two of its nine missions left out, whose towers are those of a bought game | yes | On the shelf |
+| LBreakoutHD 1.1.6 (Ubuntu's and Debian's archives) | Brick breaker by the maker of LBreakout2, drawn anew in full HD: its own thirty levels, sixteen hundred by its players, six mini games | 1-4, taking turns | GPL 3 or later, pictures free or in the public domain; about half of the level sets left out (borrowed heroes, brands, emblems, crude names) | yes | On the shelf |
 
 Left out: **Njam** (GPL-2.0). Its heroes are Pac-Man and his ghosts, plainly drawn, and those belong to somebody else.
 
