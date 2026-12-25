@@ -1,0 +1,10 @@
+title=Extreme Tux Racer
+by=the Extreme Tux Racer team, from Tux Racer by Jasmin Patry
+about=A penguin on his belly down a snowy mountain, after herring and against the clock: cups to win, or any of forty-four slopes in sun, snow or by night.
+players=1
+licence=GPL 2 or later, music and pictures as well
+from=github.com/drodin/extremetuxracer
+order=19
+needs=0.5.0
+exec=exec ./etr
+tint=3f7fb0
