@@ -1,7 +1,16 @@
 diff --git a/src/audio.cc b/src/audio.cc
-index 5d58f1b..575a45b 100644
+index 5d58f1b..5177948 100644
 --- a/src/audio.cc
 +++ b/src/audio.cc
+@@ -31,7 +31,7 @@
+ 
+ audio :: audio()
+ {
+-	hab_sonido = hab_musica = 0;
++	hab_sonido = hab_musica = canal_musica = 0;
+ }
+ 
+ audio :: ~audio()
 @@ -90,6 +90,7 @@ void audio :: iniciar(int _hab_sonido, int _hab_musica)
  	if (hab_musica)
  	{
@@ -19,6 +28,15 @@ index 5d58f1b..575a45b 100644
  }
  
  /*!
+@@ -212,7 +213,7 @@ void audio :: descargar_sonidos(void)
+  */
+ void audio :: descargar_musicas(void)
+ {
+-	Mix_Resume(canal_musica);
++	Mix_HaltMusic();	/* (it resumed a channel whose number nothing had set yet, and fell over it when the story was left) */
+ //	Mix_FreeMusic(musicas[0]);
+ //	Mix_FreeMusic(musicas[1]);
+ }
 diff --git a/src/audio.h b/src/audio.h
 index c1548a0..769ec48 100644
 --- a/src/audio.h
@@ -926,14 +944,15 @@ index 59b7bc2..e1d09f5 100644
  		grafico *ima_pelota_3;
  		grafico *ima_pelota_2;
 diff --git a/src/main.cc b/src/main.cc
-index bb2b0e5..bbd9484 100644
+index bb2b0e5..1a83be1 100644
 --- a/src/main.cc
 +++ b/src/main.cc
-@@ -38,35 +38,12 @@
+@@ -38,35 +38,15 @@
   */
  int main (int argc, char * argv [])
  {
-+	class mundo mundo;
++	{	/* (what the game holds is let go of before SDL ends) */
++		class mundo mundo;
  
 -#ifdef ENABLE_NLS
 -	printf ("Locale: %s\n", setlocale (LC_ALL, ""));
@@ -943,7 +962,9 @@ index bb2b0e5..bbd9484 100644
 -#else
 -	printf ("Locale: disabled\n");
 -#endif
--
++		if (mundo.iniciar())
++			return 1;
+ 
 -	mundo mundo;
 -	
 -	printf("\n");
@@ -956,15 +977,16 @@ index bb2b0e5..bbd9484 100644
 -	if (mundo.cargar_opciones(".ceferino"))
 -		return 1;
 -	
- 	if (mundo.iniciar())
- 		return 1;
+-	if (mundo.iniciar())
+-		return 1;
 -	
 -	mundo.correr();
 -	mundo.eliminar();
++		mundo.correr();
++	}
  
 -	printf(_("\nThanks for playing\n\n"));
 -	
-+	mundo.correr();
 +	SDL_Quit();
  	return 0;
  }
