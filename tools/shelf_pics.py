@@ -25,6 +25,9 @@ def astromenace():      # (fight07: some twenty seconds longer in its first miss
     t, f = shot('title'), shot('fight07'); f = ImageEnhance.Contrast(ImageEnhance.Brightness(f).enhance(1.5)).enhance(1.1); a = cut(f, 40, 380, 1240).resize((1280, 720), Image.LANCZOS); n = src('src/gamedata/menu/astromenace.tga'); n = n.crop(n.getchannel('A').getbbox())
     n = n.resize((1180, round(n.height * 1180 / n.width)), Image.LANCZOS); a.paste(n, (50, 50), n); return a, cut(f, 260, 146, 1420), cut(t, 0, 240, 280, 280)
 def etr(): f = shot('fast'); a = f.resize((1280, 720), Image.LANCZOS); n = src('src/data/textures/menu_title.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((640, round(n.height * 640 / n.width)), Image.LANCZOS); a.paste(n, (320, 24), n); return a, f, cut(shot('intro'), 840, 640, 420, 420)
+def supertux():
+    f = shot('run0'); a = cut(f, 560, 130, 1120).resize((1280, 720), Image.LANCZOS); n = src('src/data/images/engine/menu/logo.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((round(n.width * 330 / n.height), 330), Image.LANCZOS); a.paste(n, ((1280 - n.width) // 2, 24), n)
+    i = src('src/data/images/engine/icons/supertux-256x256.png'); r = Image.new('RGB', (300, 300), (112, 166, 236)); r.paste(i, (22, 22), i); return a, f, r
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():
     P = 'src/dev/screenshots/edgar%02d.png'; t = shot('title'); a = dim(src(P % 44).convert('RGB').resize((1440, 1080), Image.NEAREST), .5).crop((0, 255, 1440, 1065)); logo = t.crop((240, 0, 1680, 810)); return ImageChops.lighter(a, logo), cut(src(P % 44).convert('RGB'), 0, 113, 640), cut(src(P % 41).convert('RGB'), 285, 205, 130, 130)
@@ -43,9 +46,9 @@ def flare():
     return cut(shot('title'), 480, 290, 960), cut(shot('strike'), 240, 200, 1400), r
 def pekka(): m = src('src/res/gfx/menu.bmp'); return cut(m, 0, 0, 640), cut(shot('jump'), 200, 130, 1500), cut(m, 415, 85, 215, 215)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr'}
+VIVID = {'etr', 'supertux'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = list(im.getdata()); w = [c for c, a, b in zip(d, sat.getdata(), v.getdata()) if a * b > 160 * 160 and not (c[2] > c[0] and c[2] > c[1])]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and not (c[2] > c[0] and c[2] > c[1])]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10
