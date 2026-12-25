@@ -5,8 +5,9 @@
 **New**
 
 - ***More games***, the first card under the tiles of Home. A fetches a game, Y puts it back, START gets them all; go on playing while they come. Each stands among your tiles when it is here
-- **Ten to begin with.** For several players: **Jump 'n Bump** (up to four), **Blobby Volley 2** and **OpenLiero** (two, or one against the machine). For one: **Freedoom: Phase 1** and **Phase 2**, **L'Abbaye des Morts**, **The Legend of Edgar**,
-  **Project: Starfighter**, **Dave Gnukem**, **Pekka Kana 2**. Each says who made it and on what terms
+- **Fourteen to begin with.** For several players: **Jump 'n Bump** and **FreeGish** (up to four), **Neverball & Neverputt** (golf for four, and hundreds of levels alone), **Blobby Volley 2** and **OpenLiero** (two, or one against the machine). For one:
+  **Flare: Empyrean Campaign** (a whole action role-playing game), **Freedoom: Phase 1** and **Phase 2**, **Azimuth**, **The Legend of Edgar**, **L'Abbaye des Morts**, **Project: Starfighter**, **Dave Gnukem**, **Pekka Kana 2**. Each says who made it and on
+  what terms
 - **More will follow, and need no update of the console:** they just appear there
 - Settings has moved one card to the right
 

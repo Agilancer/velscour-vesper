@@ -60,7 +60,7 @@ Everything the owner has asked for is built and on the card:
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
 | A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
 | C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
-| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun: the shelf ([SHELF.md](SHELF.md)) is there with the first ten; the others follow, and need no new version of the console |
+| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun: the shelf ([SHELF.md](SHELF.md)) is there with the first fourteen; the others follow, and need no new version of the console |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |

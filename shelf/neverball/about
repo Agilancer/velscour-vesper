@@ -1,0 +1,10 @@
+title=Neverball & Neverputt
+by=Robert Kooima and the Neverball project
+about=Tilt the floor and roll the ball through hundreds of levels, coins and moving bridges against the clock. And Neverputt: minigolf on impossible courses, up to four taking turns.
+players=One player, golf for up to four
+licence=GPL-2.0 or later (see licences)
+from=neverball.org
+order=16
+tint=2060a0
+exec=exec ./neverball
+needs=0.5.0

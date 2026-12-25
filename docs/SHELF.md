@@ -17,7 +17,8 @@ Each game's `shelf/<game>/about` says whose it is, on what terms, and where its 
 | The Legend of Edgar | 1 | pads press its keys, and it calls them by a pad's names; drawn as large as the screen |
 | Flare: Empyrean Campaign | 1 | the game as it stood before its art was doubled (3.4 GB unpacked; this is 333 MB and 540 lines, twice over a television); pictures over 2048 in pieces (`pieces.inc`); languages whose letters it does not bring are out. Its makers take nothing made by machines: send them nothing |
 | Azimuth | 1 | the first that draws with old OpenGL (`shelf/oldgl.c`); its pages were for a mouse: the stick goes from button to button (`hop.inc`); LB and RB choose the two guns, where it had eight keys |
-| FreeGish | 4 | seen as wide as the television is; its songs could not be sold, so C-Dogs' are in it; seven levels of a story so far, and versus for four |
+| FreeGish | 1 to 4 | seen as wide as the television is; its songs could not be sold, so C-Dogs' are in it; seven levels of a story so far, and versus for four |
+| Neverball & Neverputt | 1 to 4 | two games in one program, each on the other's title page; its 431 maps are made into levels by the build; reflections off, English only, no shop; the Octocat ball is left out (GitHub gave that one to Neverball) |
 | Pekka Kana 2 | 1 | knows pads by itself; on its map the stick goes from level to level (`map.inc`), where one had to push an arrow; nobody has to write a name; it started only where a language was set |
 | Project: Starfighter | 1 | knows pads by itself; BACK leaves, a shoulder changes over; no Pango (`pango.h` does the little it is asked for) |
 | Dave Gnukem | 1 | pads press its keys; no count of pictures in the corner; it ends when told to |
@@ -49,7 +50,9 @@ fetches them the way a console does; plays them. On `main` those that passed are
 3. `tools/shelf.sh build <game>`. Every library goes in: a console has libc, libm, libz, and nothing else may be asked for. SDL 2 with its mixer, pictures, letters and network is built once (`tools/sdl.sh`, `libs`).
 4. **`shelf/own.c` goes into every one by itself** and does what they have in common: the whole screen, whatever the game thinks of windows; no arrow; the picture's own beat; pads that come and go; word to the console when the first picture is up; an end
    when it is told to end. `OWN=-DLOGICAL` for a game that draws a small picture and leaves the rest black. If it does not know pads, `keys.h` says which key each button presses, for each player.
-5. `shelf/<game>/play.py`: made-up pads take it from its title into its play. `SEEN=<folder> python3 tests/shelf_games.py <game>`, and **look at the pictures**: words that name a key, an arrow, a picture in a corner are found by eye.
+   `OLDGL=1` before `compile`: **a game that draws with the OpenGL of the nineties** (glBegin, glVertex, lists) gets `shelf/oldgl.c`: SDL makes its window as ever, and the game is given a context of desktop OpenGL 2.1 on it, which the Pi's driver has beside
+   OpenGL ES. `openal` before `compile`: OpenAL Soft goes in as well.
+5. `shelf/<game>/play.py`: made-up pads take it from its title into its play (`SIZE = '960x540'` for a game in three dimensions, which has no graphics chip in the tests). `SEEN=<folder> python3 tests/shelf_games.py <game>`, and **look at the pictures**: words that name a key, an arrow, a picture in a corner are found by eye.
 6. Its three pictures: a function in `tools/shelf_pics.py`, out of the game itself.
 7. `tools/shelf.sh pack <folder> <game>; tools/shelf.sh list <folder>; python3 tests/shelf_through.py <folder>`: the whole way it takes. Push; look at the pictures GitHub has kept (`seen-<game>`); merge. No new version of the console is needed.
 
