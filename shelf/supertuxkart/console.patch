@@ -1,0 +1,2270 @@
+diff --git a/data/gui/screens/main_menu.stkgui b/data/gui/screens/main_menu.stkgui
+index b64b012..a9d2097 100644
+--- a/data/gui/screens/main_menu.stkgui
++++ b/data/gui/screens/main_menu.stkgui
+@@ -13,12 +13,6 @@
+             <icon-button id="multiplayer" width="128" height="128"
+                          icon="gui/icons/menu_multi.png" focus_icon="gui/icons/menu_multi_focus.png"
+                          I18N="Main menu button" text="Splitscreen Multiplayer" word_wrap="true"/>
+-            <icon-button id="online" width="128" height="128"
+-                         icon="gui/icons/menu_online.png" focus_icon="gui/icons/menu_online_focus.png"
+-                         I18N="Main menu button" text="Online" word_wrap="true"/>
+-            <icon-button id="addons" width="128" height="128"
+-                         icon="gui/icons/menu_addons.png" focus_icon="gui/icons/menu_addons_focus.png"
+-                         I18N="Main menu button"  text="Addons" word_wrap="true"/>
+         </buttonbar>
+ 
+         <spacer width="10" height="6%"/>
+diff --git a/data/gui/screens/options/options_audio.stkgui b/data/gui/screens/options/options_audio.stkgui
+index 9f8fe11..1327f54 100644
+--- a/data/gui/screens/options/options_audio.stkgui
++++ b/data/gui/screens/options/options_audio.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/options_device.stkgui b/data/gui/screens/options/options_device.stkgui
+index 51171a6..ba0b7d1 100644
+--- a/data/gui/screens/options/options_device.stkgui
++++ b/data/gui/screens/options/options_device.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/options_display.stkgui b/data/gui/screens/options/options_display.stkgui
+index dfa3ae7..50f7304 100644
+--- a/data/gui/screens/options/options_display.stkgui
++++ b/data/gui/screens/options/options_display.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+@@ -30,42 +28,7 @@
+ 
+             <box width="78%" height="100%" layout="vertical-row">
+ 
+-                <!-- ************ RESOLUTION CHOICE ************ -->
+-                <label width="100%" I18N="In the display settings" text="Resolution"/>
+-
+-                <spacer width="5" height="1%"/>
+-
+-                <div layout="horizontal-row" width="100%" height="fit">
+-                    <spacer width="3%" height="100%" />
+-
+-                    <div proportion="2" height="fit" layout="horizontal-row" >
+-                        <spacer width="5%" height="100%" />
+-                        <checkbox id="fullscreen"/>
+-                        <spacer width="2%" height="100%" />
+-                        <label id="fullscreenText" height="100%" I18N="In the display settings" text="Fullscreen"/>
+-                    </div>
+-
+-                    <div proportion="3" layout="horizontal-row" height="fit">
+-                        <spacer width="5%" height="100%" />
+-                        <checkbox id="rememberWinpos"/>
+-                        <spacer width="2%" height="100%" />
+-                        <label id="rememberWinposText" height="100%" I18N="In the display settings" text="Remember window location"/>
+-                    </div>
+-                </div>
+-
+-                <spacer width="5" height="1%"/>
+-
+-                <scrollable_ribbon id="resolutions" height="20%" label_location="each"
+-                                   width="100%" square_items="false"
+-                                   align="center" child_width="128" child_height="128" />
+-
+-                <spacer width="5" height="2%"/>
+-
+-                <div width="100%" height="fit" layout="horizontal-row" >
+-                    <spacer width="5%" height="100%" />
+-                    <button id="apply_resolution"
+-                        I18N="In the display settings" text="Apply new resolution" />
+-                </div>
++                <spacer height="4" width="10"/>
+ 
+                 <!-- ************ CAMERA SETTINGS ************ -->
+                 <spacer width="5" height="3%"/>
+diff --git a/data/gui/screens/options/options_general.stkgui b/data/gui/screens/options/options_general.stkgui
+index 3d726a6..6343a63 100644
+--- a/data/gui/screens/options/options_general.stkgui
++++ b/data/gui/screens/options/options_general.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+@@ -28,83 +26,40 @@
+ 
+             <spacer width="2%" height="100%"/>
+ 
+-            <div width="100%" height="100%" layout="vertical-row" >
+-                <box width="78%" height="62%" layout="vertical-row">
+-
+-                    <spacer width="5" height="2%"/>
+-
+-                    <label width="80%" height="fit" align="center" I18N="In the general settings" text="Internet options" text_align="center"/>
+-
+-                    <spacer width="5" height="3%"/>
+-
+-                    <div layout="horizontal-row" width="100%" height="fit">
+-                        <checkbox id="show-login"/>
+-                        <spacer width="1%" height="100%" />
+-                        <label height="100%" I18N="In the general settings" text="Always show login screen" word_wrap="true"/>
+-                    </div>
+-
+-                    <spacer width="5" height="3%"/>
+-
+-                    <div layout="horizontal-row" width="100%" height="fit">
+-                        <checkbox id="enable-internet"/>
+-                        <spacer width="1%" height="100%" />
+-                        <label height="100%" I18N="In the general settings" text="Connect to the Internet" word_wrap="true"/>
+-                    </div>
+-
+-                    <spacer width="5" height="3%"/>
+-                    
+-                    <!--
+-                    <div layout="horizontal-row" width="100%" height="fit">
+-                        <checkbox id="enable-hw-report"/>
+-                        <spacer width="1%" height="100%" />
+-                        <label height="100%" id="label-hw-report" I18N="In the general settings"
+-                               text="Send anonymous hardware statistics" word_wrap="true"/>
+-                    </div>
+-
+-                    <spacer width="5" height="3%"/>
+-                    -->
+-
+-                    <div layout="horizontal-row" width="100%" height="fit">
+-                        <checkbox id="enable-lobby-chat"/>
+-                        <spacer width="1%" height="100%" />
+-                        <label height="100%" id="label-lobby-chat" I18N="In the general settings" text="Enable chatting in online lobbies" word_wrap="true"/>
+-                    </div>
+-
+-                    <spacer width="5" height="3%"/>
+-
+-                    <div layout="horizontal-row" width="100%" height="fit">
+-                        <checkbox id="enable-race-chat"/>
+-                        <spacer width="1%" height="100%" />
+-                        <label height="100%" id="label-race-chat" I18N="In the general settings" text="Enable chatting in online matches" word_wrap="true"/>
+-                    </div>
+-
+-                    <spacer width="5" height="4%"/>
+-                </box>
+-
+-                <spacer width="5" height="2%"/>
+-
+-                <box width="78%" height="36%" layout="vertical-row">
+-
+-                   <spacer width="5" height="2%"/>
+-
+-                   <label width="80%" height="fit" align="center" I18N="In the general settings" text="Miscellaneous options" text_align="center"/>
+-
+-                   <spacer width="5" height="3%"/>
+-
+-                   <div layout="horizontal-row" width="100%" height="fit">
+-                       <checkbox id="enable-handicap"/>
+-                       <spacer width="1%" height="100%" />
+-                       <label height="100%" I18N="In the general settings" text="Enable per-player handicaps" word_wrap="true"/>
+-                   </div>
+-
+-                   <spacer width="5" height="3%"/>
+-                   <div width="100%" height="fit" layout="horizontal-row" >
+-                       <spacer width="1%" height="100%"/>
+-                       <button id="assets_settings" text="Uninstall full game assets"/>
+-                   </div>
+-                   <spacer width="5" height="3%"/>
+-               </box>
+-            </div>
++            <box width="78%" height="100%" layout="vertical-row">
++                <spacer height="4" width="10"/>
++                <label width="100%" I18N="In the video settings" text="Graphics"/>
++                <spacer height="8" width="10"/>
++                <div width="100%" height="fit" layout="horizontal-row">
++                    <spacer width="4%" height="10"/>
++                    <spinner id="geometry_detail" width="40%" align="center" min_value="0" max_value="5"/>
++                    <spacer width="10" height="10"/>
++                    <label height="100%" I18N="Video settings" text="Geometry detail"/>
++                </div>
++                <spacer height="8" width="10"/>
++                <div width="100%" height="fit" layout="horizontal-row">
++                    <spacer width="4%" height="10"/>
++                    <spinner id="particles_effects" width="40%" align="center" min_value="0" max_value="2"/>
++                    <spacer width="10" height="10"/>
++                    <label height="100%" I18N="Video settings" text="Particles effects"/>
++                </div>
++                <spacer height="8" width="10"/>
++                <div layout="horizontal-row" width="100%" height="fit">
++                    <spacer width="4%" height="10"/>
++                    <checkbox id="animated_characters"/>
++                    <spacer width="10" height="10"/>
++                    <label height="100%" I18N="Video settings" text="Animated characters"/>
++                </div>
++                <spacer height="6%" width="10"/>
++                <label width="100%" I18N="In the general settings" text="Miscellaneous options"/>
++                <spacer height="8" width="10"/>
++                <div layout="horizontal-row" width="100%" height="fit">
++                    <spacer width="4%" height="10"/>
++                    <checkbox id="enable-handicap"/>
++                    <spacer width="10" height="10"/>
++                    <label height="100%" I18N="In the general settings" text="Enable per-player handicaps" word_wrap="true"/>
++                </div>
++            </box>
+         </div>
+     </div>
+ </stkgui>
+diff --git a/data/gui/screens/options/options_input.stkgui b/data/gui/screens/options/options_input.stkgui
+index 4004ecb..34dbe70 100644
+--- a/data/gui/screens/options/options_input.stkgui
++++ b/data/gui/screens/options/options_input.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/options_language.stkgui b/data/gui/screens/options/options_language.stkgui
+index f52d7e5..c7d518f 100644
+--- a/data/gui/screens/options/options_language.stkgui
++++ b/data/gui/screens/options/options_language.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/options_ui.stkgui b/data/gui/screens/options/options_ui.stkgui
+index 8738a47..b545164 100644
+--- a/data/gui/screens/options/options_ui.stkgui
++++ b/data/gui/screens/options/options_ui.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/options_video.stkgui b/data/gui/screens/options/options_video.stkgui
+index 7e5d77f..d7a4983 100644
+--- a/data/gui/screens/options/options_video.stkgui
++++ b/data/gui/screens/options/options_video.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+diff --git a/data/gui/screens/options/user_screen_tab.stkgui b/data/gui/screens/options/user_screen_tab.stkgui
+index b443693..a9cfd25 100644
+--- a/data/gui/screens/options/user_screen_tab.stkgui
++++ b/data/gui/screens/options/user_screen_tab.stkgui
+@@ -12,8 +12,6 @@
+                         I18N="Section in the settings menu" text="General"/>
+                 <icon-button id="tab_display" width="128" height="128" icon="gui/icons/options_display.png"
+                         I18N="Section in the settings menu" text="Display"/>
+-                <icon-button id="tab_video" width="128" height="128" icon="gui/icons/options_video.png"
+-                        I18N="Section in the settings menu" text="Graphics"/>
+                 <icon-button id="tab_audio" width="128" height="128" icon="gui/icons/options_audio.png"
+                         I18N="Section in the settings menu" text="Audio"/>
+                 <icon-button id="tab_ui" width="128" height="128" icon="gui/icons/options_ui.png"
+@@ -40,7 +38,7 @@
+                     <div width="100%" height="fit" layout="horizontal-row" >
+                         <checkbox width="fit" id="online" I18N="In the user screen" text_align="left"/>
+                         <spacer width="10"/>
+-                        <label proportion="1" height="100%" text_align="left" I18N="In the user screen" text="Online"/>
++                        <label id="label_online" proportion="1" height="100%" text_align="left" I18N="In the user screen" text="Online"/>
+                     </div>
+                     <div width="100%" height="fit" layout="horizontal-row" >
+                         <checkbox width="fit" id="remember-user" I18N="In the user screen" text_align="left"/>
+diff --git a/data/gui/screens/user_screen.stkgui b/data/gui/screens/user_screen.stkgui
+index d83a1a3..f59b3ce 100644
+--- a/data/gui/screens/user_screen.stkgui
++++ b/data/gui/screens/user_screen.stkgui
+@@ -16,7 +16,7 @@
+                 <div width="100%" height="fit" layout="horizontal-row" >
+                     <checkbox width="fit" id="online" I18N="In the user screen" text_align="left"/>
+                     <spacer width="10"/>
+-                    <label proportion="1" height="100%" text_align="left" I18N="In the user screen" text="Online"/>
++                    <label id="label_online" proportion="1" height="100%" text_align="left" I18N="In the user screen" text="Online"/>
+                 </div>
+                 <div width="100%" height="fit" layout="horizontal-row" >
+                     <checkbox width="fit" id="remember-user" I18N="In the user screen" text_align="left"/>
+diff --git a/data/shaders/irrlicht/COGLES2FixedPipeline.fsh b/data/shaders/irrlicht/COGLES2FixedPipeline.fsh
+index 79e288e..366c8da 100644
+--- a/data/shaders/irrlicht/COGLES2FixedPipeline.fsh
++++ b/data/shaders/irrlicht/COGLES2FixedPipeline.fsh
+@@ -17,12 +17,17 @@ precision mediump float;
+ 
+ /* Uniforms */
+ 
+-uniform int uMaterialType;
+-
++#define uMaterialType KIND
++#define uTextureUsage0 PICTURE
++#ifdef INFO
+ uniform float uHueChange;
+ uniform vec4 uVertexColor;
+-
+-uniform bool uTextureUsage0;
++uniform float uFactor;
++#else
++#define uHueChange 0.0
++#define uVertexColor vec4(1.0, 1.0, 1.0, 1.0)
++#define uFactor 0.0
++#endif
+ //uniform bool uTextureUsage1;
+ 
+ uniform sampler2D uTextureUnit0;
+@@ -33,7 +38,6 @@ uniform sampler2D uTextureUnit0;
+ varying vec2 varTexCoord0;
+ //varying vec2 varTexCoord1;
+ varying vec4 varVertexColor;
+-varying float varEyeDist;
+ 
+ vec3 rgbToHsv(vec3 c)
+ {
+@@ -65,7 +69,7 @@ vec4 renderSolid()
+ 			float mask = Color.a;
+ 			vec3 old_hsv = rgbToHsv(Color.rgb);
+ 			float mask_step = step(mask, 0.5);
+-			float saturation = mask * 1.825;
++			float saturation = max(mask, uFactor) * 1.825;
+ 			vec2 new_xy = mix(vec2(old_hsv.x, old_hsv.y), vec2(uHueChange,
+ 				max(old_hsv.y, saturation)), vec2(mask_step, mask_step));
+ 			Color.rgb = hsvToRgb(vec3(new_xy.x, new_xy.y, old_hsv.z));
+diff --git a/data/shaders/irrlicht/COGLES2FixedPipeline.vsh b/data/shaders/irrlicht/COGLES2FixedPipeline.vsh
+index 39721c1..8a7b1bb 100644
+--- a/data/shaders/irrlicht/COGLES2FixedPipeline.vsh
++++ b/data/shaders/irrlicht/COGLES2FixedPipeline.vsh
+@@ -18,7 +18,6 @@ uniform vec2 uTextureTrans0;
+ varying vec2 varTexCoord0;
+ //varying vec2 varTexCoord1;
+ varying vec4 varVertexColor;
+-varying float varEyeDist;
+ 
+ void main(void)
+ {
+diff --git a/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.cpp b/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.cpp
+index b29e0f7..0191983 100644
+--- a/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.cpp
++++ b/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.cpp
+@@ -138,3 +138,23 @@ int btTriangleMesh::getNumTriangles() const
+ 	}
+ 	return m_16bitIndices.size() / 3;
+ }
++
++void		btTriangleMesh::trim()
++{
++	if (!m_use32bitIndices || !m_use4componentVertices || !m_32bitIndices.size())
++		return;
++	if (m_4componentVertices.capacity() > m_4componentVertices.size())
++	{
++		btAlignedObjectArray<btVector3> v(m_4componentVertices);
++		m_4componentVertices.clear();
++		m_4componentVertices.copyFromArray(v);
++		m_indexedMeshes[0].m_vertexBase = (unsigned char*)&m_4componentVertices[0];
++	}
++	if (m_32bitIndices.capacity() > m_32bitIndices.size())
++	{
++		btAlignedObjectArray<unsigned int> v(m_32bitIndices);
++		m_32bitIndices.clear();
++		m_32bitIndices.copyFromArray(v);
++		m_indexedMeshes[0].m_triangleIndexBase = (unsigned char*)&m_32bitIndices[0];
++	}
++}
+diff --git a/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.h b/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.h
+index f623157..e08d02e 100644
+--- a/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.h
++++ b/lib/bullet/src/BulletCollision/CollisionShapes/btTriangleMesh.h
+@@ -59,6 +59,8 @@ class btTriangleMesh : public btTriangleIndexVertexArray
+ 		virtual void	preallocateIndices(int numindices){(void) numindices;}
+ 
+ 		///findOrAddVertex is an internal method, use addTriangle instead
++		///once all triangles are in it: no more room than they need
++		void	trim();
+ 		int		findOrAddVertex(const btVector3& vertex, bool removeDuplicateVertices);
+ 		///addIndex is an internal method, use addTriangle instead
+ 		void	addIndex(int index);
+diff --git a/lib/graphics_engine/src/ge_gl_texture.cpp b/lib/graphics_engine/src/ge_gl_texture.cpp
+index 1774f28..8e6934b 100644
+--- a/lib/graphics_engine/src/ge_gl_texture.cpp
++++ b/lib/graphics_engine/src/ge_gl_texture.cpp
+@@ -4,6 +4,8 @@
+ #include "ge_texture.hpp"
+ 
+ #include <IAttributes.h>
++#include <IFileSystem.h>
++#include <algorithm>
+ #include <vector>
+ 
+ // TODO remove it after vulkan is done
+@@ -14,14 +16,25 @@ namespace irr
+ 
+ namespace GE
+ {
++unsigned int GEGLTexture::g_held = 0;
+ GEGLTexture::GEGLTexture(const std::string& path,
+                          std::function<void(video::IImage*)> image_mani)
+            : video::ITexture(path.c_str()), m_image_mani(image_mani),
+              m_locked_data(NULL), m_texture_name(0), m_texture_size(0),
+              m_driver_type(GE::getDriver()->getDriverType()),
+-             m_disable_reload(false), m_single_channel(false)
++             m_disable_reload(false), m_single_channel(false), m_lazy(false)
+ {
+-    reload();
++    auto& paths = getGEConfig()->m_ondemand_load_texture_paths;
++    if (!paths.empty())
++    {
++        m_full_path = getDriver()->getFileSystem()->getAbsolutePath(NamedPath)
++            .c_str();
++        m_lazy = paths.erase(m_full_path) != 0;
++    }
++    if (!m_lazy)
++        reload();
++    else if (!getDriver()->getFileSystem()->existFileOnly(m_full_path.c_str()))
++        LoadingFailed = true;
+ }   // GEGLTexture
+ 
+ // ----------------------------------------------------------------------------
+@@ -29,7 +42,7 @@ GEGLTexture::GEGLTexture(video::IImage* img, const std::string& name)
+            : video::ITexture(name.c_str()), m_image_mani(nullptr),
+              m_locked_data(NULL), m_texture_name(0), m_texture_size(0),
+              m_driver_type(GE::getDriver()->getDriverType()),
+-             m_disable_reload(true), m_single_channel(false)
++             m_disable_reload(true), m_single_channel(false), m_lazy(false)
+ {
+     if (!img)
+     {
+@@ -50,7 +63,7 @@ GEGLTexture::GEGLTexture(const std::string& name, unsigned int size,
+            : video::ITexture(name.c_str()), m_image_mani(nullptr),
+              m_locked_data(NULL), m_texture_name(0), m_texture_size(0),
+              m_driver_type(GE::getDriver()->getDriverType()),
+-             m_disable_reload(true), m_single_channel(false)
++             m_disable_reload(true), m_single_channel(false), m_lazy(false)
+ {
+     glGenTextures(1, &m_texture_name);
+     m_orig_size.Width = size;
+@@ -85,6 +98,7 @@ GEGLTexture::~GEGLTexture()
+ {
+     if (m_texture_name != 0)
+         glDeleteTextures(1, &m_texture_name);
++    count(0);
+ }   // ~GEGLTexture
+ 
+ // ----------------------------------------------------------------------------
+@@ -107,11 +121,55 @@ void GEGLTexture::reload()
+     if (m_texture_name == 0)
+         glGenTextures(1, &m_texture_name);
+     uint8_t* data = (uint8_t*)texture_image->lock();
++    lighten(data);
+     upload(data);
+     texture_image->unlock();
+     texture_image->drop();
+ }   // reload
+ 
++// ----------------------------------------------------------------------------
++/** The Velscour Vesper: a track with very many pictures has the first ones, its
++ *  road and its ground, as they are and the later ones at half their size, or
++ *  a quarter. */
++void GEGLTexture::lighten(uint8_t* data)
++{
++    static const unsigned int MB = 1024 * 1024;
++    const std::string path = NamedPath.getPtr();
++    if (g_held < 32 * MB || path.find("/gui/") != std::string::npos ||
++        path.find("/skins/") != std::string::npos)
++        return;
++    const unsigned int most = g_held < 50 * MB ? 256 : 128;
++    while (m_size.Width > most || m_size.Height > most)
++    {
++        const unsigned int w = m_size.Width, h = m_size.Height;
++        const unsigned int nw = std::max(1u, w / 2), nh = std::max(1u, h / 2);
++        for (unsigned int y = 0; y < nh; y++)
++        {
++            for (unsigned int x = 0; x < nw; x++)
++            {
++                const uint8_t* p[4];
++                for (unsigned int i = 0; i < 4; i++)
++                    p[i] = data + (std::min(y * 2 + i / 2, h - 1) * w + std::min(x * 2 + i % 2, w - 1)) * 4;
++                // what is see-through has no say in the colour
++                const unsigned int a = p[0][3] + p[1][3] + p[2][3] + p[3][3];
++                uint8_t* to = data + (y * nw + x) * 4;
++                uint8_t out[4];
++                for (unsigned int c = 0; c < 3; c++)
++                {
++                    unsigned int sum = 0;
++                    for (unsigned int i = 0; i < 4; i++)
++                        sum += p[i][c] * (a ? p[i][3] : 1);
++                    out[c] = sum / (a ? a : 4);
++                }
++                out[3] = a / 4;
++                memcpy(to, out, 4);
++            }
++        }
++        m_size.Width = nw;
++        m_size.Height = nh;
++    }
++}   // lighten
++
+ // ----------------------------------------------------------------------------
+ void GEGLTexture::upload(uint8_t* data)
+ {
+@@ -139,12 +197,71 @@ void GEGLTexture::upload(uint8_t* data)
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ONE);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
+     }
++    // The Velscour Vesper: a large picture goes to the chip at sixteen bits, dithered; half the memory, and twice as much of it fits its cache
++    bool small = false;
++    if (!m_single_channel && w * h >= 128 * 128 && !m_disable_reload)
++    {
++        static const uint8_t dither[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
++        bool solid = true, hard = true;
++        const std::string path = NamedPath.getPtr(); // the menus keep their fine edges
++        const bool soft = w * h >= 256 * 256 && !m_image_mani && path.find("/gui/") == std::string::npos && path.find("/skins/") == std::string::npos;
++        int low = -1; // a mask of where a kart takes its own colour: all of its low values are the same
++        for (unsigned int i = 0; i < w * h; i++)
++        {
++            const uint8_t a = data[i * 4 + 3];
++            if (a != 255) solid = false;
++            if (m_image_mani && a < 128)
++            {
++                if (low < 0) low = a;
++                if (low != a) { hard = false; break; }
++            }
++            else if (a > 8 && a < 247) { hard = false; break; }
++        }
++        Factor = hard && low > 8 ? low / 255.0f : 0.0f;
++        if (!solid && !hard && soft)
++        {
++            std::vector<uint16_t> to(w * h);
++            for (unsigned int y = 0; y < h; y++)
++                for (unsigned int x = 0; x < w; x++)
++                {
++                    const uint8_t* p = data + (y * w + x) * 4;
++                    const int d = dither[y & 3][x & 3];
++                    unsigned int v = 0;
++                    for (int c = 0; c < 4; c++)
++                        v = v << 4 | std::min(15, (p[c] * 15 + d * 16 + 8) / 255);
++                    to[y * w + x] = v;
++                }
++            glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_SHORT_4_4_4_4, to.data());
++            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++            small = true;
++        }
++        else if (solid || hard)
++        {
++            std::vector<uint16_t> to(w * h);
++            for (unsigned int y = 0; y < h; y++)
++                for (unsigned int x = 0; x < w; x++)
++                {
++                    const uint8_t* p = data + (y * w + x) * 4;
++                    const int d = dither[y & 3][x & 3];
++                    const int r = std::min(255, p[0] + d / 2) >> 3, b = std::min(255, p[2] + d / 2) >> 3;
++                    to[y * w + x] = solid ? r << 11 | (std::min(255, p[1] + d / 4) >> 2) << 5 | b :
++                        r << 11 | (std::min(255, p[1] + d / 2) >> 3) << 6 | b << 1 | (p[3] > 127);
++                }
++            const unsigned int f = solid ? GL_RGB : GL_RGBA;
++            glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
++            glTexImage2D(GL_TEXTURE_2D, 0, f, w, h, 0, f, solid ? GL_UNSIGNED_SHORT_5_6_5 : GL_UNSIGNED_SHORT_5_5_5_1, to.data());
++            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++            small = true;
++        }
++    }
++    if (!small)
+     glTexImage2D(GL_TEXTURE_2D, 0, internal_format, w, h, 0, format,
+         GL_UNSIGNED_BYTE, data);
+     if (hasMipMaps())
+         glGenerateMipmap(GL_TEXTURE_2D);
+     glBindTexture(GL_TEXTURE_2D, 0);
+-    m_texture_size = w * h * (m_single_channel ? 1 : 4);
++    count(w * h * (m_single_channel ? 1 : small ? 2 : 4));
+ }   // upload
+ 
+ // ----------------------------------------------------------------------------
+diff --git a/lib/graphics_engine/src/ge_gl_texture.hpp b/lib/graphics_engine/src/ge_gl_texture.hpp
+index 869e09e..5dd6ec2 100644
+--- a/lib/graphics_engine/src/ge_gl_texture.hpp
++++ b/lib/graphics_engine/src/ge_gl_texture.hpp
+@@ -24,13 +24,25 @@ private:
+ 
+     unsigned int m_texture_size;
+ 
++    /** All that is held now, with the smaller copies of each. */
++    static unsigned int g_held;
++    void count(unsigned int n)
++                 { g_held += n * 4 / 3; g_held -= m_texture_size * 4 / 3; m_texture_size = n; }
++
+     const video::E_DRIVER_TYPE m_driver_type;
+ 
+     const bool m_disable_reload;
+ 
+     bool m_single_channel;
+ 
++    /** The Velscour Vesper: the karts' pictures and the tracks' photos are
++     *  loaded when they are first wanted (as with Vulkan), and let go again. */
++    bool m_lazy;
++    std::string m_full_path;
++    void want() const { if (m_lazy && m_texture_name == 0 && !LoadingFailed) const_cast<GEGLTexture*>(this)->reload(); }
++
+     // ------------------------------------------------------------------------
++    void lighten(uint8_t* data);
+     void upload(uint8_t* data);
+     // ------------------------------------------------------------------------
+     void formatConversion(uint8_t* data, unsigned int* format, unsigned int w,
+@@ -61,9 +73,9 @@ public:
+     }
+     // ------------------------------------------------------------------------
+     virtual const core::dimension2d<u32>& getOriginalSize() const
+-                                                        { return m_orig_size; }
++                                                { want(); return m_orig_size; }
+     // ------------------------------------------------------------------------
+-    virtual const core::dimension2d<u32>& getSize() const    { return m_size; }
++    virtual const core::dimension2d<u32>& getSize() const { want(); return m_size; }
+     // ------------------------------------------------------------------------
+     virtual video::E_DRIVER_TYPE getDriverType() const
+                                                       { return m_driver_type; }
+@@ -77,7 +89,17 @@ public:
+     // ------------------------------------------------------------------------
+     virtual void regenerateMipMapLevels(void* mipmap_data = NULL)            {}
+     // ------------------------------------------------------------------------
+-    virtual u64 getTextureHandler() const            { return m_texture_name; }
++    virtual u64 getTextureHandler() const    { want(); return m_texture_name; }
++    // ------------------------------------------------------------------------
++    virtual bool useOnDemandLoad() const                     { return m_lazy; }
++    // ------------------------------------------------------------------------
++    virtual void letGo()
++    {
++        if (!m_lazy || m_texture_name == 0) return;
++        glDeleteTextures(1, &m_texture_name);
++        m_texture_name = 0;
++        count(0);
++    }
+     // ------------------------------------------------------------------------
+     virtual unsigned int getTextureSize() const      { return m_texture_size; }
+     // ------------------------------------------------------------------------
+diff --git a/lib/graphics_engine/src/ge_main.cpp b/lib/graphics_engine/src/ge_main.cpp
+index f150662..332ae2d 100644
+--- a/lib/graphics_engine/src/ge_main.cpp
++++ b/lib/graphics_engine/src/ge_main.cpp
+@@ -1,4 +1,5 @@
+ #include "ge_main.hpp"
++#include <SDL_timer.h>
+ #include "ge_occlusion_culling.hpp"
+ #include "ge_spm.hpp"
+ #include "ge_spm_buffer.hpp"
+@@ -79,6 +80,7 @@ void deinit()
+ 
+ uint64_t getMonoTimeMs()
+ {
++    return SDL_GetTicks64();
+     auto duration = std::chrono::steady_clock::now() - g_mono_start;
+     auto value =
+         std::chrono::duration_cast<std::chrono::milliseconds>(duration);
+diff --git a/lib/irrlicht/include/ITexture.h b/lib/irrlicht/include/ITexture.h
+index 12de6cf..0493576 100644
+--- a/lib/irrlicht/include/ITexture.h
++++ b/lib/irrlicht/include/ITexture.h
+@@ -207,6 +207,12 @@ public:
+ 
+ 	virtual bool useOnDemandLoad() const { return false; }
+ 
++	//! How strongly a kart's own colour takes, where the picture's own alpha is only yes or no
++	f32 Factor = 0.0f;
++
++	//! Give its memory back until it is wanted again
++	virtual void letGo() {}
++
+ 	virtual const io::path& getFullPath() const { return NamedPath.getPath(); }
+ protected:
+ 
+diff --git a/lib/irrlicht/source/Irrlicht/CImageLoaderJPG.cpp b/lib/irrlicht/source/Irrlicht/CImageLoaderJPG.cpp
+index 0bd7e0a..542ac09 100644
+--- a/lib/irrlicht/source/Irrlicht/CImageLoaderJPG.cpp
++++ b/lib/irrlicht/source/Irrlicht/CImageLoaderJPG.cpp
+@@ -12,6 +12,8 @@
+ #include "irrString.h"
+ 
+ #include <stdio.h>
++#include <string.h>
++#include <zlib.h>
+ 
+ namespace irr
+ {
+@@ -287,7 +289,7 @@ IImage* CImageLoaderJPG::loadImage(io::IReadFile* file, bool skip_checking) cons
+ 		cinfo.out_color_components=3;
+ 	}
+ 	cinfo.output_gamma=2.2;
+-	cinfo.do_fancy_upsampling=FALSE;
++	cinfo.do_fancy_upsampling=TRUE;
+ 
+ 	// Start decompressor
+ 	jpeg_start_decompress(&cinfo);
+@@ -324,6 +326,25 @@ IImage* CImageLoaderJPG::loadImage(io::IReadFile* file, bool skip_checking) cons
+ 
+ 	// convert image
+ 	IImage* image = 0;
++	// The Velscour Vesper: data.py lays a picture's see-through part behind the JPEG's end
++	const u8* tail = (const u8*)jsrc.next_input_byte;
++	const u8* end = input + file->getSize();
++	struct { char name[4]; u32 w, h, size; } head;
++	if (!useCMYK && end - tail > (long)sizeof(head) && (memcpy(&head, tail, sizeof(head)), !memcmp(head.name, "VVAL", 4)) &&
++		head.w == width && head.h == height && head.size <= (u32)(end - tail - sizeof(head)))
++	{
++		uLongf n = (uLongf)width * height;
++		u8* a = new u8[n]();
++		uncompress(a, &n, tail + sizeof(head), head.size);
++		image = new CImage(ECF_A8R8G8B8, core::dimension2d<u32>(width, height));
++		u32* to = (u32*)image->lock();
++		for (u32 i = 0; i < width * height; i++)
++			to[i] = (u32)a[i] << 24 | (u32)output[i * 3] << 16 | (u32)output[i * 3 + 1] << 8 | output[i * 3 + 2];
++		image->unlock();
++		delete [] a;
++		delete [] output;
++	}
++	else
+ 	if (useCMYK)
+ 	{
+ 		image = new CImage(ECF_R8G8B8,
+diff --git a/lib/irrlicht/source/Irrlicht/CIrrDeviceSDL.cpp b/lib/irrlicht/source/Irrlicht/CIrrDeviceSDL.cpp
+index 9bbeb96..7be6140 100644
+--- a/lib/irrlicht/source/Irrlicht/CIrrDeviceSDL.cpp
++++ b/lib/irrlicht/source/Irrlicht/CIrrDeviceSDL.cpp
+@@ -221,6 +221,7 @@ CIrrDeviceSDL::~CIrrDeviceSDL()
+ #ifdef _IRR_COMPILE_WITH_OGLES2_
+ 		irr::video::COGLES2Driver* es2 = dynamic_cast<irr::video::COGLES2Driver*>(VideoDriver);
+ 		if (es2) {
++			es2->removeAllHardwareBuffers(); // while there is still something to give them back to
+ 			es2->cleanUp();
+ 		}
+ #endif
+diff --git a/lib/irrlicht/source/Irrlicht/CNullDriver.cpp b/lib/irrlicht/source/Irrlicht/CNullDriver.cpp
+index 20490c5..05492b5 100644
+--- a/lib/irrlicht/source/Irrlicht/CNullDriver.cpp
++++ b/lib/irrlicht/source/Irrlicht/CNullDriver.cpp
+@@ -86,7 +86,7 @@ IImageWriter* createImageWriterPPM();
+ //! constructor
+ CNullDriver::CNullDriver(io::IFileSystem* io, const core::dimension2d<u32>& screenSize)
+ : FileSystem(io), MeshManipulator(0), ViewPort(0,0,0,0), ScreenSize(screenSize),
+-	PrimitivesDrawn(0), MinVertexCountForVBO(500), TextureCreationFlags(0),
++	PrimitivesDrawn(0), MinVertexCountForVBO(40), TextureCreationFlags(0),
+ 	OverrideMaterial2DEnabled(false), AllowZWriteOnTransparent(false)
+ {
+ 	#ifdef _DEBUG
+diff --git a/lib/irrlicht/source/Irrlicht/COGLES2Driver.cpp b/lib/irrlicht/source/Irrlicht/COGLES2Driver.cpp
+index 2b81c55..9e456e9 100644
+--- a/lib/irrlicht/source/Irrlicht/COGLES2Driver.cpp
++++ b/lib/irrlicht/source/Irrlicht/COGLES2Driver.cpp
+@@ -387,14 +387,14 @@ namespace video
+ 
+ 		if (!useCoreContext)
+ 		{
+-			addAndDropMaterialRenderer(new COGLES2NormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_SOLID, this));
+-			addAndDropMaterialRenderer(new COGLES2NormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_TRANSPARENT_ADD_COLOR, this));
+-			addAndDropMaterialRenderer(new COGLES2NormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_TRANSPARENT_VERTEX_ALPHA, this));
++			addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_NORMAL_MAP_SOLID, this));
++			addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_NORMAL_MAP_TRANSPARENT_ADD_COLOR, this));
++			addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_NORMAL_MAP_TRANSPARENT_VERTEX_ALPHA, this));
+ 		}
+ 
+-		addAndDropMaterialRenderer(new COGLES2ParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_SOLID, this));
+-		addAndDropMaterialRenderer(new COGLES2ParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_TRANSPARENT_ADD_COLOR, this));
+-		addAndDropMaterialRenderer(new COGLES2ParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_TRANSPARENT_VERTEX_ALPHA, this));
++		addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_PARALLAX_MAP_SOLID, this));
++		addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_PARALLAX_MAP_TRANSPARENT_ADD_COLOR, this));
++		addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_PARALLAX_MAP_TRANSPARENT_VERTEX_ALPHA, this));
+ 
+ 		addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_ONETEXTURE_BLEND, this));
+ 		addAndDropMaterialRenderer(new COGLES2FixedPipelineRenderer(FPVSData, FPFSData, EMT_STK_GRASS, this));
+diff --git a/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.cpp b/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.cpp
+index 5dc972b..2464c07 100644
+--- a/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.cpp
++++ b/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.cpp
+@@ -21,32 +21,79 @@ namespace irr
+ namespace video
+ {
+ 
++static core::stringc Vertex, Pixel;
++
++static s32 kindOf(E_MATERIAL_TYPE m)
++{
++	switch (m)
++	{
++	case EMT_SOLID_2_LAYER: return 1;
++	case EMT_LIGHTMAP: case EMT_LIGHTMAP_ADD: case EMT_LIGHTMAP_M2: case EMT_LIGHTMAP_M4:
++	case EMT_LIGHTMAP_LIGHTING: case EMT_LIGHTMAP_LIGHTING_M2: case EMT_LIGHTMAP_LIGHTING_M4: return 2;
++	case EMT_DETAIL_MAP: return 3;
++	case EMT_SPHERE_MAP: return 4;
++	case EMT_REFLECTION_2_LAYER: return 5;
++	case EMT_TRANSPARENT_ALPHA_CHANNEL: return 6;
++	case EMT_TRANSPARENT_ALPHA_CHANNEL_REF: return 7;
++	case EMT_TRANSPARENT_VERTEX_ALPHA: return 8;
++	case EMT_TRANSPARENT_REFLECTION_2_LAYER: return 9;
++	case EMT_STK_GRASS: return 10;
++	case EMT_ONETEXTURE_BLEND: return 11;
++	default: return 0;
++	}
++}
++
+ //! Constructor
+ COGLES2FixedPipelineRenderer::COGLES2FixedPipelineRenderer(const c8* vertexShaderProgram,
+ 							const c8* pixelShaderProgram, E_MATERIAL_TYPE baseMaterial,
+ 							COGLES2Driver* driver)
+-	: COGLES2MaterialRenderer(driver, 0, baseMaterial)
++	: COGLES2MaterialRenderer(driver, 0, baseMaterial), Kind(kindOf(baseMaterial))
+ {
+ 	#ifdef _DEBUG
+ 	setDebugName("COGLES2FixedPipelineRenderer");
+ 	#endif
+-	yy = (int)baseMaterial;
+-	int Temp = 0;
++	// the same text for all of them; each program is made when something is first drawn with it
++	Vertex = vertexShaderProgram;
++	Pixel = pixelShaderProgram;
++	for (int i = 0; i < 4; i++)
++		Variants[i].P = 0;
++	Unit = baseMaterial == EMT_LIGHTMAP_LIGHTING || baseMaterial == EMT_LIGHTMAP_LIGHTING_M2 || baseMaterial == EMT_LIGHTMAP_LIGHTING_M4;
++}
+ 
+-	SharedRenderer = reinterpret_cast<COGLES2MaterialRenderer*>(driver->getMaterialRenderer(EMT_SOLID));
+ 
+-	if (SharedRenderer)
+-		SharedRenderer->grab();
+-	else
+-		init(Temp, vertexShaderProgram, pixelShaderProgram, false);
++void COGLES2FixedPipelineRenderer::make(int n)
++{
++	core::stringc top = "#define KIND ";
++	top += Kind;
++	top += n & 1 ? "\n#define PICTURE true\n" : "\n#define PICTURE false\n";
++	if (n & 2)
++		top += "#define INFO\n";
++	core::stringc v = top + Vertex, p = top + Pixel;
++	Program = glCreateProgram();
++	createShader(GL_VERTEX_SHADER, v.c_str());
++	createShader(GL_FRAGMENT_SHADER, p.c_str());
++	for (size_t i = 0; i < EVA_COUNT; ++i)
++		glBindAttribLocation(Program, i, sBuiltInVertexAttributeNames[i]);
++	linkProgram();
++	SVariant& t = Variants[n];
++	t.P = Program;
++	t.Mvp = glGetUniformLocation(Program, "uMvpMatrix");
++	t.Trans = glGetUniformLocation(Program, "uTextureTrans0");
++	t.Hue = glGetUniformLocation(Program, "uHueChange");
++	t.Color = glGetUniformLocation(Program, "uVertexColor");
++	t.Factor = glGetUniformLocation(Program, "uFactor");
++	Driver->getBridgeCalls()->setProgram(Program);
++	glUniform1i(glGetUniformLocation(Program, "uTextureUnit0"), Unit);
++	t.LastTrans[0] = t.LastTrans[1] = t.LastHue = t.LastColor[0] = -1e9f;
+ }
+ 
+ 
+ //! Destructor
+ COGLES2FixedPipelineRenderer::~COGLES2FixedPipelineRenderer()
+ {
+-	if(SharedRenderer)
+-		SharedRenderer->drop();
++	for (int i = 0; i < 4; i++)
++		if (Variants[i].P && Variants[i].P != Program)
++			glDeleteProgram(Variants[i].P);
+ }
+ 
+ 
+@@ -55,11 +102,6 @@ void COGLES2FixedPipelineRenderer::OnSetMaterial(const video::SMaterial& materia
+ 				bool resetAllRenderstates,
+ 				video::IMaterialRendererServices* services)
+ {
+-	if (SharedRenderer)
+-		Driver->getBridgeCalls()->setProgram(SharedRenderer->getProgram());
+-	else
+-		Driver->getBridgeCalls()->setProgram(Program);
+-
+ 	Driver->setBasicRenderStates(material, lastMaterial, resetAllRenderstates);
+ 
+ 	if (FixedBlending)
+@@ -84,110 +126,40 @@ void COGLES2FixedPipelineRenderer::OnSetMaterial(const video::SMaterial& materia
+ 
+ bool COGLES2FixedPipelineRenderer::OnRender(IMaterialRendererServices* service, E_VERTEX_TYPE vtxtype)
+ {
+-	if (SharedRenderer)
+-		return SharedRenderer->OnRender(service, vtxtype);
+-	else
++	const SMaterial& m = Driver->getCurrentMaterial();
++	Driver->setTextureRenderStates(m, false);
++
++	GE::GERenderInfo* info = m.getRenderInfo().get();
++	SVariant& t = Variants[(Driver->isActiveTexture(0) ? 1 : 0) | (info ? 2 : 0)];
++	if (!t.P)
++		make((int)(&t - Variants));
++	Driver->getBridgeCalls()->setProgram(t.P);
++
++	core::matrix4 mvp = Driver->getTransform(video::ETS_PROJECTION);
++	mvp *= Driver->getTransform(video::ETS_VIEW);
++	mvp *= Driver->getTransform(ETS_WORLD);
++	glUniformMatrix4fv(t.Mvp, 1, false, mvp.pointer());
++
++	const f32* trans = &m.getTextureMatrix(0)[8];
++	if (t.Trans >= 0 && (t.LastTrans[0] != trans[0] || t.LastTrans[1] != trans[1]))
+ 	{
+-		Driver->setTextureRenderStates(Driver->getCurrentMaterial(), false);
+-
+-		s32 materialType = 0;
+-		bool second_texture = false;
+-
+-		switch(Driver->getCurrentMaterial().MaterialType)
+-		{
+-		case EMT_SOLID_2_LAYER:
+-			materialType = 1;
+-			break;
+-		case EMT_LIGHTMAP:
+-		case EMT_LIGHTMAP_ADD:
+-		case EMT_LIGHTMAP_M2:
+-		case EMT_LIGHTMAP_M4:
+-			materialType = 2;
+-			break;
+-		case EMT_LIGHTMAP_LIGHTING:
+-		case EMT_LIGHTMAP_LIGHTING_M2:
+-		case EMT_LIGHTMAP_LIGHTING_M4:
+-			materialType = 2;
+-			second_texture = true;
+-			break;
+-		case EMT_DETAIL_MAP:
+-			materialType = 3;
+-			break;
+-		case EMT_SPHERE_MAP:
+-			materialType = 4;
+-			break;
+-		case EMT_REFLECTION_2_LAYER:
+-			materialType = 5;
+-			break;
+-		case EMT_TRANSPARENT_ALPHA_CHANNEL:
+-			materialType = 6;
+-			break;
+-		case EMT_TRANSPARENT_ALPHA_CHANNEL_REF:
+-			materialType = 7;
+-			break;
+-		case EMT_TRANSPARENT_VERTEX_ALPHA:
+-			materialType = 8;
+-			break;
+-		case EMT_TRANSPARENT_REFLECTION_2_LAYER:
+-			materialType = 9;
+-			break;
+-		case EMT_STK_GRASS:
+-			materialType = 10;
+-			break;
+-		case EMT_ONETEXTURE_BLEND:
+-			materialType = 11;
+-			break;
+-		default:
+-			break;
+-		}
+-
+-		video::SColorf vertex_color(SColor(-1));
+-		float hue_change = 0.0f;
+-		if (Driver->getCurrentMaterial().getRenderInfo())
++		glUniform2f(t.Trans, trans[0], trans[1]);
++		t.LastTrans[0] = trans[0]; t.LastTrans[1] = trans[1];
++	}
++	if (info)
++	{
++		const video::SColorf c(info->getVertexColor());
++		if (t.Hue >= 0 && t.LastHue != info->getHue())
++			glUniform1f(t.Hue, t.LastHue = info->getHue());
++		if (t.Factor >= 0 && m.getTexture(0))
++			glUniform1f(t.Factor, m.getTexture(0)->Factor);
++		if (t.Color >= 0 && (t.LastColor[0] != c.r || t.LastColor[1] != c.g || t.LastColor[2] != c.b || t.LastColor[3] != c.a))
+ 		{
+-			hue_change = Driver->getCurrentMaterial().getRenderInfo()->getHue();
+-			vertex_color = video::SColorf(Driver->getCurrentMaterial().getRenderInfo()->getVertexColor());
++			glUniform4f(t.Color, c.r, c.g, c.b, c.a);
++			t.LastColor[0] = c.r; t.LastColor[1] = c.g; t.LastColor[2] = c.b; t.LastColor[3] = c.a;
+ 		}
+-		IMaterialRendererServices::setPixelShaderConstant("uHueChange", &hue_change, 1);
+-		IMaterialRendererServices::setPixelShaderConstant("uVertexColor", &vertex_color.r, 4);
+-
+-		IMaterialRendererServices::setPixelShaderConstant("uMaterialType", &materialType, 1);
+-
+-		/* Transform Matrices Upload */
+-
+-		core::matrix4 world = Driver->getTransform(ETS_WORLD);
+-		IMaterialRendererServices::setPixelShaderConstant("uWorldMatrix", world.pointer(), 16);
+-
+-		core::matrix4 worldViewProj = Driver->getTransform(video::ETS_PROJECTION);
+-		worldViewProj *= Driver->getTransform(video::ETS_VIEW);
+-		worldViewProj *= Driver->getTransform(ETS_WORLD);
+-		IMaterialRendererServices::setPixelShaderConstant("uMvpMatrix", worldViewProj.pointer(), 16);
+-
+-		/* Textures Upload */
+-
+-		s32 TextureUsage0 = Driver->isActiveTexture(0);
+-		//s32 TextureUsage1 = Driver->isActiveTexture(1);
+-
+-		IMaterialRendererServices::setPixelShaderConstant("uTextureUsage0", &TextureUsage0, 1);
+-		//IMaterialRendererServices::setPixelShaderConstant("uTextureUsage1", &TextureUsage1, 1);
+-
+-		const irr::core::matrix4& textureMatrix0 = Driver->getCurrentMaterial().getTextureMatrix(0);
+-		//core::matrix4 textureMatrix1 = Driver->getTransform(video::ETS_TEXTURE_0);
+-
+-		IMaterialRendererServices::setVertexShaderConstant("uTextureTrans0", &textureMatrix0[8], 2);
+-		//IMaterialRendererServices::setPixelShaderConstant("uTextureMatrix1", textureMatrix1.pointer(), 16);
+-
+-		s32 TextureUnit0 = 0;
+-		//s32 TextureUnit1 = 1;
+-		
+-		if (second_texture)
+-			TextureUnit0 = 1;
+-
+-		IMaterialRendererServices::setPixelShaderConstant("uTextureUnit0", &TextureUnit0, 1);
+-		//IMaterialRendererServices::setPixelShaderConstant("uTextureUnit1", &TextureUnit1, 1);
+-
+-		return true;
+ 	}
++	return true;
+ }
+ 
+ 
+diff --git a/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.h b/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.h
+index 8da08f3..b2cd5ec 100644
+--- a/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.h
++++ b/lib/irrlicht/source/Irrlicht/COGLES2FixedPipelineRenderer.h
+@@ -37,8 +37,11 @@ public:
+ 	virtual bool OnRender(IMaterialRendererServices* service, E_VERTEX_TYPE vtxtype);
+ 
+ protected:
+-	int yy;
+-	COGLES2MaterialRenderer* SharedRenderer;
++	//! One program for each kind of surface: the Pi's chip would run every branch of one that knows them all
++	struct SVariant { GLuint P; GLint Mvp, Trans, Hue, Color, Factor; f32 LastTrans[2], LastHue, LastColor[4]; };
++	SVariant Variants[4]; // 1: it has a picture, 2: a kart's own colour
++	s32 Kind, Unit;
++	void make(int n);
+ };
+ 
+ 
+diff --git a/lib/irrlicht/source/Irrlicht/CSkinnedMesh.cpp b/lib/irrlicht/source/Irrlicht/CSkinnedMesh.cpp
+index 868be74..c62ba6d 100644
+--- a/lib/irrlicht/source/Irrlicht/CSkinnedMesh.cpp
++++ b/lib/irrlicht/source/Irrlicht/CSkinnedMesh.cpp
+@@ -97,10 +97,7 @@ IMesh* CSkinnedMesh::getMesh(s32 frame, s32 detailLevel, s32 startFrameLoop, s32
+ void CSkinnedMesh::animateMesh(f32 frame, f32 blend)
+ {
+ 	if (LastAnimatedFrame==frame)
+-	{
+-		SkinnedLastFrame=false;
+ 		return;
+-	}
+ 
+ 	if (!HasAnimation || LastAnimatedFrame==frame)
+ 		return;
+diff --git a/lib/irrlicht/source/Irrlicht/os.cpp b/lib/irrlicht/source/Irrlicht/os.cpp
+index 8ac7eeb..d56f1c2 100644
+--- a/lib/irrlicht/source/Irrlicht/os.cpp
++++ b/lib/irrlicht/source/Irrlicht/os.cpp
+@@ -3,6 +3,7 @@
+ // For conditions of distribution and use, see copyright notice in irrlicht.h
+ 
+ #include "os.h"
++#include <SDL_timer.h>
+ #include "irrString.h"
+ #include "IrrCompileConfig.h"
+ #include "irrMath.h"
+@@ -165,9 +166,7 @@ namespace os
+ 
+ 	u32 Timer::getRealTime()
+ 	{
+-		timeval tv;
+-		gettimeofday(&tv, 0);
+-		return (u32)(tv.tv_sec * 1000) + (tv.tv_usec / 1000);
++		return SDL_GetTicks();
+ 	}
+ } // end namespace os
+ 
+diff --git a/src/audio/sfx_buffer.cpp b/src/audio/sfx_buffer.cpp
+index fa90751..ee9d733 100644
+--- a/src/audio/sfx_buffer.cpp
++++ b/src/audio/sfx_buffer.cpp
+@@ -86,9 +86,18 @@ SFXBuffer::SFXBuffer(const std::string& file,
+   *       returns false.
+  *  \return Whether loading was successful.
+  */
+-bool SFXBuffer::load()
++bool SFXBuffer::load(bool short_only)
+ {
+     if (UserConfigParams::m_sfx == false) return false;
++    if (short_only)
++    {
++        FILE* f = FileUtils::fopenU8Path(m_file, "rb");
++        if (!f) return false;
++        fseek(f, 0, SEEK_END);
++        const long size = ftell(f);
++        fclose(f);
++        if (size > 60000) return false; // when it is first wanted
++    }
+     
+ #ifdef ENABLE_SOUND
+     if (UserConfigParams::m_enable_sound)
+@@ -199,6 +208,21 @@ bool SFXBuffer::loadVorbisBuffer(const std::string &name, ALuint buffer)
+         bufpt += read;
+     }
+ 
++    if (len > 1000000)
++    {
++        // The Velscour Vesper: a long sound (a crowd, a radio) in mono, at half the rate
++        const int c = info->channels;
++        const int16_t* from = (const int16_t*)data.get();
++        std::vector<int16_t> to(len / (4 * c));
++        for (size_t i = 0; i < to.size(); i++)
++        {
++            int sum = 0;
++            for (int k = 0; k < 2 * c; k++) sum += from[i * 2 * c + k];
++            to[i] = (int16_t)(sum / (2 * c));
++        }
++        alBufferData(buffer, AL_FORMAT_MONO16, to.data(), to.size() * 2, info->rate / 2);
++    }
++    else
+     alBufferData(buffer, (info->channels == 1) ? AL_FORMAT_MONO16
+                  : AL_FORMAT_STEREO16,
+                  data.get(), len, info->rate);
+diff --git a/src/audio/sfx_buffer.hpp b/src/audio/sfx_buffer.hpp
+index 33aa566..aae79da 100644
+--- a/src/audio/sfx_buffer.hpp
++++ b/src/audio/sfx_buffer.hpp
+@@ -87,7 +87,7 @@ public:
+     }   // ~SFXBuffer
+ 
+ 
+-    bool load();
++    bool load(bool short_only = false);
+     void unload();
+ 
+     // ------------------------------------------------------------------------
+diff --git a/src/audio/sfx_manager.cpp b/src/audio/sfx_manager.cpp
+index ce6b662..7054deb 100644
+--- a/src/audio/sfx_manager.cpp
++++ b/src/audio/sfx_manager.cpp
+@@ -592,7 +592,7 @@ void SFXManager::loadSfx()
+ 
+     for (i = 0; i < max; i++)
+     {
+-        array[i]->load();
++        array[i]->load(/*short_only*/true);
+     }
+ 
+     delete [] array;
+@@ -698,6 +698,7 @@ SFXBase* SFXManager::createSoundSource(SFXBuffer* buffer,
+     {
+         positional = buffer->isPositional();
+     }
++    buffer->load();
+ 
+     SFXBase* sfx = NULL;
+     
+diff --git a/src/config/user_config.hpp b/src/config/user_config.hpp
+index 4495c67..ae91c48 100644
+--- a/src/config/user_config.hpp
++++ b/src/config/user_config.hpp
+@@ -429,7 +429,7 @@ namespace UserConfigParams
+                                             "Race Setup Settings") );
+ 
+     PARAM_PREFIX IntUserConfigParam          m_default_num_karts
+-            PARAM_DEFAULT(  IntUserConfigParam(4, "numkarts",
++            PARAM_DEFAULT(  IntUserConfigParam(6, "numkarts",
+                             &m_race_setup_group,
+                             "Default number of karts. -1 means use all") );
+     PARAM_PREFIX IntUserConfigParam          m_num_laps
+@@ -535,7 +535,7 @@ namespace UserConfigParams
+                                             "Settings for the multitouch device") );
+ 
+     PARAM_PREFIX IntUserConfigParam         m_multitouch_active
+-            PARAM_DEFAULT( IntUserConfigParam(1, "multitouch_active",
++            PARAM_DEFAULT( IntUserConfigParam(0, "multitouch_active",
+             &m_multitouch_group,
+             "Enable multitouch support: 0 = disabled, 1 = if available, 2 = enabled") );
+ 
+@@ -587,7 +587,7 @@ namespace UserConfigParams
+             "multitouch interface."));
+ 
+     PARAM_PREFIX IntUserConfigParam         m_screen_keyboard
+-            PARAM_DEFAULT( IntUserConfigParam(0, "screen_keyboard_status",
++            PARAM_DEFAULT( IntUserConfigParam(1, "screen_keyboard_status",
+             &m_multitouch_group,
+             "STK screen keyboard status: 0 = disabled, 1 = enabled") );
+ 
+@@ -625,7 +625,7 @@ namespace UserConfigParams
+             PARAM_DEFAULT(  IntUserConfigParam(768, "height", &m_video_group,
+                                            "Screen/window height in pixels, this value should not be edited") );
+     PARAM_PREFIX BoolUserConfigParam        m_fullscreen
+-            PARAM_DEFAULT(  BoolUserConfigParam(false, "fullscreen",
++            PARAM_DEFAULT(  BoolUserConfigParam(true, "fullscreen",
+                                                 &m_video_group) );
+     PARAM_PREFIX IntUserConfigParam         m_prev_real_width
+             PARAM_DEFAULT(  IntUserConfigParam(1024, "prev_real_width",
+@@ -658,17 +658,17 @@ namespace UserConfigParams
+             PARAM_DEFAULT(  BoolUserConfigParam(false, "show_speedrun_timer",
+                             &m_video_group, "Display the speedrun timer") );
+     PARAM_PREFIX IntUserConfigParam         m_max_fps
+-            PARAM_DEFAULT(  IntUserConfigParam(120, "max_fps",
++            PARAM_DEFAULT(  IntUserConfigParam(60, "max_fps",
+                        &m_video_group, "Maximum fps, should be at least 60") );
+     PARAM_PREFIX BoolUserConfigParam        m_force_legacy_device
+-        PARAM_DEFAULT(BoolUserConfigParam(false, "force_legacy_device",
++        PARAM_DEFAULT(BoolUserConfigParam(true, "force_legacy_device",
+         &m_video_group, "Force OpenGL 2 context, even if OpenGL 3 is available."));
+     PARAM_PREFIX BoolUserConfigParam        m_split_screen_horizontally
+         PARAM_DEFAULT(BoolUserConfigParam(true, "split_screen_horizontally",
+             &m_video_group, "When playing a non-square amount of players (e.g. 2),"
+             " should it split horizontally (top/bottom)"));
+     PARAM_PREFIX BoolUserConfigParam        m_texture_compression
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "enable_texture_compression",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "enable_texture_compression",
+         &m_video_group, "Enable Texture Compression"));
+     /** This is a bit flag: bit 0: enabled (1) or disabled(0).
+      *  Bit 1: setting done by default(0), or by user choice (2). This allows
+@@ -688,13 +688,13 @@ namespace UserConfigParams
+         PARAM_DEFAULT(BoolUserConfigParam(false, "enable_light_shaft",
+         &m_video_group, "Enable Light Shafts"));
+     PARAM_PREFIX BoolUserConfigParam        m_dynamic_lights
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "enable_dynamic_lights",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "enable_dynamic_lights",
+         &m_video_group, "Enable Dynamic Lights"));
+     PARAM_PREFIX BoolUserConfigParam        m_dof
+         PARAM_DEFAULT(BoolUserConfigParam(false, "enable_dof",
+         &m_video_group, "Enable Depth of Field"));
+     PARAM_PREFIX BoolUserConfigParam        m_old_driver_popup
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "old_driver_popup",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "old_driver_popup",
+         &m_video_group, "Determines if popup message about too old drivers should be displayed."));
+     PARAM_PREFIX FloatUserConfigParam       m_scale_rtts_factor
+         PARAM_DEFAULT(FloatUserConfigParam(1.0f, "scale_rtts_factor",
+@@ -736,7 +736,7 @@ namespace UserConfigParams
+ #endif
+ 
+     PARAM_PREFIX BoolUserConfigParam        m_non_ge_fullscreen_desktop
+-        PARAM_DEFAULT(BoolUserConfigParam(false, "non_ge_fullscreen_desktop",
++        PARAM_DEFAULT(BoolUserConfigParam(true, "non_ge_fullscreen_desktop",
+         &m_video_group, "Use SDL_WINDOW_FULLSCREEN_DESKTOP for non-ge device"));
+ 
+     // ---- Recording
+@@ -905,14 +905,14 @@ namespace UserConfigParams
+         &m_network_group, "Use random port for server connection "
+         "(check stk_config.xml for default value)"));
+     PARAM_PREFIX BoolUserConfigParam m_lobby_chat
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "lobby-chat",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "lobby-chat",
+         &m_network_group, "Enable chatting in networking lobby, if off than "
+         "no chat message will be displayed from any players."));
+     PARAM_PREFIX BoolUserConfigParam m_race_chat
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "race-chat",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "race-chat",
+         &m_network_group, "Enable chatting during races."));
+     PARAM_PREFIX BoolUserConfigParam m_ipv6_lan
+-        PARAM_DEFAULT(BoolUserConfigParam(true, "ipv6-lan",
++        PARAM_DEFAULT(BoolUserConfigParam(false, "ipv6-lan",
+         &m_network_group, "Enable IPv6 LAN server discovery."));
+     PARAM_PREFIX IntUserConfigParam m_max_players
+         PARAM_DEFAULT(IntUserConfigParam(8, "max-players",
+@@ -1258,7 +1258,7 @@ namespace UserConfigParams
+                            "Last selected track group") );
+ 
+     PARAM_PREFIX StringUserConfigParam m_discord_client_id
+-            PARAM_DEFAULT( StringUserConfigParam("817760324983324753", "discord_client_id",
++            PARAM_DEFAULT( StringUserConfigParam("-1", "discord_client_id",
+                            "Discord Client ID (Set to -1 to disable)") );
+ 
+     PARAM_PREFIX BoolUserConfigParam m_rich_presence_debug
+@@ -1327,7 +1327,7 @@ namespace UserConfigParams
+     // ---- Internet related
+ 
+     PARAM_PREFIX IntUserConfigParam        m_internet_status
+-            PARAM_DEFAULT(  IntUserConfigParam(0, "enable_internet",
++            PARAM_DEFAULT(  IntUserConfigParam(2, "enable_internet",
+                                                "Status of internet: 0 user "
+                                                "wasn't asked, 1: allowed, 2: "
+                                                "not allowed") );
+diff --git a/src/graphics/irr_driver.cpp b/src/graphics/irr_driver.cpp
+index 9ee8dd6..62be779 100644
+--- a/src/graphics/irr_driver.cpp
++++ b/src/graphics/irr_driver.cpp
+@@ -457,7 +457,9 @@ void IrrDriver::initDevice()
+             UserConfigParams::m_real_height = (int)ssize.Height;
+         }
+ 
+-        if (UserConfigParams::m_fullscreen)
++        UserConfigParams::m_real_width = (int)ssize.Width;
++        UserConfigParams::m_real_height = (int)ssize.Height;
++        if (false)
+         {
+             if (modes->getVideoModeCount() > 0)
+             {
+diff --git a/src/graphics/sp_mesh_loader.cpp b/src/graphics/sp_mesh_loader.cpp
+index decc7f1..049c8d6 100644
+--- a/src/graphics/sp_mesh_loader.cpp
++++ b/src/graphics/sp_mesh_loader.cpp
+@@ -323,8 +323,11 @@ scene::IAnimatedMesh* SPMeshLoader::createMesh(io::IReadFile* f)
+ #endif
+     m_mesh->finalize();
+     scene::CSkinnedMesh* cmesh = dynamic_cast<scene::CSkinnedMesh*>(m_mesh);
++    if (cmesh && !real_spm && !has_armature)
++        cmesh->setHardwareMappingHint(scene::EHM_STATIC);
+     if (cmesh && !real_spm && has_armature)
+     {
++        cmesh->updateNormalsWhenAnimating(false);
+         // Because the last frame in spm is usable
+         cmesh->AnimationFrames = (float)m_frame_count + 1.0f;
+     }
+@@ -564,7 +567,10 @@ void SPMeshLoader::decompress(irr::io::IReadFile* spm, unsigned vertices_count,
+     if (uv_two)
+     {
+         mb->convertTo2TCoords();
++        mb->Vertices_2TCoords.reallocate(vertices_count);
+     }
++    else
++        mb->Vertices_Standard.reallocate(vertices_count);
+     using namespace MiniGLM;
+     const unsigned idx_size = vertices_count > 255 ? 2 : 1;
+     char tmp[8] = {};
+diff --git a/src/guiengine/event_handler.cpp b/src/guiengine/event_handler.cpp
+index f0673b5..52bf84f 100644
+--- a/src/guiengine/event_handler.cpp
++++ b/src/guiengine/event_handler.cpp
+@@ -314,7 +314,7 @@ void EventHandler::processGUIAction(const PlayerAction action,
+ 
+         case PA_RESCUE:
+         case PA_MENU_CANCEL:
+-            if (pressedDown&& !isWithinATextBox())
++            if (pressedDown) // (from a text box as well, and to put the keyboard on the screen away)
+             {
+                 GUIEngine::getStateManager()->escapePressed();
+             }
+diff --git a/src/guiengine/modaldialog.cpp b/src/guiengine/modaldialog.cpp
+index 6e9d479..272985f 100644
+--- a/src/guiengine/modaldialog.cpp
++++ b/src/guiengine/modaldialog.cpp
+@@ -24,6 +24,7 @@
+ #include "guiengine/widget.hpp"
+ #include "input/input_manager.hpp"
+ #include "io/file_manager.hpp"
++#include "states_screens/state_manager.hpp"
+ #include "utils/log.hpp"
+ 
+ #include <IrrlichtDevice.h>
+@@ -87,6 +88,32 @@ void ModalDialog::loadFromFile(const char* xmlFile)
+ 
+ // ----------------------------------------------------------------------------
+ 
++// A pad has no pointer: what was chosen on the page before a question came up is chosen again after it
++static Screen* focus_screen = NULL;
++static std::string focus_id;
++static void rememberFocus()
++{
++    Widget* w = GUIEngine::getFocusForPlayer(PLAYER_ID_GAME_MASTER);
++    for (int i = 0; w != NULL && w->m_event_handler != NULL && w->m_event_handler != w && i < 9; i++)
++        w = w->m_event_handler;
++    focus_screen = GUIEngine::getCurrentScreen();
++    focus_id = w != NULL ? w->m_properties[PROP_ID] : "";
++}
++static void restoreFocus()
++{
++    Screen* s = GUIEngine::getCurrentScreen();
++    if (s == NULL || s != focus_screen || ModalDialog::isADialogActive() ||
++        GUIEngine::getFocusForPlayer(PLAYER_ID_GAME_MASTER) != NULL)
++        return;
++    Widget* w = focus_id.empty() ? NULL : s->getWidget(focus_id.c_str());
++    if (w == NULL || !w->isActivated() || !w->isVisible())
++        w = s->getFirstWidget();
++    if (w != NULL)
++        w->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
++}
++
++// ----------------------------------------------------------------------------
++
+ void ModalDialog::doInit()
+ {
+     if(m_init) return;
+@@ -103,6 +130,7 @@ void ModalDialog::doInit()
+                   "is still open. Destroying the previous dialog.");
+     }
+     modalWindow = this;
++    rememberFocus();
+ 
+     m_irrlicht_window = GUIEngine::getGUIEnv()->addWindow(m_area,
+                                                           true /* modal */);
+@@ -227,6 +255,7 @@ void ModalDialog::dismiss()
+     modalWindow = NULL;
+     if(GUIEngine::getCurrentScreen() != NULL)
+         GUIEngine::getCurrentScreen()->onDialogClose();
++    restoreFocus();
+ }   // dismiss
+ 
+ // ----------------------------------------------------------------------------
+diff --git a/src/input/gamepad_config.cpp b/src/input/gamepad_config.cpp
+index 4733cff..7ec0e54 100644
+--- a/src/input/gamepad_config.cpp
++++ b/src/input/gamepad_config.cpp
+@@ -538,11 +538,12 @@ void GamepadConfig::initSDLMapping()
+         // Split joycons will only have one minus button (left joycon)
+         setBindingFromTuple(PA_RESCUE, actions_map.at(SDL_CONTROLLER_BUTTON_LEFTSTICK));
+ #else
+-        setBindingFromTuple(PA_ACCEL, actions_map.at(SDL_CONTROLLER_BUTTON_Y));
+-        setBindingFromTuple(PA_BRAKE, actions_map.at(SDL_CONTROLLER_BUTTON_X));
+-        setBindingFromTuple(PA_FIRE, actions_map.at(SDL_CONTROLLER_BUTTON_B));
+-        setBindingFromTuple(PA_LOOK_BACK, actions_map.at(SDL_CONTROLLER_BUTTON_A));
+-        setBindingFromTuple(PA_RESCUE, actions_map.at(SDL_CONTROLLER_BUTTON_BACK));
++        // The Velscour Vesper's pads all are alike, triggers and all
++        setBindingFromTuple(PA_ACCEL, actions_map.at(SDL_CONTROLLER_AXIS_TRIGGERRIGHT_UP));
++        setBindingFromTuple(PA_BRAKE, actions_map.at(SDL_CONTROLLER_AXIS_TRIGGERLEFT_UP));
++        setBindingFromTuple(PA_FIRE, actions_map.at(SDL_CONTROLLER_BUTTON_A));
++        setBindingFromTuple(PA_LOOK_BACK, actions_map.at(SDL_CONTROLLER_BUTTON_B));
++        setBindingFromTuple(PA_RESCUE, actions_map.at(SDL_CONTROLLER_BUTTON_Y));
+ #endif
+         setBindingFromTuple(PA_NITRO, actions_map.at(SDL_CONTROLLER_BUTTON_LEFTSHOULDER));
+         setBindingFromTuple(PA_DRIFT, actions_map.at(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
+diff --git a/src/input/input_manager.cpp b/src/input/input_manager.cpp
+index 99cff96..a321563 100644
+--- a/src/input/input_manager.cpp
++++ b/src/input/input_manager.cpp
+@@ -261,6 +261,24 @@ void InputManager::update(float dt)
+ #ifndef SERVER_ONLY
+     for (auto& controller : m_sdl_controller)
+         controller.second->checkPowerLevel();
++
++    if (m_ask_held != 0 && --m_ask_held == 0)
++    {
++        for (auto& controller : m_sdl_controller)
++        {
++            irr::SEvent held = controller.second->getEvent();
++            uint32_t changed = 0;
++            for (int i = 0; i < 6; i++)
++            {
++                const int value = held.JoystickEvent.Axis[i];
++                if (i < 4 ? std::abs(value) > 8000 : value > 0) // (a trigger at rest is at -32768)
++                    changed |= 1 << i;
++            }
++            held.JoystickEvent.AxisChanged = changed;
++            if (changed != 0)
++                input(held);
++        }
++    }
+ #endif
+ }
+ 
+@@ -988,9 +1006,12 @@ EventPropagation InputManager::input(const SEvent& event)
+         {
+             const bool isButtonPressed = event.JoystickEvent.IsButtonPressed(i);
+ 
+-            // Only report button events when the state of the button changes
+-            if ((!gp->isButtonPressed(i) &&  isButtonPressed) ||
+-                 (gp->isButtonPressed(i) && !isButtonPressed)    )
++            // Only report button events when the state of the button changes.
++            // Noted before it is passed on: a press may load a track, and its
++            // release then comes in the midst of that
++            const bool was_pressed = gp->isButtonPressed(i);
++            gp->setButtonPressed(i, isButtonPressed);
++            if (was_pressed != isButtonPressed)
+             {
+                 if (UserConfigParams::m_gamepad_debug)
+                 {
+@@ -1003,7 +1024,6 @@ EventPropagation InputManager::input(const SEvent& event)
+                               Input::AD_POSITIVE,
+                               isButtonPressed ? Input::MAX_VALUE : 0);
+             }
+-            gp->setButtonPressed(i, isButtonPressed);
+         }
+ 
+     }
+diff --git a/src/input/input_manager.hpp b/src/input/input_manager.hpp
+index 4eedbe6..20887fa 100644
+--- a/src/input/input_manager.hpp
++++ b/src/input/input_manager.hpp
+@@ -121,6 +121,11 @@ public:
+ 
+     void   handleJoystick(SDL_Event& event);
+ 
++    /** The Velscour Vesper: what is held on a pad when a race begins or goes
++     *  on again counts, a few pictures from now. */
++    void   askHeld()                                       { m_ask_held = 3; }
++    int    m_ask_held = 0;
++
+     SDLController* getSDLController(unsigned i);
+ #endif
+ 
+diff --git a/src/input/sdl_controller.hpp b/src/input/sdl_controller.hpp
+index dc3fb0c..9244647 100644
+--- a/src/input/sdl_controller.hpp
++++ b/src/input/sdl_controller.hpp
+@@ -149,6 +149,16 @@ public:
+             return false;
+         }
+         bool pressed = event.jbutton.state == SDL_PRESSED;
++        // The cross does what the left stick does
++        if (m_buttons == 15 && event.jbutton.button >= 11)
++        {
++            const int b = event.jbutton.button, axis = b < 13 ? 1 : 0;
++            const int16_t v = !pressed ? 0 : b == 11 || b == 13 ? -32767 : 32767;
++            m_irr_event.JoystickEvent.Axis[axis] = v;
++            m_prev_axes[axis] = v;
++            m_irr_event.JoystickEvent.AxisChanged = 1 << axis;
++            return true;
++        }
+         std::bitset<irr::SEvent::SJoystickEvent::NUMBER_OF_BUTTONS> states
+             (m_irr_event.JoystickEvent.ButtonStates);
+         states[event.jbutton.button] = pressed;
+diff --git a/src/io/file_manager.cpp b/src/io/file_manager.cpp
+index ece404d..28a6b36 100644
+--- a/src/io/file_manager.cpp
++++ b/src/io/file_manager.cpp
+@@ -268,7 +268,6 @@ FileManager::FileManager()
+     checkAndCreateCachedTexturesDir();
+     checkAndCreateGPDir();
+ 
+-    redirectOutput();
+ }   // FileManager
+ 
+ // ----------------------------------------------------------------------------
+diff --git a/src/karts/controller/player_controller.cpp b/src/karts/controller/player_controller.cpp
+index 7117d7e..905f858 100644
+--- a/src/karts/controller/player_controller.cpp
++++ b/src/karts/controller/player_controller.cpp
+@@ -354,6 +354,13 @@ void PlayerController::update(int ticks)
+         m_controls->setAccel(0.0f);
+         return;
+     }
++    if (m_penalty_ticks != 0)
++    {
++        // The false start is paid for: a trigger still held down counts again
++        m_penalty_ticks = 0;
++        if (m_prev_accel && !m_prev_brake)
++            m_controls->setAccel(m_prev_accel / 32768.0f);
++    }
+ 
+     // Only accept rescue if there is no kart animation is already playing
+     // (e.g. if an explosion happens, wait till the explosion is over before
+diff --git a/src/karts/kart_properties.cpp b/src/karts/kart_properties.cpp
+index 30a034b..6a3d621 100644
+--- a/src/karts/kart_properties.cpp
++++ b/src/karts/kart_properties.cpp
+@@ -193,7 +193,7 @@ std::vector<std::string> KartProperties::handleOnDemandLoadTexture()
+ {
+     std::vector<std::string> odt;
+ #ifndef SERVER_ONLY
+-    if (GE::getDriver()->getDriverType() != video::EDT_VULKAN)
++    if (GE::getDriver()->getDriverType() == video::EDT_NULL)
+         return odt;
+ 
+     std::set<std::string> files;
+@@ -383,7 +383,7 @@ void KartProperties::load(const std::string &filename, const std::string &node)
+     file_manager->popModelSearchPath();
+ 
+ #ifndef SERVER_ONLY
+-    if (GE::getDriver()->getDriverType() == video::EDT_VULKAN)
++    if (GE::getDriver()->getDriverType() != video::EDT_NULL)
+     {
+         for (auto& t : odt)
+             GE::getGEConfig()->m_ondemand_load_texture_paths.erase(t);
+diff --git a/src/karts/kart_properties_manager.cpp b/src/karts/kart_properties_manager.cpp
+index 0ee0bbc..ca1d606 100644
+--- a/src/karts/kart_properties_manager.cpp
++++ b/src/karts/kart_properties_manager.cpp
+@@ -715,7 +715,29 @@ void KartPropertiesManager::onDemandLoadKartTextures(
+ 
+     GE::GEVulkanDriver* gevd = GE::getVKDriver();
+     if (!gevd)
++    {
++        // The karts of this race have their pictures before it begins, all others let go of theirs
++        std::vector<std::string> dirs;
++        for (auto& kart : kart_list)
++            if (const KartProperties* kp = getKart(kart))
++                dirs.push_back(std::string(file_manager->getFileSystem()
++                    ->getAbsolutePath(kp->getKartDir().c_str()).c_str()));
++        for (auto& tex : STKTexManager::getInstance()->getAllTextures())
++        {
++            if (!tex.second || !tex.second->useOnDemandLoad())
++                continue;
++            std::string path = file_manager->getFileSystem()->getAbsolutePath(
++                tex.second->getName().getPath()).c_str();
++            bool in_use = false;
++            for (auto& dir : dirs)
++                in_use = in_use || StringUtils::startsWith(path, dir);
++            if (in_use)
++                tex.second->getTextureHandler();
++            else if (unload_unused)
++                tex.second->letGo();
++        }
+         return;
++    }
+     gevd->waitIdle();
+     gevd->setDisableWaitIdle(true);
+ 
+diff --git a/src/main.cpp b/src/main.cpp
+index 5bd1979..53af5cd 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -2544,6 +2544,13 @@ int main(int argc, char *argv[])
+                 MainMenuScreen::getInstance()->push();
+             }
+             else
++            {
++                if (PlayerManager::get()->getNumPlayers() == 0)
++                    PlayerManager::get()->addNewPlayer(L"Player 1");
++                PlayerManager::get()->enforceCurrentPlayer();
++                MainMenuScreen::getInstance()->push();
++            }
++            if (false)
+             {
+                 UserScreen::getInstance()->push();
+                 // If there is no player, push the RegisterScreen on top of
+diff --git a/src/main_loop.cpp b/src/main_loop.cpp
+index 8a06c86..a8837d5 100644
+--- a/src/main_loop.cpp
++++ b/src/main_loop.cpp
+@@ -83,6 +83,13 @@ extern "C" {
+ }
+ #endif
+ 
++#include <SDL.h>
++static std::chrono::steady_clock::time_point vv_now()
++{
++    return std::chrono::steady_clock::time_point(std::chrono::nanoseconds(
++        SDL_GetPerformanceCounter() * 1000 / (SDL_GetPerformanceFrequency() / 1000000)));
++}
++
+ MainLoop* main_loop = 0;
+ 
+ #ifdef WIN32
+@@ -103,8 +110,8 @@ MainLoop::MainLoop(unsigned parent_pid, bool download_assets)
+         : m_abort(false), m_request_abort(false), m_paused(false),
+           m_ticks_adjustment(0), m_parent_pid(parent_pid)
+ {
+-    m_curr_time       = std::chrono::steady_clock::now();
+-    m_prev_time       = std::chrono::steady_clock::now();
++    m_curr_time       = vv_now();
++    m_prev_time       = vv_now();
+     m_throttle_fps    = true;
+     m_allow_large_dt  = false;
+     m_frame_before_loading_world = false;
+@@ -228,7 +235,7 @@ double MainLoop::getLimitedDt()
+         return 1.0f/60.0f;
+     }
+ 
+-    m_curr_time = std::chrono::steady_clock::now();
++    m_curr_time = vv_now();
+     if (m_prev_time > m_curr_time)
+     {
+         m_prev_time = m_curr_time;
+@@ -267,7 +274,7 @@ double MainLoop::getLimitedDt()
+     while (dt == 0)
+     {
+         StkTime::sleep(1);
+-        m_curr_time = std::chrono::steady_clock::now();
++        m_curr_time = vv_now();
+         if (m_prev_time > m_curr_time)
+         {
+             Log::error("MainLopp", "System clock keeps backwards!");
+@@ -399,7 +406,7 @@ void MainLoop::updateRace(int ticks, bool fast_forward)
+  */
+ void MainLoop::run()
+ {
+-    m_curr_time = std::chrono::steady_clock::now();
++    m_curr_time = vv_now();
+     // DT keeps track of the leftover time, since the race update
+     // happens in fixed timesteps
+     double left_over_time = 0;
+@@ -455,7 +462,7 @@ void MainLoop::run()
+ #endif
+ 
+         PROFILER_PUSH_CPU_MARKER("Main loop", 0xFF, 0x00, 0xF7);
+-        TimePoint frame_start = std::chrono::steady_clock::now();
++        TimePoint frame_start = vv_now();
+ 
+         left_over_time += getLimitedDt();
+         int num_steps   = stk_config->time2Ticks(left_over_time);
+@@ -658,7 +665,7 @@ void MainLoop::run()
+                     // in CutsceneWorld::enterRaceOverState
+                     // Reset the timer for correct time for cutscene
+                     m_frame_before_loading_world = false;
+-                    m_curr_time = std::chrono::steady_clock::now();
++                    m_curr_time = vv_now();
+                     left_over_time = 0.0;
+                     break;
+                 }
+@@ -690,7 +697,7 @@ void MainLoop::run()
+                 {
+                     // irr_driver->getDevice()->run() loads the world
+                     m_frame_before_loading_world = false;
+-                    m_curr_time = std::chrono::steady_clock::now();
++                    m_curr_time = vv_now();
+                     left_over_time = 0.0;
+                 }
+ 
+@@ -710,7 +717,7 @@ void MainLoop::run()
+ 
+         if (!UserConfigParams::m_benchmark)
+         {
+-            TimePoint frame_end = std::chrono::steady_clock::now();
++            TimePoint frame_end = vv_now();
+             double frame_time = convertToTime(frame_end, frame_start) * 0.001;
+             const double current_fps = 1.0 / frame_time;
+             const double max_fps = 
+@@ -730,7 +737,7 @@ void MainLoop::run()
+                 std::chrono::nanoseconds wait_time_ns(
+                     (uint64_t)(wait_time * 1000.0 * 1000.0 * 1000.0));
+                 PROFILER_PUSH_CPU_MARKER("Throttle framerate", 0, 0, 0);
+-                std::this_thread::sleep_for(wait_time_ns);
++                SDL_Delay((uint32_t)(wait_time * 1000.0));
+                 PROFILER_POP_CPU_MARKER();
+             }
+         }
+diff --git a/src/modes/world.cpp b/src/modes/world.cpp
+index d61405b..6544abb 100644
+--- a/src/modes/world.cpp
++++ b/src/modes/world.cpp
+@@ -33,6 +33,7 @@
+ #include <ge_render_info.hpp>
+ #include "guiengine/modaldialog.hpp"
+ #include "guiengine/screen_keyboard.hpp"
++#include "input/input_manager.hpp"
+ #include "io/file_manager.hpp"
+ #include "input/device_manager.hpp"
+ #include "input/keyboard_device.hpp"
+@@ -705,6 +706,9 @@ World::~World()
+  */
+ void World::onGo()
+ {
++#ifndef SERVER_ONLY
++    input_manager->askHeld();
++#endif
+     // Reset the brakes now that the prestart
+     // phase is over (braking prevents the karts
+     // from sliding downhill)
+@@ -1510,6 +1514,9 @@ void World::unpause()
+         if(pc)
+             pc->resetInputState();
+     }
++#ifndef SERVER_ONLY
++    input_manager->askHeld();
++#endif
+ }   // pause
+ 
+ //-----------------------------------------------------------------------------
+diff --git a/src/physics/triangle_mesh.cpp b/src/physics/triangle_mesh.cpp
+index b4f31d1..b4c6ff8 100644
+--- a/src/physics/triangle_mesh.cpp
++++ b/src/physics/triangle_mesh.cpp
+@@ -103,6 +103,10 @@ void TriangleMesh::createCollisionShape(bool create_collision_object, const char
+         m_collision_object = NULL;
+         return;
+     }
++    m_mesh.trim();
++    m_normals.shrink_to_fit();
++    m_p1p2p3.shrink_to_fit();
++    m_triangleIndex2Material.shrink_to_fit();
+     // Now convert the triangle mesh into a static rigid body
+     btBvhTriangleMeshShape* bhv_triangle_mesh;
+ 
+@@ -137,7 +141,7 @@ void TriangleMesh::createCollisionShape(bool create_collision_object, const char
+     }
+     else
+     {
+-        bhv_triangle_mesh = new btBvhTriangleMeshShape(&m_mesh, false /* useQuantizedAabbCompression */);
++        bhv_triangle_mesh = new btBvhTriangleMeshShape(&m_mesh, true /* useQuantizedAabbCompression */);
+ 
+         /*
+          // code to serialize triangle mesh
+diff --git a/src/states_screens/cutscene_general.cpp b/src/states_screens/cutscene_general.cpp
+index 4291cd1..03005a1 100644
+--- a/src/states_screens/cutscene_general.cpp
++++ b/src/states_screens/cutscene_general.cpp
+@@ -17,6 +17,8 @@
+ //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ 
+ #include "states_screens/cutscene_general.hpp"
++#include "states_screens/state_manager.hpp"
++#include "guiengine/widget.hpp"
+ #include "modes/cutscene_world.hpp"
+ 
+ CutSceneGeneral::CutSceneGeneral() : CutsceneScreen("cutscene.stkgui")
+@@ -37,6 +39,16 @@ void CutSceneGeneral::init()
+ 
+ // ----------------------------------------------------------------------------
+ 
++/** One press of a button skips the film. */
++void CutSceneGeneral::onUpdate(float dt)
++{
++    GUIEngine::Widget* skip = getWidget("continue");
++    if (skip && GUIEngine::getFocusForPlayer(PLAYER_ID_GAME_MASTER) == NULL)
++        skip->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
++}   // onUpdate
++
++// ----------------------------------------------------------------------------
++
+ void CutSceneGeneral::tearDown()
+ {
+     Screen::tearDown();
+diff --git a/src/states_screens/cutscene_general.hpp b/src/states_screens/cutscene_general.hpp
+index fe97745..97e3085 100644
+--- a/src/states_screens/cutscene_general.hpp
++++ b/src/states_screens/cutscene_general.hpp
+@@ -37,7 +37,7 @@ public:
+     virtual void onCutsceneEnd() OVERRIDE {};
+ 
+     /** \brief implement optional callback from parent class GUIEngine::Screen */
+-    void onUpdate(float dt) OVERRIDE {};
++    void onUpdate(float dt) OVERRIDE;
+ 
+     /** \brief implement callback from parent class GUIEngine::Screen */
+     virtual void loadedFromFile() OVERRIDE;
+diff --git a/src/states_screens/main_menu_screen.cpp b/src/states_screens/main_menu_screen.cpp
+index ccd4a46..f9e7bfd 100644
+--- a/src/states_screens/main_menu_screen.cpp
++++ b/src/states_screens/main_menu_screen.cpp
+@@ -164,7 +164,7 @@ void MainMenuScreen::init()
+     input_manager->getDeviceManager()->clearLatestUsedDevice();
+ 
+ #ifndef SERVER_ONLY
+-    if (addons_manager && addons_manager->isLoading())
++    if (false)
+     {
+         IconButtonWidget* w = getWidget<IconButtonWidget>("addons");
+         w->setActive(false);
+diff --git a/src/states_screens/online/register_screen.cpp b/src/states_screens/online/register_screen.cpp
+index 0360c7c..250054f 100644
+--- a/src/states_screens/online/register_screen.cpp
++++ b/src/states_screens/online/register_screen.cpp
+@@ -97,7 +97,7 @@ void RegisterScreen::init()
+     }
+ 
+     // Hide the tabs in case of a rename
+-    ribbon->setVisible(m_existing_player == NULL);
++    ribbon->setVisible(false);
+     Screen::init();
+ 
+     // If there is no player (i.e. first start of STK), try to pick
+diff --git a/src/states_screens/options/options_screen_display.cpp b/src/states_screens/options/options_screen_display.cpp
+index db45041..b507e77 100644
+--- a/src/states_screens/options/options_screen_display.cpp
++++ b/src/states_screens/options/options_screen_display.cpp
+@@ -91,60 +91,6 @@ void OptionsScreenDisplay::init()
+     ribbon->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
+     ribbon->select( "tab_display", PLAYER_ID_GAME_MASTER );
+ 
+-    GUIEngine::ButtonWidget* applyBtn =
+-        getWidget<GUIEngine::ButtonWidget>("apply_resolution");
+-    assert( applyBtn != NULL );
+-
+-    // ---- video modes
+-    DynamicRibbonWidget* res = getWidget<DynamicRibbonWidget>("resolutions");
+-    assert(res != NULL);
+-    res->registerScrollCallback(onScrollResolutionsList, this);
+-
+-    CheckBoxWidget* full = getWidget<CheckBoxWidget>("fullscreen");
+-    assert( full != NULL );
+-    full->setState( UserConfigParams::m_fullscreen );
+-    
+-    CheckBoxWidget* rememberWinpos = getWidget<CheckBoxWidget>("rememberWinpos");
+-    assert( rememberWinpos != NULL );
+-    rememberWinpos->setState(UserConfigParams::m_remember_window_location);
+-    rememberWinpos->setActive(!UserConfigParams::m_fullscreen);
+-#ifdef DEBUG
+-    LabelWidget* full_text = getWidget<LabelWidget>("fullscreenText");
+-    assert( full_text != NULL );
+-
+-    LabelWidget* rememberWinposText = 
+-                                   getWidget<LabelWidget>("rememberWinposText");
+-    assert( rememberWinposText != NULL );
+-#endif
+-
+-    bool is_vulkan_fullscreen_desktop = false;
+-#ifndef SERVER_ONLY
+-    is_vulkan_fullscreen_desktop =
+-        GE::getDriver()->getDriverType() == video::EDT_VULKAN &&
+-        GE::getGEConfig()->m_fullscreen_desktop;
+-#endif
+-
+-    configResolutionsList();
+-
+-    // ---- forbid changing resolution or animation settings from in-game
+-    // (we need to disable them last because some items can't be edited when
+-    // disabled)
+-    bool in_game = StateManager::get()->getGameState() == GUIEngine::INGAME_MENU;
+-
+-    res->setActive(!in_game || is_vulkan_fullscreen_desktop);
+-    full->setActive(!in_game || is_vulkan_fullscreen_desktop);
+-    applyBtn->setActive(!in_game);
+-
+-#if defined(MOBILE_STK) || defined(__SWITCH__)
+-    applyBtn->setVisible(false);
+-    full->setVisible(false);
+-    getWidget<LabelWidget>("fullscreenText")->setVisible(false);
+-    rememberWinpos->setVisible(false);
+-    getWidget<LabelWidget>("rememberWinposText")->setVisible(false);
+-#endif
+-
+-    updateResolutionsList();
+-
+     // --- select the right camera in the spinner
+     GUIEngine::SpinnerWidget* camera_preset = getWidget<GUIEngine::SpinnerWidget>("camera_preset");
+     assert( camera_preset != NULL );
+@@ -163,7 +109,7 @@ void OptionsScreenDisplay::init()
+ void OptionsScreenDisplay::onResize()
+ {
+     Screen::onResize();
+-    configResolutionsList();
++    return;
+     if (m_fullscreen_checkbox_focus)
+     {
+         m_fullscreen_checkbox_focus = false;
+diff --git a/src/states_screens/options/options_screen_general.cpp b/src/states_screens/options/options_screen_general.cpp
+index b83e7c4..78d2e00 100644
+--- a/src/states_screens/options/options_screen_general.cpp
++++ b/src/states_screens/options/options_screen_general.cpp
+@@ -26,6 +26,7 @@
+ #include "states_screens/main_menu_screen.hpp"
+ #include "utils/extract_mobile_assets.hpp"
+ 
++#include "guiengine/widgets/spinner_widget.hpp"
+ #include <IrrlichtDevice.h>
+ 
+ using namespace GUIEngine;
+@@ -43,6 +44,17 @@ OptionsScreenGeneral::OptionsScreenGeneral() : Screen("options/options_general.s
+ void OptionsScreenGeneral::loadedFromFile()
+ {
+     m_inited = false;
++    SpinnerWidget* w = getWidget<SpinnerWidget>("geometry_detail");
++    w->addLabel(_("Very Low"));
++    w->addLabel(_("Low"));
++    w->addLabel(_("Medium"));
++    w->addLabel(_("High"));
++    w->addLabel(_("Very High"));
++    w->addLabel(_("Ultra"));
++    w = getWidget<SpinnerWidget>("particles_effects");
++    w->addLabel(_("Disabled"));
++    w->addLabel(_("Important only"));
++    w->addLabel(_("Enabled"));
+ }   // loadedFromFile
+ 
+ // -----------------------------------------------------------------------------
+@@ -55,12 +67,13 @@ void OptionsScreenGeneral::init()
+     ribbon->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
+     ribbon->select( "tab_general", PLAYER_ID_GAME_MASTER );
+ 
+-    CheckBoxWidget* internet_enabled = getWidget<CheckBoxWidget>("enable-internet");
+-    assert( internet_enabled != NULL );
+-    internet_enabled->setState( UserConfigParams::m_internet_status
+-                                     ==RequestManager::IPERM_ALLOWED );
+-
+-    setInternetCheckboxes(internet_enabled->getState());
++    getWidget<SpinnerWidget>("geometry_detail")->setValue(UserConfigParams::m_geometry_level);
++    getWidget<SpinnerWidget>("particles_effects")->setValue(UserConfigParams::m_particles_effects);
++    getWidget<CheckBoxWidget>("animated_characters")->setState(UserConfigParams::m_animated_characters);
++    // What stands on a track is made when it is entered
++    const bool in_game = StateManager::get()->getGameState() == GUIEngine::INGAME_MENU;
++    getWidget("geometry_detail")->setActive(!in_game);
++    getWidget("animated_characters")->setActive(!in_game);
+ 
+     CheckBoxWidget* handicap = getWidget<CheckBoxWidget>("enable-handicap");
+     assert( handicap != NULL );
+@@ -68,32 +81,8 @@ void OptionsScreenGeneral::init()
+     // I18N: Tooltip in the UI menu. Use enough linebreaks to make sure the text fits the screen in low resolutions.
+     handicap->setTooltip(_("In multiplayer mode, players can select handicapped\n(more difficult) profiles on the kart selection screen"));
+ 
+-    CheckBoxWidget* show_login = getWidget<CheckBoxWidget>("show-login");
+-    assert( show_login!= NULL );
+-    show_login->setState( UserConfigParams::m_always_show_login_screen);
+-
+     OptionsCommon::setTabStatus();
+ 
+-#ifdef MOBILE_STK
+-    if (ExtractMobileAssets::hasFullAssets())
+-    {
+-        // I18N: For mobile version for STK, uninstall the downloaded assets
+-        getWidget("assets_settings")->setText(_("Uninstall full game assets"));
+-    }
+-    else
+-    {
+-        // I18N: For mobile version for STK, install the full game assets which
+-        // will download from stk server
+-        getWidget("assets_settings")->setText(_("Install full game assets"));
+-    }
+-    if (UserConfigParams::m_internet_status != RequestManager::IPERM_ALLOWED ||
+-        StateManager::get()->getGameState() == GUIEngine::INGAME_MENU)
+-        getWidget("assets_settings")->setActive(false);
+-    else
+-        getWidget("assets_settings")->setActive(true);
+-#else
+-    getWidget("assets_settings")->setVisible(false);
+-#endif
+ }   // init
+ 
+ // -----------------------------------------------------------------------------
+@@ -112,61 +101,12 @@ void OptionsScreenGeneral::eventCallback(Widget* widget, const std::string& name
+     {
+         StateManager::get()->escapePressed();
+     }
+-    else if (name=="enable-internet")
+-    {
+-        CheckBoxWidget* internet = getWidget<CheckBoxWidget>("enable-internet");
+-        assert( internet != NULL );
+-
+-        // If internet is being activated, enable immediately. If it's being disabled,
+-        // we'll disable later after logout.
+-        if (internet->getState())
+-        {
+-            UserConfigParams::m_internet_status = RequestManager::IPERM_ALLOWED;
+-
+-            if (!RequestManager::isRunning())
+-                RequestManager::get()->startNetworkThread();
+-        }
+-
+-        // If internet gets enabled, re-initialise the addon manager (which
+-        // happens in a separate thread) so that news.xml etc can be
+-        // downloaded if necessary.
+-        setInternetCheckboxes(internet->getState());
+-        PlayerProfile* profile = PlayerManager::getCurrentPlayer();
+-        if(internet->getState())
+-            NewsManager::get()->init(false);
+-        else if (profile != NULL && profile->isLoggedIn())
+-            profile->requestSignOut();
+-
+-        // Deactivate internet after 'requestSignOut' so that the sign out request is allowed
+-        if (!internet->getState())
+-            UserConfigParams::m_internet_status = RequestManager::IPERM_NOT_ALLOWED;
+-    }
+-    /*else if (name=="enable-hw-report")
+-    {
+-        CheckBoxWidget* stats = getWidget<CheckBoxWidget>("enable-hw-report");
+-        UserConfigParams::m_hw_report_enable = stats->getState();
+-        if(stats->getState())
+-            HardwareStats::reportHardwareStats();
+-    }
+-    */
+-    else if (name=="enable-lobby-chat")
+-    {
+-        CheckBoxWidget* chat = getWidget<CheckBoxWidget>("enable-lobby-chat");
+-        UserConfigParams::m_lobby_chat = chat->getState();
+-        CheckBoxWidget* race_chat = getWidget<CheckBoxWidget>("enable-race-chat");
+-        race_chat->setActive(UserConfigParams::m_lobby_chat);
+-    }
+-    else if (name=="enable-race-chat")
+-    {
+-        CheckBoxWidget* chat = getWidget<CheckBoxWidget>("enable-race-chat");
+-        UserConfigParams::m_race_chat = chat->getState();
+-    }
+-    else if (name=="show-login")
+-    {
+-        CheckBoxWidget* show_login = getWidget<CheckBoxWidget>("show-login");
+-        assert( show_login != NULL );
+-        UserConfigParams::m_always_show_login_screen = show_login->getState();
+-    }
++    else if (name == "geometry_detail")
++        UserConfigParams::m_geometry_level = getWidget<SpinnerWidget>("geometry_detail")->getValue();
++    else if (name == "particles_effects")
++        UserConfigParams::m_particles_effects = getWidget<SpinnerWidget>("particles_effects")->getValue();
++    else if (name == "animated_characters")
++        UserConfigParams::m_animated_characters = getWidget<CheckBoxWidget>("animated_characters")->getState();
+     else if (name=="enable-handicap")
+     {
+         CheckBoxWidget* handicap = getWidget<CheckBoxWidget>("enable-handicap");
+@@ -201,35 +141,6 @@ void OptionsScreenGeneral::eventCallback(Widget* widget, const std::string& name
+ 
+ void OptionsScreenGeneral::setInternetCheckboxes(bool activate)
+ {
+-    //CheckBoxWidget* stats = getWidget<CheckBoxWidget>("enable-hw-report");
+-    CheckBoxWidget* chat = getWidget<CheckBoxWidget>("enable-lobby-chat");
+-    CheckBoxWidget* race_chat = getWidget<CheckBoxWidget>("enable-race-chat");
+-
+-    if (activate)
+-    {
+-        //stats->setActive(true);
+-        //stats->setState(UserConfigParams::m_hw_report_enable);
+-        chat->setActive(true);
+-        chat->setState(UserConfigParams::m_lobby_chat);
+-        race_chat->setActive(UserConfigParams::m_lobby_chat);
+-        race_chat->setState(UserConfigParams::m_race_chat);
+-#ifdef MOBILE_STK
+-        getWidget("assets_settings")->setActive(true);
+-#endif
+-        }
+-    else
+-    {
+-        chat->setActive(false);
+-        //stats->setActive(false);
+-        race_chat->setActive(false);
+-#ifdef MOBILE_STK
+-        getWidget("assets_settings")->setActive(false);
+-#endif
+-        // Disable this, so that the user has to re-check this if
+-        // enabled later (for GDPR compliance).
+-        //UserConfigParams::m_hw_report_enable = false;
+-        //stats->setState(false);
+-    }
+ } // setInternetCheckboxes
+ 
+ // -----------------------------------------------------------------------------
+diff --git a/src/states_screens/options/user_screen.cpp b/src/states_screens/options/user_screen.cpp
+index a260fcb..067e0c3 100644
+--- a/src/states_screens/options/user_screen.cpp
++++ b/src/states_screens/options/user_screen.cpp
+@@ -278,7 +278,9 @@ void BaseUserScreen::makeEntryFieldsVisible()
+     getWidget<LabelWidget>("label_guest")->setVisible(online);
+     getWidget<CheckBoxWidget>("guest")->setVisible(online);
+ #endif
+-    bool online = m_online_cb->getState();
++    m_online_cb->setVisible(false);
++    getWidget<LabelWidget>("label_online")->setVisible(false);
++    bool online = false;
+     getWidget<LabelWidget>("label_username")->setVisible(online);
+     m_username_tb->setVisible(online);
+     getWidget<LabelWidget>("label_remember")->setVisible(online);
+diff --git a/src/tracks/track.cpp b/src/tracks/track.cpp
+index ef63617..a40d04c 100644
+--- a/src/tracks/track.cpp
++++ b/src/tracks/track.cpp
+@@ -388,6 +388,7 @@ void Track::cleanup()
+ 
+     delete m_height_map_mesh;
+     m_height_map_mesh = NULL;
++    m_height_map.clear();
+ 
+     delete m_gfx_effect_mesh;
+     m_gfx_effect_mesh = NULL;
+@@ -519,6 +520,10 @@ void Track::cleanup()
+ 
+     m_meta_library.clear();
+     Scripting::ScriptEngine::getInstance()->cleanupCache();
++#ifndef SERVER_ONLY
++    if (!GUIEngine::isNoGraphics())
++        irr_driver->getVideoDriver()->removeAllHardwareBuffers(); // each holds on to its mesh
++#endif
+ 
+     m_current_track[PT_MAIN] = NULL;
+ }   // cleanup
+@@ -2307,7 +2312,8 @@ void Track::loadTrackModel(bool reverse_track, unsigned int mode_id)
+     for (auto* obj : objs_removing)
+         m_track_object_manager->removeObject(obj);
+ 
+-    if (!GUIEngine::isNoGraphics())
++    if (!GUIEngine::isNoGraphics() && m_sky_particles &&
++        UserConfigParams::m_particles_effects > 1)
+     {
+         m_height_map_mesh = new TriangleMesh(/*can_be_transformed*/false);
+         m_height_map_mesh->copyFrom(*m_track_mesh);
+@@ -2839,10 +2845,13 @@ void Track::itemCommand(const XMLNode *node)
+ 
+ // ----------------------------------------------------------------------------
+ 
+-std::vector< std::vector<float> > Track::buildHeightMap()
++const std::vector< std::vector<float> >& Track::buildHeightMap()
+ {
++    std::vector< std::vector<float> >& out = m_height_map;
++    if (!out.empty())
++        return out;
+     assert(m_height_map_mesh != NULL);
+-    std::vector< std::vector<float> > out(HEIGHT_MAP_RESOLUTION);
++    out.resize(HEIGHT_MAP_RESOLUTION);
+ 
+     float x = m_aabb_min.getX();
+     const float x_len = m_aabb_max.getX() - m_aabb_min.getX();
+@@ -2873,6 +2882,8 @@ std::vector< std::vector<float> > Track::buildHeightMap()
+         }   // j<HEIGHT_MAP_RESOLUTION
+         x += x_step;
+     }
++    delete m_height_map_mesh;
++    m_height_map_mesh = NULL;
+ 
+     return out;
+ }   // buildHeightMap
+diff --git a/src/tracks/track.hpp b/src/tracks/track.hpp
+index fea9ab3..2077439 100644
+--- a/src/tracks/track.hpp
++++ b/src/tracks/track.hpp
+@@ -488,7 +488,8 @@ public:
+                                         unsigned int mode_id=0);
+     bool findGround(AbstractKart *kart);
+ 
+-    std::vector< std::vector<float> > buildHeightMap();
++    std::vector< std::vector<float> > m_height_map;
++    const std::vector< std::vector<float> >& buildHeightMap();
+     void               drawMiniMap(const core::rect<s32>& dest_rect) const;
+     void               updateMiniMapScale();
+     // ------------------------------------------------------------------------
+diff --git a/src/tracks/track_manager.cpp b/src/tracks/track_manager.cpp
+index 483fbc3..65bf82b 100644
+--- a/src/tracks/track_manager.cpp
++++ b/src/tracks/track_manager.cpp
+@@ -539,12 +539,12 @@ void TrackManager::updateScreenshotCache()
+         if (!file_manager->fileExists(full_path))
+             continue;
+ #ifndef SERVER_ONLY
+-        if (GE::getDriver()->getDriverType() == video::EDT_VULKAN)
++        if (GE::getDriver()->getDriverType() != video::EDT_NULL)
+             GE::getGEConfig()->m_ondemand_load_texture_paths.insert(full_path);
+ #endif
+         irr_driver->getTexture(t->getScreenshotFile());
+ #ifndef SERVER_ONLY
+-        if (GE::getDriver()->getDriverType() == video::EDT_VULKAN)
++        if (GE::getDriver()->getDriverType() != video::EDT_NULL)
+             GE::getGEConfig()->m_ondemand_load_texture_paths.erase(full_path);
+ #endif
+     }
+diff --git a/src/utils/log.cpp b/src/utils/log.cpp
+index fc472ea..7bc6d73 100644
+--- a/src/utils/log.cpp
++++ b/src/utils/log.cpp
+@@ -333,6 +333,6 @@ void Log::openOutputFiles(const std::string &logout)
+ /** Function to close output files */
+ void Log::closeOutputFiles()
+ {
+-    fclose(m_file_stdout);
++    if (m_file_stdout) fclose(m_file_stdout);
+ } // closeOutputFiles
+ 
+diff --git a/src/utils/time.hpp b/src/utils/time.hpp
+index 7a04b6d..8345f42 100644
+--- a/src/utils/time.hpp
++++ b/src/utils/time.hpp
+@@ -25,6 +25,7 @@
+ #include <stdexcept>
+ 
+ #include "utils/types.hpp"
++#include <SDL_timer.h>
+ 
+ #ifdef WIN32
+ #  define WIN32_LEAN_AND_MEAN
+@@ -112,10 +113,7 @@ public:
+      */
+     static uint64_t getMonoTimeMs()
+     {
+-        auto duration = std::chrono::steady_clock::now() - m_mono_start;
+-        auto value =
+-            std::chrono::duration_cast<std::chrono::milliseconds>(duration);
+-        return value.count();
++        return SDL_GetTicks64();
+     }
+     // ------------------------------------------------------------------------
+     /**
