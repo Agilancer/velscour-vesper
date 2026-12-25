@@ -1,0 +1,1627 @@
+diff --git a/src/audio.cc b/src/audio.cc
+index 5d58f1b..5177948 100644
+--- a/src/audio.cc
++++ b/src/audio.cc
+@@ -31,7 +31,7 @@
+ 
+ audio :: audio()
+ {
+-	hab_sonido = hab_musica = 0;
++	hab_sonido = hab_musica = canal_musica = 0;
+ }
+ 
+ audio :: ~audio()
+@@ -90,6 +90,7 @@ void audio :: iniciar(int _hab_sonido, int _hab_musica)
+ 	if (hab_musica)
+ 	{
+ 		Mix_VolumeMusic(100);
++		Mix_Volume(-1, 62);
+ 		cargar_musicas();
+ 	}
+ 	else
+@@ -105,7 +106,7 @@ void audio :: iniciar(int _hab_sonido, int _hab_musica)
+ void audio :: play(int indice)
+ {
+ 	if (hab_sonido)
+-		Mix_PlayChannel(0, sonidos[indice], 0);
++		Mix_PlayChannel(-1, sonidos[indice], 0);
+ }
+ 
+ /*!
+@@ -212,7 +213,7 @@ void audio :: descargar_sonidos(void)
+  */
+ void audio :: descargar_musicas(void)
+ {
+-	Mix_Resume(canal_musica);
++	Mix_HaltMusic();	/* (it resumed a channel whose number nothing had set yet, and fell over it when the story was left) */
+ //	Mix_FreeMusic(musicas[0]);
+ //	Mix_FreeMusic(musicas[1]);
+ }
+diff --git a/src/audio.h b/src/audio.h
+index c1548a0..769ec48 100644
+--- a/src/audio.h
++++ b/src/audio.h
+@@ -49,7 +49,7 @@ class audio
+ 		void descargar_musicas(void);
+ 		int canal_musica;
+ 
+-		Mix_Chunk *sonidos[11];
++		Mix_Chunk *sonidos[12];
+ 		Mix_Music *musicas[2];
+ 		
+ };
+diff --git a/src/comojugar.cc b/src/comojugar.cc
+index ab88a04..628219e 100644
+--- a/src/comojugar.cc
++++ b/src/comojugar.cc
+@@ -61,41 +61,80 @@ int comojugar :: iniciar(class mundo *_pmundo, int _modo_video, SDL_Surface *_sc
+ 	fondo = SDL_DisplayFormat(screen);
+ 
+ 	pmundo->libgrafico.ima_menu->imprimir(0, fondo, &rect, 0, 0, 1);
+-	pmundo->libgrafico.ima_how_to_play->imprimir(0, fondo, &rect, 0, 0, 1);
+-	
+ 	SDL_BlitSurface(fondo, NULL, screen, NULL);
+-	pmundo->fuente->myprintf (screen, 0, 0, NULL, NULL, false, CONSALTO, \
+-			mensaje);
+-	pmundo->fuente->myprintf (screen, 320, 420, NULL, NULL, false, \
+-			CENTRADO, _("(escape to continue)"));
+-	SDL_Flip(screen);
+-
++	pagina ();
+ 	return 0;
+ }
+ 
+ 
+-/*!
+- * \brief actualiza los textos que se muestran en pantalla
+- */
+-void comojugar :: actualizar(void)
++static void letras (class mundo *m, SDL_Surface *s, int x, int y, const char *que)
+ {
+-	Uint8 *tecla;
++	m->fuente->myprintf (s, x, y, NULL, NULL, false, CENTRADO, que);
++}
+ 
+-	tecla = SDL_GetKeyState(NULL);
++/// what the pad does, then what the things are for
++void comojugar :: pagina(void)
++{
++	static const struct {int g; const char *que;} HACE[6] = {{2, "stick"}, {6, "A or RT"}, {21, "B or LT"}, {8, "up"}, {14, "down"}, {0, "START"}};
++	static const char *COSA[4] = {"every ball bursts", "more knives at once", "the rope stays up", "time stands still"};
++	SDL_Rect r, panel = {30, 50, 580, 372};
++	SDL_Surface *velo = SDL_CreateRGBSurface (SDL_SWSURFACE, panel.w, panel.h, 32, 0xff0000, 0xff00, 0xff, 0);
++
++	SDL_FillRect (velo, NULL, 0x707090);
++	SDL_SetAlpha (velo, SDL_SRCALPHA, 170);
++	SDL_BlitSurface (fondo, NULL, screen, NULL);
++	SDL_BlitSurface (velo, NULL, screen, & panel);
++	SDL_FreeSurface (velo);
++
++	if (paso == 0)
++	{
++		letras (pmundo, screen, 320, -8, "how to play");
++
++		for (int i = 0; i < 6; i ++)
++		{
++			int x = 128 + i % 3 * 192, y = 166 + i / 3 * 184;
++
++			if (i == 5)
++				letras (pmundo, screen, x, y - 56, "halts");
++			else
++				pmundo->libgrafico.ima_gaucho->imprimir (HACE[i].g, screen, &r, x, y, 1);
++
++			letras (pmundo, screen, x, i == 5 ? y - 106 : y - 6, HACE[i].que);
++		}
++	}
++	else
++	{
++		letras (pmundo, screen, 320, -8, "what falls down");
++
++		for (int i = 0; i < 4; i ++)
++		{
++			pmundo->libgrafico.ima_item->imprimir (i, screen, &r, 80, 122 + i * 84, 1);
++			pmundo->fuente->myprintf (screen, 120, 72 + i * 84, NULL, NULL, false, NINGUNO, COSA[i]);
++		}
++	}
++
++	letras (pmundo, screen, 320, 420, "(A goes on)");
++}
+ 
+-	if (tecla[SDLK_ESCAPE])
++void comojugar :: actualizar(void)
++{
++	if (vv_hit(VV_K_B) || vv_hit(VV_K_BACK) || ((vv_hit(VV_K_A) || vv_hit(VV_K_START)) && ++paso > 1))
++	{
++		pmundo->audio.play(4);
+ 		pmundo->cambiar_escena(MENU);
++	}
++	else if (paso != pos)
++	{
++		pos = paso;
++		pmundo->audio.play(5);
++		pagina ();
++	}
+ }
+ 
+-
+-/*!
+- * \brief impresion programada desde mundo
+- */
+ void comojugar:: imprimir(void)
+ {
+ }
+ 
+-
+ void comojugar :: pausar(void)
+ {
+ }
+diff --git a/src/comojugar.h b/src/comojugar.h
+index 5175352..73d702c 100644
+--- a/src/comojugar.h
++++ b/src/comojugar.h
+@@ -44,6 +44,7 @@ class comojugar : public escena
+ 		void pausar(void);
+ 	
+ 	private:
++		void pagina(void);
+ 		SDL_Surface *screen;
+ 		SDL_Surface *fondo;
+ 		
+diff --git a/src/creditos.cc b/src/creditos.cc
+index f7fdcca..d3d72a9 100644
+--- a/src/creditos.cc
++++ b/src/creditos.cc
+@@ -94,17 +94,15 @@ int creditos :: iniciar(class mundo *_pmundo, int _modo_video, SDL_Surface *_scr
+  */
+ void creditos :: actualizar(void)
+ {
+-	Uint8 * tecla;
+ 	
+-	tecla = SDL_GetKeyState(NULL);
+ 
+-	if (tecla [SDLK_ESCAPE])
++	if (vv_hit(VV_K_B) || vv_hit(VV_K_BACK))
+ 	{
+ 		pmundo->audio.play (4);
+ 		pmundo->cambiar_escena (MENU);
+ 	}
+ 
+-	if (tecla [SDLK_SPACE] && delay == 0)
++	if (vv_hit(VV_K_A) || vv_hit(VV_K_START))
+ 	{
+ 		delay = 100;
+ 			
+@@ -165,7 +163,7 @@ void creditos :: imprimir_etapa (void)
+ void creditos :: imprimir_pie(void)
+ {
+ 	pmundo->fuente->myprintf (screen, 320, 420, NULL, NULL, false, \
+-			CENTRADO, _("(space to continue)"));
++			CENTRADO, _("(A goes on)"));
+ }
+ 
+ 
+diff --git a/src/final.cc b/src/final.cc
+index 5f6f985..2fc6826 100644
+--- a/src/final.cc
++++ b/src/final.cc
+@@ -116,15 +116,12 @@ int final :: iniciar(class mundo *_pmundo, int _modo_video, SDL_Surface *_screen
+  */
+ void final :: actualizar(void)
+ {
+-	Uint8 *tecla;
+ 
+-	tecla = SDL_GetKeyState(NULL);
+ 
+ 	paso ++;
+ 	
+ 	/* avance automático */
+-	if (paso > 1000 || (paso > 100 && \
+-				(tecla [SDLK_SPACE] || tecla [SDLK_RETURN])))
++	if (paso > 1000 || vv_hit(VV_K_A))
+ 	{
+ 		etapa ++;
+ 		paso = 0;
+@@ -138,7 +135,7 @@ void final :: actualizar(void)
+ 		cambiar_etapa(etapa);
+ 	}
+ 
+-	if (tecla[SDLK_ESCAPE])
++	if (vv_hit(VV_K_B) || vv_hit(VV_K_BACK) || vv_hit(VV_K_START))
+ 		pmundo->cambiar_escena(MENU);
+ }
+ 
+diff --git a/src/fuente2.cc b/src/fuente2.cc
+index 3342896..e869444 100644
+--- a/src/fuente2.cc
++++ b/src/fuente2.cc
+@@ -41,6 +41,8 @@ fuente2 :: fuente2 (int modo)
+ 	if (ima == NULL)
+ 		printf ("error: %s\n", SDL_GetError ());
+ 
++	ima = vv_fit(ima);
++
+ 	if (modo)
+ 	{
+ 		ima = reescalar_mitad(ima);
+diff --git a/src/fuente2.h b/src/fuente2.h
+index 4a7257f..a4cf51e 100644
+--- a/src/fuente2.h
++++ b/src/fuente2.h
+@@ -64,6 +64,8 @@ class fuente2
+ 		int get_w (char letra);
+ 		int get_h (void);
+ 
++		int ancho (char * cadena) {return longitud (cadena);}
++		int ancho (char letra) {return get_w (letra);}
+ 	private:
+ 		SDL_Rect rects [1024];
+ 		int letras;
+diff --git a/src/gaucho.cc b/src/gaucho.cc
+index af0c1b6..1a8625b 100644
+--- a/src/gaucho.cc
++++ b/src/gaucho.cc
+@@ -37,8 +37,9 @@ enum {NORMAL, TRIDENTE};
+ /*!
+  * \brief vincula al gaucho ceferino al juego
+  */
+-int gaucho :: iniciar(class juego *_juego, grafico *_graficos, int _x, int _y)
++int gaucho :: iniciar(class juego *_juego, grafico *_graficos, int _x, int _y, int cual)
+ {
++	quien = cual;
+ 	w=h=10;
+ 	graficos = _graficos;
+ 	x=_x;
+@@ -80,32 +81,32 @@ int gaucho :: iniciar(class juego *_juego, grafico *_graficos, int _x, int _y)
+ 
+ bool gaucho :: slash(void)
+ {
+-    return tecla[SDLK_1] or tecla[SDLK_3] or tecla[SDLK_z] or tecla[SDLK_c];
++    return vv_sweep(quien);
+ }
+ 
+ bool gaucho :: left(void)
+ {
+-    return tecla[SDLK_LEFT] or tecla[SDLK_h] or tecla[SDLK_a];
++    return vv_hold(quien, VV_K_LEFT);
+ }
+ 
+ bool gaucho :: right(void)
+ {
+-    return tecla[SDLK_RIGHT] or tecla[SDLK_l] or tecla[SDLK_d];
++    return vv_hold(quien, VV_K_RIGHT);
+ }
+ 
+ bool gaucho :: shot(void)
+ {
+-    return tecla[SDLK_x] or tecla[SDLK_2];
++    return vv_fire(quien);
+ }
+ 
+ bool gaucho :: up(void)
+ {
+-    return tecla[SDLK_UP] or tecla[SDLK_k] or tecla[SDLK_w];
++    return vv_hold(quien, VV_K_UP);
+ }
+ 
+ bool gaucho :: down(void)
+ {
+-    return tecla[SDLK_DOWN] or tecla[SDLK_j] or tecla[SDLK_s];
++    return vv_hold(quien, VV_K_DOWN);
+ }
+ 
+ /*!
+@@ -113,19 +114,10 @@ bool gaucho :: down(void)
+  */
+ void gaucho :: actualizar(void)
+ {
+-	tecla = SDL_GetKeyState(NULL);
+-	
+ 	switch (estado)
+ 	{
+ 		case PARADO:
+ 			parado();
+-
+-			/* Cheat */
+-			if (tecla[SDLK_b] && tecla[SDLK_o]) // (bo)om
+-			{
+-				reiniciar_animacion();
+-				estado=BOMBA;
+-			}
+ 			break;
+ 			
+ 		case CAMINA:
+@@ -413,7 +405,7 @@ void gaucho :: reiniciar_animacion(void)
+ void gaucho :: crear_tiro(void)
+ {
+ 	disparo_pulsado=1;
+-	pjuego->crear_tiro(x+7, y-10, tipo_tiro);
++	pjuego->crear_tiro(x+7, y-10, tipo_tiro, quien);
+ }
+ 
+ /*!
+@@ -422,7 +414,7 @@ void gaucho :: crear_tiro(void)
+  */
+ int gaucho :: puede_disparar(void)
+ {
+-	if (pjuego->get_cant_tiros() < max_tiros && !disparo_pulsado)
++	if (pjuego->get_cant_tiros(quien) < max_tiros && !disparo_pulsado)
+ 		return 1;
+ 	else
+ 		return 0;
+diff --git a/src/gaucho.h b/src/gaucho.h
+index 82c4b10..e6fda25 100644
+--- a/src/gaucho.h
++++ b/src/gaucho.h
+@@ -33,7 +33,8 @@
+ class gaucho : public actor
+ {
+ 	public:
+-		int iniciar(class juego *_juego, grafico *_grafico, int x, int y);
++		int iniciar(class juego *_juego, grafico *_grafico, int x, int y, int cual);
++		int quien;	/* 0: Don Ceferino, 1: his partner */
+ 		void actualizar(void);
+ 		void imprimir(SDL_Surface *screen, SDL_Rect *rect);
+ 		void colisiona_con_pelota(void);
+diff --git a/src/grafico.cc b/src/grafico.cc
+index 6d2d2f4..b06cd0e 100644
+--- a/src/grafico.cc
++++ b/src/grafico.cc
+@@ -65,6 +65,8 @@ int grafico ::  iniciar (const char * ruta, int f, int c, int punto_x, int punto
+ 		exit(1);
+ 	}
+ 	
++	ima = vv_fit(ima);
++
+ 	if (conf)
+ 	{
+ 		ima = reescalar_mitad(ima);
+diff --git a/src/grafico.h b/src/grafico.h
+index 6569c8b..02d5f65 100644
+--- a/src/grafico.h
++++ b/src/grafico.h
+@@ -32,7 +32,9 @@
+ class grafico
+ {
+ 	public:
++		grafico() : ima(NULL) {}
+ 		~grafico();
++		void azul(void) {vv_blue(ima);}
+ 		int iniciar(const char *ruta, int f, int c, int punto_x, int punto_y, int conf);
+ 		void imprimir(int i, SDL_Surface *destino, SDL_Rect *rect, int x, int y, int flip);
+ 		void imprimir_parte(int i, SDL_Surface *dest, SDL_Rect *rect, int x, int y, int h);
+diff --git a/src/int.h b/src/int.h
+index 2f0ec5b..80fa53f 100644
+--- a/src/int.h
++++ b/src/int.h
+@@ -1,14 +1,4 @@
+ #ifndef _INTL_H
+ #define _INTL_H
+-
+-#ifndef WIN32
+-	#include <locale.h>
+-	#include <libintl.h>
+-
+-	#define _(x) gettext(x)
+-	#define N_(x) (x)
+-#else
+-	#define _(x) (x)
+-	#define N_(x) (x)
+-#endif
++#define _(x) ((char *)(x))
+ #endif
+diff --git a/src/intro.cc b/src/intro.cc
+index f036554..949f229 100644
+--- a/src/intro.cc
++++ b/src/intro.cc
+@@ -120,9 +120,7 @@ int intro :: iniciar(class mundo *_pmundo, int _modo_video, SDL_Surface *_screen
+  */
+ void intro :: actualizar(void)
+ {
+-	Uint8 *tecla;
+ 
+-	tecla = SDL_GetKeyState(NULL);
+ 
+ 
+ 	/* avance automático */
+@@ -133,7 +131,7 @@ void intro :: actualizar(void)
+ 	}
+ 
+ 	/* avance con Space o Esc */
+-	if (paso > 100 && (tecla[SDLK_SPACE] || tecla[SDLK_RETURN]))
++	if (vv_hit(VV_K_A))
+ 	{
+ 		avanzar_etapa ();
+ 		paso = 0;
+@@ -142,7 +140,7 @@ void intro :: actualizar(void)
+ 	paso ++;
+ 	
+ 	
+-	if (tecla[SDLK_ESCAPE])
++	if (vv_hit(VV_K_B) || vv_hit(VV_K_BACK) || vv_hit(VV_K_START))
+ 	{
+ 		pmundo->audio.play(5);
+ 		pmundo->cambiar_escena(MENU);
+diff --git a/src/item.cc b/src/item.cc
+index a6e9b4f..d7dc1aa 100644
+--- a/src/item.cc
++++ b/src/item.cc
+@@ -39,6 +39,7 @@ enum item_estado_t {QUITAR = -1, NORMAL, SELECCIONADO, TRANSPARENTE};
+ void item :: iniciar(class juego *_juego, grafico *_graficos, int _x, int _y, int _tipo)
+ {
+ 	tipo = _tipo;
++	de = -1;
+ 	x = _x;
+ 	y = _y;
+ 	estado = NORMAL;
+diff --git a/src/item.h b/src/item.h
+index 5c727fe..4ef3fa1 100644
+--- a/src/item.h
++++ b/src/item.h
+@@ -33,6 +33,7 @@
+ class item
+ {
+ 	public:
++		int de;	/* who has taken it, -1: nobody yet */
+ 		void iniciar(class juego *_juego, grafico *_graficos, int x, int y, int tipo);
+ 		void actualizar(void);
+ 		void imprimir(SDL_Surface *screen, SDL_Rect *rect);
+diff --git a/src/item_menu.h b/src/item_menu.h
+index e1edaad..4d0c198 100644
+--- a/src/item_menu.h
++++ b/src/item_menu.h
+@@ -38,6 +38,7 @@ class item_menu
+ 		void imprimir(SDL_Surface *screen, SDL_Rect *rect, \
+ 				int *cant_modif);
+ 		void seleccionar(void);
++		void decir (char * que) {strcpy (cadena, que);}
+ 		void no_seleccionar(void);
+ 		
+ 	private:
+diff --git a/src/juego.cc b/src/juego.cc
+index 9c52f17..348bfdc 100644
+--- a/src/juego.cc
++++ b/src/juego.cc
+@@ -42,12 +42,13 @@ juego :: juego()
+ 	lim_todos=0;
+ 	lim_actual=0;
+ 
+-	srand(time(NULL));
++	srand(vv_chance());
++	parada = 0;
+ 	
+ 	puntos = 0;
+ 	vidas = 3;
+ 	tiempo_bonus = 0;
+-	strcpy (nombre, (""));
++	strcpy (nombre, vv_pair ? "gauchos" : "gaucho");
+ 	proximo_pago_vida = 300;
+ }
+ 
+@@ -176,12 +177,21 @@ int juego :: avanzar_nivel(void)
+  */
+ void juego :: actualizar(void)
+ {
+-	tecla = SDL_GetKeyState(NULL);
+-
+-	if (tecla[SDLK_ESCAPE] && estado != GUARDA_MARCA)
++	if (estado != GUARDA_MARCA && estado != PIERDE_TODO)
+ 	{
+-		pmundo->cambiar_escena(MENU);
+-		return;
++		if (vv_hit(VV_K_START) || (parada && vv_hit(VV_K_A)))
++		{
++			parada = !parada;
++			pmundo->audio.play(5);
++		}
++
++		if (parada)
++		{
++			if (vv_hit(VV_K_BACK) || vv_hit(VV_K_B))
++				pmundo->cambiar_escena(MENU);
++
++			return;
++		}
+ 	}
+ 	
+ 
+@@ -194,17 +204,6 @@ void juego :: actualizar(void)
+ 		case JUGANDO:
+ 			jugando();
+ 
+-			/* cheats */
+-			
+-			if (tecla[SDLK_j] && tecla[SDLK_u]) // (ju)mp
+-				pasa_nivel();
+-
+-			if (tecla[SDLK_s] && tecla[SDLK_j]) // (s)uper(j)mp
+-			{
+-				procesos->eliminar_todos();
+-				nivel->ir_nivel(25);
+-				pasa_nivel();
+-			}
+ 			break;
+ 			
+ 		case PIERDE_VIDA:
+@@ -248,7 +247,7 @@ void juego :: actualizar(void)
+  */
+ void juego :: procesar_tiempo(void)
+ {
+-	if (SDL_GetTicks() - tick_ant > 1500) //paso un segundo
++	if (vv_steps * 10 - tick_ant > 1500) //paso un segundo
+ 	{
+ 		tiempo--;
+ 
+@@ -287,7 +286,7 @@ void juego :: imprimir(void)
+ 		imprimir_nombre(screen, rect_actual, &lim_actual);
+ 	}
+ 
+-	if (estado == PAUSA)
++	if (parada)
+ 		imprime_pausa(screen, rect_actual, &lim_actual);
+ 
+ 	if (estado == PIERDE_TODO)
+@@ -310,9 +309,9 @@ void juego :: imprimir(void)
+ /*!
+  * \brief genera un tiro
+  */
+-void juego :: crear_tiro(int x, int y, int tipo_tiro)
++void juego :: crear_tiro(int x, int y, int tipo_tiro, int de)
+ {
+-	procesos->crear_tiro(pmundo->libgrafico.ima_tiros, x, y, tipo_tiro);
++	procesos->crear_tiro(pmundo->libgrafico.ima_tiros, x, y, tipo_tiro, de);
+ }
+ 
+ /*!
+@@ -321,9 +320,9 @@ void juego :: crear_tiro(int x, int y, int tipo_tiro)
+  * \brief x coordenada x
+  * \brief y coordenada y
+  */
+-void juego :: crear_gaucho(int x, int y)
++void juego :: crear_gaucho(int x, int y, int cual)
+ {
+-	procesos->crear_gaucho(pmundo->libgrafico.ima_gaucho, x, y);
++	procesos->crear_gaucho(cual ? pmundo->libgrafico.ima_gaucho_2 : pmundo->libgrafico.ima_gaucho, x, y, cual);
+ }
+ 
+ /*!
+@@ -432,9 +431,9 @@ void juego :: crear_bomba(int x, int y, int flip)
+  * 
+  * \return cantidad de tiros en la pantalla
+  */
+-int juego :: get_cant_tiros(void)
++int juego :: get_cant_tiros(int de)
+ {
+-	return procesos->get_cant_tiros();
++	return procesos->get_cant_tiros(de);
+ }
+ 
+ /*!
+@@ -509,7 +508,7 @@ void juego :: reiniciar_nivel(void)
+ 	SDL_Rect rect = {0,0, screen->w, screen->h - screen->h/15};
+ 	SDL_Rect tmp[400];
+ 	int tmp_contador = 0;
+-	char mensaje[9];
++	char mensaje[50];
+ 	int nivel_actual;
+ 	
+ 	procesos->eliminar_todos();
+@@ -535,7 +534,7 @@ void juego :: reiniciar_nivel(void)
+  */
+ void juego :: reiniciar_reloj_local(void)
+ {
+-	tick_ant = SDL_GetTicks();
++	tick_ant = vv_steps * 10;
+ }
+ 
+ 
+@@ -579,7 +578,7 @@ void juego :: efecto_bomba(void)
+ 	SDL_Rect rect = {0, 0, screen->w, screen->h - screen->h/15};
+ 
+ 	SDL_FillRect(screen, &rect, SDL_MapRGB(screen->format,255,255,255));
+-	SDL_UpdateRect(screen, rect.x, rect.y, rect.w, rect.h);
++	vv_show(screen);
+ 
+ 	
+ 	// restaura la pantalla
+@@ -650,12 +649,6 @@ void juego :: jugando(void)
+ 		cambiar_estado(PASA_NIVEL);
+ 	}
+ 
+-	
+-	if (tecla[SDLK_p])
+-	{
+-		cambiar_estado(PAUSA);
+-		delay_tecla=20;
+-	}
+ }
+ 
+ 
+@@ -680,21 +673,19 @@ void juego :: pierde_vida(void)
+ void juego :: pierde_todo(void)
+ {
+ 
+-	tecla = SDL_GetKeyState(NULL);
+-
+ 	if (procesos->hay_mensaje_activo ())
+ 	{
+ 		procesos->actualizar();
+ 	}
+ 	else
+ 	{
+-		if (tecla[SDLK_ESCAPE])
++		if (vv_hit(VV_K_B) || vv_hit(VV_K_BACK))
+ 		{
+ 		    	pmundo->cambiar_escena(MENU);
+ 			return;
+ 		}
+ 
+-		if (tecla [SDLK_SPACE])
++		if (vv_hit(VV_K_A) || vv_hit(VV_K_START))
+ 		{
+ 			puntos = 0;
+ 			vidas = 3;
+@@ -790,75 +781,17 @@ void juego :: detenido_por_bomba(void)
+  */
+ void juego :: guarda_marca(void)
+ {
+-	Uint8 *key;
+-	int i;
+-	int lim = strlen(nombre);
++	vv_write(nombre);
+ 
+-	if (delay_tecla==0)
++	if (vv_hit(VV_K_START))
+ 	{
+-		key = SDL_GetKeyState(NULL);
+-
+-		// agrega letras
+-		if (lim<17)
+-		{
+-			// letras
+-			for (i=SDLK_a; i <= SDLK_z; i++)
+-			{
+-				if (key[i])
+-				{
+-					nombre[lim]=(char)i;
+-					nombre[lim+1]='\0';
+-					delay_tecla=15;
+-					return;
+-				}
+-			}
+-
+-			if (key[SDLK_SPACE])
+-			{
+-				nombre[lim]=' ';
+-				nombre[lim+1]='\0';
+-				delay_tecla=15;
+-			}
+-			
+-			if (key[SDLK_ESCAPE])
+-			{
+-				pmundo->habilitar_letras();
+-				
+-				if (vidas<0)
+-		                        cambiar_estado(PIERDE_TODO);
+-				else
+-					pmundo->cambiar_escena(FINAL);
+-					
+-				delay_tecla=15;
+-			}
+-
+-			
+-		}
+-
++		pmundo->audio.play(4);
++		salvar_marca_en_archivo();
+ 
+-		if (key[SDLK_RETURN])
+-		{
+-			pmundo->habilitar_letras();
+-
+-			if (vidas<0)
+-		                cambiar_estado(PIERDE_TODO);
+-			else
+-				pmundo->cambiar_escena(FINAL);
+-
+-			salvar_marca_en_archivo();
+-			delay_tecla=15;
+-		}
+-
+-		
+-		if (lim>0 && key[SDLK_BACKSPACE])
+-		{
+-			nombre[lim-1]='\0';
+-			delay_tecla=20;
+-		}
+-	}
+-	else
+-	{
+-		delay_tecla--;
++		if (vidas<0)
++			cambiar_estado(PIERDE_TODO);
++		else
++			pmundo->cambiar_escena(FINAL);
+ 	}
+ }
+ 
+@@ -872,16 +805,10 @@ void juego :: guarda_marca(void)
+ int juego :: es_marca(int puntaje)
+ {
+ 	FILE *arch;
+-	char ruta_completa[100];
++	char ruta_completa[600];
+ 	struct entrada vec_marcas[7];
+ 
+-#ifdef WIN32
+-	strcpy(ruta_completa, "marcas.dat");
+-#else
+-	strcpy(ruta_completa, getenv("HOME"));
+-	strcat(ruta_completa, "/");
+-	strcat(ruta_completa, ".ceferinomarcas");
+-#endif
++	strcpy(ruta_completa, vv_file(vv_pair ? "ceferino-best-of-two" : "ceferino-best"));
+ 
+ 	arch = fopen(ruta_completa, "rb");
+ 
+@@ -941,8 +868,21 @@ void juego :: imprimir_marca(SDL_Surface *screen, SDL_Rect *rect_actual, int *li
+  */
+ void juego :: imprimir_nombre(SDL_Surface *screen, SDL_Rect *rect_actual, int *lim_actual)
+ {
+-	pmundo->fuente->myprintf (screen, 320, 200, rect_actual, lim_actual, \
+-			false, CENTRADO, nombre);
++	int x = 320 - pmundo->fuente->ancho (nombre) / 2;
++
++	for (int i = 0; nombre [i]; i++)	/* the letter that the pad is on comes and goes */
++	{
++		char l [2] = {nombre [i], 0};
++
++		if (nombre [i + 1] || vv_steps % 60 < 38)
++			pmundo->fuente->myprintf (screen, x, 220, rect_actual, lim_actual, false, NINGUNO, l);
++
++		x += pmundo->fuente->ancho (nombre [i]) + 2;
++	}
++
++	pmundo->fuente->myprintf (screen, 320, 320, rect_actual, lim_actual, false, CENTRADO, "up, down: the letter");
++	pmundo->fuente->myprintf (screen, 320, 365, rect_actual, lim_actual, false, CENTRADO, "right, left: more, less");
++	pmundo->fuente->myprintf (screen, 320, 410, rect_actual, lim_actual, false, CENTRADO, "START writes it down");
+ }
+ 
+ 
+@@ -952,18 +892,12 @@ void juego :: imprimir_nombre(SDL_Surface *screen, SDL_Rect *rect_actual, int *l
+ void juego :: salvar_marca_en_archivo(void)
+ {
+ 	FILE *arch;
+-	char ruta_completa[100];
++	char ruta_completa[600];
+ 	struct entrada vec_marcas[7];
+ 	int i;
+ 	int pos=6;
+ 
+-#ifdef WIN32
+-	strcpy(ruta_completa, "marcas.dat");
+-#else
+-	strcpy(ruta_completa, getenv("HOME"));
+-	strcat(ruta_completa, "/");
+-	strcat(ruta_completa, ".ceferinomarcas");
+-#endif
++	strcpy(ruta_completa, vv_file(vv_pair ? "ceferino-best-of-two" : "ceferino-best"));
+ 	
+ 	arch = fopen(ruta_completa, "rb+");
+ 
+@@ -1006,11 +940,6 @@ void juego :: salvar_marca_en_archivo(void)
+  */
+ void juego :: pausa(void)
+ {
+-	if (tecla[SDLK_SPACE] || tecla[SDLK_z] || tecla[SDLK_x] || tecla[SDLK_c] || tecla[SDLK_RETURN])
+-	{
+-		reiniciar_reloj_local();
+-		cambiar_estado(JUGANDO);
+-	}
+ }
+ 
+ /*!
+@@ -1023,6 +952,8 @@ void juego :: imprime_pausa(SDL_Surface *screen, SDL_Rect *rect_actual, int *lim
+ 
+ 	pmundo->fuente->myprintf (screen, 320, 100, rect_actual, lim_actual, \
+ 			false, CENTRADO, mensaje);
++	pmundo->fuente->myprintf (screen, 320, 170, rect_actual, lim_actual, \
++			false, CENTRADO, "A goes on, BACK leaves");
+ }
+ 
+ 
+@@ -1032,8 +963,8 @@ void juego :: imprime_pausa(SDL_Surface *screen, SDL_Rect *rect_actual, int *lim
+  */
+ void juego :: pausar(void)
+ {
+-	if (estado == JUGANDO)
+-		cambiar_estado(PAUSA);
++	if (estado != GUARDA_MARCA && estado != PIERDE_TODO)
++		parada = 1;
+ }
+ 
+ 
+@@ -1048,5 +979,5 @@ void juego :: imprime_pierde_todo (SDL_Surface *screen, SDL_Rect *rect_actual, i
+ 			false, CENTRADO, _("Game Over"));
+ 	
+ 	pmundo->fuente->myprintf (screen, 320, 200, rect_actual, lim_actual, \
+-			false, CONSALTO, _("If you want to continue push 'space' key"));
++			false, CONSALTO, _("A goes on from this level, B leaves"));
+ }
+diff --git a/src/juego.h b/src/juego.h
+index 7bc59be..2ee847d 100644
+--- a/src/juego.h
++++ b/src/juego.h
+@@ -48,14 +48,14 @@ class juego : public escena
+ 		void actualizar(void);
+ 		void imprimir(void);
+ 		
+-		void crear_gaucho(int x, int y);
+-		void crear_tiro(int x, int y, int tipo_tiro);
++		void crear_gaucho(int x, int y, int cual);
++		void crear_tiro(int x, int y, int tipo_tiro, int de);
+ 		void crear_pelota(int x, int y, int tam, int flip);
+ 		void crear_item_por_azar(int x, int y);
+ 		void crear_bloque_romper(int x, int y);
+ 		void crear_bomba(int x, int y, int flip);
+ 		
+-		int get_cant_tiros(void);
++		int get_cant_tiros(int de);
+ 		void reiniciar_nivel(void);
+ 		void sumar_puntos(int inc);
+ 		void sumar_vidas();
+@@ -113,10 +113,10 @@ class juego : public escena
+ 		int tiempo_bonus;
+ 
+ 		int proximo_pago_vida;
+-		Uint8 *tecla;
++		int parada;	/* somebody has halted it */
+ 
+ 		// estado guarda_marca
+-		char nombre[19];
++		char nombre[17];
+ 		int delay_tecla;
+ };
+ 		
+diff --git a/src/libgrafico.cc b/src/libgrafico.cc
+index 43c5c46..8eb5e62 100644
+--- a/src/libgrafico.cc
++++ b/src/libgrafico.cc
+@@ -83,6 +83,7 @@ int libgrafico :: iniciar(int _modo_video)
+ int libgrafico :: crear_graficos(void)
+ {
+ 	ima_gaucho=new grafico;
++	ima_gaucho_2=new grafico;
+ 	ima_pelota_1=new grafico;
+ 	ima_pelota_2=new grafico;
+ 	ima_pelota_3=new grafico;
+@@ -120,6 +121,8 @@ int libgrafico :: cargar_imagenes(void)
+ 	printf(".");
+ 	fflush(stdout);
+ 	ima_gaucho->iniciar("gaucho.png", 3, 8, 43, 105, modo_video);
++	ima_gaucho_2->iniciar("gaucho.png", 3, 8, 43, 105, modo_video);
++	ima_gaucho_2->azul();
+ 
+ 	printf(".");
+ 	fflush(stdout);
+@@ -151,11 +154,9 @@ int libgrafico :: cargar_imagenes(void)
+ 
+ 	printf(".");
+ 	fflush(stdout);
+-	ima_fuente_1->iniciar("fuente1.png", 2, 40, 0, 0, modo_video);
+ 
+ 	printf(".");
+ 	fflush(stdout);
+-	ima_fuente_2->iniciar("fuente2.png", 2, 40, 0, 0, modo_video);
+ 
+ 	printf(".");
+ 	fflush(stdout);
+@@ -187,7 +188,6 @@ int libgrafico :: cargar_imagenes(void)
+ 
+ 	printf(".");
+ 	fflush(stdout);
+-	ima_how_to_play->iniciar("how_to_play.png", 1, 1, 0, 0, modo_video);
+ 	
+ 	imprimir_ok();
+ 	return 0;
+@@ -200,6 +200,7 @@ int libgrafico :: cargar_imagenes(void)
+ void libgrafico :: eliminar_graficos(void)
+ {
+ 	delete ima_gaucho;
++	delete ima_gaucho_2;
+ 	delete ima_pelota_4;
+ 	delete ima_pelota_3;
+ 	delete ima_pelota_2;
+diff --git a/src/libgrafico.h b/src/libgrafico.h
+index 59b7bc2..e1d09f5 100644
+--- a/src/libgrafico.h
++++ b/src/libgrafico.h
+@@ -39,6 +39,7 @@ class libgrafico
+ 		int terminar(void);
+ 		
+ 		grafico *ima_gaucho;
++		grafico *ima_gaucho_2;
+ 		grafico *ima_pelota_4;
+ 		grafico *ima_pelota_3;
+ 		grafico *ima_pelota_2;
+diff --git a/src/main.cc b/src/main.cc
+index bb2b0e5..1a83be1 100644
+--- a/src/main.cc
++++ b/src/main.cc
+@@ -38,35 +38,15 @@
+  */
+ int main (int argc, char * argv [])
+ {
++	{	/* (what the game holds is let go of before SDL ends) */
++		class mundo mundo;
+ 
+-#ifdef ENABLE_NLS
+-	printf ("Locale: %s\n", setlocale (LC_ALL, ""));
+-	bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+-	bind_textdomain_codeset (GETTEXT_PACKAGE, "latin1");
+-	textdomain (GETTEXT_PACKAGE);
+-#else
+-	printf ("Locale: disabled\n");
+-#endif
++		if (mundo.iniciar())
++			return 1;
+ 
+-	mundo mundo;
+-	
+-	printf("\n");
+-	printf(" Don Ceferino Hazaña - version " VERSION "\n");
+-	printf(" (c) - Hugo Ruscitti - www.losersjuegos.com.ar\n");
+-	printf(_("Remember: run 'ceferinosetup' for more options, and "\
+-				"'ceferinoeditor' to edit any level.\n"));
+-	printf("\n");
+-	
+-	if (mundo.cargar_opciones(".ceferino"))
+-		return 1;
+-	
+-	if (mundo.iniciar())
+-		return 1;
+-	
+-	mundo.correr();
+-	mundo.eliminar();
++		mundo.correr();
++	}
+ 
+-	printf(_("\nThanks for playing\n\n"));
+-	
++	SDL_Quit();
+ 	return 0;
+ }
+diff --git a/src/marcas.cc b/src/marcas.cc
+index dab392e..9467e6b 100644
+--- a/src/marcas.cc
++++ b/src/marcas.cc
+@@ -80,11 +80,18 @@ int marcas :: iniciar(class mundo *_pmundo, int _mvideo, SDL_Surface *_screen)
+  */
+ void marcas :: actualizar(void)
+ {
+-	Uint8 *tecla;
+ 	
+-	tecla = SDL_GetKeyState(NULL);
+ 
+-	if (tecla[SDLK_ESCAPE])
++	if (vv_hit(VV_K_LEFT) | vv_hit(VV_K_RIGHT))
++	{
++		vv_pair = !vv_pair;
++		cargar_marcas();
++		SDL_BlitSurface(fondo, NULL, screen, NULL);
++		imprimir_puntajes ();
++		pmundo->audio.play(5);
++	}
++
++	if (vv_hit(VV_K_A) || vv_hit(VV_K_B) || vv_hit(VV_K_START) || vv_hit(VV_K_BACK))
+ 	{
+ 		pmundo->cambiar_escena(MENU);
+ 		pmundo->audio.play(4);
+@@ -101,7 +108,7 @@ void marcas :: imprimir(void)
+ void marcas :: imprimir_puntajes (void)
+ {
+ 	pmundo->fuente->myprintf (screen, 320, 0, NULL, NULL, false, \
+-			CENTRADO, _("highest scores"));
++			CENTRADO, vv_pair ? _("highest scores of two") : _("highest scores"));
+ 	
+ 	for (int i = 0; i < 7; i ++)
+ 	{
+@@ -121,7 +128,7 @@ void marcas :: imprimir_puntajes (void)
+ 	}
+ 	
+ 	pmundo->fuente->myprintf (screen, 320, 420, NULL, NULL, false, \
+-			CENTRADO, _("(escape to continue)"));
++			CENTRADO, vv_pair ? _("< alone") : _("two players >"));
+ }
+ 
+ 
+@@ -132,15 +139,9 @@ void marcas :: imprimir_puntajes (void)
+ void marcas :: cargar_marcas(void)
+ {
+ 	FILE *arch;
+-	char ruta_completa[100];
+-
+-#ifdef WIN32
+-	strcpy(ruta_completa, "marcas.dat");
+-#else
+-	strcpy(ruta_completa, getenv("HOME"));
+-	strcat(ruta_completa, "/");
+-	strcat(ruta_completa, ".ceferinomarcas");
+-#endif
++	char ruta_completa[600];
++
++	strcpy(ruta_completa, vv_file(vv_pair ? "ceferino-best-of-two" : "ceferino-best"));
+ 
+ 	arch = fopen(ruta_completa, "rb");
+ 
+diff --git a/src/menu.cc b/src/menu.cc
+index 5a7fc74..2505f1c 100644
+--- a/src/menu.cc
++++ b/src/menu.cc
+@@ -83,8 +83,8 @@ int menu :: iniciar(class mundo *_pmundo, int _modo_video, SDL_Surface *_screen)
+ 
+ 
+ 	item_menu [0]->iniciar (fuente, 0, _("new game"));
+-	item_menu [1]->iniciar (fuente, 1, _("how to play"));
+-	item_menu [2]->iniciar (fuente, 2, _("options"));
++	item_menu [2]->iniciar (fuente, 2, _("how to play"));
++	item_menu [1]->iniciar (fuente, 1, _("two players"));
+ 	item_menu [3]->iniciar (fuente, 3, _("credits"));
+ 	item_menu [4]->iniciar (fuente, 4, _("high scores"));
+ 	item_menu [5]->iniciar (fuente, 5, _("exit"));
+@@ -122,7 +122,6 @@ void menu :: actualizar(void)
+ 		for (int i = 0; i < 6; i ++)
+ 			item_menu [i]->actualizar ();
+ 
+-		tecla = SDL_GetKeyState(NULL);
+ 
+ 		// mover el cursor
+ 		if (down() && tecla_pulsada == 0)
+@@ -163,15 +162,24 @@ void menu :: actualizar(void)
+ 			switch (opcion)
+ 			{
+ 				case 0:
++					vv_pair = 0;
+ 					pmundo->cambiar_escena(JUEGO);
+ 					break;
+ 
+ 				case 1:
+-					pmundo->cambiar_escena(COMOJUGAR);
++					if (vv_pads_on() < 2)
++					{
++						item_menu [1]->decir (_("switch on a second pad"));
++						pmundo->audio.play (9);
++						return;
++					}
++
++					vv_pair = 1;
++					pmundo->cambiar_escena(JUEGO);
+ 					break;
+ 
+ 				case 2:
+-					pmundo->cambiar_escena (OPCIONES);
++					pmundo->cambiar_escena(COMOJUGAR);
+ 					break;
+ 					
+ 				case 3:
+@@ -289,15 +297,15 @@ void menu :: pausar(void)
+ 
+ bool menu :: shot(void)
+ {
+-    return tecla[SDLK_RETURN] or tecla[SDLK_SPACE] or tecla[SDLK_x] or tecla[SDLK_2];
++    return vv_hit(VV_K_A) or vv_hit(VV_K_START);
+ }
+ 
+ bool menu :: up(void)
+ {
+-    return tecla[SDLK_UP] or tecla[SDLK_k] or tecla[SDLK_w];
++    return vv_hit(VV_K_UP);
+ }
+ 
+ bool menu :: down(void)
+ {
+-    return tecla[SDLK_DOWN] or tecla[SDLK_j] or tecla[SDLK_s];
++    return vv_hit(VV_K_DOWN);
+ }
+diff --git a/src/mundo.cc b/src/mundo.cc
+index e036000..891fb00 100644
+--- a/src/mundo.cc
++++ b/src/mundo.cc
+@@ -30,7 +30,6 @@
+ #include <stdio.h>
+ #include "mundo.h"
+ #include "utils.h"
+-#include "opciones.h"
+ #include "int.h"
+ 
+ #ifdef HAVE_CONFIG_H
+@@ -73,13 +72,9 @@ int mundo :: iniciar (void)
+ 	flags = SDL_SWSURFACE;
+ #endif
+ 	
+-	if (opciones.pantalla_completa)
+-		flags |= SDL_FULLSCREEN;
+-
+-	if (opciones.modo_video == 0)
+-		screen = SDL_SetVideoMode(640, 480, 16,  flags);
+-	else
+-		screen = SDL_SetVideoMode(320, 240, 16,  flags);
++	opciones.musica = opciones.sonido = 1;
++	opciones.modo_video = 0;
++	screen = SDL_SetVideoMode(640, 480, 32, SDL_SWSURFACE);
+ 
+ 	fuente = new fuente2 (opciones.modo_video);
+ 
+@@ -96,7 +91,7 @@ int mundo :: iniciar (void)
+ 	// SDL uses UTF-8 
+ 	// U+00F1 is UTF-8:c3 b1 latin small letter n with tilde
+ 	// U+0061: latin small letter a
+-	SDL_WM_SetCaption("Don Ceferino Haza\xc3\xb1\x61 - ver " VERSION, NULL);
++	SDL_WM_SetCaption("Don Ceferino", NULL);
+ 	
+ 	if (ico)
+ 	{
+@@ -137,9 +132,6 @@ void mundo :: correr (void)
+ 	int tframe = -100; // tick del último fps actualizado
+ 	int rep, i;
+ 	
+-	#define TICK_POR_LOGICO (1000/100)
+-	#define TICK_POR_FRAME (1000/100)
+-
+ 	reiniciar_reloj();
+ 
+ 	while (!salir)
+@@ -147,42 +139,36 @@ void mundo :: correr (void)
+ 		if (escena != escena_anterior)
+ 			intercambiar_escenas();
+ 
+-		
+-		salir = procesar_eventos(&evento);
++		salir |= procesar_eventos(&evento);
++		vv_poll();
+ 		t = SDL_GetTicks();
++		rep = (t - tl) / 10;
+ 
+-		/*
+-		if (t - tframe > 1000)	// cuadros por segundo
++		if (rep > 25)	/* the console had halted the game */
+ 		{
+-//			printf("----------\nfps %d\nlogicos %d\n", fps, log);
+-			tframe = t;
+-			fps=0;
+-			log=0;
++			rep = 1;
++			tl = t - 10;
+ 		}
+-		*/
+-		
+-		if (t - tl > TICK_POR_LOGICO)	// lógica
++
++		for (i=0; i < rep && !salir && escena == escena_anterior; i++)
+ 		{
+-			rep = (t - tl) / TICK_POR_LOGICO;
++			actual->actualizar();
++			vv_steps++;
++		}
+ 
+-			for (i=0; i <rep; i++)
+-				actual->actualizar();
++		tl += rep * 10;
+ 
+-			tl+=rep*TICK_POR_LOGICO;
+-			log+=rep;
++		if (rep)
++			vv_clear();
+ 
+-			if (t - tg > TICK_POR_FRAME)	// grafica
+-			{
+-				actual->imprimir();
+-				fps++;
+-				tg += TICK_POR_FRAME;
+-			}
++		if (escena == escena_anterior)
++		{
++			vv_shown = 0;
++			actual->imprimir();
+ 
++			if (!vv_shown)
++				vv_show(screen);
+ 		}
+-		else
+-			SDL_Delay(TICK_POR_LOGICO - (t-tl));
+-		
+-
+ 	}
+ }
+ 
+@@ -204,14 +190,6 @@ int mundo :: procesar_eventos(SDL_Event *evento)
+ 				
+ 			case SDL_KEYDOWN:
+ 				
+-				if (leer_teclas)
+-				{
+-					if (evento->key.keysym.sym == SDLK_f)
+-					{
+-						SDL_WM_ToggleFullScreen(screen);
+-						reiniciar_reloj();
+-					}
+-				}
+ 				break;
+ 
+ 			case SDL_ACTIVEEVENT:
+@@ -285,19 +263,9 @@ int mundo :: cargar_opciones(const char *ruta)
+ 	strcat(ruta_completa, ruta);
+ #endif
+ 
+-	if ((arch = fopen(ruta_completa, "rt")) == NULL)
+-	{
+-		printf(_("The configuration file '%s' does not exist, "\
+-					"execute 'ceferinosetup':\n"),\
+-					ruta_completa);
+-		opciones.musica=1;
+-		opciones.sonido=1;
+-		opciones.pantalla_completa=0;
+-		opciones.modo_video=0;
+-		
+-		return 0;
+-	}
+-	
++	arch = NULL;
++	return 0;
++
+ 	while (fgets(buffer, 200, arch))
+ 	{
+ 		if (buffer[0] != '#' && buffer[0] != '\n')
+@@ -380,9 +348,6 @@ void mundo :: intercambiar_escenas(void)
+ 			actual = new class comojugar;
+ 			break;
+ 
+-		case OPCIONES:
+-			actual = new class opciones;
+-			break;
+ 	}
+ 
+ 	if (actual->iniciar(this, opciones.modo_video, screen))
+@@ -425,7 +390,7 @@ void mundo :: imprimir_cargando (void)
+ 	if (ima)
+ 	{
+ 		SDL_BlitSurface(ima, NULL, screen, NULL);
+-		SDL_Flip(screen);
++		vv_show(screen);
+ 	}
+ 	else
+ 	{
+diff --git a/src/nivel.cc b/src/nivel.cc
+index 12717ed..88d6161 100644
+--- a/src/nivel.cc
++++ b/src/nivel.cc
+@@ -104,7 +104,10 @@ void nivel :: imprimir_nivel(void)
+ 				switch (mapa[i][j])
+ 				{
+ 					case 'a':
+-					pjuego->crear_gaucho(j*32, i*32 +38);
++					pjuego->crear_gaucho(j*32, i*32 +38, 0);
++
++					if (vv_pair)	/* his partner: beside him, on the same floor if there is some */
++						pjuego->crear_gaucho((hay_sitio(i, j+1) || !hay_sitio(i, j-1) ? j+1 : j-1)*32, i*32 +38, 1);
+ 					break;
+ 
+ 					case 'b':
+@@ -163,19 +166,8 @@ void nivel :: imprimir_nivel(void)
+ int nivel :: cargar_nivel()
+ {
+ 	FILE *arch;
+-	char tmp[1024];
+-
+-#ifdef WIN32
+-	strcpy(tmp, SRC_DIR "/levels/base.map");
+-#else
+-	strcpy(tmp, getenv("HOME"));
+-	strcat(tmp, "/");
+-	strcat(tmp, ".ceferinoniveles.map");
+-#endif
+-	arch = fopen(tmp, "rb");
+ 
+-	if (!arch)
+-		arch = fopen (DATADIR "/levels/base.map", "rb");
++	arch = fopen (DATADIR "/levels/base.map", "rb");
+ 
+ 	if (!arch)
+ 	{
+diff --git a/src/nivel.h b/src/nivel.h
+index 6c024e4..c35bc49 100644
+--- a/src/nivel.h
++++ b/src/nivel.h
+@@ -56,6 +56,7 @@ class nivel
+ 		void imprimir_nivel(void);
+ 		int cargar_nivel(void);
+ 		int es_suelo(char l);
++		int hay_sitio(int f, int c) {return c > 0 && c < 19 && f < 13 && !es_suelo(mapa[f][c]) && es_suelo(mapa[f+1][c]);}
+ 		int verificar_nivel(void);
+ };
+ 
+diff --git a/src/procesos.cc b/src/procesos.cc
+index 3b512ba..e6af44b 100644
+--- a/src/procesos.cc
++++ b/src/procesos.cc
+@@ -33,7 +33,7 @@
+ 
+ procesos :: procesos()
+ {
+-	gaucho = NULL;
++	gauchos[0] = gauchos[1] = NULL;
+ 	lista_fuente = NULL;
+ 	lista_pelota = NULL;
+ 	lista_tiro = NULL;
+@@ -63,17 +63,17 @@ void procesos :: iniciar(class juego *_pjuego)
+  * \param x coordenada inicial
+  * \param y coordenada inicial
+  */
+-void procesos :: crear_gaucho(grafico *grafico, int x, int y)
++void procesos :: crear_gaucho(grafico *grafico, int x, int y, int cual)
+ {	
+-	if (gaucho != NULL)
++	if (gauchos[cual] != NULL)
+ 	{
+ 		printf(_("error, a cowboy already exist in the scene, "\
+ 					"verify the level created\n"));
+ 		exit(-1);
+ 	}
+ 	
+-	gaucho = new class gaucho;
+-	gaucho->iniciar(pjuego, grafico, x, y);
++	gauchos[cual] = new class gaucho;
++	gauchos[cual]->iniciar(pjuego, grafico, x, y, cual);
+ }
+ 
+ 
+@@ -106,13 +106,14 @@ void procesos :: crear_pelota(grafico *grafico, int x, int y, int tam, int flip)
+  * \param y coordenada inicial
+  * \param tipo_tiro 0 es normal y 1 es tridente
+  */
+-void procesos :: crear_tiro(grafico *grafico, int x, int y, int tipo_tiro)
++void procesos :: crear_tiro(grafico *grafico, int x, int y, int tipo_tiro, int de)
+ {
+ 	struct nodo <class tiro> *pnuevo;
+ 
+ 	pnuevo = new struct nodo <class tiro>;
+ 	pnuevo->obj = new class tiro;
+ 	pnuevo->obj->iniciar(pjuego, grafico, x, y, tipo_tiro);
++	pnuevo->obj->de = de;
+ 
+ 	agregar(pnuevo, &lista_tiro);
+ }
+@@ -238,8 +239,9 @@ void procesos :: actualizar(void)
+ 	if (hab_tiro)
+ 		actualizar_lista(lista_tiro);
+ 
+-	if (hab_gaucho)
+-		gaucho->actualizar();
++	for (int g=0; g<2; g++)
++		if (hab_gaucho && gauchos[g])
++			gauchos[g]->actualizar();
+ }
+ 
+ 
+@@ -260,17 +262,40 @@ void procesos :: imprimir(SDL_Surface *destino, SDL_Rect *modif, int *lim)
+ 	imprimir_lista(destino, modif, lim, lista_tiro);
+ 	imprimir_lista(destino, modif, lim, lista_bomba);
+ 
+-	if (gaucho && gaucho->get_estado() != -1)
+-	{
+-		gaucho->imprimir(destino, modif+*lim);
+-		(*lim)++;
+-	}
++	for (int g=1; g>=0; g--)
++		if (gauchos[g] && gauchos[g]->get_estado() != -1)
++		{
++			gauchos[g]->imprimir(destino, modif+*lim);
++			(*lim)++;
++		}
+ 
+ 	imprimir_lista(destino, modif, lim, lista_fuente);
+ }
+ 
+ 
+ 
++/*!
++ * \brief where a gaucho is and how large; 0 if he is not there
++ */
++int procesos :: medir(int g, int *xg, int *yg, int *hg, int *wg)
++{
++	if (gauchos[g] == NULL)
++		return 0;
++
++	*xg = gauchos[g]->get_x();
++	*yg = gauchos[g]->get_y();
++	*wg = 27;
++
++	// he is lower while he ducks or rolls
++	if (gauchos[g]->get_estado() == 6 || gauchos[g]->get_estado() == 8 || gauchos[g]->get_estado() == 9) 
++		*hg=60/2;
++	else
++		*hg=90/2;
++
++	return 1;
++}
++
++
+ /*!
+  * \brief informa a cada proceso con quien estan colisionando
+  *
+@@ -286,18 +311,6 @@ void procesos :: avisar_colisiones(SDL_Surface *screen)
+ 	int xt, yt, ht; // datos del tiro
+ 	int xg, yg, hg, wg; // datos del gaucho
+ 
+-	// obtiene los datos del graucho
+-	xg = gaucho->get_x();
+-	yg = gaucho->get_y();
+-	wg = 27;
+-
+-	// se reduce la altura del gaucho se se esta barriendo o esta agachado.
+-	if (gaucho->get_estado() == 6 || gaucho->get_estado() == 8 || gaucho->get_estado() == 9) 
+-		hg=60/2;
+-	else
+-		hg=90/2;
+-
+-	
+ 	// compara los objetos pelota con el gaucho y los tiros
+ 	for (pelota=lista_pelota; pelota; pelota = pelota->psgte)
+ 	{
+@@ -325,12 +338,17 @@ void procesos :: avisar_colisiones(SDL_Surface *screen)
+ 
+ 			// se compara con el protagonista
+ 			// primera vista, determina si se debe evaluar la colision
+-			if (hab_enemigos && (abs((xg+10)-x) < (d+wg)) && (abs((yg-hg)-y) < (d+hg)))
++			for (int g=0; g<2; g++)
+ 			{
+-				// afina la busqueda (compara la pelota con tres circulos)
+-				if (colisiona(15) || colisiona(25)|| colisiona(55) || colisiona(75))
+-					gaucho->colisiona_con_pelota();
+-						
++				if (!medir(g, &xg, &yg, &hg, &wg))
++					continue;
++
++				if (hab_enemigos && (abs((xg+10)-x) < (d+wg)) && (abs((yg-hg)-y) < (d+hg)))
++				{
++					// afina la busqueda (compara la pelota con tres circulos)
++					if (colisiona(15) || colisiona(25)|| colisiona(55) || colisiona(75))
++						gauchos[g]->colisiona_con_pelota();
++				}
+ 			}
+ 		}
+ 		
+@@ -366,10 +384,17 @@ void procesos :: avisar_colisiones(SDL_Surface *screen)
+ 		y = item->obj->get_y();
+ 		d = 16;
+ 
+-		if ((abs(x-xg) < d+wg) && (abs(y-yg) < d+hg))
++		for (int g=0; g<2; g++)
+ 		{
+-			gaucho->colisiona_con_item(item->obj->get_tipo());
+-			item->obj->colisiona_con_protagonista();
++			if (!medir(g, &xg, &yg, &hg, &wg) || (item->obj->de != -1 && item->obj->de != g))
++				continue;
++
++			if ((abs(x-xg) < d+wg) && (abs(y-yg) < d+hg))
++			{
++				item->obj->de = g;
++				gauchos[g]->colisiona_con_item(item->obj->get_tipo());
++				item->obj->colisiona_con_protagonista();
++			}
+ 		}
+ 	}
+ }
+@@ -380,14 +405,18 @@ void procesos :: avisar_colisiones(SDL_Surface *screen)
+  */
+ void procesos :: eliminar_todos(void)
+ {
+-	delete gaucho;
+-	gaucho=NULL;
++	for (int g=0; g<2; g++)
++	{
++		delete gauchos[g];
++		gauchos[g]=NULL;
++	}
+ 
+ 	limpiar_todos(&lista_pelota);
+ 	limpiar_todos(&lista_fuente);
+ 	limpiar_todos(&lista_tiro);
+ 	limpiar_todos(&lista_bloque);
+ 	limpiar_todos(&lista_item);
++	limpiar_todos(&lista_bomba);
+ }
+ 
+ 
+@@ -396,14 +425,14 @@ void procesos :: eliminar_todos(void)
+  * 
+  * \return numero de tiros en la pantalla
+  */
+-int procesos :: get_cant_tiros(void)
++int procesos :: get_cant_tiros(int de)
+ {
+ 	struct nodo <class tiro> *pleer;
+ 	int i;
+ 	
+ 
+-	for (i=0, pleer=lista_tiro ; pleer; pleer=pleer->psgte, i++)
+-		;
++	for (i=0, pleer=lista_tiro ; pleer; pleer=pleer->psgte)
++		i += pleer->obj->de == de;
+ 
+ 	return i;
+ }
+diff --git a/src/procesos.h b/src/procesos.h
+index aff3103..a0c7790 100644
+--- a/src/procesos.h
++++ b/src/procesos.h
+@@ -54,9 +54,9 @@ class procesos
+ 		
+ 		void iniciar (class juego *_pjuego);
+ 		
+-		void crear_gaucho (grafico *grafico, int x, int y);
++		void crear_gaucho (grafico *grafico, int x, int y, int cual);
+ 		void crear_pelota (grafico *grafico, int x, int y, int tam, int flip);
+-		void crear_tiro (grafico *grafico, int x, int y, int tipo_tiro);
++		void crear_tiro (grafico *grafico, int x, int y, int tipo_tiro, int de);
+ 		void crear_item (grafico *ima_item, int x, int y, int tipo);
+ 		
+ 		void reducir_todos_los_enemigos (void);
+@@ -78,12 +78,12 @@ class procesos
+ 		void pausar_enemigos (void);
+ 		void pausar_gaucho (void);
+ 		void pausar_tiros (void);
+-		int get_cant_tiros (void);
++		int get_cant_tiros (int de);
+ 
+ 		class juego * pjuego;
+ 		
+ 	private:
+-		class gaucho *gaucho;
++		class gaucho *gauchos[2];
+ 		struct nodo <class tiro> *lista_tiro;
+ 		struct nodo <class fuente> *lista_fuente;
+ 		struct nodo <class pelota> *lista_pelota;
+@@ -98,6 +98,7 @@ class procesos
+ 				SDL_Rect *modif, int *lim, S *lista);
+ 		template <class S> void actualizar_lista (S *lista);
+ 
++		int medir (int g, int *xg, int *yg, int *hg, int *wg);
+ 		int hab_tiro;
+ 		int hab_gaucho;
+ 		int hab_enemigos;
+diff --git a/src/tiro.h b/src/tiro.h
+index ec92445..e3c23c1 100644
+--- a/src/tiro.h
++++ b/src/tiro.h
+@@ -34,6 +34,7 @@
+ class tiro : public actor
+ {
+ 	public:
++		int de;	/* whose it is */
+ 		int iniciar(class juego *procesos, grafico *_grafico, int x, int y, int tipo_tiro);
+ 		void actualizar(void);
+ 		void imprimir(SDL_Surface *screen, SDL_Rect *rect);
+diff --git a/src/utils.cc b/src/utils.cc
+index 0770a22..19d5c41 100644
+--- a/src/utils.cc
++++ b/src/utils.cc
+@@ -294,16 +294,11 @@ SDL_Surface *reescalar_mitad(SDL_Surface *ima)
+ void cargar_marcas_estandar(void)
+ {
+ 	struct entrada vec_marcas[7];
+-	char ruta_completa[100];
++	memset(vec_marcas, 0, sizeof vec_marcas);
++	char ruta_completa[600];
+ 	FILE *arch;
+ 
+-#ifdef WIN32
+-	strcpy(ruta_completa, "marcas.dat");
+-#else
+-	strcpy(ruta_completa, getenv("HOME"));
+-	strcat(ruta_completa, "/");
+-	strcat(ruta_completa, ".ceferinomarcas");
+-#endif
++	strcpy(ruta_completa, vv_file(vv_pair ? "ceferino-best-of-two" : "ceferino-best"));
+ 	strcpy(vec_marcas[0].nombre, "matar bros");
+ 	strcpy(vec_marcas[1].nombre, "pepe");
+ 	strcpy(vec_marcas[2].nombre, "kenny");

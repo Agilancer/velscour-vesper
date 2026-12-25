@@ -78,6 +78,22 @@ def dodgindiamond2():      # (its two pilots, its ships and machines and its wal
     n = g.crop((101, 47, 211, 61)).resize((880, 112), Image.NEAREST); d = Image.new('RGB', n.size, (20, 6, 0)); [a.paste(d, (200 + x, 590 + y), n) for x in (-6, 0, 6) for y in (-6, 0, 8)]; a.paste(n, (200, 590), n)
     w = space(4); put(w, 664, 203, 109, 51, 420, 60, 4); put(w, 72, 135, 30, 30, 200, 210, 4); put(w, 107, 135, 30, 30, 940, 240, 4); [put(w, 735, 2, 5, 5, x, y, 4) for x, y in ((520, 330), (640, 380), (760, 330), (470, 420), (820, 430), (590, 470), (700, 500))]; shots(w, 442, 560, 1, 4); put(w, 2, 2, 20, 20, 410, 580, 4); put(w, 2, 24, 20, 20, 790, 540, 4)
     o = Image.new('RGB', (640, 640), (6, 10, 30)); o.paste(space(4).crop((320, 0, 960, 640)), (0, 0)); put(o, 24, 2, 20, 20, 60, 110, 26); return a, w, o
+def ceferino():      # (the gaucho against the slime, off its story, with its name as it slides in; two gauchos under the balls, larger than it draws them; the cow)
+    ima = lambda n: src(f'src/data/ima/{n}'); big = lambda m, k: m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS); a = big(ima('pres_vs.jpg').convert('RGB'), 2).crop((0, 70, 1280, 790)); d = Image.new('L', (1, 720)); d.putdata([max(0, min(215, (y - 440) * 5 // 4)) for y in range(720)]); a.paste((6, 6, 30), (0, 0), d.resize((1280, 720)))
+    x = 52
+    for n, y in (('tit_1.png', 560), ('tit_2.png', 552), ('tit_3.png', 552)): m = big(ima(n), 1.66); a.paste(m, (x, y), m); x += m.width + 14
+    w = big(ima('fondos.jpg').convert('RGB'), 2).crop((0, 170, 1280, 890)); t = ima('niveles.png'); g = [big(t.crop((i * 32, 0, i * 32 + 32, 32)), 3) for i in range(3)]
+    for i in range(14): w.paste(g[i % 3], (i * 96, 640), g[i % 3])
+    k = ima('gaucho.png'); q = k.load(); two = k.copy(); z = two.load()
+    for y in range(k.height):
+        for x in range(k.width):
+            r, c, b, o = q[x, y]
+            if r > 80 and b * 6 < r and c * 100 < r * 60: z[x, y] = (r // 4, r * 5 // 9, r + (255 - r) // 5, o)
+            elif b > r + 30 and b > c + 20: z[x, y] = (b + (255 - b) // 3, r // 2, r // 2, o)
+    def put(m, i, x, y, flip=0): c = m.crop((i % 8 * 110, i // 8 * 110, i % 8 * 110 + 110, i // 8 * 110 + 110)).resize((385, 385), Image.NEAREST); c = c.transpose(Image.FLIP_LEFT_RIGHT) if flip else c; w.paste(c, (x, y), c)
+    for n, i, x, y, h in ((4, 150, 690, 20, 2), (3, 75, 90, 60, 2), (3, 75, 1070, 300, 2), (2, 38, 330, 330, 2)): m = big(ima(f'pelota_{n}.png').crop((0, 0, i, i)), h); w.paste(m, (x, y), m)
+    s = ima('tiros.png'); p = [big(s.crop((0, j * 34, 15, j * 34 + 34)), 3) for j in (0, 1)]; [w.paste(p[min(j, 1)], (565, 60 + j * 102), p[min(j, 1)]) for j in range(4)]
+    put(k, 6, 420, 285); put(two, 2, 780, 285, 1); r = big(ima('pres_casa.jpg').convert('RGB').crop((60, 0, 540, 480)), 1.5); return a, w, r
 def alienblaster():      # (its ships, its enemies and its desert, larger than it draws them, and the name off its first page)
     def pic(n, i=0, c=1):
         m = src(f'src/images/{n}.bmp').convert('RGB'); w = m.width // c; m = m.crop((i * w, 0, i * w + w, m.height)); r, g, b = m.split(); k = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 200)), b.point(lambda v: 255 * (v > 200))), g.point(lambda v: 255 * (v < 60)))
@@ -170,9 +186,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump') or not (c[2] > c[0] and c[2] > c[1]))]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10

@@ -1,0 +1,11 @@
+title=Don Ceferino Hazaña
+by=Hugo Ruscitti and Walter Velazquez
+about=Slimy green balls from outer space have taken his only cow, and now the gaucho Don Ceferino wants her back. Burst them with a knife on a rope, roll under them, climb, duck: thirty levels, alone or with a partner in blue.
+players=1-2
+licence=GPL 2 or later, its pictures, sounds and music as well
+from=losersjuegos.com.ar
+order=31
+needs=0.5.0
+exec=exec ./ceferino
+tint=3a2a12
+with=sdl12
