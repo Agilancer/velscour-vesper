@@ -1,0 +1,11 @@
+title=Chromium B.S.U.
+by=Mark B. Allan and the Chromium B.S.U. team
+about=You bring supplies to the soldiers at the front, and not one enemy may get past you: each that does costs you a ship. Three guns, shields, great ships at the end of every level, and a ship you can throw at them when nothing else helps.
+players=1
+licence=Clarified Artistic License: may be changed and given away, not sold by itself
+from=chromium-bsu.sourceforge.net
+order=30
+needs=0.5.0
+exec=exec ./chromium-vv
+tint=2a3340
+with=sdl12

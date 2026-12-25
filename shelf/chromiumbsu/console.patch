@@ -1,0 +1,745 @@
+diff --git a/src/Config.cpp b/src/Config.cpp
+index 6bda90b..bfb2431 100644
+--- a/src/Config.cpp
++++ b/src/Config.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): no pictures a second on the screen; a file of more than 32 lines no longer runs over the end of its list.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -65,7 +67,7 @@ Config::Config()
+ 
+ 	m_audio_enabled	= true;
+ 	m_swap_stereo	= false;
+-	m_show_fps		= true;
++	m_show_fps		= false;
+ 	m_auto_speed	= false;
+ 	m_true_color	= false;
+ 	m_use_playList	= false;
+@@ -180,7 +182,7 @@ void Config::readValues(FILE* file)
+ 	char* locale = setlocale(LC_NUMERIC,"C");
+ #endif
+ 	i = numLines = 0;
+-	while( fgets(configStrings[i], 64, file) )
++	while( i < 32 && fgets(configStrings[i], 64, file) )
+ 		i++;
+ 	numLines = i;
+ 	for(i = 0; i < numLines; i++)
+diff --git a/src/Global.cpp b/src/Global.cpp
+index c330306..d914359 100644
+--- a/src/Global.cpp
++++ b/src/Global.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): sounds of our own; the level reached is kept at once.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -182,7 +184,10 @@ void Global::gotoNextLevel()
+ 	Config *config = Config::instance();
+ 	gameLevel++;
+ 	if(config->maxLevel() < gameLevel)
++	{
+ 		config->setMaxLevel(gameLevel);
++		config->saveFile();
++	}
+ 	gameSkill += 0.05;
+ 	if(gameSkill > 1.9)
+ 		gameSkill = 1.9;
+@@ -231,7 +236,7 @@ void Global::createGame()
+ #elif defined(AUDIO_SDLMIXER)
+ 	audio		= new AudioSDLMixer();
+ #else
+-	audio		= new Audio();
++	audio		= vv_sound();
+ #endif
+ 
+ 	groundGame	= groundMenu = ground;
+diff --git a/src/GroundMetal.cpp b/src/GroundMetal.cpp
+index bb6df55..38fc811 100644
+--- a/src/GroundMetal.cpp
++++ b/src/GroundMetal.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): the ground goes on, mirrored, to both sides of a wide screen; it scrolls by the steps that are due.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -123,7 +125,7 @@ void GroundMetal::drawGL()
+ 		seg = rootSeg->next;
+ 		while(seg)
+ 		{
+-			seg->pos[1] += game->scrollSpeed*game->speedAdj;
++			seg->pos[1] += game->scrollSpeed*game->speedAdj*vv_due;
+ 			seg = seg->next;
+ 		}
+ 	}
+@@ -132,6 +134,16 @@ void GroundMetal::drawGL()
+ 	while(seg)
+ 	{
+ 		seg->drawGL();
++		for(int side = -1; side < 2; side += 2)
++		{
++			glPushMatrix();
++			glTranslatef(side*2.0*size, 0.0, 0.0);
++			glScalef(-1.0, 1.0, 1.0);
++			glFrontFace(GL_CW);
++			seg->drawGL();
++			glFrontFace(GL_CCW);
++			glPopMatrix();
++		}
+ 
+ 		if(seg->pos[1] < -s2)
+ 		{
+diff --git a/src/HeroAircraft.cpp b/src/HeroAircraft.cpp
+index 3818903..75b8989 100644
+--- a/src/HeroAircraft.cpp
++++ b/src/HeroAircraft.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): a stick moves the ship by fractions.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -290,7 +292,7 @@ void HeroAircraft::useItem()
+ }
+ 
+ //----------------------------------------------------------
+-void HeroAircraft::moveEvent(int x, int y)
++void HeroAircraft::moveEvent(float x, float y)
+ {
+ 	Config	*config = Config::instance();
+ 	if(game->gameMode != Global::HeroDead && !game->game_pause)
+diff --git a/src/HeroAircraft.h b/src/HeroAircraft.h
+index 7f37d8b..ef6bc77 100644
+--- a/src/HeroAircraft.h
++++ b/src/HeroAircraft.h
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): a stick moves the ship by fractions; whether it fires can be asked.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -38,7 +40,8 @@ public:
+ 	HeroAircraft();
+ 	~HeroAircraft();
+ 
+-	void	moveEvent(int x, int y);
++	void	moveEvent(float x, float y);
++	bool	firing()	{ return gunTrigger; }
+ 	void	fireGun(bool);
+ 	void	shootGun();
+ 	void	useItem(int index);
+diff --git a/src/HiScore.cpp b/src/HiScore.cpp
+index 169b4a4..d3b1055 100644
+--- a/src/HiScore.cpp
++++ b/src/HiScore.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): which score is the newest is told by memory, for the console has no clock; no name of a user.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -30,6 +32,7 @@
+ #endif
+ 
+ HiScore	*HiScore::instance = 0;
++int vv_best_skill = -1, vv_best_rank = -1;
+ 
+ static const char* header = "# Chromium B.S.U. high scores file: skill rank score date time(UTC) name (do not remove this comment line)\n";
+ 
+@@ -376,11 +379,8 @@ void HiScore::insertScore(int skill, int rank, float score)
+ 		i--;
+ 	}
+ 	hiScore[skill][rank] = score;
+-	char *name = getenv("USER");
+-	if(name)
+-		strcpy(hiScoreName[skill][rank], name);
+-	else
+-		strcpy(hiScoreName[skill][rank], "player");
++	vv_best_skill = skill; vv_best_rank = rank;
++	strcpy(hiScoreName[skill][rank], "player");
+ 	time(&hiScoreDate[skill][rank]);
+ }
+ 
+diff --git a/src/MainGL.cpp b/src/MainGL.cpp
+index 4c8f8cf..7fb65a6 100644
+--- a/src/MainGL.cpp
++++ b/src/MainGL.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): as many steps for each picture as are due by the clock; letters of our own; a line that tells the buttons after the end.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  * Copyright 2008 Paul Wise
+@@ -128,31 +130,7 @@ int MainGL::initGL()
+ //----------------------------------------------------------
+ void MainGL::loadTextures()
+ {
+-	try {
+-#if defined(TEXT_GLC) && defined(TEXT_FTGL)
+-		Config *config = Config::instance();
+-		if(config->textType() == Config::TextGLC)
+-			game->text = new TextGLC();
+-		else
+-			game->text = new TextFTGL();
+-#elif defined(TEXT_GLC)
+-		game->text = new TextGLC();
+-#elif defined(TEXT_FTGL)
+-		game->text = new TextFTGL();
+-#else
+-		#error "TEXT_GLC or TEXT_FTGL must be defined"
+-#endif
+-	}
+-	catch (char* str)
+-	{
+-		fprintf(stderr, _("error loading font: %s\n"), str);
+-		exit(1);
+-	}
+-	catch (...)
+-	{
+-		fprintf(stderr, _("error loading font\n"));
+-		exit(1);
+-	}
++	game->text = vv_letters();
+ }
+ 
+ //----------------------------------------------------------
+@@ -198,7 +176,7 @@ void MainGL::drawGameGL()
+ 	glTranslatef(0.0, 0.0, config->zTrans());
+ //	glTranslatef(0.0, 5.0, -12.0);
+ 
+-	if(!game->game_pause)
++	if(!game->game_pause) for(int due = 0; due < vv_due && game->gameMode == Global::Game; due++)
+ 	{
+ 		//-- Add items to scene
+ 		game->itemAdd->putScreenItems();
+@@ -255,7 +233,7 @@ void MainGL::drawGameGL()
+ void MainGL::drawDeadGL()
+ {
+ 	Config *config = Config::instance();
+-	game->heroDeath--;
++	game->heroDeath -= vv_due;
+ 
+ 	//-- Clear buffers
+ 	glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+@@ -270,6 +248,8 @@ void MainGL::drawDeadGL()
+ 	else
+ 		glTranslatef(0.0, 0.0, config->zTrans());
+ 
++	for(int due = 0; due < vv_due; due++)
++	{
+ 	//-- Add items to scene
+ 	game->itemAdd->putScreenItems();
+ 	//-- Update scene
+@@ -282,6 +262,7 @@ void MainGL::drawDeadGL()
+ 	game->audio->update();
+ 	game->hero->update();
+ 	game->gameFrame++;
++	}
+ 
+ 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+ 	//-- Draw background
+@@ -320,13 +301,15 @@ void MainGL::drawDeadGL()
+ 	{
+ 		drawTextGL(_("l o s e r"), game->heroDeath, 0.25);
+ 	}
++	if(game->heroDeath < -60)
++		vv_middle("A flies again          B opens the menu", -6.3, 0.022, game->heroDeath < -120 ? 0.75 : (-60-game->heroDeath)/80.0);
+ }
+ 
+ //----------------------------------------------------------
+ void MainGL::drawSuccessGL()
+ {
+ 	Config *config = Config::instance();
+-	game->heroSuccess--;
++	game->heroSuccess -= vv_due;
+ 
+ 	if(game->heroSuccess < -500)
+ 	{
+@@ -351,12 +334,15 @@ void MainGL::drawSuccessGL()
+ 	glLoadIdentity();
+ 	glTranslatef(0.0, 0.0, config->zTrans());
+ 
++	for(int due = 0; due < vv_due; due++)
++	{
+ 	//-- Update scene
+ 	game->enemyFleet->update();
+ 	game->explosions->update();
+ 	game->heroAmmo->updateAmmo();
+ 	game->hero->update();
+ 	game->audio->update();
++	}
+ 
+ 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+ 	//-- Draw background
+@@ -398,7 +384,7 @@ void MainGL::drawTextGL(const char *string, float pulse, float scale)
+ 	float	width, height;
+ 	char	*walker,*newline;
+ 	char	*index[10] = { 0,0,0,0,0,0,0,0,0,0 };
+-	char	buffer[128];
++	char	buffer[128] = "";
+ 
+ 	//-- alpha
+ 	float tmp = 0.5+0.5*(sin(pulse*0.02));
+@@ -409,7 +395,7 @@ void MainGL::drawTextGL(const char *string, float pulse, float scale)
+ 
+ 	height = 1.5 * game->text->LineHeight();
+ 
+-	strncpy(buffer, string, 128);
++	strncpy(buffer, string, 127);
+ 	index[0] = buffer;
+ 	walker   = buffer;
+ 	while( (newline = strchr(walker, '\n')) != NULL )
+diff --git a/src/MenuGL.cpp b/src/MenuGL.cpp
+index a074731..cbdbd4b 100644
+--- a/src/MenuGL.cpp
++++ b/src/MenuGL.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): made for a pad and a wide screen: no full screen and no screen size to choose, the help names the pad; it turns by the clock.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -38,15 +40,16 @@
+ 
+ #include "textGeometry.h"
+ 
++static int mssgLast = 0;
+ static const int NumMssg = 7;
+ static char mssgHelpText[NumMssg][128] = {
+ N_("  d o   n o t   a l l o w  -a n y-   e n e m i e s   g e t   p a s t   y o u !"),
+ N_("  e v e r y   e n e m y   t h a t   g e t s   b y   c o s t s   y o u   a   l i f e !"),
+ N_("  a l l o w   p o w e r - u p s   t o   p a s s   b y   f o r   b i g   p o i n t s !"),
+ N_("  c r a s h   i n t o   e n e m i e s   t o   d e s t r o y   t h e m !"),
+-N_("  r i g h t   c l i c k   t w i c e   t o   s e l f - d e s t r u c t !"),
++N_("  p r e s s   B   t w i c e   t o   s e l f - d e s t r u c t !"),
+ N_("  s e l f - d e s t r u c t   t o   p r e s e r v e   y o u r   a m m u n i t i o n !"),
+-N_("  d o w n l o a d   C h r o m i u m   B. S. U.   a t   http://chromium-bsu.sf.net/"),
++N_("  h o l d   A   o r   t h e   r i g h t   t r i g g e r   t o   f i r e !"),
+ };
+ 
+ //====================================================================
+@@ -71,8 +74,6 @@ MenuGL::MenuGL()
+ 	menuText[GameLevel]	= _("l e v e l");
+ 	menuText[SkillLevel]= _("s k i l l");
+ 	menuText[Graphics]	= _("g f x    d e t a i l");
+-	menuText[FullScreen]= _("f u l l s c r e e n");
+-	menuText[ScreenSize]= _("s c r e e n    s i z e");
+ 	menuText[Sound]		= _("s o u n d    f x    v o l u m e");
+ 	menuText[Music]		= _("m u s i c    v o l u m e");
+ 	menuText[MovementSpeed]= _("m o v e m e n t   s p e e d");
+@@ -192,13 +193,13 @@ void MenuGL::drawGL()
+ 	HiScore	*hiScore = HiScore::getInstance();
+ 	int		i;
+ 
+-	if(--textCount < 0)
++	if((textCount -= vv_due) < 0)
+ 	{
+ 		textCount = 500;
+ //		textAngle = 360.0;
+ 	}
+ 	if(textAngle > 0.0)
+-		textAngle -=  5.0;
++		textAngle -=  5.0*vv_due;
+ 	else
+ 		textAngle  =  0.0;
+ 
+@@ -245,11 +246,11 @@ void MenuGL::drawGL()
+ 
+ 		glBegin(GL_QUADS);
+ 		glColor4f(0.0, 0.0, 0.0, mssgAlpha);
+-			glVertex3f( 16.0,  -10.7, 10.0);
+-			glVertex3f(-16.0,  -10.7, 10.0);
++			glVertex3f( 24.0,  -10.7, 10.0);
++			glVertex3f(-24.0,  -10.7, 10.0);
+ 		glColor4f(0.0, 0.0, 0.0, mssgAlpha);
+-			glVertex3f(-16.0, -11.9, 10.0);
+-			glVertex3f( 16.0, -11.9, 10.0);
++			glVertex3f(-24.0, -11.9, 10.0);
++			glVertex3f( 24.0, -11.9, 10.0);
+ 		glEnd();
+ 
+ 		szx = 12.0;
+@@ -258,8 +259,8 @@ void MenuGL::drawGL()
+ 		glTranslatef(left, top+(inc*curSel), 10.0);
+ 		glBegin(GL_QUADS);
+ 			glColor4f(0.5, 0.5, 1.0, 1.0);
+-			glVertex3f(-szx,  szy*3.0, 0.0);
+-			glVertex3f(-szx, -szy, 0.0);
++			glVertex3f(-16.0,  szy*3.0, 0.0);
++			glVertex3f(-16.0, -szy, 0.0);
+ 			glColor4f(0.2, 0.2, 1.0, 0.0);
+ 			glVertex3f( szx, -szy, 0.0);
+ 			glVertex3f( szx,  szy*3.0, 0.0);
+@@ -294,19 +295,8 @@ void MenuGL::drawGL()
+ 			char buf[16];
+ 			int i;
+ 			float trans;
+-			time_t nowTime = time(NULL);
+ 			int l = config->intSkill();
+-			int recentHiScore = -1;
+-			time_t mostRecent = 0;
+-			for(i = 0; i < HI_SCORE_HIST; i++)
+-			{
+-				if(	hiScore->getDate(l, i) > nowTime-300 && // highlight score for 5 minutes (300)
+-					hiScore->getDate(l, i) > mostRecent )
+-				{
+-					recentHiScore = i;
+-					mostRecent = hiScore->getDate(l, i);
+-				}
+-			}
++			int recentHiScore = l == vv_best_skill ? vv_best_rank : -1;
+ 			for(i = 0; i < HI_SCORE_HIST; i++)
+ 			{
+ 				f += 30.0;
+@@ -335,7 +325,7 @@ void MenuGL::drawGL()
+ 			{
+ 				c = 0.0;
+ 			}
+-			c += 0.2;
++			c += 0.2*vv_due;
+ 			glPushMatrix();
+ 			if(c > 25)	alpha = 0.4*(75.0-c)/50.0;
+ 			else		alpha = 0.4;
+@@ -364,6 +354,7 @@ void MenuGL::drawGL()
+ 		}
+ 
+ 		//-------- draw help message
++		glPushMatrix();
+ 		if(mssgAlpha > 0.0)
+ 		{
+ 			if(mssgHelpOverride)
+@@ -377,12 +368,11 @@ void MenuGL::drawGL()
+ 			unsigned int	ti = (unsigned int)(112.0*mssgAlpha);
+ 			if(ti > len) ti = len;
+ 			if(ti) game->text->Render(mssgText, ti);
+-			mssgAlpha -= 0.004;
++			mssgAlpha -= 0.004*vv_due;
+ 			glColor4f(1.0, 1.0, 1.0, 1.0);
+ 		}
+-
+-
+-
++		glPopMatrix();
++		vv_menu();
+ 	glPopMatrix();
+ 
+ 
+@@ -431,12 +421,16 @@ void MenuGL::drawGL()
+ 	}
+ 	if(!mssgHelpOverride)
+ 	{
+-		int interval = (mssgCount++)%500;
+-		if(!interval)
++		int interval = mssgCount%500;
++		if(!mssgCount || interval < mssgLast)
+ 		{
+ 			strcpy(mssgText, gettext(mssgHelpText[mssgIndex%NumMssg]));
+ 			mssgIndex++;
+ 		}
++		mssgLast = interval;
++		mssgCount += vv_due;
++		{
++		}
+ 		if(interval < 150)
+ 		{
+ 			mssgAlpha = interval/150.0;
+@@ -475,15 +469,6 @@ void MenuGL::drawIndicator()
+ 				case 2: sprintf(buf, _("high")); break;
+ 			}
+ 			break;
+-		case ScreenSize:
+-			level = (float)config->approxScreenSize()/(float)MAX_SCREEN_SIZE;
+-			sprintf(buf, _("%dx%d"), config->screenW(), config->screenH());
+-			break;
+-		case FullScreen:
+-			level = (float)config->fullScreen();
+-			if(config->fullScreen()) sprintf(buf, _("true"));
+-			else sprintf(buf, _("false"));
+-			break;
+ 		case Sound:
+ 			level = config->volSound();
+ 			sprintf(buf, "%d", (int)((level+0.05)*10.0));
+@@ -505,9 +490,9 @@ void MenuGL::drawIndicator()
+ 		glBegin(GL_QUADS);
+ 			glColor4f(1.0, 1.0, 1.0, 0.3);
+ 			glVertex3f(szx+szy, szy, 0.0);
+-			glVertex3f(   -szx, szy, 0.0);
++			glVertex3f(  -16.0, szy, 0.0);
+ 			glColor4f(1.0, 1.0, 1.0, 0.15);
+-			glVertex3f(   -szx, 0.0, 0.0);
++			glVertex3f(  -16.0, 0.0, 0.0);
+ 			glVertex3f(    szx, 0.0, 0.0);
+ 		glEnd();
+ 
+@@ -553,17 +538,17 @@ void MenuGL::drawElectric()
+ {
+ 	float es = elecStretch;
+ 	elecOffY = FRAND*0.7;
+-	if( (elecOffX+=0.175) > es)
++	if( (elecOffX+=0.175*vv_due) > es)
+ 		elecOffX = -5.0;
+-	float szx = 30.0;
++	float szx = 32.0;
+ 	float szy = txtHeight;
+ 	glBindTexture(GL_TEXTURE_2D, elecTex);
+ 	glPushMatrix();
+ 	glTranslatef(0.0, txtHeight*0.5, 0.0);
+ 	glBegin(GL_QUADS);
+ 		glColor4f(1.0, 1.0, 1.0, 1.0);
+-		glTexCoord2f(   elecOffX, elecOffY+0.3); glVertex3f( -8.0,  szy, 0.0);
+-		glTexCoord2f(   elecOffX,     elecOffY); glVertex3f( -8.0, -szy, 0.0);
++		glTexCoord2f(   elecOffX, elecOffY+0.3); glVertex3f(-16.0,  szy, 0.0);
++		glTexCoord2f(   elecOffX,     elecOffY); glVertex3f(-16.0, -szy, 0.0);
+ 		glColor4f(0.0, 0.0, 0.1, 1.0);
+ 		glTexCoord2f(elecOffX-es,     elecOffY); glVertex3f(  szx, -szy, 0.0);
+ 		glTexCoord2f(elecOffX-es, elecOffY+0.3); glVertex3f(  szx,  szy, 0.0);
+@@ -590,7 +575,7 @@ void MenuGL::drawTitleBack()
+ 	static float amt = 0.0;
+ 	glTranslatef(amt*0.1, amt*0.5, 0.0);
+ 	glRotatef(-amt*100.0, 0.0, 1.0, 1.0);
+-	amt -= 0.01;
++	amt -= 0.01*vv_due;
+ 	//-- Top right
+ 	glBegin(GL_TRIANGLE_STRIP);
+ 		glTexCoord2f(1.0   , 1.0-at); glColor4fv(clr_c);	glVertex3f(  w+a,  h  , 0.0);
+@@ -666,11 +651,11 @@ void MenuGL::drawTitleBack()
+ }
+ 
+ //----------------------------------------------------------
+-void MenuGL::drawTitle()
++static float titleTurn[2] = { -60.0, -90.0 };
++void MenuGL::turnTitle()
+ {
+ 	static int tiltCount = 600;
+-	static float ta0  = -60.0;
+-	static float ta1  = -90.0;
++	float &ta0 = titleTurn[0], &ta1 = titleTurn[1];
+ 	float &tilt = titleTilt;
+ 	if(ta0 < 90.0)	ta0 += 0.7;
+ 	else if(!thickText) ta0 += 180.0;
+@@ -699,7 +684,13 @@ void MenuGL::drawTitle()
+ 		else
+ 			tilt -= 0.01;
+ 	}
++}
+ 
++//----------------------------------------------------------
++void MenuGL::drawTitle()
++{
++	for(int due = 0; due < vv_due; due++) turnTitle();
++	float ta0 = titleTurn[0], ta1 = titleTurn[1], tilt = titleTilt;
+ 	glEnable(GL_DEPTH_TEST);
+ 	glDepthFunc(GL_LEQUAL);
+ 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+@@ -778,23 +769,6 @@ void MenuGL::activateItem()
+ 			break;
+ 		case Graphics:
+ 			break;
+-		case ScreenSize:
+-			break;
+-		case FullScreen:
+-			config->setFullScreen(!config->fullScreen());
+-			game->deleteTextures();
+-			if( !game->toolkit->setVideoMode() )
+-			{
+-				mssgHelpOverride = true;
+-				mssgAlpha = 1.1;
+-				if( config->fullScreen() )
+-					sprintf(mssgText, _("---- error setting full screen mode ----"));
+-				else
+-					sprintf(mssgText, _("---- error setting window mode ----"));
+-				config->setFullScreen(!config->fullScreen());
+-			}
+-			game->loadTextures();
+-			break;
+ 		case Sound:
+ 			break;
+ 		case Music:
+@@ -821,6 +795,7 @@ void MenuGL::incItem()
+ 			activateItem();
+ 			break;
+ 		case SkillLevel:
++			game->newGame();	// (what was flown counts for the skill it was flown with)
+ 			config->setGameSkillBase(config->gameSkillBase()+0.1);
+ 			if( config->debug() ) hiScore->print(config->intSkill());
+ 			game->newGame();
+@@ -840,33 +815,6 @@ void MenuGL::incItem()
+ 		case Graphics:
+ 			config->setGfxLevel(config->gfxLevel()+1);
+ 			break;
+-		case ScreenSize:
+-			config->setScreenSize(config->approxScreenSize()+1);
+-			game->deleteTextures();
+-			if( !game->toolkit->setVideoMode() )
+-			{
+-				mssgHelpOverride = true;
+-				mssgAlpha = 1.1;
+-				sprintf(mssgText, _("---- error setting screen size ----"));
+-				config->setScreenSize(config->approxScreenSize()-1);
+-			}
+-			game->loadTextures();
+-			break;
+-		case FullScreen:
+-			if(!config->fullScreen())
+-			{
+-				config->setFullScreen(true);
+-				game->deleteTextures();
+-				if( !game->toolkit->setVideoMode() )
+-				{
+-					mssgHelpOverride = true;
+-					mssgAlpha = 1.1;
+-					sprintf(mssgText, _("---- error setting full screen mode ----"));
+-					config->setFullScreen(false);
+-				}
+-				game->loadTextures();
+-			}
+-			break;
+ 		case Sound:
+ 			config->setVolSound(config->volSound()+0.05);
+ 			game->audio->setSoundVolume(config->volSound());
+@@ -898,6 +846,7 @@ void MenuGL::decItem()
+ 		case NewGame:
+ 			break;
+ 		case SkillLevel:
++			game->newGame();
+ 			config->setGameSkillBase(config->gameSkillBase()-0.1);
+ 			if( config->debug() ) hiScore->print(config->intSkill());
+ 			game->newGame();
+@@ -911,33 +860,6 @@ void MenuGL::decItem()
+ 		case Graphics:
+ 			config->setGfxLevel(config->gfxLevel()-1);
+ 			break;
+-		case ScreenSize:
+-			config->setScreenSize(config->approxScreenSize()-1);
+-			game->deleteTextures();
+-			if( !game->toolkit->setVideoMode() )
+-			{
+-				mssgHelpOverride = true;
+-				mssgAlpha = 1.1;
+-				sprintf(mssgText, _("---- error setting screen size ----"));
+-				config->setScreenSize(config->approxScreenSize()+1);
+-			}
+-			game->loadTextures();
+-			break;
+-		case FullScreen:
+-			if(config->fullScreen())
+-			{
+-				config->setFullScreen(false);
+-				game->deleteTextures();
+-				if( !game->toolkit->setVideoMode() )
+-				{
+-					mssgHelpOverride = true;
+-					mssgAlpha = 1.1;
+-					sprintf(mssgText, _("---- error setting full screen mode ----"));
+-					config->setFullScreen(true);
+-				}
+-				game->loadTextures();
+-			}
+-			break;
+ 		case Sound:
+ 			config->setVolSound(config->volSound()-0.05);
+ 			game->audio->setSoundVolume(config->volSound());
+diff --git a/src/MenuGL.h b/src/MenuGL.h
+index 235cc60..2f6eaa6 100644
+--- a/src/MenuGL.h
++++ b/src/MenuGL.h
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): no full screen and no screen size to choose; its title turns by the clock.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -29,7 +31,7 @@ class MenuGL
+ {
+ public:
+ 	enum MenuSelection {	NewGame, GameLevel, SkillLevel, Graphics,
+-							FullScreen, ScreenSize, Sound,
++							Sound,
+ 							Music, MovementSpeed, Quit,
+ 							NumSelections };
+ 
+@@ -54,6 +56,7 @@ protected:
+ 	void	drawElectric();
+ 
+ 	void	drawTitle();
++	void	turnTitle();
+ 	void	drawTitleBack();
+ 
+ 	void	createLists(bool thick);
+diff --git a/src/StatusDisplay.cpp b/src/StatusDisplay.cpp
+index d3204a7..e46eaea 100644
+--- a/src/StatusDisplay.cpp
++++ b/src/StatusDisplay.cpp
+@@ -1,3 +1,5 @@
++/* CHANGED in December 2026 for the Velscour Vesper (github.com/Agilancer/velscour-vesper, shelf/chromiumbsu): the dark bars at the sides go on to the edges of a wide screen; a line that tells the buttons while it halts; warnings blink by the steps; the bars behind the shields end where the panels do.
++   The standard version of Chromium B.S.U. is at chromium-bsu.sourceforge.net */
+ /*
+  * Copyright (c) 2000 Mark B. Allan. All rights reserved.
+  *
+@@ -137,6 +139,15 @@ void StatusDisplay::darkenGL()
+ 		glTexCoord2f(1.0, 1.7); glVertex3f( 11.5, -8.5, 25.0);
+ 
+ 	glEnd();
++
++	//-- plain shade from there to the edges of a wide screen
++	glDisable(GL_TEXTURE_2D);
++	glColor4f(0.0, 0.0, 0.0, 0.55);
++	glBegin(GL_QUADS);
++		glVertex3f(-11.5,  8.5, 25.0); glVertex3f(-vv_half-0.5,  8.5, 25.0); glVertex3f(-vv_half-0.5, -8.5, 25.0); glVertex3f(-11.5, -8.5, 25.0);
++		glVertex3f( vv_half+0.5,  8.5, 25.0); glVertex3f( 11.5,  8.5, 25.0); glVertex3f( 11.5, -8.5, 25.0); glVertex3f( vv_half+0.5, -8.5, 25.0);
++	glEnd();
++	glEnable(GL_TEXTURE_2D);
+ }
+ 
+ //----------------------------------------------------------
+@@ -153,8 +164,7 @@ void StatusDisplay::drawGL(HeroAircraft	*hero)
+ 
+ 	if(!hero)
+ 		return;
+-	if(!(game->frame%15) )
+-		blink = !blink;
++	blink = (game->frame/15)&1;
+ 
+ 	ammoAlpha *= 0.96;
+ 
+@@ -452,14 +462,14 @@ void StatusDisplay::drawGL(HeroAircraft	*hero)
+ 	szx = 0.6;
+ 	szy = 6.0;
+ 		glTexCoord2f( 1.0, 1.0); glVertex3f(  statPosShld[0]+szx,  statPosShld[1]+szy, statPosShld[2] );
+-		glTexCoord2f(-2.5, 1.0); glVertex3f(  statPosShld[0]-2.0,  statPosShld[1]+szy, statPosShld[2] );
+-		glTexCoord2f(-2.5, 0.0); glVertex3f(  statPosShld[0]-2.0,  statPosShld[1]+0.0, statPosShld[2] );
++		glTexCoord2f(-0.01, 1.0); glVertex3f(  statPosShld[0]-0.75,  statPosShld[1]+szy, statPosShld[2] );
++		glTexCoord2f(-0.01, 0.0); glVertex3f(  statPosShld[0]-0.75,  statPosShld[1]+0.0, statPosShld[2] );
+ 		glTexCoord2f( 1.0, 0.0); glVertex3f(  statPosShld[0]+szx,  statPosShld[1]+0.0, statPosShld[2] );
+ 
+-		glTexCoord2f( 3.5, 1.0); glVertex3f( -statPosShld[0]+2.0,  statPosShld[1]+szy, statPosShld[2] );
++		glTexCoord2f( 1.0, 1.0); glVertex3f( -statPosShld[0]+0.75,  statPosShld[1]+szy, statPosShld[2] );
+ 		glTexCoord2f( 0.0, 1.0); glVertex3f( -statPosShld[0]-szx,  statPosShld[1]+szy, statPosShld[2] );
+ 		glTexCoord2f( 0.0, 0.0); glVertex3f( -statPosShld[0]-szx,  statPosShld[1]+0.0, statPosShld[2] );
+-		glTexCoord2f( 3.5, 0.0); glVertex3f( -statPosShld[0]+2.0,  statPosShld[1]+0.0, statPosShld[2] );
++		glTexCoord2f( 1.0, 0.0); glVertex3f( -statPosShld[0]+0.75,  statPosShld[1]+0.0, statPosShld[2] );
+ 	glEnd();
+ 
+ 	if(config->gfxLevel() > 0)
+@@ -649,14 +659,16 @@ void StatusDisplay::drawGL(HeroAircraft	*hero)
+ 		glTranslatef(-14.5, -3.0, 0.0);
+ 		glScalef(0.21, 0.21, 1.0);
+ 		glPushMatrix();
+-		glColor4f(1.0, 1.0, 1.0, 0.10*fabs(sin(game->frame*0.05)) );
++		glColor4f(1.0, 1.0, 1.0, 0.30*fabs(sin(game->frame*0.05)) );
+ 		game->text->Render(_("p a u s e d"));
+ 		glPopMatrix();
+-		glColor4f(1.0, 1.0, 1.0, 0.10*fabs(sin(game->frame*0.03)) );
++		glColor4f(1.0, 1.0, 1.0, 0.20*fabs(sin(game->frame*0.03)) );
+ 		glTranslatef(off[0], off[1], 0.0);
+ 		game->text->Render(_("p a u s e d"));
+ 		glPopMatrix();
+ 	}
++	if(game->game_pause)
++		vv_middle("START flies on          BACK opens the menu", -4.6, 0.022, 0.75);
+ 	if( game->tipShipPast == 1 && game->gameLevel == 1)
+ 	{
+ 		game->tipShipPast++;
