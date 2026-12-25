@@ -5,7 +5,7 @@
 set -eu; cd "$(dirname "$0")/.."; S=; [ "$(id -u)" = 0 ] || S=sudo; export DEBIAN_FRONTEND=noninteractive
 $S apt-get update -qq || echo "(some package lists could not be fetched: going on with the others)"
 $S apt-get install -y -qq --no-install-recommends gcc make pkgconf git curl ca-certificates procps xz-utils libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libjavascriptcoregtk-4.1-dev \
-  g++ cmake patch cc65 bison libxkbcommon-dev shellcheck cage grim wlr-randr libgl1-mesa-dri libegl-mesa0 libgles2 ffmpeg >/dev/null
+  g++ cmake patch cc65 bison flex libxkbcommon-dev shellcheck cage grim wlr-randr libgl1-mesa-dri libegl-mesa0 libgles2 ffmpeg >/dev/null
 command -v rustup >/dev/null || $S apt-get install -y -qq --no-install-recommends rustup >/dev/null      # (two of the free games are written in Rust)
 command -v node >/dev/null || $S apt-get install -y -qq --no-install-recommends nodejs >/dev/null
 python3 -c 'import PIL, fontTools' 2>/dev/null || python3 -m pip install -q pillow fonttools 2>/dev/null || $S apt-get install -y -qq --no-install-recommends python3-pil python3-fonttools >/dev/null

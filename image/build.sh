@@ -30,7 +30,7 @@ CORES=${CORES:-$W/cores}; tools/cores.sh "$W/cores-src" "$CORES"; mkdir -p build
 
 step "games made elsewhere, from their own sources (PORTS: where they are kept from one build to the next)"
 PORTS=${PORTS:-$W/ports}; tools/cdogs.sh "$W/cdogs-src" "$PORTS/cdogs" "$PORTS/sdl"; rm -rf build/cdogs; cp -R "$PORTS/cdogs" build/cdogs; du -sh build/cdogs
-apt-get install -y -qq --no-install-recommends cc65 bison rustup >/dev/null; tools/homebrew.sh "$W/homebrew-src" "$PORTS/homebrew"; rm -rf build/homebrew; cp -R "$PORTS/homebrew" build/homebrew
+apt-get install -y -qq --no-install-recommends cc65 bison flex rustup >/dev/null; tools/homebrew.sh "$W/homebrew-src" "$PORTS/homebrew"; rm -rf build/homebrew; cp -R "$PORTS/homebrew" build/homebrew
 
 step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie and Vesperwrithe, whole, for the player of browser games"
 tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)

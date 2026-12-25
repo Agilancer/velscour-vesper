@@ -1,7 +1,7 @@
 #!/bin/bash
 # tools/homebrew.sh <folder to work in> <folder for the result>: the free games that come with the consoles of old (games/homebrew/LIST), each from its own source at the commit named there.
 # The result is /usr/share/vesper/roms: <console>/<what it is called>.<its ending>, beside each an .about (who made it, on what terms, where its source is), and licences/<what it is called>.txt with the whole text.
-# A game is the same file whatever machine builds it. Needs cc65, bison, Python with Pillow, and rustup. A result that is there already is left alone.
+# A game is the same file whatever machine builds it. Needs cc65, bison, flex, Python with Pillow, and rustup. A result that is there already is left alone.
 set -euo pipefail; cd "$(dirname "$0")/.."; G=$PWD/games/homebrew; W=$(mkdir -p "$1"; cd "$1"; pwd) O=$(mkdir -p "$2"; cd "$2"; pwd); RUST=nightly-2026-12-13
 AT=$(cat "$G"/* tools/homebrew.sh | sha256sum | cut -c1-40); [ "$(cat "$O/.at" 2>/dev/null)" = "$AT" ] && { echo "homebrew: there already"; exit 0; }
 get() { rm -rf "${W:?}/$1"; mkdir -p "$W/$1"; curl -fsSL --retry 4 -o "$W/$1.tgz" "https://codeload.github.com/$2/tar.gz/$3"; [ "$({ zcat "$W/$1.tgz" 2>/dev/null || true; } | git get-tar-commit-id)" = "$3" ] || { echo "that is not $2 at $3" >&2; return 1; }; tar -xzf "$W/$1.tgz" -C "$W/$1" --strip-components=1 --no-same-owner; rm -f "$W/$1.tgz"; }
