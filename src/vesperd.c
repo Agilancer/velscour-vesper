@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
+static struct { pid_t cage, ui, game, job, renew, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell, looks, then; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -92,8 +92,12 @@ static int64_t touched; static void tempo(void) { static int was = -1; int fast 
 static void play(void) { hold(false); V.mode = M_PLAYING; pads_route(true); }
 static void menu(const char *why) { if (V.mode != M_PLAYING || V.ui || V.stopping) return; pads_route(false); hold(true); touched = now_ms(); V.mode = M_HELD; start_ui("menu", why); }
 
-static bool job(const char *what, const char *arg) {     // the console's own errands: update, report, display... each a script in <lib>
+static bool job(const char *what, const char *arg) {     // the console's own errands: report, display... each a script in <lib>
   if (V.job) return false; char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-%s", dir_lib(), what), (char *)arg, NULL}; if (access(p, X_OK)) { say("job %s 127", what); return true; } V.job = spawn(a, false, NULL, NULL); return V.job > 0;
+}
+static void renew(const char *how) {                    // the console's own newest version: `look` whether there is one, fetch it, or `stop`. It takes minutes, so it is no `job`; how far it is stands in <run>/update.status (system/bin/vesper-update)
+  if (!strcmp(how, "stop")) { V.then = false; if (V.renew) kill(-V.renew, SIGTERM); return; } bool look = !strcmp(how, "look"); if (V.renew) { V.then |= V.looks && !look; return; }
+  char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-update", dir_lib()), look ? "look" : NULL, NULL}; V.looks = look; V.renew = spawn(a, false, NULL, NULL); if (V.renew < 0) V.renew = 0;
 }
 static void power(const char *what) { if (V.off) return; V.off = true; sweep_game(); sync(); vlog("power %s", what); if (!root) { say("power %s", what); return; } char *a[] = {"systemctl", (char *)what, NULL}; spawn(a, false, NULL, NULL); }
 
@@ -107,7 +111,8 @@ static void on_message(int i, char *m) {
   else if (!strcmp(m, "quit")) { V.mode = V.mode == M_HELD || V.mode == M_LOADING ? V.mode : M_NONE; ending(); }
   else if (!strcmp(m, "menu")) menu("asked");
   else if (!strcmp(m, "poweroff") || !strcmp(m, "reboot")) power(m);
-  else if (!strcmp(m, "update") || !strcmp(m, "report") || !strcmp(m, "apply")) { if (!job(m, *arg ? arg : NULL)) say("busy"); }
+  else if (!strcmp(m, "update")) renew(arg);
+  else if (!strcmp(m, "report") || !strcmp(m, "apply")) { if (!job(m, *arg ? arg : NULL)) say("busy"); }
   else if (!strcmp(m, "sticks")) { if (root) { char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-sticks", dir_lib()), NULL}; spawn(a, false, NULL, NULL); } }      // what is on the USB sticks laid out to be read
   else if (!strcmp(m, "tell")) { if (V.game && !V.stopping) kill(V.game, !strcmp(arg, "keep") ? SIGUSR1 : !strcmp(arg, "back") ? SIGUSR2 : SIGHUP); }                   // a word to a console of old (games/retro): it hears it once it is let go on
   else if (!strcmp(m, "learn")) pads_learn(!strcmp(arg, "on"));
@@ -139,6 +144,7 @@ static void reaped(pid_t p, int st) {
     alarm(0); vlog("%s ended (%d)", V.id, code); sweep_game(); V.game = 0; touched = now_ms(); if (V.sized) { V.sized = false; screen(NULL); } int was = V.mode; V.mode = M_NONE; pads_route(false); bool asked = V.stopping; V.stopping = false;
     say("ended %s %d", V.id, asked ? 0 : code); if (!V.ui && was != M_NONE) start_ui("home", asked || !code ? "ended" : "fell");
   } else if (p == V.ahead) { V.ahead = 0; V.later = 0; }
+  else if (p == V.renew) { V.renew = 0; say("updated %d", code); if (V.then) { V.then = false; renew(""); } }
   else if (p == V.job) { V.job = 0; say("job done %d", code); }
 }
 

@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.5.1, December 2026)
+## Where it stands (version 0.5.2, December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -81,7 +81,7 @@ Everything the owner has asked for is built and on the card:
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
 | Vesperwrithe's speed | **not confirmed** | runs | 63 rooms and 32 lords played |
 | The consoles of old | **not tried**; the Saturn will be slow | a stick is put in and two games are played from it | all eight, with games made for the tests, on x86 and on GitHub's ARM machines |
-| The console's own updater | **not confirmed yet** | no | a card of 0.1.0 in a container |
+| The console's own updater | **not confirmed yet** | no | a card of 0.1.0 in a container; its screens on a desk |
 | Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
 | Pi 4, 5, 400, 500, Zero 2 W | **never tried** | no | |
 

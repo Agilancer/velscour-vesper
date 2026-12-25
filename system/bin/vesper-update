@@ -1,20 +1,44 @@
 #!/bin/sh
-# vesper-update: the console's own programs, newest release. They are laid beside the old ones and take over at the next
-# start (vesper-start goes back by itself if they do not come up). 0: a new one lies ready  10: this is the newest
-# 11: the newest needs a freshly written card  else: it could not be fetched
+# vesper-update: the console's own programs, newest release.
+#   vesper-update look   only asks whether there is a newer one
+#   vesper-update        fetches it and lays it beside the old one; it takes over at the next start (vesper-start goes back by itself if it does not come up)
+# 0: a new one is there (look), or lies ready  10: this is the newest  11: the newest needs a freshly written card  else: it could not be fetched
+# How far it is stands in <run>/update.status while it goes on, for the screens (src/ui/update.c); what GitHub says of the newest release in <run>/update.json.
 . "$(dirname "$0")/vesper-lib"
-S=${VV_SYSTEM:-/data/system} repo=$(setting updates) api=${VV_API:-https://api.github.com} dl=${VV_RELEASES:-https://github.com}; has=$(cat "$SHARE/version") os=$(cat /usr/share/vesper/os 2>/dev/null || echo 0)
-case $repo in */*) ;; *) exit 10 ;; esac
-get() { curl -fsSL --proto '=https,http' --connect-timeout 10 -A VelscourVesper "$@"; }      # (however slow the line is: it is given up when nothing has come for a minute, not after so many minutes)
-j=$(get --max-time 60 "$api/repos/$repo/releases/latest") || { say "no answer about $repo"; exit 3; }
-tag=$(printf %s "$j" | tr ',' '\n' | sed -n 's/.*"tag_name": *"\([A-Za-z0-9._-]*\)".*/\1/p' | head -1); new=${tag#v}; case $new in [0-9]*) ;; *) exit 10 ;; esac
-[ "$(printf '%s\n%s\n' "$has" "$new" | sort -V | tail -1)" = "$has" ] && exit 10
-[ "$(readlink "$S/current" 2>/dev/null)" = "$new" ] && [ -x "$S/$new/lib/vesperd" ] && exit 0
-f=vesper-system-arm64.tar.xz t=$S/coming; rm -rf "$t"; mkdir -p "$t/x" || exit 4
-get --speed-limit 200 --speed-time 60 --retry 4 -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" && get --max-time 60 -o "$t/$f.sha256" "$dl/$repo/releases/download/$tag/$f.sha256" || { rm -rf "$t"; say "release $tag has no $f"; exit 3; }
-(cd "$t" && sha256sum -c --quiet "$f.sha256" >&2) || { rm -rf "$t"; say "$f is not what it should be"; exit 5; }
-tar -xJf "$t/$f" -C "$t/x" --no-same-owner && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; exit 5; }
-[ "$(cat "$t/x/needs_os" 2>/dev/null || echo 0)" -le "$os" ] || { rm -rf "$t"; say "$new needs a newer card"; exit 11; }
-[ -n "$new" ] && rm -rf "${S:?}/$new"; mv "$t/x" "$S/$new" && sync && ln -sfn "$new" "$S/current" && rm -rf "$t" "$S/tries" || exit 4
-at=$(readlink -f "$SHARE/.."); for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || [ "$(readlink -f "$d")" = "$at" ] || rm -rf "$d"; done      # (the one that is running stays: its screens and games are still to be started from it)
-sync; say "$new lies ready"; exit 0
+S=${VV_SYSTEM:-/data/system} repo=$(setting updates) api=${VV_API:-https://api.github.com} dl=${VV_RELEASES:-https://github.com}; has=$(cat "$SHARE/version") os=$(cat /usr/share/vesper/os 2>/dev/null || echo 0); new='' p=''
+tell() { read -r up _ </proc/uptime; printf 'phase=%s\nversion=%s\nhas=%s\nbytes=%s\nofbytes=%s\nat=%s\nwords=%s\n' "$1" "$new" "$has" "${2:-0}" "${3:-0}" "${up%.*}" "${4:-}" >"$RUN/update.part" 2>/dev/null && mv -f "$RUN/update.part" "$RUN/update.status"; }
+fail() { say "$2"; tell failed 0 0 "$2"; exit "$1"; }
+size() { stat -c %s "$1" 2>/dev/null || echo 0; }
+get() { curl -fsSL --proto '=https,http' --connect-timeout 10 -A VelscourVesper "$@"; }      # (however slow the line is: it is given up when nothing has come for a while, not after so many minutes)
+beside() { while kill -0 "$p" 2>/dev/null; do "$@"; sleep .4; done; wait "$p"; }      # while $p goes on, how far it is
+tidy() { at=$(readlink -f "$SHARE/.."); for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || [ "${d##*/}" = coming ] || [ "$(readlink -f "$d")" = "$at" ] || rm -rf "$d"; done; }      # (the one that is running stays: its screens and games are still to be started from it)
+trap 'kill "$p" 2>/dev/null; tell new "$(size "$S/coming/$f")" "$of"; exit 143' TERM INT      # (stopped: what has come stays, and it goes on from there)
+command -v ionice >/dev/null && ionice -c3 -p $$; renice -n 10 -p $$ >/dev/null 2>&1      # (a game that is played meanwhile comes first)
+
+f=vesper-system-arm64.tar.xz t=$S/coming of=0; case $repo in */*) ;; *) tell newest; exit 10 ;; esac
+tell looking; j=$(get --max-time 40 "$api/repos/$repo/releases/latest") || fail 3 "GitHub gave no answer. Is the network up?"
+tag=$(printf %s "$j" | tr ',' '\n' | sed -n 's/.*"tag_name": *"\([A-Za-z0-9._-]*\)".*/\1/p' | head -1); new=${tag#v}; case $new in [0-9]*) ;; *) new=''; tell newest; exit 10 ;; esac
+printf %s "$j" >"$RUN/update.part" && mv -f "$RUN/update.part" "$RUN/update.json"; of=$(printf %s "$j" | tr ',{' '\n\n' | sed -n '/"name": *"'$f'"/,/"size"/s/.*"size": *\([0-9]*\).*/\1/p' | head -1); of=${of:-0}
+[ "$(printf '%s\n%s\n' "$has" "$new" | sort -V | tail -1)" = "$has" ] && { tidy; tell newest; exit 10; }
+[ "$(readlink "$S/current" 2>/dev/null)" = "$new" ] && [ -x "$S/$new/lib/vesperd" ] && { tell ready; exit 0; }
+[ "$(cat "$t/tag" 2>/dev/null)" = "$tag" ] || rm -rf "$t"
+[ "${1:-}" != look ] || { tell new "$(size "$t/$f")" "$of" "$([ ! -d "$S/$new" ] || echo "It was tried once, and did not come up.")"; exit 0; }
+
+mkdir -p "$t" && echo "$tag" >"$t/tag" || fail 4 "The card is full or locked"; rm -rf "$t/x"; mkdir "$t/x" || fail 4 "The card is full or locked"
+room=$(stat -f -c '%a %S' "$S"); room=$((${room% *} * ${room#* } / 1048576)); need=$(((of * 7 / 2 - $(size "$t/$f")) / 1048576 + 60)); [ "$room" -ge "$need" ] || { rm -rf "$t"; fail 4 "There is not enough room on the card: it takes $need MB, and $room MB are free"; }
+n=0; while :; do      # a line that breaks is taken up where it broke
+  b=$(size "$t/$f"); [ "$of" -gt 0 ] && [ "$b" -ge "$of" ] && break
+  get --speed-limit 200 --speed-time 45 -C - -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" & p=$!
+  coming() { tell fetching "$(size "$t/$f")" "$of"; }; beside coming; c=$?; p=''
+  case $c in 0) break ;; 33 | 36) rm -f "$t/$f" ;; 22) rm -rf "$t"; fail 3 "The download is not there: try again later" ;; 23) rm -rf "$t"; fail 4 "The card is full or locked" ;; esac
+  [ "$(size "$t/$f")" -gt "$b" ] && n=0; n=$((n + 1)); [ $n -lt 6 ] || fail 3 "The line broke off. What has come is kept"; tell fetching "$(size "$t/$f")" "$of" "The line broke off. Trying again"; sleep 3
+done
+tell checking "$of" "$of"; get --max-time 60 --retry 3 -o "$t/$f.sha256" "$dl/$repo/releases/download/$tag/$f.sha256" || fail 3 "The line broke off. What has come is kept"
+(cd "$t" && sha256sum -c --quiet "$f.sha256" >&2) || { rm -rf "$t"; fail 5 "What came was not whole, and was thrown away. Try again"; }
+all=$(xz -l --robot "$t/$f" 2>/dev/null | sed -n 's/^totals\t[0-9]*\t[0-9]*\t[0-9]*\t\([0-9]*\)\t.*/\1/p')
+tar -xJf "$t/$f" -C "$t/x" --no-same-owner & p=$!; laid() { tell installing "$(du -sb "$t/x" 2>/dev/null | cut -f1)" "${all:-0}"; }; beside laid && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; fail 5 "It could not be unpacked, and was thrown away. Is the card full?"; }
+[ "$(cat "$t/x/needs_os" 2>/dev/null || echo 0)" -le "$os" ] || { rm -rf "$t"; fail 11 "Vesper $new needs a freshly written card: see the releases on GitHub"; }
+sync & p=$!; last() { tell settling "${all:-0}" "${all:-0}"; }; beside last; p=''
+rm -rf "${S:?}/$new"; mv "$t/x" "$S/$new" && ln -sfn "$new" "$S/current" && rm -rf "$t" "$S/tries" || fail 4 "The card is full or locked"
+tidy
+sync; say "$new lies ready"; tell ready; exit 0

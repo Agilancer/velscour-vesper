@@ -119,6 +119,11 @@ A jumps, X and Y use the two items, Start pauses.
 - **A console that was updated, not flashed anew**, does not have the game's files yet. The first A on its tile fetches them, once: about 390 MB.
 - **Your old journeys** were kept by the browser and are not in this one. They are still there: Y, *Played by: The browser*.
 
+## New versions of the console
+
+It looks by itself whether there is one, a moment after it is switched on and a few times a day. When there is, a notice stands at the upper right of Home: X opens it and says what is new, A installs it. A ring shows how far it is, and you can play on
+meanwhile (B); X stops it, and it goes on later from where it was. *Restart now* finishes it. Nothing is downloaded unless you say so. *Settings, System, Look for an update* opens the same page at any time.
+
 ## What it costs
 
 The point of the console is that games get the machine. While one runs, what is left of the console is the supervisor (`vesperd`, about 1 MB),

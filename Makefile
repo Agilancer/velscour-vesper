@@ -4,7 +4,7 @@ CFLAGS ?= -O2 -pipe
 W = -std=c11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -Wno-cast-function-type -Wno-unused-function -Wno-restrict
 PC = $(shell pkg-config --cflags --libs $(1))
 B = build
-UI = main scene show boot pages roms shelf widgets gfx window sound net
+UI = main scene show boot pages roms shelf update widgets gfx window sound net
 all: $(B)/vesper-ember $(B)/vesper-drop $(B)/vesperd $(B)/vesper-web $(B)/vesper-ui $(B)/aces-game $(B)/jwj-game $(B)/vesperwrithe-game $(B)/retro-game
 $(B):
 	mkdir -p $(B)
@@ -34,7 +34,7 @@ $(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
 # Browser games as they are, in a player of the console's own (games/page/): Jump World Jamie (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
 # and Vesperwrithe (system/bin/vesperwrithe-build, laid into /usr/share/vesperwrithe)
-PAGE = page canvas load synth music
+PAGE = page canvas load synth music lists
 TEXT = { echo 'const char $(1)[] = {'; od -An -v -tu1 $(2) | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; }
 $(B)/page.js.c: games/page/page.js | $(B)
 	$(call TEXT,page_js,$<) > $@

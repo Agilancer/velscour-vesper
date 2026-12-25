@@ -59,18 +59,25 @@ with no change of ours most likely met a new version: compare the start of the `
 
 ## How a console updates itself
 
-*Settings, System, Look for an update* runs `vesper-update`:
+It looks by itself: some seconds after home is up and there is a network, then every six hours (`update_tick` in `src/ui/update.c`; never while a game is played, for the screens are not there then). When there is a newer one a notice stands on home, and X opens the page *Update*
+(as does *Settings, System*): what is new, taken from the notes of the release, and A to install it. Nothing is fetched unasked. The page shows how far it is; one can go on playing meanwhile. `vesper-update` does the work, by way of `vesperd`:
 
-1. Asks GitHub for the newest release of the repository in the setting `updates`.
-2. If its number is higher than its own, fetches `vesper-system-arm64.tar.xz` and its checksum and unpacks it to `/data/system/<version>`.
+1. Asks GitHub for the newest release of the repository in the setting `updates`. (`vesper-update look` stops here.)
+2. If its number is higher than its own, fetches `vesper-system-arm64.tar.xz` and its checksum and unpacks it to `/data/system/<version>`. A line that breaks is taken up where it broke; what has come stays in `/data/system/coming` when it is stopped.
 3. The version that is running stays on the card until the update after that: its screens and games are still started from it. (Up to 0.5.0 it was deleted at once, and nothing would open until the console was restarted.)
 4. The next start uses the new one (`vesper-start`). If it does not come up three times running, the card's own version is used again.
+
+**How far it is** is told in `<run>/update.status`, a line each: `phase` (`looking`, `newest`, `new`, `fetching`, `checking`, `installing`, `settling`, `ready`, `failed`), `version`, `has`, `bytes`, `ofbytes`, `words` (for the player), `at` (seconds since the start). GitHub's answer lies in `<run>/update.json`.
+
+**The notes of a release are read on the television**: of `docs/RELEASE_NOTES.md` the page shows the first line if it is bold from end to end, bold lines that stand alone as headings, and the points (`- `) under them. Paragraphs are left out, and everything from *A new card instead* on. So put what the player should know into points, in short, plain words.
+
+Up to 0.5.1 a console looks only when asked, and shows nothing but a line at its top; from 0.5.2 on it does all this.
 
 An update carries `/usr/lib/vesper` and `/usr/share/vesper` only. **It cannot bring** a new kernel, a Debian package, a unit file, a boot setting, or the native games'
 packs (`/usr/share/aces`, `/usr/share/jwj`; Vesperwrithe's is fetched by the game's own updater). When a version needs any of those, raise `share/os`: older cards then say that a new card is needed
 instead of breaking. **The owner wants every version to reach the consoles that are out there**: so link a new library in, or fetch what is missing, and leave `share/os` alone (`tests/old_card.py` proves it on a real card of 0.1.0). Writing a new card keeps `/data`: games, saves, Wi-Fi and controllers, as long as the card is not erased first.
 
-The updater is tested against a made-up GitHub (`tests/system_test.sh`). Real consoles have taken 0.1.0 to 0.5.0 with it.
+The updater is tested against a made-up GitHub (`tests/system_test.sh`, `tests/update_test.py`; with `ui` through the screens, on a desk). Real consoles have taken 0.1.0 to 0.5.0 with the one before it.
 
 ## Telling the owner how to write a card
 

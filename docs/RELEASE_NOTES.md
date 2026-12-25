@@ -1,17 +1,25 @@
-**Vesperwrithe starts again.**
+**The console tells you when there is an update, and shows how far it is.**
 
-**If you have an older version:** *Settings, System, Look for an update*, then **restart at once** (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 45 MB.
+**If you have an older version:** *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 45 MB. This one still comes the old way, with only a line at the top of the screen; from here on you see it.
+
+**New**
+
+- **It says so by itself.** When a new version is out, a notice stands at the upper right of Home. X opens it. Nothing is downloaded unless you say so
+- **A page for the update:** what is new, a ring that fills as it comes, how many megabytes, how long it still takes, and then *Restart now*
+- **Play on while it comes.** B sends it to the background; the notice on Home shows how far it is. X stops it, and it goes on later from where it was
+- A line that breaks is taken up where it broke, up to six times running, and if it fails it says why
+- *Power* says *Restart and update* when one is waiting
 
 **Mended**
 
-- **Vesperwrithe: a black screen instead of the game.** Its newest version from GitHub asked for something the console's player did not have, and stopped without a word. It plays now; there is nothing to fetch again, and your saves are as they were
-- A version of a game that cannot start here is found out when it is fetched, and not taken: the one you have plays on
-- **After an update nothing would open** until the console was restarted: the updater cleared away the very version that was still running. From this one on it stays until the next start. (On the way to this version the old updater still does it: that is why to restart at once)
-- An update is no longer given up after five minutes on a slow line
+- Vesperwrithe: in a few rooms with rain, in the Conservatory and the Throne Spire, the picture stopped being drawn half way. Nothing to fetch for it
 
-**Next:** the console will tell you by itself when there is an update, and show how far it is.
+**From 0.5.1, if you skipped it**
 
-**A new card instead:** download `vesper-0.5.1.img.xz`, do not unzip it, and write it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Choose OS*, *Use custom*; no customisation). Needs 8 GB or more, and works in a Raspberry Pi 3 and every
+- **Vesperwrithe: a black screen instead of the game.** It plays again; there is nothing to fetch in the game itself, and your saves are as they were
+- After an update nothing would open until the console was restarted. That is over
+
+**A new card instead:** download `vesper-0.5.2.img.xz`, do not unzip it, and write it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Choose OS*, *Use custom*; no customisation). Needs 8 GB or more, and works in a Raspberry Pi 3 and every
 later 64-bit model.
 
 `vesper-system-arm64.tar.xz` is what the console fetches by itself; you do not need it. The `.sha256` files are checksums.

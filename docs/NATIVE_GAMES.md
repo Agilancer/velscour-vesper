@@ -50,6 +50,7 @@ One small program round JavaScriptCore, shared by Jamie and Vesperwrithe. Each g
 | `canvas.c` | The 2D canvas on a thread of its own, on the processor: at these sizes that is quicker than telling the graphics chip |
 | `synth.c` | Web Audio's oscillators, filters, envelopes, echo and compressor, as Chromium works them out |
 | `music.c`, `load.c` | Music read as it plays (`stb_vorbis`); pictures unpacked by threads (`libdeflate`, linked in: an older card has not got it) |
+| `lists.c` | `[a, b]` taken apart by place before a game's scripts are run, around a fault in the script engine (its head tells which). Vesperwrithe only: `VW_LISTS=0` leaves it out |
 | `page.c` | JavaScriptCore, the window, the loop, controllers, saves (written by a thread, so no picture waits for the card), and the tests' way in |
 
 - `page.js` writes drawing orders into blocks of words; `canvas.c` carries them out in order. Sound works the same way.

@@ -69,6 +69,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `node tests/jwj_sound.mjs build/jwj-src` | Jamie's sound against Chromium's | 1 min | no |
 | `python3 tests/vw_play.py [n] [lords or rooms]` | Vesperwrithe: every n-th room and every lord under a mashed pad: no fault, no still picture, no leak | 40 s for 12 | yes |
 | `node tests/vw_parity.mjs <the browser game>` | Vesperwrithe's pictures against Chromium's (`only=road,hall`) | 1 min a dozen rooms | no |
+| `python3 tests/lists_test.py` | What `games/page/lists.c` makes of a script: the same results, nothing touched that is no pattern | seconds | yes |
+| `python3 tests/update_test.py`, and with `ui` | The console's own update against a made-up GitHub: found, cut off and gone on with, stopped, spoilt; with `ui`, said on home, asked for and shown on its way, on a desk (`SEEN=<folder>` keeps the pictures) | 45 s; 1 min | yes; no |
 | `python3 tests/renew_test.py`, and with `game` | The updater of a game against a made-up GitHub; with `game`, Vesperwrithe itself, broken versions too | seconds; 20 s | yes |
 | `python3 tests/old_card.py <system.tar.xz> <the browser game>` | **A card of 0.1.0 takes this version by itself**: its own updater, its own libraries, its games, and Vesperwrithe fetched whole. Root, 64-bit ARM | some minutes | yes |
 | `python3 tests/retro_play.py` | Each console of old plays a game made for it: picture, pad, sound, save, kept moment, a packed one, a broken one. Needs `build/cores` | 40 s | yes |
