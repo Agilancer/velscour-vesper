@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libwayland-bin libjavascriptcoregtk-4.1-dev shellcheck >/dev/null
       - run: make -j4 CFLAGS="-O2 -Werror"
-      - run: python3 tests/comments.py && python3 tests/show_test.py && python3 tests/web_test.py && python3 tests/renew_test.py
+      - run: python3 tests/comments.py && python3 tests/show_test.py && python3 tests/web_test.py && python3 tests/shelf_test.py && python3 tests/renew_test.py
       - run: sudo tests/system_test.sh
       - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
   image:

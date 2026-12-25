@@ -22,6 +22,6 @@ have = [l.split('|')[0] for l in open(S + '/sounds/more/list.txt')] if os.path.e
 if have:
     a, c, e = film(f'sound_move={have[0]}\n', '1.5:right', 2.4); ok(max(map(abs, a)) > 500 and a != b, f'out of a game ({have[0]}): heard'); short = [n for n in have if not os.path.exists(f'{S}/sounds/more/{n}.wav')]; ok(not short, f'{len(have)} to choose from are all there {short}')
 else: print('(no sounds of the games are baked here: tools/sound_bake.py)')
-a, c, e = film('', '1:down 1.3:right 1.6:a 2:down 2.3:down 2.6:down 2.9:a 3.2:down 3.5:down 3.8:down 4.1:a 4.8:a 5.2:down 5.6:down 6.2:a', 7, OWN[:1])
+a, c, e = film('', '1:down 1.2:right 1.4:right 1.6:a 2:down 2.3:down 2.6:down 2.9:a 3.2:down 3.5:down 3.8:down 4.1:a 4.8:a 5.2:down 5.6:down 6.2:a', 7, OWN[:1])
 ok('sound_move=mine/eight.wav' in c, 'chosen with the buttons: ' + ' '.join(l for l in c.split('\n') if l.startswith('sound_'))); ok(abs(pitch(a, 5.7) - 440) < 25 and abs(pitch(a, 6.3) - 440) < 25, 'and heard as one comes to it, and as it is taken')
 print(bad, 'faults'); sys.exit(bad > 0)

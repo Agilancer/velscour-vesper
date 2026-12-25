@@ -119,6 +119,7 @@ void fetch_first(Game *g) {                                                    /
   if (keeping && !strcmp(keep_id, g->id)) { sheet_open(g); return; } sg = g; char t[160], b[400]; snprintf(t, sizeof t, "%s has a player of its own now", g->title); snprintf(b, sizeof b, "It needs no browser any more, but its files have to come from GitHub once: about 390 MB. After that it plays with no network.%s", g->both ? " (In the browser it still plays as before: Y, then Played by.)" : ""); ask_yes(t, b, "Fetch it", now_fetch);
 }
 static void really_remove(void) { run_web("drop", sg->id); sg = NULL; toast("Removed. Its saves are kept"); }
+void game_away(Game *g) { sg = g; really_remove(); }
 static void sheet_key(int k) {
   if (k == K_B || k == K_Y) { shut(); sound(S_BACK); return; } sheet_rows(); int a = rows_key(&sr, k), d = a >= 2000 ? -1 : 1; if (a < 0) return;
   if (a == 1) { shut(); start(sg); return; } if (a == 2) { snprintf(keep_id, sizeof keep_id, "%s", sg->id); snprintf(keep_verb, sizeof keep_verb, "keep"); keeping = run_web("keep", sg->id); sound(S_OK); } else if (a == 8 || a == 9) { sound(S_OK); renew_it(a == 8 ? "renew" : "back"); } else if (a % 1000 == 10 && a < 3000) { gset("type", sg->web ? "native" : "web"); games_load(); sound(S_OK); } else if (a == 3) toast("It goes on while you look around"); else if (a == 7) { shut(); char b[260]; snprintf(b, sizeof b, "%s leaves the library and its files leave the card. Its saves stay, should you bring it back.", sg->title); ask_yes("Remove this game?", b, "Remove", really_remove); }

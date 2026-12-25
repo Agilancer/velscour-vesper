@@ -1,0 +1,10 @@
+title=The Legend of Edgar
+by=Parallel Realities and friends
+about=Edgar's father has not come home. A long platform adventure through caves, swamps and a castle, with a bat, a sword and a great many monsters.
+players=One player
+licence=Code GPL-2.0 or later, pictures and sound CC0, CC BY, CC BY-SA and GPL
+from=github.com/riksweeney/edgar
+order=32
+tint=4a7a5a
+exec=exec ./edgar
+needs=0.5.0

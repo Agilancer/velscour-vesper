@@ -1,0 +1,10 @@
+title=Dave Gnukem
+by=David Joffe and friends
+about=Side-scrolling shooting and exploring in the manner of the first Duke Nukem: keys, doors, robots, a hundred things to pick up.
+players=One player
+licence=MIT, some pieces CC BY 3.0
+from=github.com/davidjoffe/dave_gnukem
+order=40
+tint=c86428
+exec=exec ./gnukem
+needs=0.5.0

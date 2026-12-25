@@ -1,0 +1,10 @@
+title=Project: Starfighter
+by=Parallel Realities and friends
+about=Chris Bainfield steals a new fighter and takes on a company that owns the galaxy. Missions, a shop, a wingmate or two.
+players=One player
+licence=Code GPL-3.0 or later, pictures and sound CC0, CC BY, CC BY-SA and GPL
+from=github.com/pr-starfighter/starfighter
+order=34
+tint=3c6ec8
+exec=exec ./starfighter
+needs=0.5.0

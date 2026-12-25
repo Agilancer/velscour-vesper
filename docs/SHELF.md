@@ -1,0 +1,56 @@
+# The games' shelf
+
+Games that do not come with the console and can be had from it: *More games*, the first card under the tiles of Home. Each is a download of its own, so a game of 200 MB costs nothing to those who do not want it, and **a new game reaches every console
+from 0.5.0 on without an update of the console.** All are made elsewhere, by people who let them be handed out; the owner chose them ("add all of the games too": [MORE_GAMES.md](MORE_GAMES.md)).
+
+## What is on it
+
+Each game's `shelf/<game>/about` says whose it is, on what terms, and where its source is; the console shows the same, and the pack carries the licences themselves.
+
+| Game | Players | What was done for the console (all of it in `shelf/<game>/`) |
+| --- | --- | --- |
+| Jump 'n Bump | 1 to 4 | pads press its keys |
+| Blobby Volley 2 | 1 or 2 | pads press its keys; one pad: the other blob is the machine's; no arrow; its games over a network are not offered |
+| OpenLiero | 1 or 2 | pads press its keys; one pad: the other worm is the machine's; one button digs both ways; it ends when told to |
+| Freedoom, Phase 1 and Phase 2 | 1 | on Chocolate Doom, with its settings made for a pad, which may come and go |
+| L'Abbaye des Morts | 1 | its title names a pad's buttons (`title.py`, in the picture's own letters) |
+| The Legend of Edgar | 1 | pads press its keys, and it calls them by a pad's names; drawn as large as the screen |
+| Project: Starfighter | 1 | knows pads by itself; BACK leaves, a shoulder changes over; no Pango (`pango.h` does the little it is asked for) |
+| Dave Gnukem | 1 | pads press its keys; no count of pictures in the corner; it ends when told to |
+
+## How it hangs together
+
+**On GitHub**: one release of this repository with the tag `shelf`, marked as a pre-release so that it is never "the latest", which is what the console's own updater asks for. In it lie the packs, `<game>-<name>.tar.xz`, and `shelf.tar.xz` with its
+`.sha256`: for each game a `.shelf` (`key=value`: what it is, which pack, how large, its SHA-256) and a small `.png`. A pack is never changed: another one has another name, which is that of its contents, so the same thing built twice is no new version.
+
+**On the console** (`src/web.c`, "the shelf"; `src/ui/shelf.c`): `vesper-web shelf list` fetches the sum, and the list only if that differs; `vesper-web get <game>` fetches one pack (it goes on where a broken line stopped), looks its sum over, unpacks it
+beside the old one and only then changes them over; `vesper-web drop <game>` takes it away. What a game has saved is in `<data>/home` and stays.
+
+| Where | What |
+| --- | --- |
+| `<data>/shelf/.list/` | the list as it was last fetched |
+| `<data>/shelf/.coming/` | what is on its way |
+| `<data>/shelf/<game>/` | a game: its program, `share/`, `licences/`, its three pictures, and `game` (title, how it is started) |
+| `<data>/shelf/want` | what is still to be fetched: asked for one after the other, on whatever page one is |
+| `<data>/library/<game>.game` | its tile; `shelf=` says which pack it is, so a newer one on the list is offered as one |
+
+**What makes the packs**: `tools/shelf.sh` (its head lists the words), and on GitHub `.github/workflows/shelf.yml`: every push that touches the shelf builds the games that are not out yet as they are here, on an ARM machine, each by itself; packs them;
+fetches them the way a console does; plays them. On `main` those that passed are put out. One that fails holds back only itself.
+
+## Adding a game
+
+1. **Read its licence**: code, pictures **and** music must each say that they may be handed out. Note where you read it in [MORE_GAMES.md](MORE_GAMES.md). Some projects want nothing made by a machine sent to them: never send patches anywhere without the owner's word.
+2. `shelf/<game>/about` (as the others; `order` sorts the page, `needs` is the oldest console that can run it) and `shelf/<game>/build.sh`: `src <owner/repo> <commit>`, small changes by `swap <file> <what stands there> <what is to>` (it must be there
+   exactly once, so a newer source that no longer fits is noticed) or a `console.patch`, then `compile`, `share`, `licence`.
+3. `tools/shelf.sh build <game>`. Every library goes in: a console has libc, libm, libz, and nothing else may be asked for. SDL 2 with its mixer, pictures, letters and network is built once (`tools/sdl.sh`, `libs`).
+4. **`shelf/own.c` goes into every one by itself** and does what they have in common: the whole screen, whatever the game thinks of windows; no arrow; the picture's own beat; pads that come and go; word to the console when the first picture is up; an end
+   when it is told to end. `OWN=-DLOGICAL` for a game that draws a small picture and leaves the rest black. If it does not know pads, `keys.h` says which key each button presses, for each player.
+5. `shelf/<game>/play.py`: made-up pads take it from its title into its play. `SEEN=<folder> python3 tests/shelf_games.py <game>`, and **look at the pictures**: words that name a key, an arrow, a picture in a corner are found by eye.
+6. Its three pictures: a function in `tools/shelf_pics.py`, out of the game itself.
+7. `tools/shelf.sh pack <folder> <game>; tools/shelf.sh list <folder>; python3 tests/shelf_through.py <folder>`: the whole way it takes. Push; look at the pictures GitHub has kept (`seen-<game>`); merge. No new version of the console is needed.
+
+A game with no pictures yet (`cover.png`) is not on the shelf.
+
+## What is not proven
+
+None of these has been played on a real Raspberry Pi: GitHub's ARM machines build and play them with no screen and SDL's own drawing, not with the Pi's graphics chip. How fast they are there is to be seen; the old ones draw small pictures and ask for little.

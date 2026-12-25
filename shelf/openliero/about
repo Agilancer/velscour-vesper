@@ -1,0 +1,10 @@
+title=OpenLiero
+by=Joosa Riekkinen, Erik Lindroos and friends
+about=Two worms dig through a cave with ninja ropes and forty weapons between them. Against a friend beside you, or against the machine.
+players=One or two players
+licence=Code BSD-2-Clause, pictures and sounds WTFPL
+from=github.com/gliptic/liero
+order=12
+tint=a8743c
+exec=P=$PWD; mkdir -p "$HOME/openliero" && ln -sfn "$P/share/TC" "$HOME/openliero/TC" && cd "$HOME/openliero" && exec "$P/openliero"
+needs=0.5.0

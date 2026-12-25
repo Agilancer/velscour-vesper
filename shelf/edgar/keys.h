@@ -1,0 +1,3 @@
+// A jumps (and says yes), X or the right trigger strikes, B or the left trigger holds the shield, Y talks, reads and takes; the shoulders turn through what he carries, a press of the left stick uses it, BACK opens the bag, START the menu
+#define ALSO
+static const SDL_Scancode keys[][16] = {{SDL_SCANCODE_SPACE, SDL_SCANCODE_LALT, SDL_SCANCODE_LCTRL, SDL_SCANCODE_C, SDL_SCANCODE_Z, SDL_SCANCODE_LALT, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_A, SDL_SCANCODE_A, SDL_SCANCODE_COMMA, SDL_SCANCODE_PERIOD, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_LCTRL}}, also[][16] = {{SDL_SCANCODE_RETURN}};

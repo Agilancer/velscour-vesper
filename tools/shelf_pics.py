@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""tools/shelf_pics.py <folder of the test's pictures (SEEN of tests/shelf_games.py)> [game ...]: the three pictures of a game of the shelf (shelf/<game>/): cover.png (its tile, 16:9), wide.png (behind Home and the loading screen, no name on it) and
+round.png (the face of its case and of its card). Cut from the game itself as it ran and from what lies in its own sources: each game's licence stands in its `about` and goes with its pack."""
+import os, sys
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance
+S = sys.argv[1]; SRC = 'build/shelf-src'
+def shot(n): return Image.open(f'{S}/{G}-{n}.png').convert('RGB')
+def src(f): return Image.open(f'{SRC}/{G}/{f}').convert('RGBA')
+def cut(im, x, y, w, h=0, soft=False):                                                                       # a piece of a picture, 16:9 when no height is said; what lies beside the picture is the picture again, mirrored
+    h = h or round(w * 9 / 16); out = Image.new('RGB', (w, h)); L = 240 if im.size == (1920, 1080) and not any(im.crop((0, 0, 238, 1080)).resize((9, 9)).tobytes()) else 0; a = im.crop((L, 0, im.width - L, im.height)).convert('RGB'); m = a.transpose(Image.FLIP_LEFT_RIGHT)
+    for dx in (-a.width, 0, a.width): out.paste(m if dx else a, (L + dx - x, -y))
+    return out
+def dim(im, k): return ImageEnhance.Brightness(im).enhance(k)
+def over(im, a, x, y, k): a = a.convert('RGBA').resize((int(a.width * k), int(a.height * k)), Image.NEAREST); im.paste(a, (x - a.width // 2, y - a.height // 2), a); return im
+def liero(words, k):                                                                                           # words in OpenLiero's own letters (a strip of 7 x 8 each)
+    f = Image.open(f'{SRC}/openliero/src/TC/openliero/sprites/font.tga').convert('L'); at = 0; out = Image.new('L', (len(words) * 8, 9))
+    for c in words:
+        i = (ord(c) - 2) * 8; g = f.crop((0, i, 7, i + 8)); g = g.point(lambda v, top=g.getpixel((g.getbbox()[2] - 1, 7)): 255 if v and v != top else 0); w = g.getbbox()[2]; out.paste(g, (at, 0)); at += w + 1      # (a bar in another ink says where a letter ends)
+    out = out.crop(out.getbbox()); return out.resize((out.width * k, out.height * k), Image.NEAREST)
+def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'), 240, 0, 1440), cut(t, 860, 60, 620, 620)
+def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
+def edgar():
+    P = 'src/dev/screenshots/edgar%02d.png'; t = shot('title'); a = dim(src(P % 44).convert('RGB').resize((1440, 1080), Image.NEAREST), .5).crop((0, 255, 1440, 1065)); logo = t.crop((240, 0, 1680, 810)); return ImageChops.lighter(a, logo), cut(src(P % 44).convert('RGB'), 0, 113, 640), cut(src(P % 41).convert('RGB'), 285, 205, 130, 130)
+def freedoom1(): t = shot('title'); return cut(t, 187, 60, 1546), cut(shot('walk'), 240, 40, 1440), cut(t, 720, 380, 560, 560)
+def freedoom2(): t = shot('title'); return cut(t, 187, 60, 1546), cut(shot('walk'), 240, 40, 1440), cut(t, 300, 180, 460, 460)
+def gnukem():
+    n = Image.open(f'{SRC}/gnukem/data/main.tga').convert('RGB').crop((55, 4, 265, 34)); n = n.resize((1155, 165), Image.LANCZOS); m = n.convert('L').point(lambda v: max(0, min(255, (v - 75) * 4))); a = dim(cut(shot('jump'), 170, 90, 1130).resize((1280, 720), Image.NEAREST), .55); a.paste((0, 0, 0), (66, 54), m); a.paste(n, (60, 46), m)
+    return a, cut(shot('jump'), 170, 90, 1130), cut(shot('level'), 470, 330, 440, 440)
+def jumpnbump(): i = src('src/dist/jumpnbump128.png'); r = Image.new('RGB', (128, 128), (90, 160, 226)); r.paste(i, (0, 0), i); return cut(shot('menu'), 190, 45, 1540), cut(shot('bump'), 130, 90, 1470), r
+def openliero():
+    b = shot('dug'); a = b.crop((96, 0, 950, 480)); c = dim(a.resize((1280, 720), Image.NEAREST), .62); n = liero('OPENLIERO', 24); x, y = (1280 - n.width) // 2, 200
+    for d in range(1, 13): c.paste((40, 14, 4), (x + d, y + d), n)
+    c.paste((255, 214, 90), (x, y), n); r = dim(b.crop((300, 100, 812, 612)), .8); return c, b.crop((96, 0, 950, 480)), over(r, src('src/pkg/icon_win.png'), 270, 270, 12)
+def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
+def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; im.quantize(200, dither=Image.Dither.NONE).save(f, optimize=True); return os.path.getsize(f) >> 10
+for G in sys.argv[2:] or sorted(d for d in os.listdir('shelf') if d in globals()): c, w, r = globals()[G](); print(G, save(c, 'cover', (640, 360)), save(w, 'wide', (1280, 720)), save(r, 'round', (512, 512)), 'KB')

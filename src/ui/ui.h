@@ -54,8 +54,14 @@ void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void dra
 pid_t run_web(const char *verb, const char *arg); bool kept_child(pid_t p, int code); void fetch_first(Game *g); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); int deep; float blur, head, foot, from; bool bar, own; } Page;   // deep: how far from home, so that what comes slides in from the right side; then how the background lies under it (gfx.h, back_lay); bar: with the clock over it; own: it sees to its own coming
-extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
+extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, SHOP, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
 void go(const Page *p); void start(Game *g);
+
+typedef struct { float v, d; } Spr; float spr(Spr *s, float to, float k, float z);      // a spring: k how stiff, z how much it is held back (1: it never passes its mark)
+void from_at(float x, float y, float w, float h, float r); void game_away(Game *g);      // the tile a game is opened from; it leaves the library, and its files the card
+
+// ---- shelf.c: games that can be had besides ----
+void shelf_tick(void); bool shelf_child(pid_t p, int code);
 
 // ---- roms.c: the consoles of old (Game.sys), a page each ----
 bool roms_for(const char *id); int roms_count(const char *id); void roms_name(Game *g); bool roms_child(pid_t p); float seg_(float t);      // the page is to be this one's; how many games it has; the game that is in it, for a title
