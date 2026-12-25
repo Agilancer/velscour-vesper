@@ -12,13 +12,16 @@ HAS = {'libm.so.6', 'libc.so.6', 'ld-linux-aarch64.so.1', 'ld-linux-x86-64.so.2'
 ON = set()
 def stop(*a): [os.killpg(p, 9) for p in list(ON)]; os._exit(1)
 signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)
+BUTTONS = {b: b for b in 'a b x y back guide start leftstick rightstick leftshoulder rightshoulder dpup dpdown dpleft dpright lx ly rx ry lt rt'.split()} | dict(lb='leftshoulder', rb='rightshoulder', ls='leftstick', rs='rightstick')
 class Game:
     def __init__(g, id, real=False, home=None, args='', size=None):
         g.id, g.dir = id, B / id; g.home = home or tempfile.mkdtemp(prefix=f'shelf-{id}-'); g.kv = dict(l.split('=', 1) for l in (g.dir / 'game').read_text().splitlines() if '=' in l); g.log = open(g.home + '/.log', 'w'); g.n = 0; g.faults = []
         env = {**os.environ, 'OWN_DRIVE': '1' if real else '2', 'HOME': g.home, 'VV_RUN': g.home, 'XDG_RUNTIME_DIR': g.home, 'LIBGL_ALWAYS_SOFTWARE': '1'}; [env.pop(k, 0) for k in ('XDG_DATA_HOME', 'XDG_CONFIG_HOME')]; size and env.setdefault('OWN_SIZE', size)
         g.p = subprocess.Popen(['/bin/sh', '-c', g.kv['exec'] + args], cwd=g.dir, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=g.log, text=True, bufsize=1, start_new_session=True); ON.add(g.p.pid); g.guard = Timer(LONG, lambda: os.killpg(g.p.pid, 9)); g.guard.daemon = True; g.guard.start()
     def say(g, *l):
-        for x in l: g.p.stdin.write(x + '\n')
+        for x in l:
+            if w := re.match(r'pad (\d) (\w+) (.*)', x): x = f'pad {w[1]} {BUTTONS[w[2]]} {w[3]}'      # (a button that no pad has stops the test)
+            g.p.stdin.write(x + '\n')
         g.p.stdin.flush()
     def hear(g, what):
         while l := g.p.stdout.readline():

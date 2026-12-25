@@ -1,0 +1,10 @@
+title=Block Attack
+by=Poul Sander, with pictures by Iwan Gabovitch and many helpers
+about=Swap coloured blocks in a rising stack until three stand in line. Endless, against the clock, fifty stages, a book of puzzles, or a duel: against the machine or a second player, throwing grey blocks at each other.
+players=1-2
+licence=GPL 2 or later, its pictures, sounds and music as well
+from=github.com/blockattack/blockattack-game
+order=35
+needs=0.5.0
+exec=exec ./blockattack
+tint=2a5a86
