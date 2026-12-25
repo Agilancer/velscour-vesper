@@ -47,6 +47,16 @@ def tecnoballz():      # (guard and level: the last guardian and area 1's third 
     s = src('src/src/TecnoballZ/hires/all_sprites.png').convert('RGB'); p = lambda box, z: (lambda c: (lambda m: (c.putalpha(m), c.resize((round(c.width * z), round(c.height * z)), Image.NEAREST))[1])(c.convert('L').point(lambda v: 255 if v > 9 else 0)))(s.crop(box))
     g = cut(shot('guard'), 262, 100, 1412).resize((1280, 720), Image.LANCZOS); n = p((0, 1036, 512, 1172), 2); e = Image.new('RGBA', n.size); e.putalpha(n.getchannel('A')); over(g, e, 532, 470, 1); over(g, n, 524, 460, 1)
     b = cut(shot('guard'), 420, 420, 500, 500).resize((512, 512), Image.LANCZOS); o = p((452, 924, 508, 976), 9); over(b, o, 256, 256, 1); return g, cut(shot('level'), 240, 0, 1440), b
+def luola():      # (a cave of its level "Bunker", its name from its first page, and four of its ships drawn as large as a television's tile asks)
+    import math; from PIL import ImageDraw, ImageFilter; b = src('levels/bunker.png').convert('RGB'); n = shot('title').crop((330, 60, 1600, 545)); m = Image.eval(ImageChops.subtract(n.getchannel('R'), n.getchannel('B')), lambda v: 255 if v > 9 else 0)
+    m = m.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(1.2)); n = n.convert('RGBA'); n.putalpha(m); n = n.crop(m.getbbox())
+    def ship(im, x, y, turn, z, ink):
+        g = ImageDraw.Draw(im); q = lambda u, v: (x + z * (u * math.cos(turn) - v * math.sin(turn)), y + z * (u * math.sin(turn) + v * math.cos(turn)))
+        for i in range(1, 9): e = q((i % 3 - 1) * .35, 1.1 + i * .62); r = max(1, z * (.17 - i * .014)); g.ellipse((e[0] - r, e[1] - r, e[0] + r, e[1] + r), fill=(255, 235 - i * 20, 120 - i * 12))
+        g.polygon([q(0, -1.3), q(.95, 1), q(.5, 1), q(0, -.2), q(-.5, 1), q(-.95, 1)], fill=ink)
+    a = cut(b, 100, 330, 1038).resize((1280, 720), Image.LANCZOS); w = a.copy(); I = ((255, 64, 40), (70, 120, 255), (60, 230, 70), (255, 230, 60))
+    for (x, y, t), ink in zip(((390, 500, 1.0), (700, 400, -2.0), (590, 560, .4), (800, 590, -.6)), I): ship(a, x, y, t, 30, ink); ship(w, x, y, t, 22, ink)
+    e = Image.new('RGBA', n.size); e.putalpha(n.getchannel('A')); over(a, e, 647, 163, .68); over(a, n, 640, 156, .68); r = cut(b, 440, 480, 420, 420).resize((512, 512), Image.LANCZOS); ship(r, 235, 215, .7, 88, I[0]); return a, w, r
 def openarena():      # (podium: the three best after a tournament's fight, cg_draw2D 0; logo: its main page at 3840 x 2160 with black pictures in levelshots/. Neither is of the test)
     import io, zipfile; p = shot('podium'); a = cut(p, 190, 112, 1330).resize((1280, 720), Image.LANCZOS); n = shot('logo').crop((900, 260, 2990, 700)).resize((1240, 261), Image.LANCZOS); m = Image.linear_gradient('L').resize((1280, 250)).point(lambda v: min(255, v * 2)); a.paste((4, 6, 14), (0, 470), m)
     b = Image.new('RGB', (1280, 720)); b.paste(n, (20, 470)); e = Image.open(io.BytesIO(zipfile.ZipFile(f'build/shelf/{G}/share/baseoa/pak0.pk3').read('textures/sfx/logo512.jpg'))).convert('RGB'); return ImageChops.screen(a, b), cut(p, 210, 50, 1310), e.crop((90, 90, 422, 422))
@@ -105,9 +115,9 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart'}
+VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
-    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and not (c[2] > c[0] and c[2] > c[1])]
+    h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G == 'luola' or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)
     few = Image.new('RGB', (len(w), 1)); few.putdata(w); pal = im.quantize(140, dither=Image.Dither.NONE).getpalette()[:420] + few.quantize(60, dither=Image.Dither.NONE).getpalette()[:180]; q = Image.new('P', (1, 1)); q.putpalette(pal); return im.quantize(palette=q, dither=Image.Dither.NONE)
 def save(im, name, size): im = im.convert('RGB'); im = im.resize(size, Image.LANCZOS if im.width > size[0] or im.width * 2 > size[0] and size[0] % im.width else Image.NEAREST); f = f'shelf/{G}/{name}.png'; colours(im).save(f, optimize=True); return os.path.getsize(f) >> 10

@@ -1,0 +1,11 @@
+title=Luola
+by=Calle Laakkonen, with levels by friends
+about=Cave flying as the Finns invented it: up to four small ships in deep caves of rock, water and snow, five guns, 36 special weapons, and a pilot who can leave his ship, throw a rope and fight on foot. A screen for each.
+players=2-4
+licence=GPL 2 or later, its pictures, sounds and levels as well
+from=luolamies.org/software/luola
+order=36
+needs=0.5.0
+exec=exec ./luola
+tint=2a4a5a
+with=sdl12

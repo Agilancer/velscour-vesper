@@ -56,6 +56,7 @@ PortMaster's index once more (for what was passed over), LibreGameWiki's lists, 
 | [Block Attack - Rise of the Blocks](https://github.com/blockattack/blockattack-game) `14085a8` | Swapping blocks in a rising stack | 1 or 2 | GPL-2.0 or later, everything | yes | On the shelf |
 | [SDL Sopwith](https://github.com/fragglet/sdl-sopwith) `044d9e6` | The biplane game of 1984 | 1, 2 by network (here on one screen) | GPL-2.0 or later; its tune replaced by a free one | yes | On the shelf |
 | [TecnoballZ](https://github.com/brunonymous/tecnoballz) 0.93.1 | Brick breaker from the Amiga: fifty levels, eleven guardians, a shop | 1 to 6 in turns | GPL-3.0 or later, music and sounds as well | yes | On the shelf |
+| Luola 1.3.2 (luolamies.org; Ubuntu's and Debian's archives) | Cave flying: small ships, five guns, 36 special weapons, a pilot who can get out; ten levels | 2 to 4, split screen | GPL-2.0 or later, its levels as well | yes | On the shelf |
 
 ## The second, wider search (December 2026)
 
