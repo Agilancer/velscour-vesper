@@ -38,6 +38,8 @@ def maelstrom():      # (its name out of its own data over a sky set with its ow
         for n, x, y, k in l: b = src(f'src/Data/Sprites/icl8#{n}.png'); over(a, b, x, y, k)
         return dim(a, dim_)
     L = MAEL; n = src('src/Data/Images/Maelstrom_Titles#129.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((n.width * 4, n.height * 4), Image.LANCZOS); a = sky(.4, *L); b = Image.new('RGB', (1280, 720)); b.paste(n, ((1280 - n.width) // 2, 74), n); a = ImageChops.lighter(a, b); w = sky(1, *L); return a, w, w.crop((440, 160, 840, 560))
+def triplane(): a = src('src/data_src/pcx/menus/fokkuva3.pcx').convert('RGB').resize((1280, 800), Image.NEAREST); w = a.crop((0, 40, 1280, 760)); return w, w, a.crop((60, 120, 700, 760))
+def openmrac(): n = src('data/logo-silver-d.png'); n.putalpha(src('data/logo-silver-a.png').getchannel('R')); w = cut(shot('road'), 320, 170, 1280); c = w.copy(); over(c, n.crop(n.getchannel('A').getbbox()), 640, 110, 1.6); return c, w, cut(shot('road'), 700, 390, 520, 520)
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
 def nanosaur2():
     n = src('src/docs/logo.png'); n = n.crop(n.getchannel('A').getbbox()); a = dim(shot('hole'), .8); over(a, n.resize((1700, round(n.height * 1700 / n.width)), Image.LANCZOS), 960, 420, 1); return a, cut(shot('hole'), 380, 200, 1440), cut(shot('title'), 420, 20, 500, 500)

@@ -1,0 +1,11 @@
+title=OpenMRac
+by=Vojtěch and Michal Salajka (Franticware)
+about=Split-screen racing for up to four, through a speedway, a boulevard, an ironworks and a suburb, by day and at dusk. Alone you race the ghost of your own best lap.
+players=1-4
+licence=BSD 2; cars, tracks and sounds CC0
+from=github.com/Franticware/OpenMRac
+order=36
+needs=0.5.0
+exec=exec ./openmrac
+tint=7a2418
+with=gles
