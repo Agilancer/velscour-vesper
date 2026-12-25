@@ -1,0 +1,10 @@
+title=Frozen Bubble
+by=Guillaume Cottenceau, Alexis Younes, Matthias Le Bidan
+about=Penguins and bubbles: shoot three of a colour together and they burst, and what hung from them falls. A hundred levels, random ones and a training; or two to four on one screen, shooting what they burst into each other's boards, with the machine's penguins in the free seats.
+players=1-4
+licence=GPL 2
+from=frozen-bubble.org
+order=25
+needs=0.5.0
+exec=exec ./frozenbubble
+tint=7a1f63
