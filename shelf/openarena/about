@@ -1,0 +1,10 @@
+title=OpenArena
+by=The OpenArena team and the makers of Spearmint
+about=An arena shooter as they were in 1999, all of it made free: seventy arenas, a tournament against the machine's fighters, or one to four of you on a split screen.
+players=1-4
+licence=GPL-2.0 or later, engine GPL-3.0 or later
+from=github.com/zturtleman/spearmint
+order=6
+tint=8a2a22
+exec=exec ./openarena +set com_homepath openarena +set fs_basepath share +set r_mode -2 +set r_fullscreen 1 +set net_enabled 0
+needs=0.5.0
