@@ -1,0 +1,10 @@
+# The free games that come with the consoles of old: made by others, for these very consoles, and given away with their source. tools/homebrew.sh builds them; nothing of theirs is kept in this repository.
+# console | what it is called on the screen | whose | where from | which version | licence | where its text is | what else has to be said | a link that goes with it
+gb      | µCity                       | Antonio Niño Díaz               | AntonioND/ucity                | 71fb08e7ca53fe4228e66316968d9c6bea3439ba | GPL-3.0-or-later | gpl-3.0.txt | Pictures and music: CC BY-SA 4.0
+gb      | Carazu                      | Martin Holtkamp                 | mholtkamp/carazu               | 70ff274ef0de949424ebc1935d3d8bcac4685140 | GPL-3.0          | LICENSE.md  |
+gba     | The Hat Chooses the Wizard  | Corwin Kuiper, Gwilym Inzani    | agbrs/agb                      | 952821fcf60fd46958d4f67274c42872e189958a | MPL-2.0          | LICENSE     | Music: Sylvan Waltz by Otto Halmén, opengameart.org, CC BY | https://opengameart.org/content/sylvan-waltz-standard-looped-version
+gba     | The Dungeon Puzzler's Lament | Corwin Kuiper, Gwilym Inzani   | agbrs/agb                      | 952821fcf60fd46958d4f67274c42872e189958a | MPL-2.0          | LICENSE     |
+nes     | Annalog                     | Matthew D. Steele               | mdsteele/annalog               | f4600b7dcd4d4d3e32644e99160b0630956fabf6 | GPL-3.0-or-later | LICENSE     |
+nes     | Thwaite                     | Damian Yerrick                  | pinobatch/thwaite-nes          | 00e36745188bc165990f60eed6b093c3ce6ad0e3 | GPL-3.0-or-later | LICENSE.txt |
+snes    | Castle Platformer           | The UnDisbeliever               | undisbeliever/castle_platformer | 79e2eb4e74702693b4248e15e00c7e6beebd271f | MIT             | LICENSE     | Pictures: Jetrel, qubodup and Jason-Em, CC0, opengameart.org
+genesis | Dragon's Castle             | Javier Degirolmo (Sik)          | sikthehedgehog/dragon          | 72ef51b648ee1e5bd1a7e9c6731b95f16cce7f28 | Zlib             | LICENSE     |

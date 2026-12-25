@@ -1,7 +1,7 @@
 # The consoles of old
 
 Eight machines, each a tile of its own on home: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
-The console brings **no games and no maker's start-up files** for them, and must never: the owner puts in the ones they own.
+The console brings **none of their makers' games and no maker's start-up files**, and must never: the owner puts in the ones they own. It does bring eight free ones, written by others for these machines and given away with their source (`games/homebrew/LIST`, [PORTS.md](PORTS.md)); the Master System, the PlayStation and the Saturn have none.
 
 ## The parts
 
@@ -76,3 +76,11 @@ python3 tools/make_systems.py [id]                      # draws a tile's picture
 
 **Another console**: a line in `src/systems.c` (and `NSYS` in `systems.h`); its core in `tools/cores.sh` (look at the licence first); an entry in `share/library`; a picture in `tools/make_systems.py`; a game of its own in `tests/roms.py`. An update brings
 only `/usr/lib/vesper` and `/usr/share/vesper`: a core may need no library that a card written long ago does not have (`tests/old_card.py`).
+
+## What is changed in a core
+
+**Yabause** (`games/retro/yabause.patch`): it draws with a dozen threads, and each looked for work and *then* went to sleep. A call that came between the two was lost, and the game stood still for good: about once in a hundred starts on a busy machine.
+Now a call is remembered until it is heard, and the flags are set in the order they are read. To see the fault, put a pause of 3 ms before the lock in `YabThreadSleep`: the old one stands still every time, the mended one never (24 of 24). While it
+waits, the main thread now lets others run.
+
+Mr. Boom's patch: [PORTS.md](PORTS.md). `tools/cores.sh` builds a core again when its patch has changed.

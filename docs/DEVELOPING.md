@@ -73,6 +73,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/old_card.py <system.tar.xz> <the browser game>` | **A card of 0.1.0 takes this version by itself**: its own updater, its own libraries, its games, and Vesperwrithe fetched whole. Root, 64-bit ARM | some minutes | yes |
 | `python3 tests/retro_play.py` | Each console of old plays a game made for it: picture, pad, sound, save, kept moment, a packed one, a broken one. Needs `build/cores` | 40 s | yes |
 | `python3 tests/cdogs_play.py` | C-Dogs: every mission of every campaign and every arena, one to four players; its speed, pads that come and go, its saves. Needs `tools/cdogs.sh build/cdogs-src build/cdogs` | 40 s | yes |
+| `python3 tests/mrboom_play.py` | Mr. Boom: rounds with four pads, his songs, a kept moment, five minutes of play. Needs `build/cores` and `build/cdogs` (the songs) | 20 s | yes |
+| `python3 tests/homebrew_play.py` | The free games of the consoles of old: each opens, is heard, answers the pad for four minutes of its time, comes back to a kept moment, says whose it is. Needs `tools/homebrew.sh build/homebrew-src build/homebrew` | 20 s | yes |
 | `python3 tests/systems_test.py` | The same by the console's own buttons: tiles, pages, sticks, games sent from a browser and what is turned away, discs, the pause menu | 90 s | yes |
 | `python3 tests/no_cursor.py` | A made-up mouse is moved about: no arrow is ever seen | 30 s | yes |
 | `python3 tests/comments.py` | No code behind a `//` in the middle of a line | seconds | yes |
@@ -106,6 +108,7 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 | `show_film.sh <act> <seconds> <out.png or .mp4>` | One act as a sheet of pictures or a film |
 | `cores.sh <work> <out> [name ...]` | Builds the emulators from their sources ([OLD_CONSOLES.md](OLD_CONSOLES.md)) |
 | `sdl.sh`, `cdogs.sh`, `cdogs_cover.py` | Games made elsewhere: SDL to be linked into them, C-Dogs, its pictures ([PORTS.md](PORTS.md)) |
+| `homebrew.sh <work> <out>`, `mrboom_cover.py` | Builds the free games of the consoles of old from their sources; Mr. Boom's pictures ([PORTS.md](PORTS.md)) |
 | `make_systems.py [id ...]` | Draws the consoles of old for their tiles and pages |
 | `make_art.py`, `make_backgrounds.py`, `bake_thumbs.sh` | Paint what is in `share/art` and `share/backgrounds` |
 | `warm.py`, `no_llvm.sh` | Used by `image/build.sh`: what is read ahead; the stand-in for LLVM |

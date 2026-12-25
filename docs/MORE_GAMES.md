@@ -9,9 +9,9 @@ Every licence here was read in the game's own repository in December 2026, at th
 
 | Game | For | What it is | Licence | Sold? |
 | --- | --- | --- | --- | --- |
-| [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) `048a22c` | Game Boy | A fast little jumping game | Code MIT, art and music CC BY 4.0 | yes |
-| [µCity](https://github.com/AntonioND/ucity) `71fb08e` | Game Boy Color | Build a city | Code GPL-3.0 or later, art and music CC BY-SA 4.0 | yes |
-| [Skyland](https://github.com/evanbowman/skyland-beta) `51a38c7` | Game Boy Advance | Castles in the sky at war | MPL-2.0 by its README; ask about the music before shipping | yes |
+| [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) `048a22c` | Game Boy | A fast little jumping game | Code MIT, art and music CC BY 4.0 | yes. **Not yet**: it is built with a compiler of 2002 (GBDK 2.96a) |
+| [µCity](https://github.com/AntonioND/ucity) `71fb08e` | Game Boy Color | Build a city | Code GPL-3.0 or later, art and music CC BY-SA 4.0 | yes. **On the console** since 0.4.0 |
+| [Skyland](https://github.com/evanbowman/skyland-beta) `51a38c7` | Game Boy Advance | Castles in the sky at war | MPL-2.0 by its README; ask about the music before shipping | yes. **Not yet**: the music, and it needs devkitARM |
 
 ## Easy
 
@@ -70,13 +70,13 @@ light toolkit (230 of them; whatever is in it may be handed out), PortMaster's i
 | The Ur-Quan Masters (*its content's licence from Debian's file*) | Star Control II: explore, trade, fight; duels for two | 2 | Code GPL-2.0, content CC BY-NC-SA 2.5 | **no** | SDL2 linked in; its makers name the Pi |
 | [Frogatto & Friends](https://github.com/frogatto/frogatto) `5ae22a1` | A frog's platform adventure | 1 | Levels, art and sound CC BY-NC-SA 4.0 | **no** | Some |
 
-**A first game for the old consoles**, so that no page is empty on the first day. Each is one small file:
+**A first game for the old consoles**, so that hardly a page is empty on the first day. **On the console since 0.4.0** ([PORTS.md](PORTS.md)):
 
 | For | Game | Licence |
 | --- | --- | --- |
-| Game Boy, Color | Tobu Tobu Girl and µCity (above); [Dawn Will Come](https://github.com/eishiya/DawnWillCome), [Carazu](https://github.com/mholtkamp/carazu) | MIT with CC BY 4.0 art; GPL-3.0 or later (both by the database's word) |
-| Game Boy Advance | [The Purple Night, The Hat Chooses the Wizard](https://github.com/agbrs/agb) `952821f` | MPL-2.0, music CC BY 4.0 |
-| NES | [Annalog](https://github.com/mdsteele/annalog) `f4600b7`: **a whole new Metroid-like adventure**; [Thwaite](https://github.com/pinobatch/thwaite-nes) | GPL-3.0; GPL-3.0 or later (the second by the database's word) |
+| Game Boy, Color | µCity (above); [Carazu](https://github.com/mholtkamp/carazu) `70ff274`. Not [Dawn Will Come](https://github.com/eishiya/DawnWillCome): only GB Studio, a program with windows, builds it | GPL-3.0 or later; GPL-3.0 |
+| Game Boy Advance | [The Hat Chooses the Wizard, The Dungeon Puzzler's Lament](https://github.com/agbrs/agb) `952821f`. Not their Purple Night and Hyperspace Roll: nothing says whose their songs are | MPL-2.0, music CC BY |
+| NES | [Annalog](https://github.com/mdsteele/annalog) `f4600b7`: **a whole new Metroid-like adventure** (its author sells it too, and gives it away here); [Thwaite](https://github.com/pinobatch/thwaite-nes) `00e3674` | GPL-3.0 or later, both |
 | Super Nintendo | [Castle Platformer](https://github.com/undisbeliever/castle_platformer) `79e2eb4` | MIT, art CC0 |
 | Genesis | [Dragon's Castle](https://github.com/sikthehedgehog/dragon) `72ef51b` | zlib |
 | Master System, PlayStation, Saturn | nothing found whose licence is plain | |
@@ -95,4 +95,4 @@ put it on "any data storage medium", which a card is.
 
 ## What would be first
 
-After **C-Dogs SDL**: **Mr. Boom**, eight players for hardly any work; **the first games for the old consoles**, Annalog before all; **Freedoom**, two long games with no strings; then **Flare**, the largest and most beautiful of the easy ones.
+**C-Dogs SDL**, **Mr. Boom** and **the first games for the old consoles** are in 0.4.0. Then, since forty games do not fit one system update, **a shelf** (0.5.0): each larger game a download of its own that the console fetches when it is asked to, and removes again. On it first **Freedoom**, two long games with no strings; then **Flare**, the largest and most beautiful of the easy ones.

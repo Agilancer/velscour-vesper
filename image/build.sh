@@ -26,10 +26,11 @@ step "the console's own programs"
 make -s clean; make -j"$(nproc)" CFLAGS="-O2 -pipe -mcpu=cortex-a53 -fstack-protector-strong -D_FORTIFY_SOURCE=2" LDFLAGS="-Wl,-O1,--as-needed,-z,relro,-z,now -s" 2>&1 | grep -E 'warning|error' || true; ls -l build/vesperd build/vesper-web build/vesper-ui build/aces-game build/jwj-game build/vesperwrithe-game
 
 step "the emulators for the consoles of old (CORES: where they are kept from one build to the next)"
-CORES=${CORES:-$W/cores}; tools/cores.sh "$W/cores-src" "$CORES"; mkdir -p build/cores; cp "$CORES"/* build/cores/; [ "$(find build/cores -name '*.so' | wc -l)" = 7 ]; du -sh build/cores
+CORES=${CORES:-$W/cores}; tools/cores.sh "$W/cores-src" "$CORES"; mkdir -p build/cores; cp "$CORES"/* build/cores/; [ "$(find build/cores -name '*.so' | wc -l)" = 8 ]; du -sh build/cores
 
 step "games made elsewhere, from their own sources (PORTS: where they are kept from one build to the next)"
 PORTS=${PORTS:-$W/ports}; tools/cdogs.sh "$W/cdogs-src" "$PORTS/cdogs" "$PORTS/sdl"; rm -rf build/cdogs; cp -R "$PORTS/cdogs" build/cdogs; du -sh build/cdogs
+apt-get install -y -qq --no-install-recommends cc65 bison rustup >/dev/null; tools/homebrew.sh "$W/homebrew-src" "$PORTS/homebrew"; rm -rf build/homebrew; cp -R "$PORTS/homebrew" build/homebrew
 
 step "its own games: Aces of the Hollow, out of the browser game's art; Jump World Jamie and Vesperwrithe, whole, for the player of browser games"
 tools/game_fetch.sh aces "$W/aces-src"; python3 tools/aces_pack.py "$W/aces-src" build/aces | tail -4; du -sh build/aces; node tests/aces_parity.mjs "$W/aces-src" 24 | tail -3   # (and its rules, on this kind of processor, against the browser's)

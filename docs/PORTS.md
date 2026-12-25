@@ -46,3 +46,27 @@ Ninety pictures of fifteen campaigns, taken before and after with the same playe
 so, in half a minute; with the program built by `SANE=1 tools/cdogs.sh build/cdogs-san-src build/cdogs-san` it is a search for faults.
 
 **Not proven:** how it runs on a real Pi 3, and its sound there.
+
+## Mr. Boom
+
+`Javanaise/mrboom-libretro` at `92d4edc`, MIT. Bombs in a walled field, up to eight at once: four with controllers, the rest played by the console. It is a libretro core like the emulators, so it has no program of its own: `<lib>/retro mrboom` starts the
+console's player with no file (`ALONE` in `games/retro/player.c`), and everything the player gives a cartridge (the guide's menu, *Keep this moment*, the look of the picture) it gives this too. `tools/cores.sh` builds it with `games/mrboom/console.patch`:
+
+- **its songs are others.** The eleven that lie in its repository are by demo-scene musicians, and nothing there says they agreed. In their place it plays C-Dogs' songs, which are CC0 or CC BY and credited there;
+- **it calls nobody.** As it comes, it asks a server of its maker's something at each start. That is not built in (`NO_NETWORK`).
+
+A drops a bomb and joins, Start begins, View adds a player the console plays. `tests/mrboom_play.py` plays rounds with four pads, and looks that the songs are heard and a kept moment comes back exactly.
+
+## The free games of the consoles of old
+
+Eight small games, made by others for those very machines and given away with their source: `games/homebrew/LIST` says which, whose, on what terms and at which commit; `tools/homebrew.sh <work> <result>` builds them, all from source, in about a minute.
+They land in `<share>/roms/<console>`, each with an `.about` beside it (whose it is: shown in the list, and by Y) and its licence under `<share>/roms/licences`. A console's list holds them with the owner's own; if the owner has a file of the same name,
+theirs is shown. They cannot be deleted.
+
+- **µCity** and **Carazu** want two different versions of RGBDS, which the script builds; **Annalog** and **Thwaite** want `cc65`; the two for the Game Boy Advance want Rust, at a fixed day's version with fixed libraries (`games/homebrew/*.lock`).
+- **Castle Platformer**'s own tools were written for Python 2 and one is no longer to be had: `games/homebrew/castle.py` does their work.
+- Annalog writes its version into its credits by asking git: the script tells it, or it would name a commit of ours.
+
+`tests/homebrew_play.py` plays four minutes of each. Which were looked at and left out, and why: [MORE_GAMES.md](MORE_GAMES.md).
+
+**A new one:** a line in `LIST`, a function in `tools/homebrew.sh`. Its code, its pictures **and its music** must each say on what terms they are given; "free to download" is not enough. Never a maker's game, whatever a site says of it.

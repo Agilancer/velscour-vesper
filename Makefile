@@ -74,6 +74,8 @@ install: all
 	if [ -f build/sounds/list.txt ]; then rm -rf $(S)/sounds/more; cp -R build/sounds $(S)/sounds/more; fi      # (what there is to choose from: tools/sound_bake.py)
 	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast.png build/show/cast.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
 	install -m644 share/library/* $(S)/library/
+	rm -rf $(S)/roms; if [ -f build/homebrew/.at ]; then cp -R build/homebrew $(S)/roms; rm -f $(S)/roms/.at; fi      # (the free games of the consoles of old: tools/homebrew.sh)
+	[ -f $(L)/cores/mrboom.so ] || rm -f $(S)/library/mrboom*      # (and so with Mr. Boom: a core of tools/cores.sh)
 	[ -x $(L)/cdogs ] || rm -f $(S)/library/cdogs*      # (where C-Dogs has not been built it has no tile either)
 	install -m644 share/boot.html share/drop.html share/settings.default share/os $(S)/
 	install -m644 games/vesperwrithe/slab.js $(S)/vesperwrithe-slab.js

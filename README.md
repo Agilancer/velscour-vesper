@@ -37,7 +37,7 @@ that has none. Up to four can play. A keyboard works everywhere too: arrows, Ent
 
 ## The consoles of old
 
-Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Genesis, PlayStation and Sega Saturn, each a tile of its own. **They come with no games**: put in the ones you own. Open one, press X, and take the way that suits you:
+Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Genesis, PlayStation and Sega Saturn, each a tile of its own. Five of them come with a free game or two, written for these machines in our own day and given away by their makers (Annalog on the NES is a whole adventure). **No game of the consoles' own makers comes with them**: put in the ones you own. Open one, press X, and take the way that suits you:
 
 - **A USB stick.** Games in any folder, stick into the console: they are in the list at once and play from there. Y copies one over. (`.zip` files and discs go in a folder named after their console: `snes`, `psx` ...)
 - **From another computer or a phone.** The page shows an address; open it in any browser in the house and drop the games in.

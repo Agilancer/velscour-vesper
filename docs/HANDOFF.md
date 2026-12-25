@@ -42,7 +42,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.3.0, December 2026)
+## Where it stands (version 0.4.0, December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -58,12 +58,12 @@ Everything the owner has asked for is built and on the card:
 | No mouse arrow; no "Find games" on home; "Restart" | Done |
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
 | A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
-| C-Dogs SDL on the card | Done; not tried on a real Pi 3 |
-| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun |
+| C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
+| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun. Next is the shelf (0.5.0): larger games as downloads of their own, fetched when asked for |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
-| Emulators for Game Boy, Game Boy Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn: each its own app with an icon in the manner of its console, no games shipped, an easy way to put them in | Done; none tried on a real Pi |
+| Emulators for Game Boy, Game Boy Advance, NES, SNES, Master System, Genesis, PlayStation, Saturn: each its own app with an icon in the manner of its console, no maker's games shipped, an easy way to put them in | Done; none tried on a real Pi |
 | Every performance improvement that could be found | Done for now; what is left is listed below |
 
 ### What is proven, and how

@@ -25,9 +25,9 @@ jobs:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
       - uses: actions/cache@v4        # the emulators, built once for each version of tools/cores.sh (about ten minutes)
-        with: { path: /tmp/vesper-cores, key: "cores-trixie-arm64-${{ hashFiles('tools/cores.sh') }}" }
+        with: { path: /tmp/vesper-cores, key: "cores-trixie-arm64-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
       - uses: actions/cache@v4        # and the games made elsewhere
-        with: { path: /tmp/vesper-ports, key: "ports-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*') }}" }
+        with: { path: /tmp/vesper-ports, key: "ports-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*', 'tools/homebrew.sh', 'games/homebrew/**') }}" }
       - run: git config --global --add safe.directory "$PWD" && CORES=/tmp/vesper-cores PORTS=/tmp/vesper-ports image/build.sh out
       - name: the console's own game plays itself, on this kind of processor
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
@@ -37,8 +37,12 @@ jobs:
         run: python3 tests/vw_play.py 10 && python3 tests/renew_test.py game
       - name: C-Dogs, every mission of every campaign and every arena, by one to four players of the test's own
         run: python3 tests/cdogs_play.py
+      - name: Mr. Boom, four pads, round after round
+        run: python3 tests/mrboom_play.py
       - name: each of the eight consoles of old plays a game made for it here, on this kind of processor
         run: python3 tests/retro_play.py build/retro-game build/cores
+      - name: the free games that come with them, each played by made-up buttons
+        run: python3 tests/homebrew_play.py
       - name: a mouse arrow is never seen
         run: apt-get install -y -qq --no-install-recommends grim chromium >/dev/null; BROWSER=$(command -v chromium) python3 tests/no_cursor.py
       - name: a console that is out there takes this as an update, with the updater it has

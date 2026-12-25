@@ -61,7 +61,7 @@ void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(
 // ---- what stands over a page until it is answered: a question, a keyboard, a game's sheet, a pad being taught ----
 enum { O_NONE, O_YES, O_KEYS, O_SHEET, O_LEARN }; static struct { int kind; float in; bool out; } O;
 static bool typing(void) { return O.kind == O_KEYS; }
-static struct { char title[90], body[300], yes[40]; void (*fn)(void); int sel; } Y; static struct { char title[90], hint[120], s[200]; bool secret, up, sym; int r, c; float x, y, w; void (*fn)(const char *); } E; static Game *sg; static Rows sr; static pid_t keeping; static char keep_id[104], keep_verb[8];
+static struct { char title[90], body[600], yes[40]; void (*fn)(void); int sel; } Y; static struct { char title[90], hint[120], s[200]; bool secret, up, sym; int r, c; float x, y, w; void (*fn)(const char *); } E; static Game *sg; static Rows sr; static pid_t keeping; static char keep_id[104], keep_verb[8];
 bool modal(void) { return O.kind && !O.out; }
 static void shut(void) { O.out = true; moving = true; }
 static void open_(int k) { O.kind = k; O.out = false; O.in = 0; moving = true; }
@@ -136,7 +136,7 @@ static void learn_draw(float in) {
   if (T - LN.t > 9 && !O.out) { if (LN.dev < 0) { ask("learn off"); shut(); toast("No button was heard"); } else learn_next("none"); } push(); fade(in); box(0, 0, SW, 1080, 0, 0x08050ef0); icon(I_PAD, SW / 2 - 70, 210, 140, GOLD); name(F_TITLE, 64, SW / 2, 440, 1200, CENTER, IVORY, "Set up this controller"); text(F_TEXT, 30, SW / 2, 500, CENTER, DIM, LN.at ? "Wait a moment to skip one it does not have" : "Press each button as it is named"); if (LN.at < NLS) text(F_BOLD, 52, SW / 2, 640, CENTER, GOLD, LS[LN.at].say); float w = 600; box(SW / 2 - w / 2, 740, w, 6, 3, HAIR); box(SW / 2 - w / 2, 740, w * (float)LN.at / NLS, 6, 3, GOLD); float left = 1 - (T - LN.t) / 9; box(SW / 2 - 60 * left, 790, 120 * left, 3, 1.5f, FAINT); pop(); moving = true;
 }
 static void yes_draw(float in) {
-  static const char *no = "Go back"; push(); fade(in); box(0, 0, SW, 1080, 0, 0x06040c90); float w = 860, h = 420, x = (SW - w) / 2, y = 330 + (1 - in) * 24; soft(x, y, w, h, 26, 90, 0x000000cc); glass(x, y, w, h, 26, 0x140e1ed0); box2(x, y, w, h, 26, 0xffffff12, 0xffffff04); rule2(x, y, w, h, 26, 1.8f, alpha(PALE, .6f), alpha(BRONZE, .5f)); name(F_TITLE, 50, SW / 2, y + 96, w - 100, CENTER, IVORY, Y.title); text_wrap(F_TEXT, 29, SW / 2, y + 160, w - 140, 42, CENTER, DIM, Y.body);
+  static const char *no = "Go back"; push(); fade(in); box(0, 0, SW, 1080, 0, 0x06040c90); float w = 860; int n = text_wrap(F_TEXT, 29, SW / 2, 0, w - 140, 42, CENTER, 0, Y.body); float more = n > 3 ? (float)(n - 3) * 42 : 0, h = 420 + more, x = (SW - w) / 2, y = 330 - more / 2 + (1 - in) * 24; soft(x, y, w, h, 26, 90, 0x000000cc); glass(x, y, w, h, 26, 0x140e1ed0); box2(x, y, w, h, 26, 0xffffff12, 0xffffff04); rule2(x, y, w, h, 26, 1.8f, alpha(PALE, .6f), alpha(BRONZE, .5f)); name(F_TITLE, 50, SW / 2, y + 96, w - 100, CENTER, IVORY, Y.title); text_wrap(F_TEXT, 29, SW / 2, y + 160, w - 140, 42, CENTER, DIM, Y.body);
   for (int i = 0; i < 2; i++) { float bx = SW / 2 + (i ? 14 : -334), by = y + h - 110; bool s = Y.sel == i; if (s) lit(bx, by, 320, 68, 14, 1); else box(bx, by, 320, 68, 14, 0xffffff10); text(F_BOLD, 29, bx + 160, by + 44, CENTER, IVORY, i ? Y.yes : no); } pop();
 }
 void modal_draw(void) {
