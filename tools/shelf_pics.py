@@ -79,6 +79,9 @@ def mucade():
 def uqm():
     import io, zipfile; u = Image.open(io.BytesIO(zipfile.ZipFile(f'{SRC}/{G}/content/uqm-0.8.0-content.uqm').read('base/comm/urquan/urquan-000.png'))).convert('RGB').resize((243 * 6, 107 * 6), Image.NEAREST)
     return cut(shot('title'), 262, 130, 1396), cut(u, 170, 3, 1130), cut(u, 408, 24, 610, 610)
+def librequake():
+    B = f'{SRC}/{G}/lq/full/id1/docs/branding/steam/'; w, h, t = (Image.open(B + n).convert('RGB') for n in ('capsule-wide.png', 'hero.png', 'capsule-tall.png'))
+    return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
 VIVID = {'etr', 'supertux'}

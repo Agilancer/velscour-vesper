@@ -1,0 +1,6 @@
+// what is read when the game begins
+exec default.cfg
+exec config.cfg
+exec weapons.cfg
+stuffcmds
+startdemos demo1 demo2 demo3

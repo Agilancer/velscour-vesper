@@ -1,0 +1,10 @@
+title=LibreQuake
+by=The LibreQuake project and the makers of QuakeSpasm
+about=The shooter that began it all, with everything in it made anew: knights, ogres and worse, in thirty-three castles and bases.
+players=One player
+licence=Game BSD-3-Clause, engine GPL-2.0 or later
+from=github.com/lavenderdotpet/LibreQuake
+order=5
+tint=8a5a34
+exec=exec ./quakespasm -basedir share -current -nomouse
+needs=0.5.0
