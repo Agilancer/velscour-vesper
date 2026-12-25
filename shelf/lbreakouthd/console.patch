@@ -1,0 +1,3577 @@
+diff --git a/libgame/balls.c b/libgame/balls.c
+index d5c28fe..9f13785 100644
+--- a/libgame/balls.c
++++ b/libgame/balls.c
+@@ -650,6 +650,7 @@ void ball_reflect_at_side( Ball *ball, Target *target )
+ 			else
+ 				pt.x = target->x - ball_rad;
+ 			start = (int)pt.x / BRICK_WIDTH;
++			if ( start >= 0 && start < MAP_WIDTH && target->y >= 0 && target->y < MAP_HEIGHT * BRICK_HEIGHT ) /* (beside the paddle he may be below the last row) */
+ 			if ( cur_game->bricks[start][(int)target->y/BRICK_HEIGHT].type != MAP_EMPTY ) {
+ 				if ( ball->vel.x > 0 )
+ 					target->x = start * BRICK_WIDTH - ball_rad - 1;
+@@ -665,6 +666,7 @@ void ball_reflect_at_side( Ball *ball, Target *target )
+ 			else
+ 				pt.y = target->y - ball_rad;
+ 			start = (int)pt.y / BRICK_HEIGHT;
++			if ( start >= 0 && start < MAP_HEIGHT && target->x >= 0 && target->x < MAP_WIDTH * BRICK_WIDTH )
+ 			if ( cur_game->bricks[(int)target->x/BRICK_WIDTH][start].type != MAP_EMPTY ) {
+ 				if ( ball->vel.y > 0 )
+ 					target->y = start * BRICK_HEIGHT - ball_rad - 1;
+diff --git a/libgame/bricks.c b/libgame/bricks.c
+index 8214932..655539c 100644
+--- a/libgame/bricks.c
++++ b/libgame/bricks.c
+@@ -1051,7 +1051,7 @@ void bricks_add_mod( int x, int y, int mod, int dest_type, Vector imp, Paddle *p
+ {
+ 	BrickHit *hit;
+ 	
+-	if ( cur_game->mod.brick_hit_count > MAX_MODS ) return; /* drop hit */
++	if ( cur_game->mod.brick_hit_count >= MAX_MODS ) return; /* drop hit */
+ 
+ 	hit = &cur_game->mod.brick_hits[cur_game->mod.brick_hit_count++];
+ 	memset(hit,0,sizeof(BrickHit)); /* clear hit */
+@@ -1107,7 +1107,7 @@ void bricks_add_grow_mod( int x, int y, int id )
+ {
+ 	BrickHit *hit;
+ 	
+-	if ( cur_game->mod.brick_hit_count > MAX_MODS ) return; /* drop hit */
++	if ( cur_game->mod.brick_hit_count >= MAX_MODS ) return; /* drop hit */
+ 
+ 	hit = &cur_game->mod.brick_hits[cur_game->mod.brick_hit_count++];
+ 	memset(hit,0,sizeof(BrickHit)); /* clear hit */
+diff --git a/libgame/levels.c b/libgame/levels.c
+index ab2e065..c9ee818 100644
+--- a/libgame/levels.c
++++ b/libgame/levels.c
+@@ -184,6 +184,7 @@ LevelSet *levelset_load( const char *fname, int addBonusLevels )
+             list_insert(levels,level,j);
+             j += 5;
+         }
++        srand(vv_chance());      /* (the seed is for the bonus levels alone) */
+     }
+     
+ 	set = levelset_build_from_list( levels, fname, version, update );
+@@ -248,7 +249,7 @@ LevelSet *levelset_load_all( List *levelsets, int seed, int addBonusLevels )
+             j += 5;
+         }
+     }
+-    srand(time(0));
++    srand(vv_chance());
+         
+ 	version = 1; update = 0;
+ 	set = levelset_build_from_list( levels, TOURNAMENT, version, update );
+diff --git a/src/clientgame.cpp b/src/clientgame.cpp
+index 01185f8..8f5c22c 100644
+--- a/src/clientgame.cpp
++++ b/src/clientgame.cpp
+@@ -67,6 +67,13 @@ int ClientGame::init(const string& setname, int levelid)
+ 		_logerr("Levelset %s is empty\n",setname.c_str());
+ 		return -1;
+ 	}
++	if (levelid < 0 || levelid >= levelset->count)
++		levelid = 0;
++	lastDeadPlayer = NULL;
++	prest = 0;
++	pvelmax = config.key_speed;
++	pvelmin = pvelmax / 2;
++	pacc = (pvelmax - pvelmin) / 300;
+ 	/* create game context and init first level */
+ 	if ((game = game_create(GT_LOCAL,config.diff,config.rel_warp_limit)) == 0) {
+ 		_logerr("Could not create game context\n");
+@@ -90,56 +97,6 @@ int ClientGame::init(const string& setname, int levelid)
+ 	return 0;
+ }
+ 
+-/** Initiate a single level game from data passed from editor. */
+-int ClientGame::initTestlevel(const string &title, const string &author, int bricks[][EDIT_HEIGHT], int extras[][EDIT_HEIGHT])
+-{
+-	/* kill running game if any */
+-	if (levelset)
+-		levelset_delete(&levelset);
+-	if (game)
+-		game_delete(&game);
+-
+-	/* init player */
+-	curPlayer = 0;
+-	players.clear();
+-	players.push_back(unique_ptr<ClientPlayer>(
+-				new ClientPlayer(_("Testplayer"),
+-						diffs[config.diff].lives,
+-						diffs[config.diff].max_lives)));
+-	/* build single level levelset */
+-	char str[20] = "test"; /* avoid stupid warnings... */
+-	levelset = levelset_create_empty(1,str,str);
+-	levelset->cur_level = 0;
+-	levelset->count = 1;
+-	for (int i = 0; i < EDIT_WIDTH; i++)
+-		for (int j = 0; j < EDIT_HEIGHT; j++) {
+-			levelset->levels[0]->bricks[i][j] = brick_get_char(bricks[i][j]);
+-			levelset->levels[0]->extras[i][j] = extra_get_char(extras[i][j]);
+-		}
+-
+-	/* create game context and init first level */
+-	if ((game = game_create(GT_LOCAL,config.diff,config.rel_warp_limit)) == 0) {
+-		_logerr("Could not create game context\n");
+-		return -1;
+-	}
+-	game->localServerGame = 1; /* for special levels */
+-	game_set_current(game);
+-	game_init(game,levelset->levels[0]);
+-	game_set_convex_paddle( config.convex );
+-	game_set_ball_auto_return( !config.return_on_click );
+-	game_set_ball_random_angle( config.random_angle );
+-	game_set_ball_accelerated_speed( config.maxballspeed_float );
+-	game->ball_auto_speedup = config.ball_auto_turbo;
+-	extrasActive = false;
+-	pvel = pvelmin;
+-	pveldir = 0;
+-
+-	/* set first level as snapshot to player */
+-	players[0]->setLevelSnapshot(levelset->levels[0]);
+-
+-	return 0;
+-
+-}
+ 
+ /** Cycle through list to get next player or NULL if none (=game over) */
+ ClientPlayer *ClientGame::getNextPlayer()
+@@ -196,7 +153,7 @@ int ClientGame::update(uint ms, double rx, PaddleInputState &pis)
+ 	}
+ 
+ 	/* handle paddle movement, px is resulting absolute position */
+-	double px = game->paddles[0]->cur_x;
++	double px = game->paddles[0]->cur_x + prest;
+ 	if (game->paddles[0]->frozen)
+ 		rx = 0; /* no friction as well */
+ 	else if (pis.left || pis.right) {
+@@ -253,7 +210,10 @@ int ClientGame::update(uint ms, double rx, PaddleInputState &pis)
+ 	}
+ 
+ 	/* update bottom paddle state */
+-	game_set_paddle_state(0,px,0,pis.leftFire,pis.rightFire,pis.recall);
++	int whole = px;
++	game_set_paddle_state(0,whole,0,pis.leftFire,pis.rightFire,pis.recall);
++	/* (a slow stick moves it as well) */
++	prest = game->paddles[0]->x == whole ? px - whole : 0;
+ 
+ 	/* recall idle balls */
+ 	game->paddles[0]->ball_return_key_pressed = pis.recall;
+@@ -271,6 +231,9 @@ int ClientGame::update(uint ms, double rx, PaddleInputState &pis)
+ 
+ 	/* switch level/player? */
+ 	if (game->level_over) {
++		if (vv_last)
++			vv_last();
++		prest = 0;
+ 		ClientPlayer *p = players[curPlayer].get();
+ 		/* bonus levels are just skipped on failure */
+ 		if (game->winner == PADDLE_BOTTOM || game->level_type != LT_NORMAL) {
+@@ -336,8 +299,12 @@ int ClientGame::update(uint ms, double rx, PaddleInputState &pis)
+ void ClientGame::updateHiscores()
+ {
+ 	HiscoreChart *hs = hiscores.get(levelset->name);
+-	for (auto& p : players)
+-		hs->add(p->getName(), p->getLevel(), p->getScore());
++	bool first = true;
++	for (auto& p : players) {
++		hs->add(p->getName(), p->getLevel(), p->getScore(), first);
++		first = false;
++	}
++	hiscores.save();
+ }
+ 
+ /* Continue game if lastDeadPlayer is set. Clear score and set lives.
+@@ -362,7 +329,7 @@ int ClientGame::destroyBrick(int x, int y)
+ {
+ 	if (x < 1 || y < 1 || x >= MAPWIDTH-1 || y >= MAPHEIGHT-1)
+ 		return 0;
+-	if (game->bricks[x][y].type == MAP_EMPTY)
++	if (game->bricks[x][y].type == MAP_EMPTY || game->bricks[x][y].exp_time != -1)
+ 		return 0;
+ 
+ 	/* copied from libgame/bricks.c::brick_start_expl
+@@ -445,6 +412,9 @@ int ClientGame::restartLevel()
+ 
+ 	_logdebug(1,"Restarting level ...\n");
+ 
++	if (vv_last)
++		vv_last();
++	prest = 0;
+ 	p->looseLife(); /* we checked that this is not the last life */
+ 	p->setLevelSnapshot(levelset->levels[p->getLevel()]);
+ 	p = getNextPlayer();
+diff --git a/src/clientgame.h b/src/clientgame.h
+index c3f1cbd..e82f4c7 100644
+--- a/src/clientgame.h
++++ b/src/clientgame.h
+@@ -108,6 +108,7 @@ class ClientGame {
+ 	bool extrasActive;
+ 	Timeout extrasUpdateTimeout;
+ 	double lastpx;
++	double prest = 0; /* what the paddle has gone beyond a whole pixel */
+ 	/* paddle acceleration settings for key/gamepad input */
+ 	double pvel, pacc, pvelmax, pvelmin;
+ 	int pveldir; /* -1 left, 0 none, 1 right */
+@@ -119,8 +120,6 @@ public:
+ 	ClientGame(Config &cfg);
+ 	~ClientGame();
+ 	int init(const string& setname, int levelid = 0);
+-	int initTestlevel(const string &title, const string &author,
+-			int bricks[][EDIT_HEIGHT], int extras[][EDIT_HEIGHT]);
+ 	int update(uint ms, double rx, PaddleInputState &pis);
+ 	Game *getGameContext() { return game; }
+ 	string getLevelsetName() { return levelset->name; }
+@@ -154,7 +153,8 @@ public:
+ 		players[pid]->setLives(lives);
+ 		players[pid]->setScore(score);
+ 		players[pid]->setLevel(level);
+-		players[pid]->setLevelSnapshot(levelset->levels[level]);
++		if (level < (uint)levelset->count)
++			players[pid]->setLevelSnapshot(levelset->levels[level]);
+ 	}
+ 	int getFloorTime() {
+ 		if (!game || !game->paddles[0]->extra_active[EX_WALL])
+@@ -179,6 +179,8 @@ public:
+ 	const string &getBonusLevelInfo();
+ 	int restartLevel();
+ 	double getPaddleVelocity() { return pvel; }
++	double getPaddleRest() { return prest; }
++	bool canWarp() { return game->bricks_left < game->warp_limit; }
+ 	void saveHiscores() { hiscores.save(); }
+ };
+ 
+diff --git a/src/config.cpp b/src/config.cpp
+index 0a99ef7..efc09a6 100644
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -22,10 +22,8 @@ Config::Config()
+ 	levelset_count_home = 0;
+ 	/* player */
+ 	player_count = 1;
+-	player_names[0] = "Michael";
+-	player_names[1] = "Mr.X";
+-	player_names[2] = "Mr.Y";
+-	player_names[3] = "Mr.Z";
++	for (int i = 0; i < MAXCONFIGPLAYERNAMES; i++)
++		player_names[i] = "Player " + to_string(i + 1);
+ 	/* game */
+ 	diff = 2;
+ 	startlevel = 0;
+@@ -42,14 +40,14 @@ Config::Config()
+ 	k_warp = SDL_SCANCODE_W;
+ 	k_maxballspeed = SDL_SCANCODE_C;
+ 	grab = 1;
+-	rel_motion = 0;
++	rel_motion = 1;
+ 	motion_mod = 100;
+ 	convex = 1;
+ 	linear_corner = 0;
+ 	invert = 0;
+ 	i_key_speed = 600;
+ 	key_speed = 0.6;
+-	random_angle = 1;
++	random_angle = 0;
+ 	maxballspeed_int1000 = 900;
+ 	maxballspeed_float = 0.7;
+ 	ball_auto_turbo = 0;
+@@ -62,7 +60,7 @@ Config::Config()
+ 	gp_maxballspeed=2;
+ 	/* sounds */
+ 	sound = 1;
+-	volume = 50;
++	volume = 100;
+ 	speech = 1;
+ 	badspeech = 0;
+ 	audio_buffer_size = 1024;
+@@ -158,11 +156,29 @@ Config::Config()
+ 	fp.get( "theme_id", theme_id );
+ 	fp.get( "theme_count", theme_count );
+ 	fp.get( "edit_setname", edit_setname );
++
++	/* nothing that the file says may break the game */
++	auto in = [](int &v, int lo, int hi) { v = v < lo ? lo : v > hi ? hi : v; };
++	in(player_count, 1, MAXCONFIGPLAYERNAMES);
++	in(diff, 0, 4);
++	in(rel_warp_limit, 0, 100);
++	for (int *v : {&add_bonus_levels, &convex, &random_angle, &ball_auto_turbo, &sound, &speech, &ball_level, &return_on_click})
++		in(*v, 0, 1);
++	in(maxballspeed_int1000, 700, 1200);
++	maxballspeed_float = (float)maxballspeed_int1000 / 1000;
++	in(i_key_speed, 100, 1000);
++	key_speed = 0.001 * i_key_speed;
++	in(volume, 0, 100);
++	rel_motion = 1;
++	badspeech = 0;
++	invert = theme_id = mode = 0;
++	for (auto &n : player_names)
++		n = n.substr(0, 12);
+ }
+ 
+ void Config::save()
+ {
+-	ofstream ofs(path);
++	ofstream ofs(path + ".new");
+ 	if (!ofs.is_open()) {
+ 		_logerr("Could not open config file %s\n",path.c_str());
+ 		return;
+@@ -224,6 +240,8 @@ void Config::save()
+ 	ofs << "edit_setname=" << edit_setname << "\n";
+ 
+ 	ofs.close();
++	if (ofs)
++		vv_kept(path);
+ 	_loginfo("Configuration saved to %s\n",path.c_str());
+ }
+ 
+diff --git a/src/hiscores.cpp b/src/hiscores.cpp
+index 93a1205..889441c 100644
+--- a/src/hiscores.cpp
++++ b/src/hiscores.cpp
+@@ -38,9 +38,9 @@ void HiscoreChart::set(int id, const string& n, int l, int s)
+ }
+ 
+ /* add to 11th slot and stable sort by level then by name */
+-void HiscoreChart::add(const string& n, int l, int s)
++void HiscoreChart::add(const string& n, int l, int s, bool first)
+ {
+-	for (int i = 0; i < CHARTSIZE; i++)
++	for (int i = 0; first && i < CHARTSIZE; i++)
+ 		entries[i].newEntry = false;
+ 	entries[CHARTSIZE].name = n;
+ 	entries[CHARTSIZE].level = l;
+@@ -138,7 +138,7 @@ Hiscores::Hiscores()
+ 
+ void Hiscores::save()
+ {
+-	ofstream ofs(fname);
++	ofstream ofs(fname + ".new");
+ 	if (!ofs.is_open()) {
+ 		_logerr("Could not open hiscores file %s\n",fname.c_str());
+ 		return;
+@@ -163,6 +163,8 @@ void Hiscores::save()
+ 
+ 	_loginfo("Hiscores saved to %s\n",fname.c_str());
+ 	ofs.close();
++	if (ofs)
++		vv_kept(fname);
+ }
+ 
+ /** Try to get hiscore chart, if not found add new one. */
+diff --git a/src/hiscores.h b/src/hiscores.h
+index bf5098c..1f29be3 100644
+--- a/src/hiscores.h
++++ b/src/hiscores.h
+@@ -38,7 +38,7 @@ public:
+ 	HiscoreChart(const string& name);
+ 
+ 	void set(int id, const string& n, int l, int s);
+-	void add(const string& n, int l, int s);
++	void add(const string& n, int l, int s, bool first = true);
+ 	const ChartEntry *get(int id);
+ 	const string& getName() { return name; }
+ };
+diff --git a/src/main.cpp b/src/main.cpp
+index 51ec7f5..f0ad25a 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -23,13 +23,12 @@ using namespace std;
+ #include "sprite.h"
+ #include "menu.h"
+ #include "selectdlg.h"
+-#include "editor.h"
+ #include "view.h"
+ 
+ int main(int argc, char **argv)
+ {
+ 	/* i18n */
+-#ifdef ENABLE_NLS
++#if ENABLE_NLS
+ 	setlocale (LC_ALL, "");
+ 	bindtextdomain (PACKAGE, LOCALEDIR);
+ 	textdomain (PACKAGE);
+@@ -40,7 +39,7 @@ int main(int argc, char **argv)
+ 	printf("Published under GNU GPL\n");
+ 	printf("---\n");
+ 
+-	srand(time(NULL));
++	srand(vv_chance());
+ 
+ 	Config config;
+ 	ClientGame cgame(config);
+diff --git a/src/menu.cpp b/src/menu.cpp
+index ca4d460..77d5758 100644
+--- a/src/menu.cpp
++++ b/src/menu.cpp
+@@ -13,6 +13,7 @@
+  ***************************************************************************/
+ 
+ #include "tools.h"
++#include <ctype.h>
+ #include "sdl.h"
+ #include "clientgame.h"
+ #include "mixer.h"
+@@ -52,70 +53,81 @@ void MenuItem::renderPart(Label &ln, Label &lf, int align)
+ 	}
+ }
+ 
+-/** Run a dialog for editing a UTF8 string. ESC cancels editing (string
+- * is not changed), Enter confirms changes. Return 1 if string was changed,
+- * 0 if not changed. */
++/** A name is made with the pad: up and down another letter, right one more,
++ * left one less; A keeps it, B leaves it as it was. Return 1 if it changed. */
+ int MenuItemEdit::runEditDialog(const string &caption, string &str)
+ {
+-	int ret = 0;
+-	Font *f = MenuItem::fNormal;
++	static const string all = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-! ";
++	Font *f = MenuItem::fNormal, *ff = MenuItem::fFocus, *ft = MenuItem::fTooltip;
+ 	SDL_Event event;
+-	string backup = str;
++	string s = str;
+ 	Image img;
+-	img.createFromScreen();
+-	img.setAlpha(64);
+-	bool done = false;
+-
+-	/* should never fail but be safe */
+-	if (f == NULL) {
+-		_logerr("No font for edit dialog???\n");
+-		return ret;
+-	}
+-
+-	f->setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	int ret = -1;
+ 
+-	SDL_StartTextInput();
+-	while (!done) {
+-		if (SDL_PollEvent(&event)) {
+-			switch (event.type) {
+-			case SDL_QUIT:
+-				done = true; // XXX should cancel everything...
++	if (f == NULL || ff == NULL || ft == NULL)
++		return 0;
++	img.createFromScreen();
++	img.setAlpha(48);
++	if (s.empty())
++		s = "A";
++
++	vv_let_go();
++	while (ret < 0) {
++		while (vv_poll(&event)) {
++			if (event.type == SDL_QUIT) {
++				SDL_PushEvent(&event); /* (for the menu) */
++				ret = 0;
+ 				break;
+-			case SDL_KEYDOWN:
+-				switch (event.key.keysym.scancode) {
+-				case SDL_SCANCODE_ESCAPE:
+-					str = backup;
+-					done = true;
+-					break;
+-				case SDL_SCANCODE_RETURN:
+-					ret = 1;
+-					done = true;
+-					break;
+-				case SDL_SCANCODE_BACKSPACE:
+-					if (str.length()>0)
+-						str = str.substr(0, str.length()-1);
+-					break;
+-				default: break;
+-				}
++			}
++			if (event.type != SDL_KEYDOWN)
++				continue;
++			size_t at = all.find(s.back());
++			int by = 0;
++			switch ((int)event.key.keysym.scancode) {
++			case SDL_SCANCODE_UP: by = 1; break;
++			case SDL_SCANCODE_DOWN: by = -1; break;
++			case SDL_SCANCODE_RIGHT:
++				if (s.length() < 12)
++					s += s.back() == ' ' ? 'A' : isupper(s.back()) ? 'a' : s.back();
+ 				break;
+-			case SDL_TEXTINPUT:
+-				str += event.text.text;
++			case SDL_SCANCODE_LEFT:
++			case SDL_SCANCODE_BACKSPACE:
++				if (s.length() > 1)
++					s.pop_back();
+ 				break;
++			case SDL_SCANCODE_ESCAPE: case VV_BACK: ret = 0; break;
++			case SDL_SCANCODE_RETURN: case VV_START: ret = 1; break;
+ 			}
++			if (by && at == string::npos)
++				s.back() = 'A';
++			else if (by)
++				s.back() = all[(at + by + all.length()) % all.length()];
+ 		}
+ 
+-		/* redraw */
+ 		SDL_SetRenderDrawColor(mrc,0,0,0,255);
+ 		SDL_RenderClear(mrc);
+ 		img.copy();
+-		string text(caption + ": " + str);
+-		f->write(img.getWidth()/2,img.getHeight()/2,text);
++		int cx = Geom::sw/2, cy = Geom::sh*9/20, w, h, w1, h1;
++		string head = s.substr(0, s.length()-1), last(1, s.back());
++		f->setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++		f->write(cx, cy - 3*f->getLineHeight()/2, _("What is the name of player ") + caption.substr(0,1) + "?");
++		f->getTextSize(head, &w, &h);
++		ff->getTextSize(last, &w1, &h1);
++		f->setAlign(ALIGN_X_LEFT | ALIGN_Y_CENTER);
++		f->write(cx - (w+w1)/2, cy, head);
++		ff->setAlign(ALIGN_X_LEFT | ALIGN_Y_CENTER);
++		ff->write(cx - (w+w1)/2 + w, cy, last);
++		SDL_Rect line = {cx - (w+w1)/2 + w, cy + ff->getLineHeight()/2, w1, Geom::sh/360 + 1};
++		SDL_SetRenderDrawColor(mrc,255,220,0,255);
++		SDL_RenderFillRect(mrc, &line);
++		ft->setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++		ft->write(cx, cy + 2*f->getLineHeight(), _("up, down: another letter    right: one more    left: one less    A: done    B: as it was"));
+ 		SDL_RenderPresent(mrc);
+-		SDL_Delay(10);
+-		SDL_FlushEvent(SDL_MOUSEMOTION);
+ 	}
+-	SDL_StopTextInput();
+-
++	vv_let_go();
++	s = trimString(s);
++	if (ret && !s.empty())
++		str = s;
+ 	return ret;
+ }
+ 
+@@ -123,43 +135,6 @@ int Menu::handleEvent(const SDL_Event &ev)
+ {
+ 	int ret = AID_NONE;
+ 
+-	if (ev.type == SDL_MOUSEMOTION) {
+-		bool onItem = false;
+-		uint id = 0;
+-		for (auto& i : items) {
+-			if (i->hasPointer(ev.motion.x,ev.motion.y)) {
+-				if (i.get() == curItem) {
+-					onItem = true;
+-					break;
+-				}
+-				if (curItem)
+-					curItem->setFocus(0);
+-				if (keySelectId != -1)
+-					items[keySelectId]->setFocus(0);
+-				curItem = i.get();
+-				keySelectId = id;
+-				curItem->setFocus(1);
+-				onItem = true;
+-				ret = AID_FOCUSCHANGED;
+-				break;
+-			}
+-			id++;
+-		}
+-		if (!onItem && curItem) {
+-			curItem->setFocus(0);
+-			curItem = NULL;
+-			keySelectId = -1;
+-			ret = AID_FOCUSCHANGED;
+-		}
+-		return ret;
+-	}
+-
+-	if (ev.type == SDL_MOUSEBUTTONDOWN) {
+-		for (auto& i : items)
+-			if (i->hasPointer(ev.button.x,ev.button.y))
+-				return i->handleEvent(ev);
+-	}
+-
+ 	if (ev.type == SDL_KEYDOWN) {
+ 		int oldselid = keySelectId;
+ 		if (keySelectId == -1)
+diff --git a/src/menu.h b/src/menu.h
+index ae276c2..62c1806 100644
+--- a/src/menu.h
++++ b/src/menu.h
+@@ -115,7 +115,8 @@ public:
+ 		renderTooltip();
+ 	}
+ 	virtual int handleEvent(const SDL_Event &ev) {
+-		if (ev.type == SDL_MOUSEBUTTONDOWN || ev.type == SDL_KEYDOWN) {
++		if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
++				ev.key.keysym.scancode == SDL_SCANCODE_RETURN) {
+ 			if (actionId == AID_NONE)
+ 				return AID_CLICKED;
+ 			return actionId;
+@@ -193,7 +194,8 @@ public:
+ 				mod = -1;
+ 		}
+ 		if (ev.type == SDL_KEYDOWN) {
+-			if (ev.key.keysym.scancode == SDL_SCANCODE_RIGHT)
++			if (ev.key.keysym.scancode == SDL_SCANCODE_RIGHT ||
++					(ev.key.keysym.scancode == SDL_SCANCODE_RETURN && !ev.key.repeat))
+ 				mod = 1;
+ 			else if (ev.key.keysym.scancode == SDL_SCANCODE_LEFT)
+ 				mod = -1;
+@@ -288,35 +290,6 @@ public:
+ 			: MenuItemList(c,tt,aid,v,_("Off"),_("On")) {}
+ };
+ 
+-class MenuItemKey : public MenuItemValue {
+-	int &sc;
+-	bool waitForNewKey;
+-public:
+-	MenuItemKey(const string &c, const string &tt, int &_sc)
+-			: MenuItemValue(c,"",tt,AID_CHANGEKEY),
+-			  sc(_sc), waitForNewKey(false) {
+-		setValue(SDL_GetScancodeName((SDL_Scancode)sc));
+-	}
+-	virtual int handleEvent(const SDL_Event &ev) {
+-		if (ev.type == SDL_MOUSEBUTTONDOWN ||
+-				(ev.type == SDL_KEYDOWN &&
+-				ev.key.keysym.scancode == SDL_SCANCODE_RETURN)) {
+-			waitForNewKey = true;
+-			setValue("???");
+-		}
+-		return actionId;
+-	}
+-	void setKey(int nsc) {
+-		sc = nsc;
+-		waitForNewKey = false;
+-		setValue(SDL_GetScancodeName((SDL_Scancode)sc));
+-	}
+-	void cancelChange() {
+-		setValue(SDL_GetScancodeName((SDL_Scancode)sc));
+-		waitForNewKey = false;
+-	}
+-};
+-
+ class MenuItemEdit : public MenuItemValue {
+ 	string &str;
+ 	bool hidval;
+@@ -333,7 +306,7 @@ public:
+ 		if (ev.type == SDL_MOUSEBUTTONDOWN ||
+ 				(ev.type == SDL_KEYDOWN &&
+ 				ev.key.keysym.scancode == SDL_SCANCODE_RETURN))
+-			if (runEditDialog(_("Enter Name"),str)) {
++			if (runEditDialog(caption,str)) {
+ 				setValue(str);
+ 				return actionId;
+ 			}
+@@ -394,15 +367,13 @@ public:
+ 		}
+ 		return NULL;
+ 	}
+-	void resetSelection() {
+-		if (curItem) {
+-			curItem->setFocus(0);
+-			curItem = NULL;
+-		}
++	/* a page opens at its first line, or where one was when one comes back to it */
++	void resetSelection(bool back = false) {
++		curItem = NULL;
+ 		if (keySelectId != -1)
+ 			items[keySelectId]->setFocus(0);
+-		/* start with first entry key selected */
+-		keySelectId = 0;
++		if (!back || keySelectId == -1)
++			keySelectId = 0;
+ 		items[keySelectId]->setFocus(1);
+ 	}
+ };
+diff --git a/src/mixer.h b/src/mixer.h
+index 63054f4..91247d2 100644
+--- a/src/mixer.h
++++ b/src/mixer.h
+@@ -47,7 +47,7 @@ class Mixer {
+ public:
+ 	Mixer() : opened(false), mute(false) {}
+ 	int open(int numChans, int bufSize) {
+-		if (Mix_OpenAudio(22050,MIX_DEFAULT_FORMAT,2,bufSize) < 0) {
++		if (Mix_OpenAudio(44100,MIX_DEFAULT_FORMAT,2,bufSize) < 0) {
+ 			_logsdlerr();
+ 			return 0;
+ 		}
+@@ -88,6 +88,8 @@ public:
+ 			x = 255;
+ 		if (c == -1)
+ 			c = Mix_GroupAvailable(-1);
++		if (c == -1)
++			return; /* (none is free) */
+ 		Mix_SetPanning(c, 255 - x, x);
+ 		Mix_PlayChannel(c, snd.chunk, 0);
+ 	}
+diff --git a/src/sdl.cpp b/src/sdl.cpp
+index 4093e25..f86c6e0 100644
+--- a/src/sdl.cpp
++++ b/src/sdl.cpp
+@@ -36,21 +36,22 @@ MainWindow::MainWindow(const char *title, int _w, int _h, int _full)
+ 	}
+ 	w = _w;
+ 	h = _h;
+-	/* TEST  w = 1600; h = 1200; flags = 0; */
++	mw = SDL_CreateWindow(title, 0,0,w,h,SDL_WINDOW_FULLSCREEN_DESKTOP);
++	if (mw == NULL)
++		_logsdlerr();
++	/* as large as 16:9 gets on this screen */
++	SDL_GetWindowSize(mw, &w, &h);
++	if (w*9 > h*16)
++		w = h*16/9;
++	else
++		h = w*9/16;
+ 	Geom::sw = w;
+ 	Geom::sh = h;
+ 	_loginfo("Creating main window with %dx%d, fullscreen=%d\n",w,h,_full);
+- 	if (_full) {
+-		mw = SDL_CreateWindow(title, 0,0,0,0,0);
+-		SDL_SetWindowFullscreen(mw, SDL_WINDOW_FULLSCREEN_DESKTOP);
+-	} else
+-		mw = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED,
+-					SDL_WINDOWPOS_CENTERED, w, h, 0);
+-	if(mw == NULL)
+-		_logsdlerr();
+ 	if ((mr = SDL_CreateRenderer(mw, -1, SDL_RENDERER_ACCELERATED)) == NULL)
+ 		_logsdlerr();
+ 	mrc = mr;
++	SDL_RenderSetLogicalSize(mr, w, h);
+ 
+ 	/* back to black */
+ 	SDL_SetRenderDrawColor(mrc,0,0,0,SDL_ALPHA_OPAQUE);
+@@ -74,8 +75,10 @@ void MainWindow::refresh()
+ /** Create new black image. If no size is given use screen size. */
+ int Image::create(int w, int h)
+ {
+-	if (w == 0 || h == 0)
+-		SDL_GetRendererOutputSize(mrc,&w,&h);
++	if (w == 0 || h == 0) {
++		w = Geom::sw;
++		h = Geom::sh;
++	}
+ 
+ 	_logdebug(1,"Creating new texture of size %dx%d\n",w,h);
+ 
+@@ -96,25 +99,19 @@ int Image::create(int w, int h)
+ 	return 1;
+ }
+ 
+-/* Create texture from pixels in current render target. This only works
+- * if the render target has not been yet presented with SDL_RenderPresent()
+- * as otherwise the double buffer is flipped and we get the old contents.
+- * So the way to go is: build the render target, call this function, then
+- * render the present target and copy this image before a new
+- * SDL_RenderPresent().
+- */
++/* What is on the screen, drawn once more into this image. (Never read back: that is slow on a console.) */
+ int Image::createFromScreen()
+ {
+-	int w, h;
+-
+-	SDL_GetRendererOutputSize(mrc,&w,&h);
+-	SDL_Surface *sshot = SDL_CreateRGBSurface(0, w, h, 32,
+-			0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000);
+-	SDL_RenderReadPixels(mrc, NULL, SDL_PIXELFORMAT_ARGB8888,
+-					sshot->pixels, sshot->pitch);
+-	int ret = load(sshot);
+-	SDL_FreeSurface(sshot);
+-	return ret;
++	if (!create())
++		return 0;
++	SDL_Texture *old = SDL_GetRenderTarget(mrc);
++	SDL_SetRenderTarget(mrc, tex);
++	SDL_SetRenderDrawColor(mrc,0,0,0,255);
++	SDL_RenderClear(mrc);
++	if (vv_scene)
++		vv_scene();
++	SDL_SetRenderTarget(mrc, old);
++	return 1;
+ }
+ 
+ /** OLD STUFF FOR SOFTWARE SCALE AS FALLBACK */
+@@ -358,42 +355,17 @@ void Image::scale(int nw, int nh)
+ /** Create shadow image by clearing all r,g,b to 0 and cutting alpha in half. */
+ int Image::createShadow(Image &img)
+ {
+-	_logdebug(1,"Creating shadow of size %dx%d\n",
+-				img.getWidth(),img.getHeight());
+-
+-	/* duplicate first */
+ 	create(img.getWidth(),img.getHeight());
+-	SDL_Texture *oldTarget = SDL_GetRenderTarget(mrc);
++	SDL_Texture *oldTarget = SDL_GetRenderTarget(mrc), *from = img.getTex();
+ 	SDL_SetRenderTarget(mrc, tex);
+-	img.copy(0,0);
+-
+-	/* change and apply */
+-	Uint32 *pixels = (Uint32*)calloc(w*h,sizeof(Uint32));
+-	if (!pixels) {
+-		_logerr("Cannot allocate pixel buffer of size %dx%d\n",w,h);
+-		SDL_SetRenderTarget(mrc, oldTarget);
+-		return 0;
+-	}
+-	int pitch = w*sizeof(Uint32);
+-	Uint8 r,g,b,a;
+-	Uint32 pft = 0;
+-	SDL_QueryTexture(tex, &pft, 0, 0, 0);
+-	SDL_PixelFormat* pf = SDL_AllocFormat(pft);
+-	if (SDL_RenderReadPixels(mrc, NULL, pft, pixels, pitch) < 0) {
+-		_logsdlerr();
+-		free(pixels);
+-		SDL_SetRenderTarget(mrc, oldTarget);
+-		return 0;
+-	}
+-	for (int i = 0; i < w * h; i++) {
+-		SDL_GetRGBA(pixels[i],pf,&r,&g,&b,&a);
+-		pixels[i] = SDL_MapRGBA(pf,0,0,0,a/2);
+-	}
+-	SDL_UpdateTexture(tex, NULL, pixels, pitch);
+-	SDL_FreeFormat(pf);
++	SDL_SetTextureBlendMode(from, SDL_BLENDMODE_NONE);
++	SDL_SetTextureColorMod(from, 0, 0, 0);
++	SDL_SetTextureAlphaMod(from, 128);
++	SDL_RenderCopy(mrc, from, NULL, NULL);
++	SDL_SetTextureBlendMode(from, SDL_BLENDMODE_BLEND);
++	SDL_SetTextureColorMod(from, 255, 255, 255);
++	SDL_SetTextureAlphaMod(from, 255);
+ 	SDL_SetRenderTarget(mrc, oldTarget);
+-	free(pixels);
+-
+ 	return 1;
+ }
+ 
+@@ -658,199 +630,3 @@ void Label::setText(Font &font, const string &str, uint maxw)
+ 	SDL_SetRenderTarget(mrc,old);
+ 	empty = false;
+ }
+-
+-/** Try to find and open a joystick (game controller) */
+-void Gamepad::open()
+-{
+-	if (js)
+-		close(); /* make sure none is opened yet */
+-
+-	if (SDL_NumJoysticks() == 0) {
+-		_loginfo("No game controller found...\n");
+-		return;
+-	}
+-
+-	if ((js = SDL_JoystickOpen(0)) == NULL) {
+-		_logerr("Couldn't open game controller: %s\n",SDL_GetError());
+-		return;
+-	}
+-
+-	_loginfo("Opened game controller 0\n");
+-	_logdebug(1,"  num axes: %d, num buttons: %d, num balls: %d\n",
+-			SDL_JoystickNumAxes(js),SDL_JoystickNumButtons(js),
+-			SDL_JoystickNumBalls(js));
+-
+-	numbuttons = SDL_JoystickNumButtons(js);
+-	if (numbuttons > 10)
+-		numbuttons = 10;
+-}
+-
+-/** Update joystick state and return state array (0=off,1=on) */
+-const Uint8 *Gamepad::update() {
+-	SDL_JoystickUpdate();
+-
+-	memset(state,0,sizeof(state));
+-	if (js == NULL)
+-		return state;
+-
+-	if (SDL_JoystickGetAxis(js,0) < -3200)
+-		state[GPAD_LEFT] = 1;
+-	if (SDL_JoystickGetAxis(js,0) > 3200)
+-		state[GPAD_RIGHT] = 1;
+-	if (SDL_JoystickGetAxis(js,1) < -3200)
+-		state[GPAD_UP] = 1;
+-	if (SDL_JoystickGetAxis(js,1) > 3200)
+-		state[GPAD_DOWN] = 1;
+-	for (uint i = 0; i < numbuttons; i++)
+-		state[GPAD_BUTTON0 + i] = SDL_JoystickGetButton(js,i);
+-
+-	return state;
+-}
+-
+-/** Run a standalone dialog for editing a UTF8 string. ESC cancels editing
+- * (string is not changed), Enter confirms changes. Return 1 if string was
+- * changed, 0 if not changed, -1 if quit requested. */
+-int runEditDialog(Font &font, const string &caption, string &str)
+-{
+-	int ret = 0;
+-	SDL_Event event;
+-	string backup = str;
+-	Image img;
+-	bool done = false;
+-
+-	img.createFromScreen();
+-	img.setAlpha(64);
+-
+-	font.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-
+-	SDL_StartTextInput();
+-	while (!done) {
+-		if (SDL_PollEvent(&event)) {
+-			switch (event.type) {
+-			case SDL_QUIT:
+-				done = true;
+-				ret = -1;
+-				break;
+-			case SDL_KEYDOWN:
+-				switch (event.key.keysym.scancode) {
+-				case SDL_SCANCODE_ESCAPE:
+-					str = backup;
+-					done = true;
+-					break;
+-				case SDL_SCANCODE_RETURN:
+-					ret = 1;
+-					done = true;
+-					break;
+-				case SDL_SCANCODE_BACKSPACE:
+-					if (str.length()>0)
+-						str = str.substr(0, str.length()-1);
+-					break;
+-				default: break;
+-				}
+-				break;
+-			case SDL_TEXTINPUT:
+-				str += event.text.text;
+-				break;
+-			}
+-		}
+-
+-		/* redraw */
+-		SDL_SetRenderDrawColor(mrc,0,0,0,255);
+-		SDL_RenderClear(mrc);
+-		img.copy();
+-		string text(caption + ": " + str);
+-		font.write(img.getWidth()/2,img.getHeight()/2,text);
+-		SDL_RenderPresent(mrc);
+-		SDL_Delay(10);
+-		SDL_FlushEvent(SDL_MOUSEMOTION);
+-	}
+-	SDL_StopTextInput();
+-
+-	return ret;
+-}
+-
+-/** Run standalone confirm dialog. Return 1 if confirmed
+- * changed, 0 if not, -1 if quit requested. */
+-int runConfirmDialog(Font &font, const string &caption)
+-{
+-	Image img;
+-
+-	img.createFromScreen();
+-	img.setAlpha(32);
+-	SDL_SetRenderDrawColor(mrc,0,0,0,255);
+-	SDL_RenderClear(mrc);
+-	img.copy();
+-	font.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-	font.write(img.getWidth()/2, img.getHeight()/2, caption);
+-
+-	return waitForConfirmation();
+-}
+-
+-/** Wait for confirmation key.
+- * Returns 1 = confirmed, 0 = cancel, -1 = quit requested.
+- * The render target must not have been presented yet otherwise we get
+- * the wrong buffer content for createFromScreen(). */
+-int waitForConfirmation()
+-{
+-	int ret = 0;
+-	bool done = false;
+-	bool esc_pressed = false;
+-	SDL_Event event;
+-	Image sshot;
+-
+-	sshot.createFromScreen();
+-	SDL_RenderPresent(mrc);
+-
+-	SDL_StartTextInput();
+-	while (!done) {
+-		if (SDL_PollEvent(&event)) {
+-			switch (event.type) {
+-			case SDL_QUIT:
+-				done = true;
+-				ret = -1;
+-				break;
+-			case SDL_KEYDOWN:
+-				switch (event.key.keysym.scancode) {
+-				case SDL_SCANCODE_ESCAPE: /* ESC = cancel */
+-					done = true;
+-					esc_pressed = true;
+-					break;
+-				case SDL_SCANCODE_RETURN: /* Return = confirm */
+-					ret = 1;
+-					done = true;
+-					break;
+-				default: break;
+-				}
+-				break;
+-			case SDL_TEXTINPUT:
+-				/* check UTF-8 text input against single character strings */
+-				if (string(event.text.text) == string(_("y"))) {
+-					done = true;
+-					ret = 1;
+-				} else if (string(event.text.text) == string(_("n"))) {
+-					done = true;
+-					ret = 0;
+-				}
+-				break;
+-			}
+-		}
+-
+-		SDL_Delay(20);
+-		sshot.copy();
+-		SDL_RenderPresent(mrc);
+-		SDL_FlushEvent(SDL_MOUSEMOTION);
+-	}
+-	SDL_StopTextInput();
+-
+-	/* prevent ESC loop */
+-	if (esc_pressed) {
+-		done = false;
+-		while (!done) {
+-			if (SDL_WaitEvent(&event) && event.type == SDL_KEYUP
+-				&& event.key.keysym.scancode == SDL_SCANCODE_ESCAPE)
+-				done = true;
+-		}
+-	}
+-
+-	return ret;
+-}
+diff --git a/src/sdl.h b/src/sdl.h
+index 9e75ed3..05107e6 100644
+--- a/src/sdl.h
++++ b/src/sdl.h
+@@ -39,30 +39,6 @@ public:
+ 	}
+ 	void refresh();
+ 
+-	static int getModeNames(vector<string> &list) {
+-		SDL_DisplayMode mode;
+-		SDL_GetCurrentDisplayMode(0,&mode);
+-		list.clear();
+-		list.push_back(_("Fullscreen"));
+-		list.push_back(_("853x480 Window"));
+-		if (mode.h >= 720)
+-			list.push_back(_("1280x720 Window"));
+-		if (mode.h >= 768)
+-			list.push_back(_("1366x768 Window"));
+-		if (mode.h >= 1080)
+-			list.push_back(_("1920x1080 Window"));
+-		return list.size();
+-	}
+-	static int getModeResolution(int mode) {
+-		switch (mode) {
+-		case 0: return 0;
+-		case 1: return 480;
+-		case 2: return 720;
+-		case 3: return 768;
+-		default: return 1080;
+-		}
+-		return 0;
+-	}
+ };
+ 
+ class Geom {
+@@ -289,6 +265,7 @@ public:
+ 	void clearText() {
+ 		empty = true;
+ 	}
++	Label(const Label&) = delete;
+ 	void copy(int x, int y, int align = ALIGN_X_CENTER | ALIGN_Y_CENTER) {
+ 		if (empty)
+ 			return;
+@@ -317,62 +294,4 @@ public:
+ 	}
+ };
+ 
+-enum {
+-	GPAD_NONE = 0,
+-	GPAD_LEFT,
+-	GPAD_RIGHT,
+-	GPAD_UP,
+-	GPAD_DOWN,
+-	GPAD_BUTTON0,
+-	GPAD_BUTTON1,
+-	GPAD_BUTTON2,
+-	GPAD_BUTTON3,
+-	GPAD_BUTTON4,
+-	GPAD_BUTTON5,
+-	GPAD_BUTTON6,
+-	GPAD_BUTTON7,
+-	GPAD_BUTTON8,
+-	GPAD_BUTTON9,
+-	GPAD_LAST1
+-};
+-
+-/** Wrapper for SDL_Joystick. Yes, it should be gamecontroller
+- * but I cannot open a valid gamepad as controller but as joystick
+- * so we go with what works. */
+-class Gamepad {
+-	SDL_Joystick *js;
+-	uint numbuttons;
+-	Uint8 state[GPAD_LAST1];
+-public:
+-	Gamepad() : js(NULL), numbuttons(0) {}
+-	~Gamepad() {
+-		close();
+-	}
+-	void open();
+-	int opened() {
+-		return (js != NULL);
+-	}
+-	void close() {
+-		if (js) {
+-			SDL_JoystickClose(js);
+-			_loginfo("Closed game controller 0\n");
+-			js = NULL;
+-		}
+-	}
+-	const Uint8 *update();
+-};
+-
+-/** Run a standalone dialog for editing a UTF8 string. ESC cancels editing
+- * (string is not changed), Enter confirms changes. Return 1 if string was
+- * changed, 0 if not changed. */
+-int runEditDialog(Font &font, const string &caption, string &str);
+-
+-/** Run standalone confirm dialog. Return 1 if confirmed
+- * changed, 0 if not, -1 if quit requested. */
+-int runConfirmDialog(Font &font, const string &caption);
+-
+-/** Wait for confirmation key.
+- * Returns 1 = confirmed, 0 = cancel, -1 = quit requested */
+-int waitForConfirmation();
+-
+ #endif /* SDL_H_ */
+diff --git a/src/selectdlg.cpp b/src/selectdlg.cpp
+index 61ff5ee..357524c 100644
+--- a/src/selectdlg.cpp
++++ b/src/selectdlg.cpp
+@@ -23,300 +23,201 @@
+ extern SDL_Renderer *mrc;
+ extern Brick_Conv brick_conv_table[BRICK_COUNT];
+ 
+-SetInfo::SetInfo(const string &n, Theme &theme)
++SetInfo::SetInfo(const string &n) : name(n), author("LGames"), levels(1)
+ {
+-	name = n;
+-	levels = 0;
+-	version = "1.00"; /* default if not found */
+-	author = "?";
+-
+-	/* create empty preview */
+-	uint sw = theme.menuBackground.getWidth();
+-	uint sh = theme.menuBackground.getHeight();
+-	uint bw = theme.bricks.getGridWidth();
+-	uint bh = theme.bricks.getGridHeight();
+-	uint soff = bh/3;
+-	preview.create(MAPWIDTH*theme.bricks.getGridWidth(),
+-			MAPHEIGHT*theme.bricks.getGridHeight());
+-	SDL_SetRenderTarget(mrc, preview.getTex());
+-	Image& wallpaper = theme.wallpapers[rand()%theme.numWallpapers];
+-	for (uint wy = 0; wy < sh; wy += wallpaper.getHeight())
+-		for (uint wx = 0; wx < sw; wx += wallpaper.getWidth())
+-			wallpaper.copy(wx,wy);
+-	theme.frameShadow.copy(soff,soff);
+-
+-	if (n[0] == '!') { /* special levels */
+-		version = "1.00";
+-		author = "LGames";
+-		levels = 1;
+-		/* finalize empty level */
+-		theme.fMenuNormal.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-		if (n == TOURNAMENT)
+-			theme.fMenuNormal.write(preview.getWidth()/2,preview.getHeight()/2,_("Superset with ALL levels"));
+-		else
+-			theme.fMenuNormal.write(preview.getWidth()/2,preview.getHeight()/2,_("Mini Game"));
+-		theme.frame.copy(0,0);
+-		SDL_SetRenderTarget(mrc, NULL);
++	if (n[0] == '!') /* all of them, or a mini game */
+ 		return;
+-	}
+ 
+-	/* get normal levelset info */
+-	string fpath = getFullLevelsetPath(n);
+-	string lines[5+EDIT_HEIGHT];
+-	ifstream ifs(fpath);
++	ifstream ifs(getFullLevelsetPath(n));
++	string line;
+ 	uint offset = 0;
+-
+ 	if (!ifs.is_open()) {
+ 		_logerr("Levelset %s not found, no preview created\n",n.c_str());
+-		theme.frame.copy(0,0);
+-		SDL_SetRenderTarget(mrc, NULL);
+ 		return;
+ 	}
+-	for (uint i = 0; i < 5+EDIT_HEIGHT; i++)
+-		getline(ifs,lines[i]);
+-	if (lines[0].find("Version") != string::npos) {
+-		version = trimString(lines[0].substr(lines[0].find(':')+1));
++	getline(ifs,line);
++	if (line.find("Version") != string::npos) {
+ 		offset = 1;
++		getline(ifs,line);
+ 	}
+-	author = lines[1 + offset];
+-
+-	/* count levels */
+-	levels = 1;
+-	while (getline(ifs, lines[0]))
+-		if (lines[0].find("Level:") != string::npos)
++	(void)offset;
++	getline(ifs,line);
++	author = trimString(line);
++	getline(ifs,line); /* its name */
++	getline(ifs,line); /* Bricks: */
++	for (auto &r : rows)
++		getline(ifs,r);
++	while (getline(ifs, line))
++		if (line.compare(0, 6, "Level:") == 0)
+ 			levels++;
+-	ifs.close();
+-
+-	/* add bricks of first level
+-	 * XXX direct access to brick conversion table from libgame */
+-	for (uint j = 0; j < EDITHEIGHT; j++)
+-		for (uint i = 0; i < EDITWIDTH; i++) {
+-			int k = -1;
+-			for ( k = 0; k < BRICK_COUNT; k++ )
+-				if (lines[4+offset+j][i] == brick_conv_table[k].c)
+-					break;
+-			if (k < BRICK_COUNT && k != INVIS_BRICK_ID)
+-				theme.bricksShadow.copy(brick_conv_table[k].id,0,
+-						(i+1)*bw+bh/3, (1+j)*bh+bh/3);
+-		}
+-	for (uint j = 0; j < EDITHEIGHT; j++)
+-		for (uint i = 0; i < EDITWIDTH; i++) {
+-			int k = -1;
+-			for ( k = 0; k < BRICK_COUNT; k++ )
+-				if (lines[4+offset+j][i] == brick_conv_table[k].c)
+-					break;
+-			if (k < BRICK_COUNT && k != INVIS_BRICK_ID)
+-				theme.bricks.copy(brick_conv_table[k].id,0,
+-							(i+1)*bw, (1+j)*bh);
+-		}
+-	theme.frame.copy(0,0);
+-	SDL_SetRenderTarget(mrc, NULL);
+ }
+ 
+-
+-/** Create levelset list and previews + layout. */
+-void SelectDialog::init(int sd_type)
++/** Create levelset list and layout. */
++void SelectDialog::init()
+ {
+-	uint sw = theme.menuBackground.getWidth();
+-	uint sh = theme.menuBackground.getHeight();
+-	vector<string> list, list2;
+-	string path;
++	int sw = Geom::sw, sh = Geom::sh;
+ 
+-	/* mini-games and installed sets */
+-	if (sd_type == SDT_ALL) {
+-		list.push_back(_(TOURNAMENT));
+-		list.push_back(_("!JUMPING_JACK!"));
+-		list.push_back(_("!OUTBREAK!"));
+-		list.push_back(_("!BARRIER!"));
+-		list.push_back(_("!SITTING_DUCKS!"));
+-		list.push_back(_("!HUNTER!"));
+-		list.push_back(_("!INVADERS!"));
++	if (entries.empty()) {
++		vector<string> list, list2;
++		for (auto n : {TOURNAMENT, "!JUMPING_JACK!", "!OUTBREAK!", "!BARRIER!", "!SITTING_DUCKS!", "!HUNTER!", "!INVADERS!"})
++			list.push_back(n);
+ 		readDir(string(DATADIR)+"/levels", RD_FILES, list2);
+ 		for (auto& s : list2)
+-			list.push_back(s);
+-
+-		/* if game is installed, get customs from home as well */
+-		if (string(CONFIGDIR) != ".") {
+-			readDir(getCustomLevelsetDir(),RD_FILES, list2);
+-			for (auto& s : list2)
+-				list.push_back(string("~")+s);
++			if (s != "LBreakoutHD") /* (has a line of its own in the menu) */
++				list.push_back(s);
++		uint all = 0;
++		for (auto& e : list) {
++			entries.push_back(unique_ptr<SetInfo>(new SetInfo(e)));
++			if (e[0] != '!')
++				all += entries.back()->levels;
+ 		}
+-	} else { /* custom sets only */
+-		/* we need to add LBreakoutHD as it is ignored further down */
+-		list.push_back("LBreakoutHD");
+-
+-		/* if not installed use regular levels */
+-		readDir(getCustomLevelsetDir(), RD_FILES, list2);
+-		for (auto& s : list2)
+-			list.push_back(s);
++		entries[0]->levels = all + SetInfo("LBreakoutHD").levels;
++		entries[0]->author = "";
+ 	}
++	ch = theme.fMenuNormal.getLineHeight();
++	vlen = 7*sh/10 / ch;
++	lx = sw/10;
++	ly = (sh - vlen*ch)/2 + ch/2;
++	pw = sw/2;
++	ph = MAPHEIGHT * theme.bricks.getGridHeight() * pw / (MAPWIDTH * theme.bricks.getGridWidth());
++	px = 42*sw/100;
++	py = (sh - ph - 2*ch)/2;
++	shown = -1;
++	quitReceived = false;
++}
+ 
+-	vlen = (0.7 * sh) / theme.fMenuNormal.getSize(); /* vlen = displayed entries */
+-	sel = SEL_NONE;
+-	pos = max = 0;
+-	if (list.size()-1 > vlen) /* we will skip LBreakoutHD so -1 */
+-		max = list.size()-1 - vlen;
+-	cw = 0.2*sw;
+-	ch = 1.1 * theme.fMenuNormal.getSize();
+-	lx = 0.1*sw;
+-	ly = (sh - vlen*ch)/2;
+-	tx = sw/2;
+-	ty = ly/2;
+-	px = 0.4*sw;
+-	pw = 0.5*sw;
+-	ph = MAPWIDTH * pw / MAPHEIGHT;
+-	py = (sh - ph - 3*theme.fMenuNormal.getSize())/2;
++bool SelectDialog::changeSelection(int steps)
++{
++	int old = sel, last = entries.size() - 1;
++	sel += steps;
++	if (abs(steps) == 1)
++		sel = sel < 0 ? last : sel > last ? 0 : sel;
++	else
++		sel = sel < 0 ? 0 : sel > last ? last : sel;
++	if (sel < pos)
++		pos = sel;
++	if (sel >= pos + vlen)
++		pos = sel - vlen + 1;
++	return sel != old;
++}
+ 
+-	background.createFromScreen();
++void SelectDialog::renderPreview()
++{
++	SetInfo &si = *entries[sel];
++	int bw = theme.bricks.getGridWidth(), bh = theme.bricks.getGridHeight();
++	int soff = bh/3;
+ 
+-	entries.clear();
+-	for (auto& e : list) {
+-		if (e == "LBreakoutHD")
+-			continue;
+-		SetInfo *si = new SetInfo(e, theme);
+-		entries.push_back(unique_ptr<SetInfo>(si));
++	if (shown == sel)
++		return;
++	shown = sel;
++	if (preview.getWidth() != MAPWIDTH*bw)
++		preview.create(MAPWIDTH*bw, MAPHEIGHT*bh);
++	if (theme.wallpaperId < 0)
++		theme.useWallpaper(0);
++	SDL_Texture *old = SDL_GetRenderTarget(mrc);
++	SDL_SetRenderTarget(mrc, preview.getTex());
++	theme.wallpaper.copy(0,0);
++	theme.frameShadow.copy(soff,soff);
++	for (int shadow = 1; shadow >= 0; shadow--)
++		for (uint j = 0; j < EDITHEIGHT; j++)
++			for (uint i = 0; i < EDITWIDTH && i < si.rows[j].length(); i++) {
++				int k = 0;
++				while (k < BRICK_COUNT && si.rows[j][i] != brick_conv_table[k].c)
++					k++;
++				if (k == BRICK_COUNT || k == INVIS_BRICK_ID)
++					continue;
++				if (shadow)
++					theme.bricksShadow.copy(brick_conv_table[k].id,0,(i+1)*bw+soff,(j+1)*bh+soff);
++				else
++					theme.bricks.copy(brick_conv_table[k].id,0,(i+1)*bw,(j+1)*bh);
++			}
++	theme.frame.copy(0,0);
++	if (si.name[0] == '!') {
++		theme.fMenuFocus.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++		theme.fMenuFocus.write(preview.getWidth()/2,preview.getHeight()/2,vv_name(si.name));
+ 	}
+-	/* select first entry if any */
+-	if (entries.size() > 0)
+-		sel = 0;
++	SDL_SetRenderTarget(mrc, old);
+ }
+ 
+-void SelectDialog::render()
++void SelectDialog::render(Image &background)
+ {
+-	Font &font = theme.fMenuNormal;
+-	int y = ly;
++	Font &font = theme.fMenuNormal, &small = theme.fSmall;
+ 
+ 	background.copy();
+-
+ 	theme.fMenuFocus.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-	theme.fMenuFocus.setColor(theme.menuFontColorNormal);
+-	theme.fMenuFocus.write(tx, ty, _("Select Levelset (press ESC to exit)"));
+-	theme.fMenuFocus.setColor(theme.menuFontColorFocus);
+-
+-	font.setAlign(ALIGN_X_LEFT | ALIGN_Y_TOP);
+-	if (pos > 0) {
+-		if (sel == SEL_PREV)
+-			font.setColor(theme.menuFontColorFocus);
+-		else
+-			font.setColor(theme.menuFontColorNormal);
+-		font.write(lx, ly-ch, _("<Previous Page>"));
+-	}
+-	for (uint i = 0; i < vlen; i++, y += ch) {
+-		if (pos + i < entries.size() && sel == (int)(pos + i))
+-			font.setColor(theme.menuFontColorFocus);
+-		else
+-			font.setColor(theme.menuFontColorNormal);
+-		if (pos + i < entries.size())
+-			font.write(lx, y, entries[pos + i]->name);
+-	}
+-	if (pos < max) {
+-		if (sel == SEL_NEXT)
+-			font.setColor(theme.menuFontColorFocus);
+-		else
+-			font.setColor(theme.menuFontColorNormal);
+-		font.write(lx, y, _("<Next Page>"));
+-	}
++	theme.fMenuFocus.write(Geom::sw/2, ly/2, _("Which levels?"));
+ 
+-	if (sel >= 0) {
+-		SetInfo *si = entries[sel].get();
+-		si->preview.copy(px,py,pw,ph);
+-		string str = si->name + " v" + si->version + _(" by ") + si->author;
+-		font.setAlign(ALIGN_X_CENTER | ALIGN_Y_TOP);
+-		font.setColor(theme.menuFontColorNormal);
+-		font.write(px + pw/2, py+ph+font.getSize(), str);
+-		str = "(" + to_string(si->levels) + _(" levels)");
+-		font.write(px + pw/2, py+ph+font.getSize()*2, str);
++	int last = entries.size();
++	for (int i = pos; i < last && i < pos + vlen; i++) {
++		Font &f = i == sel ? theme.fMenuFocus : font;
++		f.setAlign(ALIGN_X_LEFT | ALIGN_Y_CENTER);
++		f.write(lx, ly + (i - pos)*ch + ch/2, vv_name(entries[i]->name));
+ 	}
++	font.setAlign(ALIGN_X_LEFT | ALIGN_Y_CENTER);
++	if (pos > 0)
++		font.write(lx, ly - ch/2, "...");
++	if (pos + vlen < last)
++		font.write(lx, ly + vlen*ch + ch/2, "...");
++
++	SetInfo &si = *entries[sel];
++	preview.copy(px,py,pw,ph);
++	string str = vv_name(si.name);
++	if (si.name[0] == '!')
++		str = si.levels > 1 ? to_string(si.levels) + _(" levels") : str;
++	else
++		str += (si.author.empty() || si.author == "noname" ? string("") : _(" by ") + si.author) +
++			"  (" + to_string(si.levels) + (si.levels == 1 ? _(" level)") : _(" levels)"));
++	font.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	font.write(px + pw/2, py+ph+ch, str);
++	small.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	small.write(px + pw/2, ly + vlen*ch + ch/2, _("A: play    B: back    LB and RB: a page"));
+ }
+ 
+ /* Return 1 if selection made, 0 otherwise */
+-int SelectDialog::run()
++int SelectDialog::run(Image &background)
+ {
+ 	SDL_Event ev;
+-	bool leave = false;
+-	int ret = 0;
+-
+-	render();
+-	while (!quitReceived && !leave) {
+-		/* handle events */
+-		if (SDL_WaitEvent(&ev)) {
+-			if (ev.type == SDL_QUIT)
++	Image page; /* (words are dear: it is drawn when it changes) */
++	bool anew = true;
++
++	page.create();
++	vv_let_go();
++	while (1) {
++		while (vv_poll(&ev)) {
++			if (ev.type == SDL_QUIT) {
+ 				quitReceived = true;
+-			if (ev.type == SDL_KEYDOWN) {
+-				switch (ev.key.keysym.scancode) {
+-				case SDL_SCANCODE_ESCAPE:
+-					leave = true;
+-					break;
+-				case SDL_SCANCODE_PAGEUP:
+-					changeSelection(-vlen);
+-					break;
+-				case SDL_SCANCODE_PAGEDOWN:
+-					changeSelection(vlen);
+-					break;
+-				case SDL_SCANCODE_UP:
+-					changeSelection(-1);
+-					break;
+-				case SDL_SCANCODE_DOWN:
+-					changeSelection(1);
+-					break;
+-				default:
+-					break;
+-				}
+-			}
+-			if (ev.type == SDL_MOUSEMOTION) {
+-				int oldsel = sel;
+-				if (ev.motion.x >= lx && ev.motion.y >= ly &&
+-						ev.motion.x < (int)(lx + cw) &&
+-						ev.motion.y < int(ly + ch*vlen)) {
+-					sel = pos + (ev.motion.y - ly)/ch;
+-					if ((uint)sel >= entries.size())
+-						sel = entries.size()-1;
+-				} else if (ev.motion.y < ly)
+-					sel = SEL_PREV;
+-				else if (ev.motion.y > int(ly + ch*vlen))
+-					sel = SEL_NEXT;
+-				else
+-					sel = SEL_NONE;
+-				if (sel != oldsel)
+-					mixer.play(theme.sMenuMotion);
+-			}
+-			if (ev.type == SDL_MOUSEWHEEL) {
+-				if (ev.wheel.y < 0) {
+-					goNextPage();
+-					sel = SEL_NONE;
+-				} else if (ev.wheel.y > 0) {
+-					goPrevPage();
+-					sel = SEL_NONE;
+-				}
+-			}
+-			if (ev.type == SDL_MOUSEBUTTONDOWN) {
+-				if (sel == SEL_PREV)
+-					goPrevPage();
+-				else if (sel == SEL_NEXT)
+-					goNextPage();
+-				else if (sel != SEL_NONE) {
+-					ret = 1;
+-					leave = true;
+-				}
+-				if (sel != SEL_NONE)
+-					mixer.play(theme.sMenuClick);
++				return 0;
+ 			}
+-			if (ev.type == SDL_KEYDOWN && sel >= 0 &&
+-					ev.key.keysym.scancode == SDL_SCANCODE_RETURN) {
+-				ret = 1;
+-				leave = true;
++			if (ev.type != SDL_KEYDOWN)
++				continue;
++			int by = 0;
++			switch ((int)ev.key.keysym.scancode) {
++			case SDL_SCANCODE_ESCAPE: case VV_BACK:
+ 				mixer.play(theme.sMenuClick);
++				return 0;
++			case SDL_SCANCODE_RETURN: case VV_START:
++				mixer.play(theme.sMenuClick);
++				return 1;
++			case SDL_SCANCODE_PAGEUP: case SDL_SCANCODE_LEFT: by = -vlen; break;
++			case SDL_SCANCODE_PAGEDOWN: case SDL_SCANCODE_RIGHT: by = vlen; break;
++			case SDL_SCANCODE_UP: by = -1; break;
++			case SDL_SCANCODE_DOWN: by = 1; break;
++			}
++			if (by && changeSelection(by)) {
++				mixer.play(theme.sMenuMotion);
++				anew = true;
+ 			}
+ 		}
+-		/* render */
+-		render();
++		if (anew) {
++			renderPreview();
++			SDL_SetRenderTarget(mrc, page.getTex());
++			render(background);
++			SDL_SetRenderTarget(mrc, NULL);
++			anew = false;
++		}
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
++		page.copy();
+ 		SDL_RenderPresent(mrc);
+-		SDL_Delay(10);
+-		SDL_FlushEvent(SDL_MOUSEMOTION); /* prevent event loop from dying */
+ 	}
+-
+-	/* clear events for menu loop */
+-	SDL_FlushEvents(SDL_FIRSTEVENT,SDL_LASTEVENT);
+-
+-	return ret;
+ }
+diff --git a/src/selectdlg.h b/src/selectdlg.h
+index 173348e..91072a9 100644
+--- a/src/selectdlg.h
++++ b/src/selectdlg.h
+@@ -19,22 +19,11 @@ class SetInfo {
+ 	friend SelectDialog;
+ 
+ 	string name;
+-	string version;
+ 	string author;
+ 	uint levels;
+-	Image preview;
++	string rows[EDIT_HEIGHT]; /* of the first level */
+ public:
+-	SetInfo(const string &name, Theme &theme);
+-
+-};
+-
+-enum {
+-	SDT_ALL = 0,
+-	SDT_CUSTOMONLY,
+-
+-	SEL_NONE = -1,
+-	SEL_PREV = -2,
+-	SEL_NEXT = -3
++	SetInfo(const string &name);
+ };
+ 
+ class SelectDialog {
+@@ -42,73 +31,22 @@ class SelectDialog {
+ 	Mixer &mixer;
+ 	bool quitReceived;
+ 	vector<unique_ptr<SetInfo>> entries;
+-	int sel; /* actual selection */
+-	uint pos; /* offset for viewport */
+-	uint max; /* max value for pos */
+-	uint vlen; /* length of viewport */
+-	int tx, ty; /* centered title position */
+-	int lx, ly; /* list start */
+-	uint cw, ch; /* cell size */
+-	int px, py;
+-	uint pw, ph; /* preview geometry */
+-
+-	Image background;
++	int sel = 0; /* actual selection */
++	int pos = 0; /* first line that is seen */
++	int vlen = 0; /* lines that are seen */
++	int lx = 0, ly = 0, ch = 0; /* list start, line height */
++	int px = 0, py = 0, pw = 0, ph = 0; /* preview geometry */
++	Image preview;
++	int shown = -1; /* what the preview shows */
+ 
+-	void render();
++	void render(Image &background);
+ 	void renderPreview();
+-	void goNextPage() {
+-		if (pos == max)
+-			return;
+-		pos += vlen-2;
+-		if (pos > max)
+-			pos = max;
+-	}
+-	void goPrevPage() {
+-		if (pos == 0)
+-			return;
+-		if (pos < vlen-2)
+-			pos = 0;
+-		else
+-			pos -= vlen-2;
+-	}
+-	void changeSelection(int steps) {
+-		if (entries.size() == 0)
+-			return;
+-		if (sel < 0) {
+-			sel = pos;
+-			return;
+-		}
+-		sel += steps;
+-		if (steps < 0) {
+-			if (sel < 0)
+-				sel = 0;
+-			if (sel < (int)pos)
+-				pos = sel;
+-		}
+-		if (steps > 0) {
+-			if (sel > (int)(entries.size()-1))
+-				sel = entries.size()-1;
+-			if (sel >= (int)(pos+vlen))
+-				pos = sel-vlen+1;
+-		}
+-	}
++	bool changeSelection(int steps);
+ public:
+-	SelectDialog(Theme &t, Mixer &m) : theme(t), mixer(m), quitReceived(false)
+-	{
+-		sel = SEL_NONE;
+-		pos = max = vlen = 0;
+-		tx = ty = 0;
+-		lx = ly = 0;
+-		cw = ch = 0;
+-		px = py = pw = ph = 0;
+-	}
+-	void init(int sd_type = SDT_ALL);
+-	int run();
+-	string get() {
+-		if (sel >= 0)
+-			return entries[sel]->name;
+-		return "none";
+-	}
++	SelectDialog(Theme &t, Mixer &m) : theme(t), mixer(m), quitReceived(false) {}
++	void init();
++	int run(Image &background);
++	string get() { return entries[sel]->name; }
+ 	bool quitRcvd() { return quitReceived; }
+ };
+ 
+diff --git a/src/theme.cpp b/src/theme.cpp
+index 3249303..5ddd26f 100644
+--- a/src/theme.cpp
++++ b/src/theme.cpp
+@@ -385,6 +385,10 @@ void Theme::load(string name, uint screenWidth, uint screenHeight,
+ 		wbfw = brickFileWidth;
+ 	}
+ 	numWallpapers = 0;
++	wallpaperBW = wbfw;
++	wallpaperBH = wbfh;
++	screenBW = brickScreenWidth;
++	screenBH = brickScreenHeight;
+ 	for (int i = 0; i < MAXWALLPAPERS; i++) {
+ 		string wfname = wpath + "/back" + to_string(i);
+ 		if (fileExists(wfname + ".png"))
+@@ -393,14 +397,7 @@ void Theme::load(string name, uint screenWidth, uint screenHeight,
+ 			wfname += ".jpg";
+ 		else
+ 			break;
+-		wallpapers[i].load(wfname);
+-		if (wbfh != brickScreenHeight) {
+-			int nw, nh;
+-			nw = wallpapers[i].getWidth() * brickScreenWidth / wbfw;
+-			nh = wallpapers[i].getHeight() * brickScreenHeight / wbfh;
+-			wallpapers[i].scale(nw, nh);
+-		}
+-		wallpapers[i].setBlendMode(0);
++		wallpaperNames[i] = wfname;
+ 		numWallpapers++;
+ 	}
+ 
+@@ -521,6 +518,18 @@ void Theme::load(string name, uint screenWidth, uint screenHeight,
+ 	sLooseLife.load(testRc(path,"looselife.wav"));
+ }
+ 
++void Theme::useWallpaper(uint id)
++{
++	if ((int)id == wallpaperId || id >= numWallpapers)
++		return;
++	wallpaperId = id;
++	wallpaper.load(wallpaperNames[id]);
++	if (wallpaperBH != screenBH)
++		wallpaper.scale(wallpaper.getWidth() * screenBW / wallpaperBW,
++				wallpaper.getHeight() * screenBH / wallpaperBH);
++	wallpaper.setBlendMode(0);
++}
++
+ void Theme::addBox(Image &img, int x, int y, int w, int h)
+ {
+ 	SDL_Texture *oldTex = SDL_GetRenderTarget(mrc);
+diff --git a/src/theme.h b/src/theme.h
+index 4a400bc..b754d67 100644
+--- a/src/theme.h
++++ b/src/theme.h
+@@ -64,7 +64,10 @@ class Theme {
+ 	SDL_Color menuFontColorNormal, menuFontColorFocus;
+ 
+ 	Image menuBackground;
+-	Image wallpapers[MAXWALLPAPERS];
++	string wallpaperNames[MAXWALLPAPERS];
++	Image wallpaper; /* the one in use: five of them would be forty megabytes */
++	int wallpaperId = -1;
++	uint wallpaperBW = 0, wallpaperBH = 0, screenBW = 0, screenBH = 0;
+ 	uint numWallpapers;
+ 	Image frame, frameShadow;
+ 	GridImage bricks, bricksShadow;
+@@ -86,6 +89,7 @@ class Theme {
+ 	Sound sClick, sMenuClick, sMenuMotion;
+ 	Sound sLooseLife, sExtras[EX_NUMBER];
+ 
++	void useWallpaper(uint id);
+ 	void addBox(Image &img, int x, int y, int w, int h);
+ 	const string &testRc(const string &path, const string &fname) {
+ 		static string fpath; /* not thread safe */
+diff --git a/src/tools.cpp b/src/tools.cpp
+index 93aaad1..2ccd425 100644
+--- a/src/tools.cpp
++++ b/src/tools.cpp
+@@ -25,13 +25,13 @@
+ 
+ string trimString(const string& str)
+ {
+-	size_t start = 0;
+-	while (str[start] <= 32 && start < str.length())
++	/* (a name may have a space within) */
++	size_t start = 0, end = str.length();
++	while (start < end && (unsigned char)str[start] <= 32)
+ 		start++;
+-	size_t len = 0;
+-	while (str[start + len] > 32 && start + len < str.length())
+-		len++;
+-	return str.substr(start,len);
++	while (end > start && (unsigned char)str[end - 1] <= 32)
++		end--;
++	return str.substr(start,end - start);
+ }
+ 
+ /** Parse text file in format:
+@@ -95,7 +95,7 @@ int FileParser::get(const string& k, int &v)
+ 	string str;
+ 	int ret = get(k,str);
+ 	if (ret)
+-		v = stoi(str);
++		v = atoi(str.c_str());
+ 	return ret;
+ }
+ int FileParser::get(const string& k, uint &v)
+@@ -103,7 +103,7 @@ int FileParser::get(const string& k, uint &v)
+ 	string str;
+ 	int ret = get(k,str);
+ 	if (ret) {
+-		int i = stoi(str);
++		int i = atoi(str.c_str());
+ 		if (i < 0)
+ 			_logerr("%s value %d is not uint\n",k.c_str(),i);
+ 		v = i;
+@@ -115,7 +115,7 @@ int FileParser::get(const string& k, uint8_t &v)
+ 	string str;
+ 	int ret = get(k,str);
+ 	if (ret) {
+-		int i = stoi(str);
++		int i = atoi(str.c_str());
+ 		if (i < 0 || i > 255)
+ 			_logerr("%s value %d is not uint8_t!\n",k.c_str(),i);
+ 		v = i;
+@@ -127,7 +127,7 @@ int FileParser::get(const string& k, double &v)
+ 	string str;
+ 	int ret = get(k,str);
+ 	if (ret)
+-		v = stod(str);
++		v = atof(str.c_str());
+ 	return ret;
+ }
+ 
+@@ -192,7 +192,8 @@ int readDir(const string &dname, int type, vector<string> &fnames)
+ 	fnames.clear();
+ 	while ((ent = readdir(dir)) != NULL) {
+ 		string fname = dname + "/" + string(ent->d_name);
+-		stat(fname.c_str(),&sbuf);
++		if (stat(fname.c_str(),&sbuf) != 0)
++			continue;
+ 		if (type == RD_FOLDERS) {
+ 			if (!S_ISDIR(sbuf.st_mode))
+ 				continue;
+diff --git a/src/view.cpp b/src/view.cpp
+index 2bc4395..a3016ee 100644
+--- a/src/view.cpp
++++ b/src/view.cpp
+@@ -20,22 +20,20 @@
+ #include "sprite.h"
+ #include "menu.h"
+ #include "selectdlg.h"
+-#include "editor.h"
+ #include "view.h"
+ 
+ extern SDL_Renderer *mrc;
+ extern int last_ball_brick_reflect_x;
+ 
+ View::View(Config &cfg, ClientGame &_cg)
+-	: config(cfg), mw(NULL), editor(theme,mixer),
+-	  curMenu(NULL), graphicsMenu(NULL), resumeMenuItem(NULL),
++	: config(cfg), mw(NULL),
++	  curMenu(NULL), resumeMenuItem(NULL),
+ 	  selectDlg(theme, mixer), lblCredits1(true), lblCredits2(true),
+ 	  cgame(_cg), quitReceived(false),
+-	  showWarpIcon(false), warpIconX(0), warpIconY(0),
+-	  fpsCycles(0), fpsStart(0), fps(0)
++	  showWarpIcon(false), warpIconX(0), warpIconY(0)
+ {
+ 	_loginfo("Initializing SDL\n");
+-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) < 0)
++	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) < 0)
+ 			SDL_Log("SDL_Init failed: %s\n", SDL_GetError());
+ 	if (TTF_Init() < 0)
+ 	 		SDL_Log("TTF_Init failed: %s\n", SDL_GetError());
+@@ -43,18 +41,8 @@ View::View(Config &cfg, ClientGame &_cg)
+ 	mixer.setVolume(cfg.volume);
+ 	mixer.setMute(!config.sound);
+ 
+-	/* load theme names */
+-	readDir(string(DATADIR)+"/themes", RD_FOLDERS, themeNames);
+-	if (string(CONFIGDIR) != ".") {
+-		vector<string> homeThemes;
+-		readDir(getHomeDir() + "/" + CONFIGDIR + "/themes",
+-						RD_FOLDERS, homeThemes);
+-		for (auto &e : homeThemes)
+-			themeNames.push_back(string("~")+e);
+-	}
+-	if ((uint)config.theme_id >= themeNames.size())
+-		config.theme_id = 0;
+-	config.theme_count = themeNames.size();
++	themeNames.push_back("Standard");
++	config.theme_id = 0;
+ 
+ 	/* name for saved game */
+ 	if (string(CONFIGDIR) != ".")
+@@ -62,89 +50,17 @@ View::View(Config &cfg, ClientGame &_cg)
+ 	else
+ 		saveFileName = "./lbreakouthd.sav";
+ 
+-	MainWindow::getModeNames(modeNames);
+-	if ((uint)config.mode >= modeNames.size())
+-		config.mode = 0;
+-	viewport.x = viewport.y = viewport.w = viewport.h = 0;
+-
+-	gamepad.open();
+-	if (gamepad.opened()) {
+-		printf("  NOTE: Gamepad cannot be configured via menu yet but you\n");
+-		printf("  can edit the gp_ entries in config file %s .\n",config.path.c_str());
+-		printf("  In case connection to gamepad gets lost, you can press F5 do reconnect.\n");
+-	}
+-
+ 	shineX = -1;
+ 	shineY = -1;
+ 
+-	init(themeNames[config.theme_id], MainWindow::getModeResolution(config.mode));
++	init(themeNames[config.theme_id]);
+ }
+ 
+-/** (Re)Initialize window, theme and menu.
+- * t is theme name, r=0 means fullscreen, otherwise vertical resolution. */
+-void View::init(string t, uint r)
++/** Initialize window, theme and menu. The picture is 16:9, whatever the screen is. */
++void View::init(string t)
+ {
+-	int cpdix = 0; /* default to display 0 */
+-
+-	_loginfo("Initializing View (Theme=%s, Resolution=%d)\n",t.c_str(),r);
+-
+-	/* get current display index or default to 0 */
+-	if (mw) {
+-		cpdix = mw->getDisplayIndex();
+-	} else if (SDL_GetNumVideoDisplays() > 1) {
+-		/* XXX first time we open the window, so to properly determine the
+-		 * current display we open a small window for multiple monitors */
+-		SDL_Window *testwindow;
+-		_loginfo("Multiple displays detected\n");
+-		if((testwindow = SDL_CreateWindow("LBreakoutHD",
+-					SDL_WINDOWPOS_CENTERED,
+-					SDL_WINDOWPOS_CENTERED,
+-					320, 200, 0)) == NULL) {
+-			_logerr("Could not open display test window: %s\n",
+-								SDL_GetError());
+-			_loginfo("Falling back to settings of display 0\n");
+-		} else {
+-			cpdix = SDL_GetWindowDisplayIndex(testwindow);
+-			SDL_DestroyWindow(testwindow);
+-		}
+-	}
+-	_loginfo("Using display %d\n",cpdix);
+-
+-	/* determine resolution and scale factor */
+-	int ww, wh; /* size of sdl window */
+-	int sw, sh; /* either screen or viewport size, is used to scale assets */
+-	if (r == 0) {
+-		/* fullscreen is tricky... might also be 16:10,4:3,...
+-		 * set largest possible 16:9 viewport centered */
+-		SDL_DisplayMode mode;
+-		SDL_GetCurrentDisplayMode(cpdix,&mode);
+-		/* TEST  mode.w = 1600; mode.h = 1200; */
+-		ww = mode.w;
+-		wh = mode.h;
+-		sw = mode.w;
+-		sh = mode.w/16*9;
+-		if (sh != wh) {
+-			if (sh < wh) { /* e.g. 4:3 */
+-				viewport.x = 0;
+-				viewport.y = (wh - sh)/2;
+-			} else { /* e.g. 21:9 */
+-				sh = wh;
+-				sw = sh / 9 * 16;
+-				viewport.x = (ww - sw)/2;
+-				viewport.y = 0;
+-			}
+-			viewport.w = sw;
+-			viewport.h = sh;
+-			_loginfo("Fullscreen resolution %dx%d not 16:9\n",ww,wh);
+-			_loginfo("  Using viewport x=%d,y=%d,w=%d,h=%d\n",
+-					viewport.x, viewport.y, viewport.w, viewport.h);
+-		} else
+-			_loginfo("Using fullscreen, resolution %dx%d\n",ww,wh);
+-	} else {
+-		wh = sh = r;
+-		ww = sw = sh * 16 / 9;
+-		_loginfo("Using window mode, size %dx%d\n",ww,wh);
+-	}
++	mw = new MainWindow("LBreakoutHD", 1920, 1080, 1);
++	int sw = mw->getWidth(), sh = mw->getHeight();
+ 
+ 	/* depending on screen ratio we don't fit all of the screen with bricks */
+ 	brickScreenHeight = sh / MAPHEIGHT;
+@@ -155,11 +71,6 @@ void View::init(string t, uint r)
+ 	_loginfo("Scale factor x100: %d\n",scaleFactor);
+ 	_loginfo("Brick screen size: %dx%d\n",brickScreenWidth,brickScreenHeight);
+ 
+-	/* (re)create main window */
+-	if (mw)
+-		delete mw;
+-	mw = new MainWindow("LBreakoutHD", ww, wh, (r==0) );
+-
+ 	/* load theme (scaled if necessary) */
+ 	theme.load(t, sw, sh, brickScreenWidth, brickScreenHeight, config.antialiasing);
+ 	weaponFrameCounter.init(theme.weaponFrameNum, theme.weaponAnimDelay);
+@@ -174,8 +85,9 @@ void View::init(string t, uint r)
+ 	createMenus();
+ 
+ 	/* set label stuff*/
+-	lblCredits1.setText(theme.fSmall, "http://lgames.sf.net");
+-	lblCredits2.setText(theme.fSmall, string("v")+PACKAGE_VERSION);
++	lblCredits1.setText(theme.fSmall, "by Michael Speck");
++	lblCredits2.setText(theme.fSmall, string("LBreakoutHD ")+PACKAGE_VERSION);
++	lblHint.setText(theme.fSmall, _("A or X: let the ball go"));
+ 	lblInfo.setBorder(2);
+ 
+ 	/* create render images and positions */
+@@ -202,13 +114,26 @@ void View::init(string t, uint r)
+ 	SDL_SetRenderTarget(mrc, NULL);
+ 	warpIconX = (MAPWIDTH - 2)*brickScreenWidth;
+ 	warpIconY = (MAPHEIGHT - 1)*brickScreenHeight;
++
++	/* what is on the screen, for the pages that lie over it. A level that is over is
++	 * cleared away before anybody can ask for it: it is drawn once more in time */
++	page.create();
++	imgLast.create();
++	vv_last = [this] {
++		playSounds();
++		renderBricksImage();
++		renderScoreImage();
++		SDL_SetRenderTarget(mrc, imgLast.getTex());
++		render();
++		SDL_SetRenderTarget(mrc, NULL);
++		lastKept = true;
++	};
+ }
+ 
+ View::~View()
+ {
+-	delete mw;
++	vv_scene = vv_last = nullptr;
+ 	mixer.close();
+-	gamepad.close();
+ 
+ 	/* XXX fonts need to be killed before SDL/TTF_Quit otherwise they
+ 	 * segfault but attribute's dtors are called after ~View is finished */
+@@ -232,6 +157,34 @@ View::~View()
+ 	SDL_Quit();
+ }
+ 
++/** START: the game stands still. 0: it goes on, 1: it is left, CGF_RESTARTLEVEL: the level begins again */
++int View::halt()
++{
++	while (!quitReceived) {
++		vector<string> lines = {_("Go on")};
++		vector<int> does = {0};
++		if (cgame.getCurrentPlayer()->getLives() > 1) {
++			lines.push_back(_("Begin this level again (costs a life)"));
++			does.push_back(2);
++		}
++		if (!cgame.isBonusLevel()) {
++			lines.push_back(_("Take a brick out (costs a tenth of the points)"));
++			does.push_back(3);
++		}
++		lines.push_back(_("Leave: the game is kept"));
++		does.push_back(1);
++		switch (does[ask(_("Halted"), lines)]) {
++		case 0: return 0;
++		case 1: return 1;
++		case 2: return CGF_RESTARTLEVEL;
++		case 3:
++			if (runBrickDestroyDlg())
++				return 0;
++		}
++	}
++	return 1;
++}
++
+ /** Main game loop. Handle events, update game and render view. */
+ void View::run()
+ {
+@@ -239,26 +192,19 @@ void View::run()
+ 	int flags;
+ 	PaddleInputState pis;
+ 	Ticks ticks;
+-	Ticks renderTicks;
+-	int maxDelay, delay = 0;
+-	Uint32 ms;
+ 	bool leave = false;
+ 	bool resumeLater = false;
+-	double rx = 0;
+-	vector<string> text;
+ 
++	vv_scene = [this] {
++		if (lastKept)
++			imgLast.copy();
++		else
++			render();
++	};
++	lastKept = false;
+ 	curWallpaperId = rand() % theme.numWallpapers;
+ 	showWarpIcon = false;
+-
+-	fpsStart = SDL_GetTicks();
+-	fpsCycles = 0;
+-
+-	if (config.fps == 1)
+-		maxDelay = 5;
+-	else if (config.fps == 2)
+-		maxDelay = 10;
+-	else
+-		maxDelay = 0;
++	attached = 0;
+ 
+ 	initTitleLabel();
+ 	lblInfo.clearText();
+@@ -266,129 +212,53 @@ void View::run()
+ 	renderBackgroundImage();
+ 	renderBricksImage();
+ 	renderScoreImage();
+-	render();
+-
+-	grabInput(1);
++	renderExtrasImage();
++	saveGame();
++	vv_gone();
++	vv_let_go();
++	ticks.reset();
+ 
+ 	while (!leave) {
+-		renderTicks.reset();
+-		flags = 0;
++		if (quitReceived) { /* (while a page lay over the game) */
++			resumeLater = true;
++			break;
++		}
++		bool halted = vv_gone();
++		int restart = 0;
+ 
+-		/* handle events */
+-		if (SDL_PollEvent(&ev)) {
+-			if (ev.type == SDL_QUIT) {
+-				quitReceived = true;
+-				leave = true;
+-				resumeLater = true;
+-			}
+-			if (ev.type == SDL_KEYUP) {
+-				switch (ev.key.keysym.scancode) {
+-				case SDL_SCANCODE_F5:
+-					gamepad.close();
+-					gamepad.open();
+-					break;
+-				case SDL_SCANCODE_P:
+-					showInfo(_("Pause"),WT_PAUSE);
+-					ticks.reset();
+-					break;
+-				case SDL_SCANCODE_F:
+-					config.show_fps = !config.show_fps;
+-					break;
+-				case SDL_SCANCODE_R:
+-					if (cgame.getCurrentPlayer()->getLives() > 1 ) {
+-						text.clear();
+-						text.push_back(_("Restart level? y/n"));
+-						text.push_back(_("(Costs a life.)"));
+-						if (showInfo(text, WT_YESNO)) {
+-							flags |= CGF_RESTARTLEVEL;
+-							ticks.reset();
+-						}
+-					} else
+-						showInfo("No life left to restart.", WT_ANYKEY);
+-					break;
+-				case SDL_SCANCODE_D:
+-					if (!cgame.isBonusLevel()) {
+-						runBrickDestroyDlg();
+-						ticks.reset();
+-					}
+-					break;
+-				case SDL_SCANCODE_ESCAPE:
+-					text.clear();
+-					text.push_back(_("Quit Game? y/n"));
+-					text.push_back(_("(No hiscore entry yet, game can be resumed later.)"));
+-					if (showInfo(text,WT_YESNO)) {
+-						leave = true;
+-						resumeLater = true;
+-					}
+-					ticks.reset();
+-					break;
+-				default:
+-					break;
+-				}
+-			}
++		while (vv_poll(&ev)) {
++			if (ev.type == SDL_QUIT)
++				quitReceived = leave = resumeLater = true;
++			else if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
++					((int)ev.key.keysym.scancode == VV_START || (int)ev.key.keysym.scancode == VV_BACK))
++				halted = true;
+ 		}
++		if (halted && !leave) {
++			restart = halt();
++			if (restart == 1 || quitReceived)
++				leave = resumeLater = true;
++			vv_let_go();
++			ticks.reset();
++		}
++		if (leave)
++			break;
+ 
+-		/* get paddle input state */
++		/* how the paddle is to go: by the stick as far as it is pushed, or by the cross */
++		VvPlay in = vv_play(cgame.getCurrentPlayerId(), cgame.getPlayers().size());
+ 		pis.reset();
+-		/* mouse input */
+-		int mxoff = 0, mx = 0;
+-		Uint32 buttons = 0;
+-		if (config.rel_motion)
+-			buttons = SDL_GetRelativeMouseState( &mxoff, NULL );
+-		else
+-			buttons = SDL_GetMouseState(&mx, NULL);
+-		if (buttons & SDL_BUTTON(SDL_BUTTON_LEFT))
+-			pis.leftFire = 1;
+-		if (buttons & SDL_BUTTON(SDL_BUTTON_RIGHT))
+-			pis.rightFire = 1;
+-		if (buttons & SDL_BUTTON(SDL_BUTTON_MIDDLE))
+-			pis.speedUp = 1;
+-		if (config.rel_motion && mxoff != 0) {
+-			if (config.invert)
+-				mxoff = -mxoff;
+-			mxoff = mxoff * config.motion_mod / 100;
+-			rx = s2v((double)mxoff);
+-		} else if (!config.rel_motion)
+-			rx = s2v((double)mx);
+-		else
+-			rx = 0;
+-		/* key input */
+-		const Uint8 *keystate = SDL_GetKeyboardState(NULL);
+-		if (keystate[config.k_maxballspeed])
+-			pis.speedUp = 1;
+-		if (keystate[config.k_return])
+-			pis.recall = 1;
+-		if (keystate[config.k_left])
+-			pis.left = 1;
+-		if (keystate[config.k_right])
+-			pis.right = 1;
+-		if (keystate[config.k_lfire])
+-			pis.leftFire = 1;
+-		if (keystate[config.k_rfire])
+-			pis.rightFire = 1;
+-		if (keystate[config.k_turbo])
+-			pis.turbo = 1;
+-		if (keystate[config.k_warp])
+-			pis.warp = 1;
+-		/* gamepad input */
+-		const Uint8 *gpadstate = gamepad.update();
+-		if (gpadstate[GPAD_LEFT])
+-			pis.left = 1;
+-		if (gpadstate[GPAD_RIGHT])
+-			pis.right = 2;
+-		if (gpadstate[GPAD_BUTTON0 + config.gp_lfire])
+-			pis.leftFire = 1;
+-		if (gpadstate[GPAD_BUTTON0 + config.gp_rfire])
+-			pis.rightFire = 1;
+-		if (gpadstate[GPAD_BUTTON0 + config.gp_turbo])
+-			pis.turbo = 1;
+-		if (gpadstate[GPAD_BUTTON0 + config.gp_warp])
+-			pis.warp = 1;
+-		if (gpadstate[GPAD_BUTTON0 + config.gp_maxballspeed])
+-			pis.speedUp = 1;
+-
+-		/* get passed time */
+-		ms = ticks.get();
++		pis.left = in.left;
++		pis.right = in.right;
++		pis.turbo = in.turbo;
++		pis.leftFire = in.lfire;
++		pis.rightFire = in.rfire;
++		pis.speedUp = in.fast;
++		pis.recall = in.recall;
++		pis.warp = in.warp;
++
++		/* get passed time (after a rest of the whole console, no leap) */
++		int ms = ticks.get();
++		if (ms > 40)
++			ms = 40;
+ 
+ 		/* update animations and particles */
+ 		energyBallAlphaCounter.update(ms);
+@@ -398,10 +268,11 @@ void View::run()
+ 			lblTitleCounter.update(ms);
+ 		shotFrameCounter.update(ms);
+ 		weaponFrameCounter.update(ms);
+-		for (auto it = begin(sprites); it != end(sprites); ++it) {
+-			if ((*it).get()->update(ms))
++		for (auto it = begin(sprites); it != end(sprites);)
++			if ((*it)->update(ms))
+ 				it = sprites.erase(it);
+-		}
++			else
++				++it;
+ 		if (shineX != -1) {
+ 			if (shineFrameCounter.update(ms)) {
+ 				shineX = -1;
+@@ -409,108 +280,101 @@ void View::run()
+ 			}
+ 		} else if (shineDelay.update(ms))
+ 			getNewShinePosition();
+-
+-		/* update game context */
+-		if (flags & CGF_RESTARTLEVEL)
+-			flags = cgame.restartLevel();
+-		else
+-			flags = cgame.update(ms, rx, pis);
+-		if (flags & CGF_LIFELOST) {
+-			mixer.playx(theme.sLooseLife,0);
+-			if (config.speech && config.badspeech && (rand()%2))
+-				mixer.play((rand()%2)?theme.sDamn:theme.sDammit);
+-		}
+-		if (flags & CGF_LASTLIFELOST) {
+-			text.clear();
+-			text.push_back(cgame.getPlayerMessage());
+-			text.push_back(_("Buy Continue? y/n"));
+-			text.push_back(_("(Costs ALL of your score.)"));
+-			if (showInfo(text,WT_YESNO)) {
+-				cgame.continueGame();
+-				/* game is certainly not over so clear flag */
+-				flags &= ~CGF_GAMEOVER;
+-				/* continueGame reinits the level */
+-				flags |= CGF_NEWLEVEL;
++		attached = cgame.getGameContext()->paddles[0]->attached_ball_count > 0 && !in.lfire && !in.rfire ? attached + ms : 0;
++
++		/* the game goes in two steps a picture: it was made for more pictures than a television has */
++		for (int part = ms > 10 ? 2 : 1; part > 0; part--) {
++			int step = ms / part;
++			ms -= step;
++			if (restart) {
++				flags = cgame.restartLevel();
++				restart = 0;
++			} else
++				flags = cgame.update(step, in.steer * config.key_speed * 1.4 * (in.turbo ? 1.7 : 1) * step, pis);
++			if (flags & CGF_LIFELOST)
++				mixer.playx(theme.sLooseLife,320);
++			if (flags & CGF_LASTLIFELOST) {
++				if (ask(cgame.getPlayerMessage(), {_("Go on with new lives (the points begin at nothing)"), _("End the game")}) == 0 && !quitReceived) {
++					cgame.continueGame();
++					/* game is certainly not over so clear flag */
++					flags &= ~CGF_GAMEOVER;
++					/* continueGame reinits the level */
++					flags |= CGF_NEWLEVEL;
++				}
++				/* and message has been handled, too */
++				flags &= ~CGF_PLAYERMESSAGE;
+ 			}
+-			/* and message has been handled, too */
+-			flags &= ~CGF_PLAYERMESSAGE;
+-		}
+-		if (flags & CGF_PLAYERMESSAGE)
+-			showInfo(cgame.getPlayerMessage());
+-		if (flags & CGF_GAMEOVER)
+-			break;
+-		if ((flags & CGF_NEWLEVEL) || (flags & CGF_RESTARTLEVEL)) {
+-			flags |= CGF_UPDATEBACKGROUND | CGF_UPDATEBRICKS |
+-					CGF_UPDATESCORE | CGF_UPDATEEXTRAS;
+-			curWallpaperId = rand() % theme.numWallpapers;
+-			if (flags & CGF_NEWLEVEL)
++			if (flags & CGF_PLAYERMESSAGE)
++				showInfo(cgame.getPlayerMessage());
++			if (flags & CGF_GAMEOVER) {
++				leave = true;
++				break;
++			}
++			if (flags & (CGF_NEWLEVEL | CGF_RESTARTLEVEL)) {
++				flags |= CGF_UPDATEBACKGROUND | CGF_UPDATEBRICKS |
++						CGF_UPDATESCORE | CGF_UPDATEEXTRAS;
++				curWallpaperId = rand() % theme.numWallpapers;
+ 				if (!(flags & CGF_LIFELOST) && config.speech && (rand()%2))
+ 					mixer.play((rand()%2)?theme.sVeryGood:theme.sExcellent);
+-			dim();
+-			ticks.reset();
+-			if (!(flags & CGF_LIFELOST)) {
+-				initTitleLabel();
+-				showWarpIcon = false;
++				dim();
++				lastKept = false;
++				attached = 0;
++				if (!(flags & CGF_LIFELOST) || cgame.getPlayers().size() > 1)
++					initTitleLabel();
++				showWarpIcon = cgame.canWarp();
+ 				sprites.clear();
++				lblInfo.clearText();
++				saveGame();
++			}
++			if (flags & CGF_UPDATEBACKGROUND)
++				renderBackgroundImage();
++			if (flags & CGF_UPDATEBRICKS)
++				renderBricksImage();
++			if (flags & CGF_UPDATEEXTRAS)
++				renderExtrasImage();
++			if (flags & CGF_UPDATESCORE)
++				renderScoreImage();
++			if (flags & CGF_NEWANIMATIONS)
++				createSprites();
++			if (flags & CGF_WARPOK)
++				showWarpIcon = true;
++			if (flags & CGF_UPDATEINFO)
++				lblInfo.setText(theme.fSmall, cgame.getBonusLevelInfo());
++
++			/* handle sounds by accessing game->mod */
++			playSounds();
++			if (flags & (CGF_NEWLEVEL | CGF_RESTARTLEVEL)) {
++				ticks.reset();
++				break;
+ 			}
+-			lblInfo.clearText();
+ 		}
+-		if (flags & CGF_UPDATEBACKGROUND)
+-			renderBackgroundImage();
+-		if (flags & CGF_UPDATEBRICKS)
+-			renderBricksImage();
+-		if (flags & CGF_UPDATEEXTRAS)
+-			renderExtrasImage();
+-		if (flags & CGF_UPDATESCORE)
+-			renderScoreImage();
+-		if (flags & CGF_NEWANIMATIONS)
+-			createSprites();
+-		if (flags & CGF_WARPOK)
+-			showWarpIcon = true;
+-		if (flags & CGF_UPDATEINFO)
+-			lblInfo.setText(theme.fSmall, cgame.getBonusLevelInfo());
+-
+-		/* handle sounds by accessing game->mod */
+-		playSounds();
++		if (leave)
++			break;
+ 
+ 		/* render */
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
+ 		render();
+ 		SDL_RenderPresent(mrc);
+-
+-		/* stats */
+-		fpsCycles++;
+-		if (fpsStart < SDL_GetTicks())
+-			fps = 1000 * fpsCycles / (SDL_GetTicks() - fpsStart);
+-		if (fpsCycles > 100) {
+-			fpsCycles = 0;
+-			fpsStart = SDL_GetTicks();
+-		}
+-
+-		/* limit frame rate */
+-		delay = maxDelay - renderTicks.get(true);
+-		if (delay > 0)
+-			SDL_Delay(delay);
+-		SDL_FlushEvent(SDL_MOUSEMOTION); /* prevent event loop from dying */
+ 	}
+ 
+-	if (editor.testRequested()) {
+-		/* do nothing */
+-	} else if (resumeLater)
++	if (resumeLater)
+ 		saveGame();
+ 	else {
+ 		/* check hiscores */
+ 		cgame.updateHiscores();
++		/* delete save game */
++		remove(saveFileName.c_str());
+ 		/* show final hiscore */
+ 		if (!quitReceived)
+ 			showFinalHiscores();
+-		/* delete save game */
+-		remove(saveFileName.c_str());
+ 	}
+ 	updateResumeGameTooltip();
+ 
+ 	if (!quitReceived)
+ 		dim();
+-	grabInput(0);
++	lastKept = false;
++	vv_scene = [this] { renderMenu(); };
+ }
+ 
+ /** Render current game state. */
+@@ -521,9 +385,6 @@ void View::render()
+ 	Extra *extra = 0;
+ 	Shot *shot = 0;
+ 
+-	if (viewport.w != 0)
+-		SDL_RenderSetViewport(mrc,&viewport);
+-
+ 	if (cgame.darknessActive()) {
+ 		SDL_SetRenderDrawColor(mrc,0,0,0,255);
+ 		SDL_RenderClear(mrc);
+@@ -569,7 +430,7 @@ void View::render()
+ 		int pid = 0;
+ 		int poff = theme.paddles.getGridWidth();
+ 		int ph = theme.paddles.getGridHeight();
+-		double px = v2s(paddle->x);
++		double px = v2s(paddle->x + cgame.getPaddleRest());
+ 		double py = v2s(paddle->y);
+ 		int pmw = v2s(paddle->w) - 2*poff;
+ 		int pxr = px + poff + pmw; /* right end part x */
+@@ -682,15 +543,9 @@ void View::render()
+ 		theme.warpIcon.copy(warpIconX,warpIconY);
+ 	}
+ 
+-	/* stats */
+-	if (config.show_fps) {
+-		theme.fSmall.setAlign(ALIGN_X_LEFT | ALIGN_Y_TOP);
+-		theme.fSmall.write(0,0,to_string((int)fps));
+-		//theme.fSmall.write(0,theme.fSmall.getLineHeight(),to_string((int)(cgame.getPaddleVelocity()*1000)));
+-	}
+-
+-	if (viewport.w)
+-		SDL_RenderSetViewport(mrc, NULL);
++	/* how it begins */
++	if (attached > 3000)
++		lblHint.copy((MAPWIDTH/2)*brickScreenWidth, 17*brickScreenHeight);
+ }
+ 
+ /** Take background image, add frame and static hiscore chart */
+@@ -703,7 +558,8 @@ void View::renderBackgroundImage() {
+ 	SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+ 
+ 	/* wallpaper background */
+-	Image& wallpaper = theme.wallpapers[curWallpaperId];
++	theme.useWallpaper(curWallpaperId);
++	Image& wallpaper = theme.wallpaper;
+ 	for (int wy = 0; wy < imgBackground.getHeight(); wy += wallpaper.getHeight())
+ 		for (int wx = 0; wx < imgBackground.getWidth(); wx += wallpaper.getWidth())
+ 			wallpaper.copy(wx,wy);
+@@ -717,7 +573,7 @@ void View::renderBackgroundImage() {
+ 	int tw = theme.boardWidth;
+ 	theme.fNormal.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+ 	theme.fSmall.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-	theme.fNormal.write(tx+tw/2, ty + bh/2, cgame.getLevelsetName().c_str());
++	theme.fNormal.write(tx+tw/2, ty + bh/2, vv_name(cgame.getLevelsetName()).substr(cgame.getLevelsetName()[0] == '!' && cgame.getLevelsetName() != TOURNAMENT ? 11 : 0));
+ 	theme.fSmall.write(tx + tw/2, ty + 3*bh/2,
+ 			string(_("(Level ")) +
+ 				to_string(cgame.getCurrentPlayer()->getLevel()+1)
+@@ -752,7 +608,7 @@ void View::renderHiscore(Font &fTitle, Font &fEntry, int x, int y, int w, int h,
+ 
+ 	string str = _("Hiscores");
+ 	if (detailed)
+-		str = cgame.getLevelsetName() + " " + str;
++		str = vv_name(cgame.getLevelsetName()) + ": " + str;
+ 	fTitle.setAlign(ALIGN_X_CENTER | ALIGN_Y_TOP);
+ 	fTitle.write(x + w/2, cy, str);
+ 	cy += fTitle.getLineHeight();
+@@ -907,52 +763,82 @@ void View::dim()
+ 	Image img;
+ 	img.createFromScreen();
+ 
+-	for (uint8_t a = 250; a > 0; a -= 10) {
++	for (int a = 240; a >= 0 && !quitReceived; a -= 16) {
+ 		SDL_SetRenderDrawColor(mrc,0,0,0,255);
+ 		SDL_RenderClear(mrc);
+ 		img.setAlpha(a);
+ 		img.copy();
+ 		SDL_RenderPresent(mrc);
+-		SDL_Delay(10);
+ 	}
+ 
+ 	/* make sure no input is given yet for next state */
+-	waitForInputRelease();
++	vv_let_go();
+ }
+ 
+-bool View::showInfo(const string &line, int type)
++/* Darken what is on the screen, say this, wait for a button. */
++void View::showInfo(const string &text)
+ {
+-	vector<string> text;
+-	text.push_back(line);
+-	return showInfo(text, type);
++	darkenScreen();
++	theme.fMenuNormal.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	theme.fMenuNormal.write(mw->getWidth()/2, mw->getHeight()/2, text);
++	waitForKey();
+ }
+ 
+-/* Darken current screen content and show info text.
+- * If confirm is false, wait for any key/click.
+- * If confirm is true, wait for key y/n and return true false. */
+-bool View::showInfo(const vector<string> &text, int type)
++/* Darken what is on the screen and ask. B and START: the first line. (For a moment nothing
++ * counts: he may still be pressing for the game.) */
++int View::ask(const string &title, const vector<string> &lines)
+ {
+-	Font &font = theme.fSmall;
+-	bool ret = true;
+-	uint h = text.size() * font.getLineHeight();
+-	int tx = mw->getWidth()/2;
+-	int ty = (mw->getHeight() - h)/2;
++	vector<unique_ptr<Label>> plain, chosen;
++	int cx = mw->getWidth()/2, lh = 3*theme.fMenuNormal.getLineHeight()/2, sel = 0;
++	int y = mw->getHeight()/2 - (int)lines.size()*lh/2 + lh/2, asked = 0;
++	SDL_Event ev;
+ 
+ 	darkenScreen();
+-
+-	font.setAlign(ALIGN_X_CENTER | ALIGN_Y_TOP);
+-	for (uint i = 0; i < text.size(); i++) {
+-		font.write(tx,ty,text[i]);
+-		ty += font.getLineHeight();
++	theme.fMenuFocus.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	theme.fMenuFocus.write(cx, y - 2*lh, title);
++	theme.fSmall.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
++	theme.fSmall.write(cx, mw->getHeight() - 2*lh, _("stick or cross: move the paddle    A, RB: ball to the right, fire    X, LB: to the left    RT: faster paddle"));
++	theme.fSmall.write(cx, mw->getHeight() - 5*lh/4, _("B, held: faster balls    LT: balls that lead nowhere come back    Y: on to the next level, when WARP is lit"));
++	SDL_SetRenderTarget(mrc, NULL);
++	for (auto &l : lines) {
++		plain.push_back(unique_ptr<Label>(new Label(true)));
++		plain.back()->setText(theme.fMenuNormal, l);
++		chosen.push_back(unique_ptr<Label>(new Label(true)));
++		chosen.back()->setText(theme.fMenuFocus, l);
+ 	}
+ 
+-	grabInput(0);
+-	if (type == WT_YESNO)
+-		ret = waitForConfirmation();
+-	else
+-		ret = waitForKey(type);
+-	grabInput(1);
+-	return ret;
++	vv_let_go();
++	while (1) {
++		int old = sel;
++		while (vv_poll(&ev)) {
++			if (ev.type == SDL_QUIT) {
++				quitReceived = true;
++				return 0;
++			}
++			if (ev.type != SDL_KEYDOWN || asked < 20)
++				continue;
++			switch ((int)ev.key.keysym.scancode) {
++			case SDL_SCANCODE_UP: sel = sel ? sel - 1 : lines.size() - 1; break;
++			case SDL_SCANCODE_DOWN: sel = (sel + 1) % lines.size(); break;
++			case SDL_SCANCODE_ESCAPE: case VV_START: case VV_BACK: sel = 0; /* fall through */
++			case SDL_SCANCODE_RETURN:
++				if (ev.key.repeat)
++					break;
++				mixer.play(theme.sMenuClick);
++				vv_let_go();
++				return sel;
++			}
++		}
++		if (sel != old)
++			mixer.play(theme.sMenuMotion);
++		asked++;
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
++		page.copy();
++		for (int i = 0; i < (int)lines.size(); i++)
++			(i == sel ? chosen : plain)[i]->copy(cx, y + i*lh);
++		SDL_RenderPresent(mrc);
++	}
+ }
+ 
+ /* Create particles for brick hit of type HT_REMOVE (already checked). */
+@@ -1062,7 +948,7 @@ void View::getBallViewInfo(Ball *ball, int *x, int *y, uint *type)
+ 	double px = ball->cur.x;
+ 	double py = ball->cur.y;
+ 	if (ball->attached) {
+-		px += paddle->x;
++		px += paddle->x + cgame.getPaddleRest();
+ 		py += paddle->y;
+ 	}
+ 	px = v2s(px);
+@@ -1141,11 +1027,8 @@ void View::playSounds()
+ 
+ void View::createMenus()
+ {
+-	Menu *mNewGame, *mOptions, *mAudio, *mGraphics, *mControls, *mAdv, *mEditor;
++	Menu *mNewGame, *mOptions;
+ 	const char *diffNames[] = {_("Kids"),_("Very Easy"),_("Easy"),_("Medium"),_("Hard") } ;
+-	const char *fpsLimitNames[] = {_("No Limit"),_("200 FPS"),_("100 FPS") } ;
+-	const int bufSizes[] = { 256, 512, 1024, 2048, 4096 };
+-	const int channelNums[] = { 8, 16, 32 };
+ 
+ 	/* XXX too lazy to set fonts for each and every item...
+ 	 * use static pointers instead */
+@@ -1159,23 +1042,17 @@ void View::createMenus()
+ 	rootMenu = unique_ptr<Menu>(new Menu(theme)); /* .. or is assigning a new object doing it? */
+ 	mNewGame = new Menu(theme);
+ 	mOptions = new Menu(theme);
+-	mAudio = new Menu(theme);
+-	mGraphics = new Menu(theme);
+-	graphicsMenu = mGraphics; /* needed to return after mode/theme change */
+-	mControls = new Menu(theme);
+-	mAdv = new Menu(theme);
+-	mEditor = new Menu(theme);
+-
+-	mNewGame->add(new MenuItem(_("Start Original Levels"),
+-			_("Start level set 'LBreakoutHD'."),
++
++	mNewGame->add(new MenuItem(_("Original Levels"),
++			_("The thirty levels of LBreakoutHD."),
+ 			AID_STARTORIGINAL));
+-	mNewGame->add(new MenuItem(_("Start Custom Levels"),
+-			_("Select and run a custom level set."),
++	mNewGame->add(new MenuItem(_("More Levels, Mini Games"),
++			_("Levels made by its players in twenty years, all of them mixed, or one of the six mini games by itself."),
+ 			AID_STARTCUSTOM));
+ 	mNewGame->add(new MenuItemSep());
+ 	mNewGame->add(new MenuItemList(_("Difficulty"),
+ 			_("This affects lives, paddle size and ball speed. For Kids and Easy score is reduced, for Hard a bonus is given."),
+-			AID_NONE,config.diff,diffNames,DIFF_COUNT));
++			AID_NONE,config.diff,diffNames,5));
+ 	mNewGame->add(new MenuItemSep());
+ 	mNewGame->add(new MenuItemRange(_("Players"),
+ 			_("Number and names of players. Players alternate whenever a life is lost."),
+@@ -1187,111 +1064,37 @@ void View::createMenus()
+ 	mNewGame->add(new MenuItemSep());
+ 	mNewGame->add(new MenuItemBack(rootMenu.get()));
+ 
+-	mControls->add(new MenuItemKey(_("Left"),"", config.k_left));
+-	mControls->add(new MenuItemKey(_("Right"),"",config.k_right));
+-	mControls->add(new MenuItemKey(_("Left Fire"),
+-			_("Fire balls to the left. Ignored if 'Ball Fire Angle' in 'Advanced Settings' is 'Random'."),
+-			config.k_lfire));
+-	mControls->add(new MenuItemKey(_("Right Fire"),
+-			_("Fire balls to the right. Ignored if 'Ball Fire Angle' in 'Advanced Settings' is 'Random'."),
+-			config.k_rfire));
+-	mControls->add(new MenuItemKey(_("Paddle Turbo"),
+-			_("Speed up paddle movement."),
+-			config.k_turbo));
+-	mControls->add(new MenuItemKey(_("Ball Turbo"),
+-			_("Speed up balls to limit 'Acc. Ball Speed' in 'Advanced Settings'."),
+-			config.k_maxballspeed));
+-	mControls->add(new MenuItemKey(_("Idle Return"),
+-			_("Return all idle balls (no effective brick hits for some time) to the paddle."),
+-			config.k_return));
+-	mControls->add(new MenuItemSep());
+-	mControls->add(new MenuItemRange(_("Key Speed"),
+-			_("The higher the value the faster the paddle moves by keys."),
+-			AID_ADJUSTKEYSPEED,config.i_key_speed,100,1000,50));
+-	mControls->add(new MenuItemList(_("Mouse Input"),
+-			_("'Absolute' uses absolute mouse position. No fine tuning possible and you might experience delay (if moving too far to the right you'll need to come back to the paddle position first) but it will be more accurate for slow movements.\n'Relative' allows modifying paddle speed but might get inaccurate for slow movements with high resolution and high frame rates."),
+-			AID_NONE,config.rel_motion,_("Absolute"),_("Relative")));
+-	mControls->add(new MenuItemRange(_("Motion Modifier"),
+-			_("Adjust mouse sensitivity. (relative motion only)"),
+-			AID_NONE,config.motion_mod,40,160,10));
+-	mControls->add(new MenuItemSwitch(_("Invert Motion"),
+-			_("Invert mouse motion if needed. (relative motion only)"),
+-			AID_NONE,config.invert));
+-	mControls->add(new MenuItemSep());
+-	mControls->add(new MenuItemBack(mOptions));
+-
+-	mGraphics->add(new MenuItemList(_("Theme"),
+-			_("Select theme. (not applied yet)"),
+-			AID_NONE,config.theme_id,themeNames));
+-	mGraphics->add(new MenuItemList(_("Mode"),
+-			_("Select mode. (not applied yet)"),
+-			AID_NONE,config.mode,modeNames));
+-	mGraphics->add(new MenuItemList(_("Antialiasing"),
+-			_("'Auto' means no antialiasing for old LBreakout2 low resolution themes as this might cause (slight) graphical errors. 'Always' means to use it even for low resolution themes."),
+-			AID_NONE,config.antialiasing,_("Auto"),_("Always")));
+-	mGraphics->add(new MenuItem(_("Apply Theme&Mode"),
+-			_("Apply the above settings."),AID_APPLYTHEMEMODE));
+-	mGraphics->add(new MenuItemSep());
+-	mGraphics->add(new MenuItemList(_("Frame Limit"),
+-			_("Maximum number of frames per second.\nBe careful: The higher the limit the more insensitive your mouse might become to slow movements (because relative motion is used and program cycles are shorter).\n200 FPS should be a good value."),
+-			AID_NONE,config.fps,fpsLimitNames,3));
+-	mGraphics->add(new MenuItemSep());
+-	mGraphics->add(new MenuItemBack(mOptions));
+-
+-	mAudio->add(new MenuItemSwitch(_("Sound"),"",AID_SOUND,config.sound));
+-	mAudio->add(new MenuItemRange(_("Volume"),"",AID_VOLUME,config.volume,0,100,10));
+-	mAudio->add(new MenuItemSwitch(_("Speech"),"",AID_NONE,config.speech));
+-	mAudio->add(new MenuItemSep());
+-	mAudio->add(new MenuItemIntList(_("Buffer Size"),
+-			_("Reduce buffer size if you experience sound delays. Might have more CPU impact though. (not applied yet)"),
+-			config.audio_buffer_size,bufSizes,5));
+-	mAudio->add(new MenuItemIntList(_("Channels"),
+-			_("More channels gives more sound variety, less channels less (not applied yet)"),config.channels,
+-			channelNums,3));
+-	mAudio->add(new MenuItem(_("Apply Size&Channels"),
+-			_("Apply above settings"),AID_APPLYAUDIO));
+-	mAudio->add(new MenuItemSep());
+-	mAudio->add(new MenuItemBack(mOptions));
+-
+-	mOptions->add(new MenuItemSub(_("Controls"),mControls));
+-	mOptions->add(new MenuItemSub(_("Graphics"),mGraphics));
+-	mOptions->add(new MenuItemSub(_("Audio"),mAudio));
+-	mOptions->add(new MenuItemSub(_("Advanced"),mAdv));
++	mOptions->add(new MenuItemSwitch(_("Sound"),"",AID_SOUND,config.sound));
++	mOptions->add(new MenuItemRange(_("Volume"),"",AID_VOLUME,config.volume,0,100,10));
++	mOptions->add(new MenuItemSwitch(_("Speech"),_("A voice that praises you at the end of a level."),AID_NONE,config.speech));
+ 	mOptions->add(new MenuItemSep());
+-	mOptions->add(new MenuItemBack(rootMenu.get()));
+-
+-	mAdv->add(new MenuItemList(_("Paddle Style"),
+-			_("Use 'Convex' for casual play: The paddle is treated as convex allowing easy aiming.\nUse 'Normal' for regular behaviour. You will have to aim by using the side hemispheres or giving balls momentum by moving at the right moment when they hit the flat part. Only for experienced players."),
++	mOptions->add(new MenuItemRange(_("Paddle Speed"),
++			_("How fast the stick and the cross move the paddle."),
++			AID_ADJUSTKEYSPEED,config.i_key_speed,100,1000,50));
++	mOptions->add(new MenuItemList(_("Paddle Style"),
++			_("'Convex': the paddle is treated as if it were round, which makes it easy to aim.\n'Normal': aim with the round ends, or by moving at the moment when a ball hits the flat part. Only for experienced players."),
+ 			AID_NONE,config.convex,_("Normal"),_("Convex")));
+-	mAdv->add(new MenuItemList(_("Ball Layer"),
+-			_("'Below Extras' is the normal layer. It might get hard with many extras and effects though, so change to 'Above Extras' to have balls always on top of everything (looks weird but helps to keep an eye on them)."),
++	mOptions->add(new MenuItemList(_("Balls Go Off"),
++			_("'Left/Right': with A to the right and with X to the left.\n'Anywhere': whichever button it is, nobody knows where to."),
++			AID_NONE,config.random_angle,_("Left/Right"),_("Anywhere")));
++	mOptions->add(new MenuItemList(_("Ball Layer"),
++			_("'Below Extras' is the normal layer. It might get hard with many extras and effects though: 'Above Extras' has the balls always on top of everything."),
+ 			AID_NONE,config.ball_level,_("Below Extras"),_("Above Extras")));
+-	mAdv->add(new MenuItemList(_("Ball Fire Angle"),
+-			_("Either 50 degrees to the left/right or random no matter what fire key has been pressed."),
+-			AID_NONE,config.random_angle,"50",_("Random")));
+-	mAdv->add(new MenuItemList(_("Ball Turbo"),
+-			_("'Auto' will automatically speed up your balls (the farther away from the paddle the more).\n'Manually' puts them to maximum speed while key is pressed (default key is c)."),
+-			AID_NONE,config.ball_auto_turbo,_("Manually"),_("Auto")));
+-	mAdv->add(new MenuItemList(_("Return Balls"),
+-			_("'Auto' returns all idle balls (no effective brick hits) after 10 seconds to the paddle.\n'Manually' requires you to press a key (default key is Backspace).\n'Auto' is more convenient but 'Manually' might be required for (badly designed) levels where balls need to bounce around a lot."),
+-			AID_NONE,config.return_on_click,_("Auto"),_("Manually")));
+-	mAdv->add(new MenuItemRange(_("Warp Limit"),
+-			_("If this percentage of bricks is destroyed you can warp to the next level (no penalties) by pressing 'w'. A small icon at the lower right hand side is shown when warp is ready."),
+-			AID_NONE,config.rel_warp_limit,0,100,10));
+-	mAdv->add(new MenuItemRange(_("Acc. Ball Speed"),
+-			_("Maximum speed of accelerated balls."),
++	mOptions->add(new MenuItemList(_("Ball Turbo"),
++			_("'By hand': the balls are at their fastest while B is held.\n'By itself': the farther away from the paddle they are, the faster they go."),
++			AID_NONE,config.ball_auto_turbo,_("By hand"),_("By itself")));
++	mOptions->add(new MenuItemRange(_("Fastest Balls"),
++			_("How fast a ball with turbo is."),
+ 			AID_MAXBALLSPEEDCHANGED,config.maxballspeed_int1000,700,1200,50));
+-	mAdv->add(new MenuItemSwitch(_("Bonus Levels"),_("Add bonus levels with a mini game every 4 regular levels. Game over will end the mini game without loosing a life."),AID_NONE,config.add_bonus_levels));
+-	mAdv->add(new MenuItemSep());
+-	mAdv->add(new MenuItemBack(mOptions));
+-
+-	mEditor->add(new MenuItemEdit(_("Create New Set"),
+-			config.edit_setname, AID_EDITNEWSET, true));
+-	mEditor->add(new MenuItem(_("Edit Existing Set"),
+-			_("Edit an existing levelset."),
+-			AID_EDITCUSTOM));
+-	mEditor->add(new MenuItemSep());
+-	mEditor->add(new MenuItemBack(rootMenu.get()));
++	mOptions->add(new MenuItemList(_("Return Balls"),
++			_("'By itself': balls that hit nothing for ten seconds come back to the paddle.\n'By hand': they come back when LT is pressed. Some levels need balls that bounce around for long."),
++			AID_NONE,config.return_on_click,_("By itself"),_("By hand")));
++	mOptions->add(new MenuItemRange(_("Warp Limit"),
++			_("When so many percent of the bricks are gone, a small sign lights up at the lower right: Y then goes on to the next level, at no cost."),
++			AID_NONE,config.rel_warp_limit,0,100,10));
++	mOptions->add(new MenuItemSwitch(_("Bonus Levels"),_("A mini game after every four levels. Who loses it loses no life."),AID_NONE,config.add_bonus_levels));
++	mOptions->add(new MenuItemSep());
++	mOptions->add(new MenuItemBack(rootMenu.get()));
+ 
+ 	rootMenu->add(new MenuItemSub(_("New Game"), mNewGame));
+ 	resumeMenuItem = new MenuItem(_("Resume Game"), "", AID_RESUME);
+@@ -1301,119 +1104,46 @@ void View::createMenus()
+ 	rootMenu->add(new MenuItemSub(_("Settings"), mOptions));
+ 	rootMenu->add(new MenuItem(_("Help"), "", AID_HELP));
+ 	rootMenu->add(new MenuItemSep());
+-	rootMenu->add(new MenuItemSub(_("Editor"), mEditor));
+-	rootMenu->add(new MenuItemSep());
+ 	rootMenu->add(new MenuItem(_("Quit"), "", AID_QUIT));
+ 
+ 	rootMenu->adjust();
+ }
+ 
+-/** Handle click on either create new set or edit existing set.
+- * Run editor and create test game if single level is to be tested.
+- * Since editor would need the view to run the game (not sure if a
+- * second view would be ok because of the shared SDL window?), we
+- * shortly leave the editor and run the test game from inside the view.
+- * Messy solution, I know, but that's just how we roll...
+- */
+-void View::handleEditor(int type)
+-{
+-	string fname;
+-
+-	/* get file name from menu or select dialog */
+-	if (type == AID_EDITNEWSET)
+-		fname = config.edit_setname;
+-	else {
+-		darkenScreen();
+-		selectDlg.init(SDT_CUSTOMONLY);
+-		if (selectDlg.run())
+-			fname = selectDlg.get();
+-		else {
+-			if (selectDlg.quitRcvd())
+-				quitReceived = true;
+-			return;
+-		}
+-	}
+-
+-	/* run editor */
+-	while (1) {
+-		editor.run(fname);
+-		if (editor.quitRcvd()) {
+-			quitReceived = true;
+-			return;
+-		}
+-		/* test level? */
+-		if (editor.testRequested()) {
+-			if (cgame.initTestlevel(editor.getCurrentLevel()->title,
+-					editor.getCurrentLevel()->author,
+-					editor.getCurrentLevel()->bricks,
+-					editor.getCurrentLevel()->extras) == 0) {
+-				dim();
+-				run();
+-			}
+-		} else
+-			break; /* editor normally exited */
+-	}
+-}
+-
+ void View::runMenu()
+ {
+ 	SDL_Event ev;
+ 	Ticks ticks;
+ 	MenuItemSub *subItem;
+-	MenuItemBack *backItem;
+-	bool changingKey = false, newEvent = false, changedKey = false;
+ 	int aid = AID_NONE;
+ 
+ 	curMenu = rootMenu.get();
+ 	curMenu->resetSelection();
+-	renderMenu();
++	vv_scene = [this] { renderMenu(); };
++	vv_let_go();
+ 
+ 	while (!quitReceived) {
+-		/* handle events */
+-		newEvent = false;
+-		if (SDL_PollEvent(&ev)) {
+-			newEvent = true;
+-			changedKey = false;
++		while (!quitReceived && vv_poll(&ev)) {
+ 			if (ev.type == SDL_QUIT)
+ 				quitReceived = true;
+-			if (changingKey && ev.type == SDL_KEYDOWN) {
+-				MenuItemKey *keyItem = dynamic_cast<MenuItemKey*>
+-							(curMenu->getCurItem());
+-				switch (ev.key.keysym.scancode) {
+-				case SDL_SCANCODE_P:
+-					break;
+-				case SDL_SCANCODE_ESCAPE:
+-					keyItem->cancelChange();
+-					changingKey = false;
+-					break;
+-				default:
+-					keyItem->setKey(ev.key.keysym.scancode);
+-					changingKey = false;
+-					changedKey = true;
+-					break;
+-				}
+-			} else if (ev.type == SDL_KEYDOWN &&
+-					(ev.key.keysym.scancode == SDL_SCANCODE_ESCAPE ||
+-					ev.key.keysym.scancode == SDL_SCANCODE_BACKSPACE)) {
+-				Menu *lm = curMenu->getLastMenu();
+-				if (lm)
++			if (ev.type != SDL_KEYDOWN)
++				continue;
++			int k = ev.key.keysym.scancode;
++			if (k == VV_START)
++				ev.key.keysym.scancode = SDL_SCANCODE_RETURN;
++			if (k == SDL_SCANCODE_ESCAPE || k == SDL_SCANCODE_BACKSPACE || k == VV_BACK) {
++				if (Menu *lm = curMenu->getLastMenu()) {
+ 					curMenu = lm;
++					curMenu->resetSelection(true);
++					mixer.play(theme.sMenuClick);
++					config.save();
++				}
++				continue;
+ 			}
+-
+-		}
+-
+-		/* update current menu */
+-		curMenu->update(ticks.get());
+-
+-		/* handle events in items */
+-		if (newEvent && !changingKey && !changedKey &&
+-					(aid = curMenu->handleEvent(ev))) {
+-			if (aid != AID_FOCUSCHANGED)
+-				mixer.play(theme.sMenuClick);
++			aid = curMenu->handleEvent(ev);
++			if (aid == AID_NONE)
++				continue;
++			mixer.play(aid == AID_FOCUSCHANGED ? theme.sMenuMotion : theme.sMenuClick);
+ 			switch (aid) {
+-			case AID_FOCUSCHANGED:
+-				mixer.play(theme.sMenuMotion);
+-				break;
+ 			case AID_QUIT:
+ 				quitReceived = true;
+ 				break;
+@@ -1422,19 +1152,12 @@ void View::runMenu()
+ 				if (subItem) { /* should never fail */
+ 					curMenu = subItem->getSubMenu();
+ 					curMenu->resetSelection();
+-				} else
+-					_logerr("Oops, submenu not found...\n");
++				}
+ 				break;
+ 			case AID_LEAVEMENU:
+-				backItem = dynamic_cast<MenuItemBack*>(curMenu->getCurItem());
+-				if (backItem) { /* should never fail */
+-					curMenu = backItem->getLastMenu();
+-					curMenu->resetSelection();
+-				} else
+-					_logerr("Oops, last menu not found...\n");
+-				break;
+-			case AID_CHANGEKEY:
+-				changingKey = true;
++				curMenu = curMenu->getLastMenu();
++				curMenu->resetSelection(true);
++				config.save();
+ 				break;
+ 			case AID_ADJUSTKEYSPEED:
+ 				config.key_speed = 0.001 * config.i_key_speed;
+@@ -1445,111 +1168,73 @@ void View::runMenu()
+ 			case AID_VOLUME:
+ 				mixer.setVolume(config.volume);
+ 				break;
+-			case AID_APPLYAUDIO:
+-				mixer.close();
+-				mixer.open(config.channels, config.audio_buffer_size);
+-				break;
+-			case AID_APPLYTHEMEMODE:
+-				/* XXX workaround for SDL bug: clear event
+-				 * loop otherwise left mouse button event is
+-				 * screwed for the first click*/
+-				waitForInputRelease();
+-				init(themeNames[config.theme_id],
+-					MainWindow::getModeResolution(config.mode));
+-				curMenu = graphicsMenu;
+-				curMenu->resetSelection();
+-				break;
+ 			case AID_RESUME:
+-				if (resumeGame()) {
+-					dim();
+-					run();
+-					ticks.reset();
+-				}
++				if (resumeGame())
++					play();
+ 				break;
+ 			case AID_STARTORIGINAL:
+-				cgame.init("LBreakoutHD");
+-				dim();
+-				run();
+-				ticks.reset();
++				if (cgame.init("LBreakoutHD") == 0)
++					play();
+ 				break;
+ 			case AID_STARTCUSTOM:
+ 				darkenScreen();
++				SDL_SetRenderTarget(mrc, NULL);
+ 				selectDlg.init();
+-				if (selectDlg.run()) {
++				if (selectDlg.run(page)) {
+ 					/* if FREAKOUT is started again change
+ 					 * seed to get different order of levels */
+ 					if (selectDlg.get() == TOURNAMENT)
+-						config.freakout_seed = rand();
+-					cgame.init(selectDlg.get());
+-					dim();
+-					run();
+-					ticks.reset();
++						config.freakout_seed = vv_chance() % 1000000 + 1;
++					if (cgame.init(selectDlg.get()) == 0)
++						play();
+ 				} else if (selectDlg.quitRcvd())
+ 					quitReceived = true;
++				vv_let_go();
+ 				break;
+ 			case AID_MAXBALLSPEEDCHANGED:
+ 				config.maxballspeed_float = (float)config.maxballspeed_int1000 / 1000;
+ 				break;
+ 			case AID_HELP:
+ 				showHelp();
+-				ticks.reset();
+-				break;
+-			case AID_EDITNEWSET:
+-			case AID_EDITCUSTOM:
+-				handleEditor(aid);
+-				dim();
+-				ticks.reset();
+ 				break;
+ 			}
+ 		}
+ 
+-		/* render */
++		curMenu->update(ticks.get());
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
+ 		renderMenu();
+ 		SDL_RenderPresent(mrc);
+-		if (config.fps)
+-			SDL_Delay(10);
+-		SDL_FlushEvent(SDL_MOUSEMOTION); /* prevent event loop from dying */
+ 	}
+-	dim();
++	config.save();
++}
+ 
+-	/* clear events for menu loop */
+-	waitForInputRelease();
++/* From the menu into a game, and back to it */
++void View::play()
++{
++	config.save();
++	dim();
++	run();
++	curMenu = rootMenu.get();
++	curMenu->resetSelection();
++	vv_let_go();
+ }
+ 
+ void View::renderMenu()
+ {
+ 	theme.menuBackground.copy();
+-	lblCredits1.copy(mw->getWidth()-2,mw->getHeight(),
++	lblCredits1.copy(mw->getWidth()-brickScreenWidth/2,mw->getHeight()-brickScreenHeight/2,
+ 				ALIGN_X_RIGHT | ALIGN_Y_BOTTOM);
+-	lblCredits2.copy(mw->getWidth()-2,mw->getHeight() - theme.fSmall.getLineHeight(),
++	lblCredits2.copy(mw->getWidth()-brickScreenWidth/2,mw->getHeight()-brickScreenHeight/2 - theme.fSmall.getLineHeight(),
+ 				ALIGN_X_RIGHT | ALIGN_Y_BOTTOM);
+ 	curMenu->render();
+ }
+ 
+-void View::grabInput(int grab)
+-{
+-	if (grab) {
+-		SDL_ShowCursor(0);
+-		SDL_SetWindowGrab(mw->mw, SDL_TRUE );
+-		if (config.rel_motion) {
+-			SDL_SetHintWithPriority(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "1", SDL_HINT_OVERRIDE);
+-			SDL_SetRelativeMouseMode(SDL_TRUE);
+-			SDL_GetRelativeMouseState(0,0);
+-		}
+-	} else {
+-		SDL_ShowCursor(1);
+-		SDL_SetWindowGrab(mw->mw, SDL_FALSE );
+-		if (config.rel_motion) {
+-			SDL_SetHintWithPriority(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "0", SDL_HINT_OVERRIDE);
+-			SDL_SetRelativeMouseMode(SDL_FALSE);
+-		}
+-	}
+-}
+ 
+ void View::saveGame()
+ {
+ 	vector<unique_ptr<ClientPlayer>> &players = cgame.getPlayers();
+-	ofstream ofs(saveFileName);
++	ofstream ofs(saveFileName + ".new");
+ 	if (!ofs.is_open()) {
+ 		_logerr("Could not open file %s\n",saveFileName.c_str());
+ 		return;
+@@ -1557,6 +1242,8 @@ void View::saveGame()
+ 
+ 	ofs << "levelset=" << cgame.getLevelsetName() << "\n";
+ 	ofs << "difficulty=" << config.diff << "\n";
++	ofs << "bonuslevels=" << config.add_bonus_levels << "\n";
++	ofs << "seed=" << config.freakout_seed << "\n";
+ 	ofs << "curplayer=" << cgame.getCurrentPlayerId() << "\n";
+ 	ofs << "players=" << players.size() << "\n";
+ 	for (uint i = 0; i < players.size(); i++) {
+@@ -1569,7 +1256,8 @@ void View::saveGame()
+ 	}
+ 
+ 	ofs.close();
+-	_loginfo("Game saved to %s\n",saveFileName.c_str());
++	if (ofs)
++		vv_kept(saveFileName);
+ }
+ 
+ /* Load game settings and init game, return 1 if successful, 0 otherwise */
+@@ -1588,21 +1276,29 @@ int View::resumeGame()
+ 		return 0;
+ 	}
+ 	fp.get("difficulty",config.diff);
++	if (config.diff < 0 || config.diff > 4)
++		config.diff = 2;
++	/* (which level is which hangs on these two) */
++	fp.get("bonuslevels",config.add_bonus_levels);
++	fp.get("seed",config.freakout_seed);
+ 	if (!fp.get("players",config.player_count)) {
+ 		_logerr("Save game corrupted, no player count\n");
+ 		return 0;
+ 	}
++	if (config.player_count < 1 || config.player_count > MAX_PLAYERS)
++		return 0;
+ 	for (int i = 0; i < config.player_count; i++)
+ 		fp.get(string("player") + to_string(i) + ".name",config.player_names[i]);
+ 
+ 	/* initialize game to level of current player */
+ 	uint pid = 0;
+ 	fp.get("curplayer",pid);
+-	if (pid >= MAX_PLAYERS)
++	if (pid >= (uint)config.player_count)
+ 		pid = 0;
+ 	uint levid = 0;
+ 	fp.get(string("player") + to_string(pid) + ".level",levid);
+-	cgame.init(setname,levid);
++	if (cgame.init(setname,levid) != 0)
++		return 0;
+ 
+ 	/* adjust players */
+ 	for (int i = 0; i < config.player_count; i++) {
+@@ -1622,58 +1318,48 @@ int View::resumeGame()
+ void View::showFinalHiscores()
+ {
+ 	int x, y, w, h;
+-	imgBackground.copy();
+-	darkenScreen();
++	darkenScreen(24);
+ 	w = theme.fNormal.getCharWidth('M')*20;
+ 	h = mw->getHeight()/2;
+ 	x = (mw->getWidth() - w)/2;
+ 	y = h/2;
+ 	renderHiscore(theme.fNormal, theme.fNormal, x,y,w,h,true);
+ 
+-	waitForKey(WT_ANYKEY);
++	waitForKey();
+ }
+ 
+-/* Wait for any or pause key.
+- * The render target must not have been presented yet otherwise we get
+- * the wrong buffer content for createFromScreen(). */
+-int View::waitForKey(int type)
++/* The page is there: show it until a button is pressed. */
++void View::waitForKey()
+ {
+ 	SDL_Event ev;
+-	bool ret = true;
++	int shown = 0;
+ 	bool leave = false;
+-	Image sshot;
+-
+-	sshot.createFromScreen();
+-	SDL_RenderPresent(mrc);
+ 
+-	SDL_PumpEvents();
+-	SDL_FlushEvents(SDL_FIRSTEVENT,SDL_LASTEVENT);
++	SDL_SetRenderTarget(mrc, NULL);
++	vv_let_go();
+ 	while (!leave) {
+-		/* handle events */
+-		if (SDL_PollEvent(&ev)) {
++		while (vv_poll(&ev)) {
+ 			if (ev.type == SDL_QUIT)
+ 				quitReceived = leave = true;
+-			else if (ev.type == SDL_KEYUP) {
+-				if (type == WT_ANYKEY || (type == WT_PAUSE &&
+-						ev.key.keysym.scancode == SDL_SCANCODE_P))
+-					leave = true;
+-			} else if (ev.type == SDL_MOUSEBUTTONUP && type == WT_ANYKEY)
++			else if (ev.type == SDL_KEYDOWN && !ev.key.repeat && shown > 20 &&
++					(ev.key.keysym.scancode < SDL_SCANCODE_RIGHT || ev.key.keysym.scancode > SDL_SCANCODE_UP))
+ 				leave = true;
+ 		}
+-
+-		SDL_Delay(20);
+-		sshot.copy();
++		shown++;
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
++		page.copy();
+ 		SDL_RenderPresent(mrc);
+-		SDL_FlushEvent(SDL_MOUSEMOTION);
+ 	}
+-	SDL_FlushEvents(SDL_FIRSTEVENT,SDL_LASTEVENT);
+-	return ret;
++	vv_let_go();
+ }
+ 
++/* A page begins: what is on the screen, darkened. What is written next goes onto it, until the target is set back. */
+ void View::darkenScreen(int alpha)
+ {
+ 	Image img;
+ 	img.createFromScreen();
++	SDL_SetRenderTarget(mrc, page.getTex());
+ 	SDL_SetRenderDrawColor(mrc,0,0,0,255);
+ 	SDL_RenderClear(mrc);
+ 	img.setAlpha(alpha);
+@@ -1684,6 +1370,8 @@ void View::initTitleLabel()
+ {
+ 	string n, a;
+ 	cgame.getCurrentLevelNameAndAuthor(n, a);
++	if (cgame.getPlayers().size() > 1)
++		n = cgame.getCurrentPlayer()->getName() + ": " + n;
+ 	lblTitle.setText(theme.fNormal, n);
+ 	lblTitleCounter.init(SCT_ONCE, 0, 5, 1000);
+ }
+@@ -1726,19 +1414,20 @@ void View::updateResumeGameTooltip()
+ 	/* XXX multiple locations... */
+ 	const char *diffNames[] = {_("Kids"),_("Very Easy"),_("Easy"),_("Medium"),_("Hard") } ;
+ 	string text, str;
+-	uint diff, pnum;
++	uint diff = 0, pnum = 0;
+ 	FileParser fp(saveFileName);
+ 	fp.get("levelset",text);
++	text = vv_name(text);
+ 	fp.get("difficulty",diff);
+ 	fp.get("players",pnum);
+ 	text += " - ";
+-	if (diff < DIFF_COUNT)
++	if (diff < 5)
+ 		text += diffNames[diff];
+ 	text += " - ";
+ 	text += to_string(pnum);
+-	text += _(" player(s)\n");
++	text += pnum == 1 ? _(" player\n") : _(" players\n");
+ 
+-	for (uint i = 0; i < pnum; i++) {
++	for (uint i = 0; i < pnum && i < MAX_PLAYERS; i++) {
+ 		string prefix = string("player") + to_string(i) + ".";
+ 		string name;
+ 		uint level = 0, lives = 3;
+@@ -1766,23 +1455,19 @@ void View::renderExtraHelp(GridImage &img, uint gx, uint gy, const string &str,
+ void View::showHelp()
+ {
+ 	string helpText = _(
+-		"You can control your paddle either with the mouse or keyboard. "
+-		"Destroying bricks will release extras sometimes. Some are good, "
+-		"some are bad and some may be good or bad. "
+-		"Some of the bricks take more than one shot, regenerate over time, explode or grow new bricks "
+-		"(see README for more details). "
+-		"Balls will get faster (until life is lost) and the difficulty setting will influence "
+-		"number of lives, ball speed, paddle size and score.\n\n"
+-		"While playing you can press\n"
+-		"  - ESC to leave the game (you'll have to confirm)\n"
+-		"  - w to warp to next level (if enough bricks were destroyed)\n"
+-		"  - p to pause/unpause the game\n"
+-		"  - d to destroy a brick (workaround for bad level design)\n\n"
+-		"If you leave a game, you can resume it later (no hiscores entry yet).\n\n"
+-		"If you lose all lives, you can buy a continue (score set to 0, initial number of lives restored). "
+-		"If you don't buy a continue, the game is over (hiscores entry is checked) and can no longer be resumed. "
+-		"\n\nEnjoy the game!\n"
+-		"          Michael Speck"
++		"Keep the balls in play and clear away the bricks. Some of them let something fall: "
++		"catch what is good, let go what is bad. Some take more than one hit, come back after a while, blow up or grow new ones. "
++		"The balls get faster until a life is lost. How hard it is sets the lives, the speed, the paddle's size and the points.\n\n"
++		"  - stick or cross: move the paddle; RT with it: faster\n"
++		"  - A or RB: let the ball go to the right, fire a weapon\n"
++		"  - X or LB: the same to the left\n"
++		"  - B, held: the balls at their fastest\n"
++		"  - LT: balls that lead nowhere come back to the paddle\n"
++		"  - Y: on to the next level, when the sign WARP is lit\n"
++		"  - START: halt; begin again, take a brick out, or leave\n\n"
++		"A game that is left can be gone on with later. With two to four players, one plays until a life is lost; "
++		"with a pad for each, everybody has their own.\n\n"
++		"Who has lost all lives may buy new ones for all the points, and goes on with the level."
+ 		);
+ 
+ 	int x = brickScreenWidth, y = brickScreenHeight;
+@@ -1847,90 +1532,60 @@ void View::showHelp()
+ 	renderExtraHelp(theme.bricks, 18, 0, _("Explosive Brick"), x, y);
+ 	renderExtraHelp(theme.bricks, 19, 0, _("Growing Brick"), x2, y);
+ 
+-	waitForInputRelease();
+-	waitForKey(WT_ANYKEY);
++	waitForKey();
+ }
+ 
+-void View::runBrickDestroyDlg()
++/* A brick that no ball reaches: it is chosen with the stick or the cross. True if one goes. */
++bool View::runBrickDestroyDlg()
+ {
+ 	SDL_Event ev;
+-	bool leave = false;
+-	int selx = -1, sely = -1;
+-	int texty = (EDITHEIGHT+2)*brickScreenHeight;
+-
+-	imgBackground.copy();
+-	darkenScreen(64);
+-	imgBricks.setAlpha(128);
+-	imgBricks.copy(imgBricksX,imgBricksY);
+-	imgBricks.clearAlpha();
+-	theme.fNormal.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-	theme.fNormal.write(imgBricksX+imgBricks.getWidth()/2, texty,
+-				_("Plane of Inner Stability"));
+-	texty += theme.fNormal.getLineHeight();
+-	theme.fSmall.setAlign(ALIGN_X_CENTER | ALIGN_Y_CENTER);
+-	theme.fSmall.write(imgBricksX+imgBricks.getWidth()/2, texty,
+-				_("Left-click on any brick to destroy it (costs 10% score)."));
+-	texty += theme.fSmall.getLineHeight();
+-	theme.fSmall.write(imgBricksX+imgBricks.getWidth()/2, texty,
+-				_("Press any key to cancel selection."));
+-	SDL_RenderPresent(mrc);
+-
+-	grabInput(0);
+-	waitForInputRelease();
+-	while (!leave) {
+-		/* handle events */
+-		if (SDL_WaitEvent(&ev)) {
+-			if (ev.type == SDL_QUIT)
+-				quitReceived = leave = true;
+-			if (ev.type == SDL_KEYUP)
+-				leave = true;
+-			if (ev.type == SDL_MOUSEBUTTONUP && ev.button.button == SDL_BUTTON_LEFT) {
+-				selx = ev.button.x / brickScreenWidth;
+-				sely = ev.button.y / brickScreenHeight;
+-				if (!cgame.destroyBrick(selx,sely))
+-					selx = sely = -1; /* no brick found */
+-				else
+-					leave = 1;
++	int x = 0, y = 0;
++	Label help(true);
++
++	for (int j = 1; j <= EDITHEIGHT && !x; j++)
++		for (int i = 1; i <= EDITWIDTH && !x; i++)
++			if (cgame.isBrickAtPosition(i,j)) {
++				x = i;
++				y = j;
+ 			}
+-		}
+-		SDL_FlushEvent(SDL_MOUSEMOTION);
+-	}
++	if (!x)
++		return false;
++	help.setText(theme.fSmall, _("Which brick is to go?    A: this one    B: none"));
+ 
+-	grabInput(1);
+-	waitForInputRelease();
+-}
+-
+-/* wait up to 1s for release of all buttons and keys.
+- * Clear SDL event loop afterwards.
+- */
+-void View::waitForInputRelease()
+-{
+-	SDL_Event ev;
+-	bool leave = false;
+-	int timeout = 500, numkeys;
+-	Ticks ticks;
+-
+-	SDL_PumpEvents();
+-	SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+-	while (!leave) {
+-		if (SDL_PollEvent(&ev) && ev.type == SDL_QUIT)
+-			quitReceived = leave = true;
+-		leave = true;
+-		if (SDL_GetMouseState(NULL, NULL))
+-			leave = false;
+-		const Uint8 *keystate = SDL_GetKeyboardState(&numkeys);
+-		for (int i = 0; i < numkeys; i++)
+-			if (keystate[i]) {
+-				leave = false;
++	vv_let_go();
++	while (1) {
++		while (vv_poll(&ev)) {
++			if (ev.type == SDL_QUIT) {
++				quitReceived = true;
++				return false;
++			}
++			if (ev.type != SDL_KEYDOWN)
++				continue;
++			switch ((int)ev.key.keysym.scancode) {
++			case SDL_SCANCODE_UP: y = y > 1 ? y - 1 : EDITHEIGHT; break;
++			case SDL_SCANCODE_DOWN: y = y < EDITHEIGHT ? y + 1 : 1; break;
++			case SDL_SCANCODE_LEFT: x = x > 1 ? x - 1 : EDITWIDTH; break;
++			case SDL_SCANCODE_RIGHT: x = x < EDITWIDTH ? x + 1 : 1; break;
++			case SDL_SCANCODE_ESCAPE: case VV_START: case VV_BACK:
++				return false;
++			case SDL_SCANCODE_RETURN:
++				if (cgame.destroyBrick(x,y))
++					return true;
+ 				break;
+ 			}
+-		timeout -= ticks.get();
+-		if (timeout <= 0)
+-			leave = true;
+-		SDL_Delay(10);
++		}
++		SDL_SetRenderDrawColor(mrc,0,0,0,255);
++		SDL_RenderClear(mrc);
++		render();
++		int bw = brickScreenWidth, bh = brickScreenHeight, t = bh/8 + 1;
++		for (int i = 0; i < t; i++) {
++			SDL_Rect r = {x*bw - i, y*bh - i, bw + 2*i, bh + 2*i};
++			SDL_SetRenderDrawColor(mrc,255,220,0,255);
++			SDL_RenderDrawRect(mrc, &r);
++		}
++		help.copy((MAPWIDTH/2)*bw, 21*bh);
++		SDL_RenderPresent(mrc);
+ 	}
+-	SDL_PumpEvents();
+-	SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+ }
+ 
+ void View::getNewShinePosition()
+diff --git a/src/view.h b/src/view.h
+index d601608..285905a 100644
+--- a/src/view.h
++++ b/src/view.h
+@@ -42,16 +42,17 @@ class View {
+ 	Theme theme;
+ 	Mixer mixer;
+ 	MainWindow *mw;
+-	SDL_Rect viewport; /* used if width not 0 */
+-	Gamepad gamepad;
+-	Editor editor;
++	Image page; /* what lies over the game or the menu: a question, the help, the points */
++	Image imgLast; /* a level as it was when it was over */
++	bool lastKept = false;
++	int attached = 0; /* how long a ball has been waiting on the paddle */
++	Label lblHint;
+ 
+ 	/* menu */
+ 	unique_ptr<Menu> rootMenu;
+-	Menu *curMenu, *graphicsMenu;
++	Menu *curMenu;
+ 	MenuItem *resumeMenuItem;
+ 	vector<string> themeNames;
+-	vector<string> modeNames;
+ 	string saveFileName;
+ 	SelectDialog selectDlg;
+ 	Label lblCredits1, lblCredits2;
+@@ -86,9 +87,6 @@ class View {
+ 	bool showWarpIcon;
+ 	int warpIconX, warpIconY;
+ 	list<unique_ptr<Sprite>> sprites;
+-	/* stats */
+-	Uint32 fpsCycles, fpsStart;
+-	double fps;
+ 
+ 	int v2s(int i) { return i * scaleFactor / 100; }
+ 	int s2v(int i) { return i * 100 / scaleFactor; }
+@@ -102,31 +100,30 @@ class View {
+ 	void renderActiveExtra(int id, int ms, int x, int y);
+ 	void renderBalls(bool shadow = false);
+ 	void dim();
+-	bool showInfo(const string &line, int type=WT_ANYKEY);
+-	bool showInfo(const vector<string> &text, int type=WT_ANYKEY);
++	void showInfo(const string &text);
++	int ask(const string &title, const vector<string> &lines);
++	int halt();
++	void play();
+ 	void showHelp();
+ 	void createParticles(BrickHit *hit);
+ 	void createSprites();
+ 	void getBallViewInfo(Ball *ball, int *x, int *y, uint *type);
+ 	void playSounds();
+ 	void createMenus();
+-	void grabInput(int grab);
+ 	void saveGame();
+ 	int resumeGame();
+ 	void showFinalHiscores();
+-	int waitForKey(int type);
++	void waitForKey();
+ 	void darkenScreen(int alpha = 32);
+ 	void initTitleLabel();
+ 	void updateResumeGameTooltip();
+ 	void renderExtraHelp(GridImage &img, uint gx, uint gy, const string &str, int x, int y);
+-	void runBrickDestroyDlg();
+-	void waitForInputRelease();
++	bool runBrickDestroyDlg();
+ 	void getNewShinePosition();
+-	void handleEditor(int type);
+ public:
+ 	View(Config &cfg, ClientGame &_cg);
+ 	~View();
+-	void init(string t, uint r);
++	void init(string t);
+ 	void run();
+ 	void render();
+ 	void runMenu();
