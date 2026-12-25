@@ -40,6 +40,8 @@ def maelstrom():      # (its name out of its own data over a sky set with its ow
     L = MAEL; n = src('src/Data/Images/Maelstrom_Titles#129.png'); n = n.crop(n.getchannel('A').getbbox()); n = n.resize((n.width * 4, n.height * 4), Image.LANCZOS); a = sky(.4, *L); b = Image.new('RGB', (1280, 720)); b.paste(n, ((1280 - n.width) // 2, 74), n); a = ImageChops.lighter(a, b); w = sky(1, *L); return a, w, w.crop((440, 160, 840, 560))
 def nanosaur(): m = shot('menu'); return cut(shot('title'), 200, 60, 1500), cut(m, 60, 0, 1830), cut(m, 560, 260, 540, 540)
 def otto(): t = shot('again'); return cut(t, 235, 0, 1640), cut(shot('land'), 0, 0, 1920), cut(t, 766, 385, 540, 540)
+def pandora():      # (two moments its maker chose, dev/screenshots; its name from the title)
+    P = 'src/dev/screenshots/v0.%s.png'; t = shot('title').crop((360, 25, 1690, 210)); t = t.point(lambda v: max(0, v - 40) * 255 // 215); a = Image.open(f'{SRC}/{G}/' + P % '7-04').convert('RGB'); c = dim(cut(a, 0, 160, 860).resize((1280, 720), Image.LANCZOS), .8); n = Image.new('RGB', (1280, 720)); n.paste(t.resize((1240, 172), Image.LANCZOS), (20, 45)); c.paste(dim(c.crop((0, 0, 1280, 270)), .45), (0, 0)); return ImageChops.lighter(c, n), cut(Image.open(f'{SRC}/{G}/' + P % '6-06').convert('RGB'), 0, 118, 1000), cut(a, 130, 215, 470, 470)
 def surge(): t = shot('title'); [t.paste(t.getpixel((620, 20)), q) for q in ((0, 20, 450, 82), (1490, 20, 1920, 126))]; return cut(t, 105, 10, 1710), cut(shot('fast'), 440, 330, 1330), cut(t, 720, 120, 480, 480)
 def blobby(): b = shot('later'); return cut(shot('menu'), 390, 10, 1240), cut(b, 190, 130, 1530), cut(shot('beach'), 30, 110, 880, 880)
 def edgar():
