@@ -9,6 +9,8 @@ d, lib = sys.argv[1:]; s = open(d + '/src/SDL12_compat.c').read()
 for a, b in (('((Loaded_SDL20 = dlopen(SDL20_LIBNAME, RTLD_LOCAL|RTLD_NOW)) != NULL)\n    #define LookupSDL20Sym(sym) dlsym(Loaded_SDL20, sym)\n    #define CloseSDL20Library() { if (Loaded_SDL20) { dlclose(Loaded_SDL20); Loaded_SDL20 = NULL; } }\n#else\n    #error',
               '((Loaded_SDL20 = (void *)1) != NULL)\n    extern void *vv_two(const char *);\n    #define LookupSDL20Sym(sym) vv_two(sym)\n    #define CloseSDL20Library() { Loaded_SDL20 = NULL; }\n#else\n    #error'),
              ('/* Things that _should_ be binary compatible pass right through... */', 'extern int vv_still;\n#include "SDL/names.h"      /* (SDL20_include_wrapper.h has just undone them) */'),
+             ('static void dllinit(void) __attribute__((constructor));', 'static void dllinit(void) __attribute__((constructor(101)));      /* (before a game in C++ builds what it keeps outside of main) */'),
+             ('    SwapInterval = 0;\n', '    SwapInterval = 1;      /* (in step with the screen, unless a game says otherwise) */\n'),
              ('static SDL_bool ShouldUseOpenGL(void)\n{', 'static SDL_bool ShouldUseOpenGL(void)\n{\n    return SDL_FALSE;      /* (a window for OpenGL is one where the game says so: own.c) */'),
              ('(surface12 == VideoSurface12) && (flags & SDL12_PHYSPAL)) {', '(surface12 == VideoSurface12) && (flags & SDL12_PHYSPAL) && !vv_still) {')): assert s.count(a) == 1, a; s = s.replace(a, b)
 open(d + '/src/SDL12_compat.c', 'w').write(s)
