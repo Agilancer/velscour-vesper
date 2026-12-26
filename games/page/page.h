@@ -13,7 +13,7 @@ enum { CV_BLOCKS = 12, CV_WORDS = 32768, CV_LAYERS = 2 };
 extern uint8_t *(*ld_other)(const uint8_t *f, size_t n, int *w, int *h);      // a game that has pictures of another kind than PNG says how they are read (RGBA), and how large one is by its first 64 bytes
 extern bool (*ld_size)(const uint8_t *f, size_t n, int *w, int *h);
 enum { CV_SPOTS = 16 }; typedef struct { int id; unsigned n; int r[CV_SPOTS][4]; } Patch;      // a canvas that says where it has been painted on: n counts those places, r keeps the last of them (left, top, right, bottom)
-typedef struct { Patch patch; float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAYERS]; const uint32_t *px[CV_LAYERS]; uint32_t *buf[CV_LAYERS]; } Shown;      // a picture that has been drawn: what the page has on it, and the dots of each (NULL: not seen)
+typedef struct { Patch patch; float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAYERS]; const uint32_t *px[CV_LAYERS]; uint32_t *buf[CV_LAYERS]; int chip[CV_LAYERS]; } Shown;      // a picture that has been drawn: what the page has on it, and the dots of each (NULL: not seen)
 void cv_show(const float *layers); bool cv_shown(double ms);           // as it is after all that has been ordered so far, it is to be shown; is it ready? (wait so long, below nought: for ever)
 const Shown *cv_newest(void);                                         // the last one that is; it stays as it is until this is asked again
 bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);
@@ -24,7 +24,9 @@ void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImag
 bool cv_make(int id, int w, int h, const uint8_t *rgba);              // a picture that came as a file
 void cv_gift(int id, int w, int h, uint32_t *px, const char *path);   // from any thread: dots, ready made, that become canvas `id` when the script's order says so; they are canvas.c's from now on. Without any: a file, unpacked when it is first drawn, and let go when it has not been for a while
 void cv_forget(int id);                                               // from any thread: the script has let go of it
-size_t cv_bytes(void); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
+size_t cv_bytes(void); void cv_toll(int pictures); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
+// ---- chip.c: canvases drawn by the graphics chip (all of it on the thread that has the window) ----
+bool chip_open(void); void chip_play(void); unsigned chip_name(int tex); bool chip_look(int tex, int w, int h, uint8_t *rgba);      // open: there is a chip; play: all that waits is drawn; name: its texture for a Shown's `chip` (-1: that layer has dots)
 // ---- load.c ----
 bool ld_open(void); void ld_close(void);
 void ld_ask(int id, const char *path, bool look);                     // a picture: it comes when it comes (cv_gift, then ld_come); look: only how large it is
@@ -54,6 +56,6 @@ void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed
 #define UN (void)c, (void)f, (void)me, (void)n, (void)a, (void)ex
 #define ARG(i) JSValueToNumber(c, a[i], NULL)
 typedef struct { const char *n; JSObjectCallAsFunctionCallback f; } Hook;
-typedef struct { const char *id, *env, *title, *probe, *query, *script, *end; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); } Game;
-extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped
+typedef struct { const char *id, *env, *title, *probe, *query, *script, *end; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; } Game;
+extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped; chip: it has canvases for the graphics chip
 #endif

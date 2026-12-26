@@ -6,8 +6,11 @@
 //   $VW_STATS=1    how long its pictures take, now and then, in the log
 #define _GNU_SOURCE
 #include "page.h"
+#include <dlfcn.h>
 #include "../../src/ui/window.h"
 #include <GLES2/gl2.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -119,17 +122,17 @@ static void patches(const Shown *o, int l, unsigned from) {      // of a canvas 
   if (!rows_) rows_ = strstr((const char *)glGetString(GL_EXTENSIONS), "GL_EXT_unpack_subimage") ? 1 : -1; int w = o->w[l]; for (unsigned i = from; i != o->patch.n; i++) { const int *r = o->patch.r[i % CV_SPOTS]; if (r[2] <= r[0] || r[3] <= r[1]) continue; if (rows_ > 0) { glPixelStorei(0x0CF2, w); glTexSubImage2D(GL_TEXTURE_2D, 0, r[0], r[1], r[2] - r[0], r[3] - r[1], GL_RGBA, GL_UNSIGNED_BYTE, o->px[l] + (size_t)r[1] * (size_t)w + r[0]); glPixelStorei(0x0CF2, 0); } else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, r[1], w, r[3] - r[1], GL_RGBA, GL_UNSIGNED_BYTE, o->px[l] + (size_t)r[1] * (size_t)w); }
 }
 static void present(void) {
-  const Shown *now = cv_newest(); if (!now) return;
+  const Shown *now = cv_newest(); if (!now) return; chip_play();
   int W, H; win_size(&W, &H); glViewport(0, 0, W, H); glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glUseProgram(prog); glBindBuffer(GL_ARRAY_BUFFER, 0); static const GLfloat q[] = {0, 0, 1, 0, 0, 1, 1, 1}; glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, q);
   float fw = (float)W, fh = (float)H; which = (which + 1) % 3; int i = which; bool under = false;      // (three textures in turn, so that none is written to while the chip still reads it)
-  for (int l = 0; l < LAYERS; l++) { const float *s = now->at[l]; int w = now->w[l], h = now->h[l]; const uint32_t *px = now->px[l]; if (!px) continue; glBindTexture(GL_TEXTURE_2D, tex[l][i]);
-    if (tw[l][i] != w || th_[l][i] != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); tw[l][i] = w; th_[l][i] = h; GLint soft = fabsf(s[3] - (float)w) > .5f && l ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else if (now->patch.id == (int)s[0] && now->patch.id && now->patch.n - tn[l][i] <= CV_SPOTS) patches(now, l, tn[l][i]); else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); tn[l][i] = now->patch.id == (int)s[0] ? now->patch.n : 0;
+  for (int l = 0; l < LAYERS; l++) { const float *s = now->at[l]; int w = now->w[l], h = now->h[l]; const uint32_t *px = now->px[l]; GLuint own = chip_name(now->chip[l]); if (!px && !own) continue; glBindTexture(GL_TEXTURE_2D, px ? tex[l][i] : own);
+    if (!px) { } else if (tw[l][i] != w || th_[l][i] != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); tw[l][i] = w; th_[l][i] = h; GLint soft = fabsf(s[3] - (float)w) > .5f && l ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else if (now->patch.id == (int)s[0] && now->patch.id && now->patch.n - tn[l][i] <= CV_SPOTS) patches(now, l, tn[l][i]); else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); tn[l][i] = now->patch.id == (int)s[0] ? now->patch.n : 0;
     if (under) { glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); } under = true; glUniform4f(u_box, s[1] / fw * 2 - 1, 1 - s[2] / fh * 2, s[3] / fw * 2, -s[4] / fh * 2); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
   if (under) win_swap();
 }
 static double js_ms, wait_ms, js_top, wait_top; static int pictures; static void afresh(void) { js_ms = wait_ms = js_top = wait_top = 0; pictures = 0; }
 static void settle(void) { for (int calm = 0; calm < 2 && on_settle;) { ld_wait(); JSValueRef v = call(on_settle, 0, NULL); calm = v && JSValueToNumber(js, v, NULL) > 0 ? 0 : calm + 1; } }      // (the tests: whatever was asked for is there before the next picture, as in tests/vw_parity.mjs)
-static void frame(double t) { double a = ms(); JSValueRef v = num(t); call(on_frame, 1, &v); double b = ms(); cv_wait(); cv_tick(); double c = ms(); js_ms += b - a; wait_ms += c - b; if (b - a > js_top) js_top = b - a; if (c - a > wait_top) wait_top = c - a; pictures++; }
+static bool chipped; static int chip_of[LAYERS]; static void frame(double t) { double a = ms(); JSValueRef v = num(t); call(on_frame, 1, &v); double b = ms(); cv_wait(); if (chipped) { cv_show(show); cv_shown(-1); const Shown *o = cv_newest(); for (int l = 0; l < LAYERS; l++) chip_of[l] = o->chip[l]; chip_play(); } cv_tick(); double c = ms(); js_ms += b - a; wait_ms += c - b; if (b - a > js_top) js_top = b - a; if (c - a > wait_top) wait_top = c - a; pictures++; }
 
 // In a window. The drawing goes on beside the script, on its own core. If it is done in good time the picture is shown at once. If not, the next one is begun while it is being finished, and each is
 // shown one picture later: a frame then takes as long as the longer of the two, not as long as both.
@@ -138,10 +141,13 @@ static double patience = 13; static bool live(double t) {      // whether there 
 }
 
 // ---- for the tests: a game that is played by lines of text ----
+// $VW_CHIP=1: what the graphics chip would draw is drawn by one, or by what stands in for it, though there is no window
+static bool chip_alone(void) { PFNEGLGETPLATFORMDISPLAYEXTPROC gpd = (PFNEGLGETPLATFORMDISPLAYEXTPROC)(void *)eglGetProcAddress("eglGetPlatformDisplayEXT"); EGLDisplay d = gpd ? gpd(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL) : EGL_NO_DISPLAY; if (!d || !eglInitialize(d, NULL, NULL)) return false; eglBindAPI(EGL_OPENGL_ES_API); EGLint ca[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE}, n = 0, xa[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE}; EGLConfig c; if (!eglChooseConfig(d, ca, &c, 1, &n) || !n) return false; EGLContext x = eglCreateContext(d, c, EGL_NO_CONTEXT, xa); return x && eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, x) && chip_open(); }
+static const uint32_t *layer(int l, int *w, int *h) { static uint8_t *b[LAYERS]; if (!chipped || chip_of[l] < 0) return cv_look((int)show[l * 8], w, h); const Shown *o = cv_newest(); *w = o->w[l]; *h = o->h[l]; free(b[l]); b[l] = malloc((size_t)*w * (size_t)*h * 4); return b[l] && chip_look(chip_of[l], *w, *h, b[l]) ? (const uint32_t *)(void *)b[l] : NULL; }
 static bool shot(const char *a) {      // `<file> [layer]`: one canvas as it is; `<file> all`: the screen as it would be seen
   char p[600], o[16] = ""; if (sscanf(a, "%599s %15s", p, o) < 1) return false; cv_wait(); int w = 0, h = 0; const uint32_t *px; FILE *f;
-  if (strcmp(o, "all")) { px = cv_look((int)show[(atoi(o) % LAYERS) * 8], &w, &h); f = px ? fopen(p, "wb") : NULL; if (!f) return false; fprintf(f, "P6\n%d %d\n255\n", w, h); for (int i = 0; i < w * h; i++) fwrite(px + i, 1, 3, f); return !fclose(f); }
-  uint8_t *b = calloc((size_t)scrw * (size_t)scrh, 3); if (!b) return false; for (int l = 0; l < LAYERS; l++) { const float *s = show + l * 8; px = l && s[5] == 0 ? NULL : cv_look((int)s[0], &w, &h); if (!px || s[3] < 1 || s[4] < 1) continue;
+  if (strcmp(o, "all")) { px = layer(atoi(o) % LAYERS, &w, &h); f = px ? fopen(p, "wb") : NULL; if (!f) return false; fprintf(f, "P6\n%d %d\n255\n", w, h); for (int i = 0; i < w * h; i++) fwrite(px + i, 1, 3, f); return !fclose(f); }
+  uint8_t *b = calloc((size_t)scrw * (size_t)scrh, 3); if (!b) return false; for (int l = 0; l < LAYERS; l++) { const float *s = show + l * 8; px = l && s[5] == 0 ? NULL : layer(l, &w, &h); if (!px || s[3] < 1 || s[4] < 1) continue;
     for (int y = 0; y < scrh; y++) for (int x = 0; x < scrw; x++) { int u = (int)floorf(((float)x + .5f - s[1]) * (float)w / s[3]), v = (int)floorf(((float)y + .5f - s[2]) * (float)h / s[4]); if (u < 0 || v < 0 || u >= w || v >= h) continue; uint32_t q = px[(size_t)v * (size_t)w + (size_t)u], k = l ? 255 - (q >> 24) : 0; uint8_t *d = b + ((size_t)y * (size_t)scrw + (size_t)x) * 3; for (int c = 0; c < 3; c++) { uint32_t e = (q >> (c * 8) & 255) + d[c] * k / 255; d[c] = (uint8_t)(e > 255 ? 255 : e); } } }
   f = fopen(p, "wb"); if (f) { fprintf(f, "P6\n%d %d\n255\n", scrw, scrh); fwrite(b, 3, (size_t)scrw * (size_t)scrh, f); fclose(f); } free(b); return f != NULL;
 }
@@ -155,6 +161,10 @@ static void drive(void) {
     else if (!strcmp(l, "shot")) puts(shot(a) ? "ok" : "no");
     else if (!strcmp(l, "hash")) { uint64_t x = 1469598103934665603ull; cv_wait(); for (int k = 0; k < LAYERS; k++) { int w = 0, h = 0; const uint32_t *p = k && show[k * 8 + 5] == 0 ? NULL : cv_look((int)show[k * 8], &w, &h); for (int i = 0; p && i < w * h; i++) x = (x ^ (p[i] & 0xffffff)) * 1099511628211ull; } printf("%016llx\n", (unsigned long long)x); }
     else if (!strcmp(l, "wav")) { if (wav) fclose(wav); wav = *a ? fopen(a, "wb") : NULL; puts("ok"); }      // (s16le, stereo, 48000, no header)
+    else if (!strcmp(l, "prof")) {      // prof: the script's time is watched from here on; prof <file>: what was seen goes there (tools/prof.mjs reads it)
+      JSContextGroupRef g = JSContextGetGroup(js); if (!*a) { bool (*on)(JSContextGroupRef) = (bool (*)(JSContextGroupRef))dlsym(RTLD_DEFAULT, "JSContextGroupEnableSamplingProfiler"); puts(on && on(g) ? "ok" : "no"); }
+      else { JSStringRef (*take)(JSContextGroupRef) = (JSStringRef (*)(JSContextGroupRef))dlsym(RTLD_DEFAULT, "JSContextGroupTakeSamplesFromSamplingProfiler"); JSStringRef s = take ? take(g) : NULL; FILE *f = s ? fopen(a, "w") : NULL; if (f) { size_t z = JSStringGetMaximumUTF8CStringSize(s); char *b = malloc(z); if (b) { JSStringGetUTF8CString(s, b, z); fputs(b, f); free(b); } fclose(f); } if (s) JSStringRelease(s); puts(f ? "ok" : "no"); } }
+    else if (!strcmp(l, "toll")) { cv_toll(pictures); afresh(); puts("ok"); }
     else if (!strcmp(l, "time")) { printf("%d pictures, script %.2f ms (most %.1f), drawing after it %.2f ms, both at most %.1f; canvases %.1f MB, %d faults\n", pictures, js_ms / fmax(pictures, 1), js_top, wait_ms / fmax(pictures, 1), wait_top, (double)cv_bytes() / 1e6, faults); afresh(); }
     else if (!strcmp(l, "race")) { double w0 = ms(); int n = 0, got = 0; sscanf(a, "%d %lf", &n, &patience); for (int i = 0; i < n; i++) { t += 1000. / 60; virt = t; got += live(t); } cv_wait(); printf("%d pictures as fast as they come: %.2f ms each, %d shown\n", n, (ms() - w0) / fmax(n, 1), got); afresh(); }
     else if (!strcmp(l, "seen")) { bool no = blank(); if (no) { faults++; vlog("FAULT nothing is to be seen"); } puts(no ? "no" : "ok"); }      // (a game that draws nothing has not started, whatever else it says)
@@ -168,8 +178,8 @@ int main(void) {
   { char p[420], q[420]; Kv o = {0}, v = {0}; const char *u = opt("OVER"); if (u) snprintf(over_, sizeof over_, "%s", u); else if (!e || !*e) { fmts(over_, sizeof over_, "%s/games/%s/current", dir_data(), game.id); if (!kv_load(&o, fmts(p, sizeof p, "%s/version", over_)) || (kv_load(&v, fmts(q, sizeof q, "%s/version", dir_)), strcmp(kv_get(&o, "over", "-"), kv_get(&v, "commit", "none"))) || access(fmts(p, sizeof p, "%s/%s", over_, game.probe), R_OK)) *over_ = 0; else vlog("version %.10s", kv_get(&o, "commit", "")); } kv_free(&o); kv_free(&v); }
   if (x && *x) fmts(keep_, sizeof keep_, "%s/%s/save.json", x, game.id); else fmts(keep_, sizeof keep_, "%s/.local/share/%s/save.json", h && *h ? h : "/tmp", game.id); mkparent(keep_);
   struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); signal(SIGPIPE, SIG_IGN); drive_ = opt("DRIVE") != NULL; double t0 = ms(); if (!cv_open() || !ld_open() || !mu_open(!drive_)) return 1; k_on = !pthread_create(&k_th, NULL, keeper, NULL); int code = 0;
-  if (drive_) { sy_open(false); if (!begin()) code = 1; else drive(); if (faults) code = 1; }
-  else { win_name = game.title; win_key = key; if (!win_open(false) || !gl_open()) return 1; win_size(&scrw, &scrh); sy_open(true); if (!begin()) code = 1; vlog("ready after %d ms", (int)(ms() - t0));
+  if (drive_) { if (opt("CHIP") && !(chipped = chip_alone())) vlog("no chip"); sy_open(false); if (!begin()) code = 1; else drive(); if (faults) code = 1; }
+  else { win_name = game.title; win_key = key; if (!win_open(false) || !gl_open()) return 1; if (game.chip) chip_open(); win_size(&scrw, &scrh); sy_open(true); if (!begin()) code = 1; vlog("ready after %d ms", (int)(ms() - t0));
     nw = inotify_init1(IN_NONBLOCK | IN_CLOEXEC); if (nw >= 0) inotify_add_watch(nw, "/dev/input", IN_CREATE | IN_ATTRIB); look(); bool stats = opt("STATS"), first = true; int W = scrw, H = scrh;
     while (!over && !code) { if (!win_pump()) break; if (!win_ready()) { struct pollfd p = {.fd = win_fd(), .events = POLLIN}; if (poll(&p, 1, 250) < 0 && errno != EINTR) break; continue; }
       pad_poll(); int w, h2; win_size(&w, &h2); if ((w != W || h2 != H) && on_size) { W = w; H = h2; JSValueRef a[2] = {num(w), num(h2)}; call(on_size, 2, a); } bool any = live(ms() - t0); if (!any && !first) continue; if (!any) cv_shown(-1); present();

@@ -63,15 +63,15 @@ static void done(St *s) { drop(s->mask); let(s->grad); let(s->line); }
 static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) done(&c->kept[i]); c->nkept = 0; done(&c->s); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
 static Patch patch;
 static Cv *size(int id, int w, int h) { if (id == patch.id) patch.n += 100;
-  Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384;
-  free(c->path); c->path = NULL; if (c->px) { if (c->w == w && c->h == h) { if (c->solid) for (size_t i = 0; i < (size_t)w * (size_t)h; i++) c->px[i] = 0xff000000; else memset(c->px, 0, (size_t)w * (size_t)h * 4); } else { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); return c;
+  Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384; c->made = 0;
+  free(c->path); c->path = NULL; if (c->px) { if (c->w == w && c->h == h) { if (c->solid) for (size_t i = 0; i < (size_t)w * (size_t)h; i++) c->px[i] = 0xff000000; else memset(c->px, 0, (size_t)w * (size_t)h * 4); } else { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); if (c->chip) chip_size(c); return c;
 }
 static unsigned age;      // in pictures
 static void tidy(void) { for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->path && c->px && age - c->seen > 600) { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } }      // files not drawn for ten seconds: they can be read again
 static void black(uint32_t *p, size_t n) { for (size_t i = 0; i < n; i++) p[i] = 0xff000000; }
-bool real(Cv *c) { if (!c) return false; c->seen = age; if (!c->px && c->path) { int w, h; uint32_t *px = ld_file(c->path, &w, &h); if (px && (w != c->w || h != c->h)) { free(px); px = NULL; } if (px) __atomic_fetch_add(&held_, (size_t)w * (size_t)h * 4, __ATOMIC_RELAXED); c->px = px; if (!px) vlog("a picture that cannot be read: %s", c->path); return px != NULL; }
+bool real(Cv *c) { if (!c) return false; if (c->chip) { static bool told; if (!told) vlog("a canvas of the chip's cannot be read"); told = true; return false; } c->seen = age; if (!c->px && c->path) { int w, h; uint32_t *px = ld_file(c->path, &w, &h); if (px && (w != c->w || h != c->h)) { free(px); px = NULL; } if (px) __atomic_fetch_add(&held_, (size_t)w * (size_t)h * 4, __ATOMIC_RELAXED); c->px = px; if (!px) vlog("a picture that cannot be read: %s", c->path); return px != NULL; }
   if (!c->px && c->w && c->h) { c->px = calloc((size_t)c->w * (size_t)c->h, 4); if (!c->px) { vlog("no memory for a picture of %dx%d", c->w, c->h); return false; } if (c->solid) black(c->px, (size_t)c->w * (size_t)c->h); __atomic_fetch_add(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); } return c->px; }
-static void gone(int id) { for (Cv **p = &tab[id & 4095]; *p; p = &(*p)->next) if ((*p)->id == id) { Cv *c = *p; *p = c->next; if (on_ == c) on_ = NULL; if (c->px) __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); fresh(c); free(c->kept); free(c->path); free(c->px); free(c); return; } }
+static void gone(int id) { for (Cv **p = &tab[id & 4095]; *p; p = &(*p)->next) if ((*p)->id == id) { Cv *c = *p; *p = c->next; if (c->chip) chip_gone(id); if (on_ == c) on_ = NULL; if (c->px) __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); fresh(c); free(c->kept); free(c->path); free(c->px); free(c); return; } }
 
 // dots that were made elsewhere (load.c): they lie here until the script's orders come to them
 typedef struct Gift { struct Gift *next; int id, w, h; uint32_t *px; char *path; } Gift; static Gift *gifts; static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
@@ -226,10 +226,19 @@ static void put(Cv *c, const uint32_t *p, int w, int h, int x, int y) {      // 
 }
 
 // ---- carrying out ----
+// what each kind of order costs, and on which canvas (the drive command `toll`: once to begin, once more to be told)
+static void run(const uint32_t *u, int n);
+static bool tolls; static struct { int id, w, h; long n[O_LAST], ns[O_LAST]; } toll_[256]; static int ntoll; static long toll_at; static int toll_c = -1, toll_op;
+static long ns_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000000000l + t.tv_nsec; }
+static void toll(int op, const Cv *c) { long t = ns_(); if (toll_c >= 0) toll_[toll_c].ns[toll_op] += t - toll_at; int id = c ? c->id : 0, i = 0; while (i < ntoll && toll_[i].id != id) i++; if (i == ntoll) { if (ntoll == 256) i = 255; else { ntoll++; memset(&toll_[i], 0, sizeof toll_[i]); toll_[i].id = id; } } if (c) { toll_[i].w = c->w; toll_[i].h = c->h; } toll_[i].n[op]++; toll_c = i; toll_op = op; toll_at = t; }
+void cv_toll(int pictures) {
+  if (tolls && chip_on) { cv_wait(); chip_say(pictures); }
+  cv_wait(); if (!tolls) { tolls = true; ntoll = 0; toll_c = -1; return; } tolls = false; double p = pictures > 0 ? pictures * 1e6 : 1e6; for (int k = 0; k < 10; k++) { int b = -1; long most = 0; for (int i = 0; i < ntoll; i++) { long s = 0; for (int o = 0; o < O_LAST; o++) s += toll_[i].ns[o]; if (s > most) { most = s; b = i; } } if (b < 0) break; printf("canvas %d (%dx%d) %.2f ms:", toll_[b].id, toll_[b].w, toll_[b].h, (double)most / p); for (int o = 0; o < O_LAST; o++) if (toll_[b].ns[o] > most / 40) printf(" %d x%.0f %.2f", o, toll_[b].n[o] * 1e6 / p, (double)toll_[b].ns[o] / p); puts(""); memset(toll_[b].ns, 0, sizeof toll_[b].ns); }
+}
 static void run(const uint32_t *u, int n) {
 #define f(i) (((const float *)(const void *)p)[i])
-  Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; } if (op == O_GIFT) { unwrap((int)f(0)); c = on_; p++; continue; }      // (what was being drawn on stays so)
-    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1, 4, 6, 8, 9, 8, 8, 11, 11, 4, 1, 13, 14}; if (op < 1 || op >= O_LAST) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); else if (op == O_GRAD) next += (size_t)f(8) * 2; else if (op == O_STROKE) next += (size_t)f(7); else if (op == O_TEXT) next += (size_t)f(10); if (!c) { p = next; continue; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
+  Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (tolls && op > 0 && op < O_LAST) toll(op, c); if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; } if (op == O_GIFT) { unwrap((int)f(0)); c = on_; p++; continue; }      // (what was being drawn on stays so)
+    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1, 4, 6, 8, 9, 8, 8, 11, 11, 4, 1, 13, 14}; if (op < 1 || op >= O_LAST) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); else if (op == O_GRAD) next += (size_t)f(8) * 2; else if (op == O_STROKE) next += (size_t)f(7); else if (op == O_TEXT) next += (size_t)f(10); if (!c) { p = next; continue; } static const bool alters[O_LAST] = {[O_FILLRECT] = 1, [O_CLEAR] = 1, [O_FILL] = 1, [O_DRAW] = 1, [O_PUT] = 1, [O_SOLID] = 1, [O_STROKE] = 1, [O_TEXT] = 1, [O_SHADE] = 1, [O_FX] = 1, [O_RECOLOR] = 1}; if (op == O_CHIP) { if (f(0) != 0) chip_take(c); p = next; continue; } if (c->chip) { if (chip_do(c, op, p, next)) { p = next; continue; } } else if (alters[op] && chip_on) { c->made = ++cv_made; c->moved = chip_now(); } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
     switch (op) {
       case O_FILLRECT: case O_RECT: { float x = f(0), y = f(1), w = f(2), h = f(3); if (!isfinite(x + y + w + h)) break; at(m, x, y, &X, &Y); at(m, x + w, y + h, &X1, &Y1); bool sq = square(m); if (op == O_FILLRECT && sq) { if (w != 0 && h != 0 && real(c)) rect(c, X, Y, X1, Y1); break; }
         int keep = npath, kr = nrects; bool ko = only_rects; if (op == O_FILLRECT) npath = 0; if (op == O_RECT && sq && only_rects && nrects < 64) { rects[nrects].x0 = X; rects[nrects].y0 = Y; rects[nrects].x1 = X1; rects[nrects++].y1 = Y1; } else only_rects = false;
@@ -252,12 +261,13 @@ static void run(const uint32_t *u, int n) {
       case O_STROKE: if (real(c)) stroke(c, &f(0), p[5], &f(8), (int)f(7)); break;      // width cap join miter offset colour - how many dashes, dashes
       case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); { Cv *q = cv(s->pat); if (q) real(q); } break;
       case O_TEXT: if (real(c)) letters(c, &f(0), p[9], f(8) != 0, p + 11, (int)f(10)); break;
-      case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: if (real(c)) { if (patch.id != c->id) { patch.id = c->id; patch.n += 100; } int *r = patch.r[patch.n++ % CV_SPOTS]; r[0] = lo(f(0), 0); r[1] = lo(f(1), 0); r[2] = hi(f(0) + f(2), c->w); r[3] = hi(f(1) + f(3), c->h); } break; case O_CHIP: break;
+      case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: if (real(c)) { if (patch.id != c->id) { patch.id = c->id; patch.n += 100; } int *r = patch.r[patch.n++ % CV_SPOTS]; r[0] = lo(f(0), 0); r[1] = lo(f(1), 0); r[2] = hi(f(0) + f(2), c->w); r[3] = hi(f(1) + f(3), c->h); } break;
       case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (real(c)) sh_recolor(c, &f(0)); break;
       case O_PUT: if (real(c)) put(c, p + 4, (int)f(0), (int)f(1), (int)f(2), (int)f(3)); break; }
     p = next; }
 #undef f
 }
+void cv_one(Cv *c, const uint32_t *p, int n) { Cv *was = on_; on_ = c; run(p, n); on_ = was; }
 
 // ---- the other core ----
 // Blocks of orders are counted as they are sent and as they are carried out. A picture is `due` once every block sent before it was asked for has been: then it is copied aside, so that the
@@ -269,7 +279,7 @@ static void copy(Shown *o, int k, int l, const Cv *c, bool again) {      // only
   size_t w = (size_t)c->w; if (c->id == patch.id && again && have[k] <= patch.n && patch.n - have[k] <= CV_SPOTS) { for (unsigned i = have[k]; i != patch.n; i++) { const int *r = patch.r[i % CV_SPOTS]; for (int y = r[1]; y < r[3] && y < c->h; y++) if (r[2] > r[0]) memcpy(o->buf[l] + (size_t)y * w + r[0], c->px + (size_t)y * w + r[0], (size_t)(r[2] - r[0]) * 4); } } else memcpy(o->buf[l], c->px, w * (size_t)c->h * 4); if (c->id == patch.id) have[k] = patch.n;
 }
 static void aside(void) {                                                      // (on the drawing thread)
-  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; bool again = o->buf[l] && o->w[l] == c->w && o->h[l] == c->h && o->patch.id == c->id; if (n > cap_[k][l]) { again = false; free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } copy(o, k, l, c, again); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; } o->patch = patch;
+  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; o->chip[l] = -1; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (c && c->chip) { o->chip[l] = chip_end(c->id, &o->w[l], &o->h[l]); continue; } if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; bool again = o->buf[l] && o->w[l] == c->w && o->h[l] == c->h && o->patch.id == c->id; if (n > cap_[k][l]) { again = false; free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } copy(o, k, l, c, again); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; } o->patch = patch;
   if (!(++age & 255)) tidy(); newest = k;
 }
 static void *work(void *u) {

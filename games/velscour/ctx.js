@@ -168,7 +168,7 @@ const svgPath = (s, o) => {      // an SVG path's text: M L H V C S Q T A Z
 G.Path2D = Path2D; G.CanvasRenderingContext2D = Full;
 // a canvas that lies nowhere on the page
 class Off {
-  constructor(w, h) { this._i = nid++; this._w = w | 0; this._h = h | 0; this._c = null; this._b = H.own(this._i); }
+  constructor(w, h) { const i = nid++; Object.defineProperties(this, { _i: { value: i, writable: true }, _w: { value: w | 0, writable: true }, _h: { value: h | 0, writable: true }, _c: { value: null, writable: true }, _b: { value: H.own(i), writable: true } }); }      // (not to be listed: the game copies all it finds on a canvas over to its bitmap)
   get width() { return this._w; } set width(v) { this._w = v | 0; this._size(); } get height() { return this._h; } set height(v) { this._h = v | 0; this._size(); }
   _size() { if (this._c) { H.heavy(this._w * this._h * 4); this._c._fresh(); if (p > LIM) out(); F[p] = 2; F[p + 1] = on = this._i; F[p + 2] = this._w; F[p + 3] = this._h; p += 4; } }
   getContext(k, o) { if (k !== '2d') return null; if (!this._c) { this._c = new Full(this); this._size(); if (o && o.alpha === false) { to(this._i); F[p++] = 28; F[p++] = 1; } } return this._c; }
