@@ -9,4 +9,5 @@ import { loadArtFor } from './src/core/enemyart.js';
 import { SKILLS } from './src/data/skills.js';
 import { SLOT_KEYS, RMB } from './src/data/bar.js';
 import './src/main.js';
-globalThis.VV = { G, saveSettings, input, camera, controls, Auto, BIOMES, BIOME_BY_ID, loadArtFor, SKILLS, SLOT_KEYS, RMB };
+import { Pad } from './pad.js';
+globalThis.VV = { G, saveSettings, input, camera, controls, Auto, BIOMES, BIOME_BY_ID, loadArtFor, SKILLS, SLOT_KEYS, RMB, Pad };

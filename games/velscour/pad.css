@@ -1,0 +1,21 @@
+/* what games/velscour/pad.js lays over the game's page */
+.pad-ring { position: fixed; z-index: 2000000030; border: 2px solid #ffd870; border-radius: 7px; box-shadow: 0 0 10px rgba(255, 196, 80, .75), inset 0 0 6px rgba(255, 196, 80, .35); pointer-events: none; }
+.pad-ring.held { border-color: #8fe0ff; box-shadow: 0 0 10px rgba(110, 210, 255, .8); }
+.pad-hint { position: fixed; z-index: 2000000020; right: 14px; bottom: 8px; padding: 4px 10px; border-radius: 8px; background: rgba(8, 5, 4, .82); color: #d9c9a8; font: 13px 'Alegreya Sans', sans-serif; white-space: nowrap; pointer-events: none; }
+.pad-say { position: fixed; z-index: 60; left: 440px; width: 400px; bottom: 150px; text-align: center; color: #ffe9b8; font: 700 15px 'Alegreya Sans', sans-serif; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+.pb { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; padding: 0 3px; margin: 0 2px 0 6px; border-radius: 9px; background: #3a3230; color: #f2e6cc; font: 700 11px/18px 'Alegreya Sans', sans-serif; font-style: normal; text-align: center; text-shadow: none; }
+.pb-A { background: #3f8f3a; } .pb-B { background: #b3392c; } .pb-X { background: #2f67b4; } .pb-Y { background: #b98a1c; }
+.pad-over { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 2000000010; background: rgba(4, 2, 2, .66); display: flex; align-items: center; justify-content: center; }
+.pad-list { max-height: 560px; overflow-y: auto; min-width: 280px; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: #14100e; border: 1px solid #6b5230; border-radius: 10px; }
+.pad-keys { padding: 16px 18px; background: #14100e; border: 1px solid #6b5230; border-radius: 12px; }
+.pad-line { min-height: 34px; margin-bottom: 12px; padding: 6px 12px; background: #0a0706; border: 1px solid #4a3a26; border-radius: 6px; color: #ffe9b8; font: 22px 'Alegreya Sans', sans-serif; }
+.pad-row { display: flex; gap: 6px; margin-bottom: 6px; justify-content: center; }
+.pad-row .btn { width: 46px; min-width: 46px; height: 42px; padding: 0; font-size: 18px; text-transform: none; }
+.pad-row .btn.wide { width: 160px; font-size: 14px; }
+.pad-wheel { display: grid; grid-template-columns: repeat(6, 128px); gap: 12px; padding: 20px; background: rgba(14, 9, 7, .94); border: 1px solid #6b5230; border-radius: 14px; }
+.pad-tile { position: relative; height: 116px; padding: 10px 4px; background: #1c1512; border: 1px solid #4a3a26; border-radius: 10px; color: #e9dcc4; font: 700 14px 'Alegreya Sans', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.pad-tile img { width: 58px; height: 58px; }
+.pad-tile b { position: absolute; right: 6px; top: 6px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; background: #a8301f; color: #fff; font-size: 12px; text-align: center; }
+.pad-help .ph { display: flex; gap: 26px; text-align: left; } .pad-help .ph > div { width: 330px; } .pad-help .ph p { margin: 7px 0; }
+.dialog-box.pad-help { max-width: 760px; width: 740px; }
+body.pad #touch-ui { display: none; }
