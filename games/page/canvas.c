@@ -2,7 +2,7 @@
 // does this faster than it could explain it to the graphics chip, and on a core that would else be idle: page.js writes orders into blocks
 // of words, `run` carries them out in the order they came. Dots are 0xAABBGGRR, multiplied by their alpha.
 #define _GNU_SOURCE
-#include "page.h"
+#include "canvas.h"
 #include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -11,24 +11,17 @@
 #ifdef __ARM_NEON
 #include <arm_neon.h>
 #endif
-enum { O_ON = 1, O_SIZE, O_FILLRECT, O_CLEAR, O_COLOR, O_ALPHA, O_COMP, O_SAVE, O_RESTORE, O_MOVE, O_SCALE, O_TURN, O_SET, O_BEGIN, O_TO, O_LINE, O_CLOSE, O_RECT, O_ELLIPSE, O_FILL, O_CLIP, O_FRAME, O_DRAW, O_PUT, O_PATTERN, O_SMOOTH, O_GIFT, O_SOLID };
-enum { OVER, ADD, IN, ATOP, DEST_IN, MUL, DEST_OUT, DEST_OVER, COPY, SATURATE };       // (the order of COMP in page.js)
-typedef struct { int uses; uint8_t a[]; } Mask;
-typedef struct { float m[6], alpha; uint32_t col; int pat; uint8_t comp, smooth; int x0, y0, x1, y1; Mask *mask; } St;
-typedef struct Cv { int id, w, h; bool solid; char *path; unsigned seen; uint32_t *px; St s, *kept; int nkept, cap; struct Cv *next; } Cv;
-typedef struct { float x, y; bool first; } Pt;
-static Cv *tab[4096], *on_; static size_t held_; static Pt *path; static int npath, cpath; static struct { float x0, y0, x1, y1; } rects[64]; static int nrects; static bool only_rects;
+static Cv *tab[4096], *on_; static size_t held_; Pt *path; int npath, cpath; unsigned cv_made; static Pt *spare; static int cspare; static struct { float x0, y0, x1, y1; } rects[64]; static int nrects; static bool only_rects;
 static uint32_t *tmp, *tmp2; static int ntmp; static float *acc; static size_t nacc;
 
 // ---- one row of dots onto another ----
-static inline uint32_t m255(uint32_t a, uint32_t b) { uint32_t t = a * b + 128; return (t + (t >> 8)) >> 8; }
-static inline uint32_t mulp(uint32_t p, uint32_t a) { uint32_t rb = (p & 0xff00ff) * a + 0x800080, ag = (p >> 8 & 0xff00ff) * a + 0x800080; rb = (rb + (rb >> 8 & 0xff00ff)) >> 8 & 0xff00ff; ag = (ag + (ag >> 8 & 0xff00ff)) & 0xff00ff00; return rb | ag; }
 static inline uint32_t addp(uint32_t a, uint32_t b) { uint32_t rb = (a & 0xff00ff) + (b & 0xff00ff), ag = (a >> 8 & 0xff00ff) + (b >> 8 & 0xff00ff); rb |= 0x1000100 - (rb >> 8 & 0xff00ff); ag |= 0x1000100 - (ag >> 8 & 0xff00ff); return (rb & 0xff00ff) | (ag & 0xff00ff) << 8; }
 static inline uint32_t one(uint32_t d, uint32_t s, int comp) {
   switch (comp) { case OVER: return addp(s, mulp(d, 255 - (s >> 24))); case ADD: return addp(s, d); case IN: return mulp(s, d >> 24); case ATOP: return addp(mulp(s, d >> 24), mulp(d, 255 - (s >> 24))); case DEST_IN: return mulp(d, s >> 24); case DEST_OUT: return mulp(d, 255 - (s >> 24)); case DEST_OVER: return addp(d, mulp(s, 255 - (d >> 24))); case COPY: return s;
-    case SATURATE: { float sa = (float)(s >> 24) / 255, da = (float)(d >> 24) / 255, S_[3], D_[3], hi_ = 0, lo_ = 1, dh = 0, dl = 1; if (sa <= 0 || da <= 0) return addp(s, mulp(d, 255 - (s >> 24))); for (int i = 0; i < 3; i++) { S_[i] = (float)(s >> (8 * i) & 255) / 255 / sa; D_[i] = (float)(d >> (8 * i) & 255) / 255 / da; hi_ = fmaxf(hi_, S_[i]); lo_ = fminf(lo_, S_[i]); dh = fmaxf(dh, D_[i]); dl = fminf(dl, D_[i]); }      // the shade of what is there, as strongly coloured as what comes
-      float sat = hi_ - lo_, L = .3f * D_[0] + .59f * D_[1] + .11f * D_[2], c[3], l; for (int i = 0; i < 3; i++) c[i] = dh > dl ? (D_[i] - dl) * sat / (dh - dl) : 0; l = L - (.3f * c[0] + .59f * c[1] + .11f * c[2]); float mn = 1, mx = 0; for (int i = 0; i < 3; i++) { c[i] += l; mn = fminf(mn, c[i]); mx = fmaxf(mx, c[i]); } uint32_t r = (uint32_t)((sa + da - sa * da) * 255 + .5f) << 24;
+    case SATURATE: case TINT: { float sa = (float)(s >> 24) / 255, da = (float)(d >> 24) / 255, S_[3], D_[3], hi_ = 0, lo_ = 1, dh = 0, dl = 1; if (sa <= 0 || da <= 0) return addp(s, mulp(d, 255 - (s >> 24))); for (int i = 0; i < 3; i++) { S_[i] = (float)(s >> (8 * i) & 255) / 255 / sa; D_[i] = (float)(d >> (8 * i) & 255) / 255 / da; hi_ = fmaxf(hi_, S_[i]); lo_ = fminf(lo_, S_[i]); dh = fmaxf(dh, D_[i]); dl = fminf(dl, D_[i]); }      // the shade of what is there, as strongly coloured as what comes
+      float sat = hi_ - lo_, L = .3f * D_[0] + .59f * D_[1] + .11f * D_[2], c[3], l; for (int i = 0; i < 3; i++) c[i] = comp == TINT ? S_[i] : dh > dl ? (D_[i] - dl) * sat / (dh - dl) : 0; l = L - (.3f * c[0] + .59f * c[1] + .11f * c[2]); float mn = 1, mx = 0; for (int i = 0; i < 3; i++) { c[i] += l; mn = fminf(mn, c[i]); mx = fmaxf(mx, c[i]); } uint32_t r = (uint32_t)((sa + da - sa * da) * 255 + .5f) << 24;
       for (int i = 0; i < 3; i++) { if (mn < 0) c[i] = L + (c[i] - L) * L / (L - mn); if (mx > 1) c[i] = L + (c[i] - L) * (1 - L) / (mx - L); float v = (1 - da) * sa * S_[i] + (1 - sa) * da * D_[i] + sa * da * c[i]; r |= (uint32_t)(fminf(1, fmaxf(0, v)) * 255 + .5f) << (8 * i); } return r; }
+    case SCREEN: { uint32_t r = 0; for (int i = 0; i < 32; i += 8) { uint32_t a = s >> i & 255, b = d >> i & 255; r |= (a + b - m255(a, b)) << i; } return r; }
     default: { uint32_t r = 0, sa = s >> 24, da = d >> 24; for (int i = 0; i < 24; i += 8) { uint32_t a = s >> i & 255, b = d >> i & 255, v = m255(a, 255 - da) + m255(b, 255 - sa) + m255(a, b); r |= (v > 255 ? 255 : v) << i; } return r | (sa + da - m255(sa, da)) << 24; } }
 }
 static void row(uint32_t *d, const uint32_t *s, int n, uint32_t a, int comp) {      // a: 0 to 255, how strongly
@@ -60,11 +53,14 @@ static void flat(uint32_t *d, uint32_t c, int n, int comp) {      // one colour
 static bool whole(int comp) { return comp == IN || comp == DEST_IN || comp == COPY; }      // these leave nothing standing where the shape is not
 
 // ---- canvases ----
-static Cv *cv(int id) { for (Cv *c = tab[id & 4095]; c; c = c->next) if (c->id == id) return c; return NULL; }
+Cv *cv(int id) { for (Cv *c = tab[id & 4095]; c; c = c->next) if (c->id == id) return c; return NULL; }
 static void room(int n) { if (n > ntmp) { ntmp = n + 256; free(tmp); free(tmp2); tmp = malloc((size_t)ntmp * 4); tmp2 = malloc((size_t)ntmp * 4); if (!tmp || !tmp2) abort(); } }
 static Mask *hold(Mask *m) { if (m) m->uses++; return m; }
 static void drop(Mask *m) { if (m && !--m->uses) free(m); }
-static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) drop(c->kept[i].mask); c->nkept = 0; drop(c->s.mask); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
+static Grad *keep(Grad *g) { if (g) g->uses++; return g; }
+static void let(Grad *g) { if (g && !--g->uses) free(g); }
+static void done(St *s) { drop(s->mask); let(s->grad); let(s->line); }
+static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) done(&c->kept[i]); c->nkept = 0; done(&c->s); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
 static Cv *size(int id, int w, int h) {
   Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384;
   free(c->path); c->path = NULL; if (c->px) { if (c->w == w && c->h == h) { if (c->solid) for (size_t i = 0; i < (size_t)w * (size_t)h; i++) c->px[i] = 0xff000000; else memset(c->px, 0, (size_t)w * (size_t)h * 4); } else { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); return c;
@@ -72,7 +68,7 @@ static Cv *size(int id, int w, int h) {
 static unsigned age;      // in pictures
 static void tidy(void) { for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->path && c->px && age - c->seen > 600) { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } }      // files not drawn for ten seconds: they can be read again
 static void black(uint32_t *p, size_t n) { for (size_t i = 0; i < n; i++) p[i] = 0xff000000; }
-static bool real(Cv *c) { if (!c) return false; c->seen = age; if (!c->px && c->path) { int w, h; uint32_t *px = ld_file(c->path, &w, &h); if (px && (w != c->w || h != c->h)) { free(px); px = NULL; } if (px) __atomic_fetch_add(&held_, (size_t)w * (size_t)h * 4, __ATOMIC_RELAXED); c->px = px; if (!px) vlog("a picture that cannot be read: %s", c->path); return px != NULL; }
+bool real(Cv *c) { if (!c) return false; c->seen = age; if (!c->px && c->path) { int w, h; uint32_t *px = ld_file(c->path, &w, &h); if (px && (w != c->w || h != c->h)) { free(px); px = NULL; } if (px) __atomic_fetch_add(&held_, (size_t)w * (size_t)h * 4, __ATOMIC_RELAXED); c->px = px; if (!px) vlog("a picture that cannot be read: %s", c->path); return px != NULL; }
   if (!c->px && c->w && c->h) { c->px = calloc((size_t)c->w * (size_t)c->h, 4); if (!c->px) { vlog("no memory for a picture of %dx%d", c->w, c->h); return false; } if (c->solid) black(c->px, (size_t)c->w * (size_t)c->h); __atomic_fetch_add(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); } return c->px; }
 static void gone(int id) { for (Cv **p = &tab[id & 4095]; *p; p = &(*p)->next) if ((*p)->id == id) { Cv *c = *p; *p = c->next; if (on_ == c) on_ = NULL; if (c->px) __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); fresh(c); free(c->kept); free(c->path); free(c->px); free(c); return; } }
 
@@ -92,6 +88,14 @@ static void span(Cv *c, int y, int x0, int x1, uint32_t col, const Cv *pat) {
   if (s->mask) { const uint8_t *m = s->mask->a + (size_t)y * (size_t)c->w; room(c->w); for (int x = x0; x < x1; x++) tmp[x] = m[x] ? mulp(src ? src[x] : col, m[x]) : 0; src = tmp; }
   if (src) row(d + x0, src + x0, x1 - x0, pat ? (uint32_t)(s->alpha * 255 + .5f) : 255, s->comp); else flat(d + x0, col, x1 - x0, s->comp);
 }
+static bool fancy(const St *s) { return s->grad || s->tiled; }      // its colour is not the same all over
+static uint32_t *inks; static int cinks; static const uint32_t *dye(Cv *c, int y, int x0, int x1) {      // the colours of dots x0 to x1 of row y, from x0 on; the picture's alpha is in them
+  const St *s = &c->s; if (x1 - x0 > cinks) { cinks = x1 - x0 + 256; free(inks); inks = malloc((size_t)cinks * 4); if (!inks) abort(); } int n = x1 - x0; if (s->grad) sh_ink(s->grad, s->m, y, x0, x1, inks);
+  else { const Cv *p = cv(s->pat); const float *m = s->m, *e = s->pm, q[6] = {m[0] * e[0] + m[2] * e[1], m[1] * e[0] + m[3] * e[1], m[0] * e[2] + m[2] * e[3], m[1] * e[2] + m[3] * e[3], m[0] * e[4] + m[2] * e[5] + m[4], m[1] * e[4] + m[3] * e[5] + m[5]}; float k = q[0] * q[3] - q[1] * q[2]; if (!p || !p->px || !p->w || !p->h || fabsf(k) < 1e-9f) memset(inks, 0, (size_t)n * 4); else { float u = (q[3] * ((float)x0 + .5f - q[4]) - q[2] * ((float)y + .5f - q[5])) / k, v = (q[0] * ((float)y + .5f - q[5]) - q[1] * ((float)x0 + .5f - q[4])) / k, du = q[3] / k, dv = -q[1] / k; bool soft = s->smooth && (fabsf(du - 1) > 1e-3f || fabsf(dv) > 1e-3f);
+      if (soft) { u -= .5f; v -= .5f; } for (int i = 0; i < n; i++, u += du, v += dv) { float fu = floorf(u), fv = floorf(v); int a = (int)fu % p->w, b = (int)fv % p->h; if (a < 0) a += p->w; if (b < 0) b += p->h; const uint32_t *r = p->px + (size_t)b * (size_t)p->w; if (!soft) { inks[i] = r[a]; continue; }
+        int a1 = a + 1 < p->w ? a + 1 : 0; const uint32_t *r1 = p->px + (size_t)(b + 1 < p->h ? b + 1 : 0) * (size_t)p->w; uint32_t kx = (uint32_t)((u - fu) * 255), ky = (uint32_t)((v - fv) * 255); inks[i] = addp(mulp(addp(mulp(r[a], 255 - kx), mulp(r[a1], kx)), 255 - ky), mulp(addp(mulp(r1[a], 255 - kx), mulp(r1[a1], kx)), ky)); } } }
+  uint32_t a = (uint32_t)(s->alpha * 255 + .5f); if (a < 255) for (int i = 0; i < n; i++) inks[i] = mulp(inks[i], a); return inks;
+}
 static void bare(Cv *c, int x0, int y0, int x1, int y1) {          // all of the clip but this
   const St *s = &c->s; if (x0 >= x1 || y0 >= y1) x0 = x1 = y0 = y1 = s->x0; for (int y = s->y0; y < s->y1; y++) { uint32_t *d = c->px + (size_t)y * (size_t)c->w; if (y < y0 || y >= y1) memset(d + s->x0, 0, (size_t)(s->x1 - s->x0) * 4); else { if (x0 > s->x0) memset(d + s->x0, 0, (size_t)(x0 - s->x0) * 4); if (s->x1 > x1) memset(d + x1, 0, (size_t)(s->x1 - x1) * 4); } }
 }
@@ -99,7 +103,9 @@ static int lo(float v, int a) { return v <= (float)a ? a : v > 1e6f ? 1000000 : 
 static int hi(float v, int b) { return v >= (float)b ? b : v < -1e6f ? -1000000 : (int)ceilf(v); }
 static bool even(float v) { return fabsf(v - roundf(v)) < 1.f / 512; }
 static void rect(Cv *c, float x0, float y0, float x1, float y1) {      // in dots
-  if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } if (y0 > y1) { float t = y0; y0 = y1; y1 = t; } const St *s = &c->s; const Cv *pat = s->pat ? cv(s->pat) : NULL; if (pat && !pat->px) return; uint32_t col = ink(s);
+  if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } if (y0 > y1) { float t = y0; y0 = y1; y1 = t; } const St *s = &c->s; const Cv *pat = s->pat && !s->tiled ? cv(s->pat) : NULL; if (pat && !pat->px) return; uint32_t col = ink(s);
+  if (fancy(s)) { int a = lo(x0, s->x0), b = lo(y0, s->y0), e = hi(x1, s->x1), f = hi(y1, s->y1); if (a < e && b < f) { room(c->w); for (int y = b; y < f; y++) { const uint32_t *d = dye(c, y, a, e); float v = fminf(y1, (float)(y + 1)) - fmaxf(y0, (float)y); const uint8_t *m = s->mask ? s->mask->a + (size_t)y * (size_t)c->w : NULL;
+        for (int x = a; x < e; x++) { float h = x > a && x < e - 1 ? v : v * (fminf(x1, (float)(x + 1)) - fmaxf(x0, (float)x)); uint32_t k = h > .998f ? 255 : (uint32_t)(h * 255 + .5f); if (m) k = m255(k, m[x]); tmp[x] = k == 255 ? d[x - a] : mulp(d[x - a], k); } row(c->px + (size_t)y * (size_t)c->w + a, tmp + a, e - a, 255, s->comp); } } if (whole(s->comp)) bare(c, a, b, a < e ? e : a, b < f ? f : b); return; }
   if (even(x0) && even(y0) && even(x1) && even(y1)) { int a = lo(roundf(x0), s->x0), b = lo(roundf(y0), s->y0), e = hi(roundf(x1), s->x1), f = hi(roundf(y1), s->y1); for (int y = b; y < f; y++) span(c, y, a, e, col, pat); if (whole(s->comp)) bare(c, a, b, e, f); return; }
   int a = lo(x0, s->x0), b = lo(y0, s->y0), e = hi(x1, s->x1), f = hi(y1, s->y1); if (a >= e || b >= f) { if (whole(s->comp)) bare(c, 0, 0, 0, 0); return; }      // edges between dots: they cover a dot in part
   for (int y = b; y < f; y++) { float v = fminf(y1, (float)(y + 1)) - fmaxf(y0, (float)y); int l = a, r = e; float cl = fminf(x1, (float)(l + 1)) - fmaxf(x0, (float)l), cr = fminf(x1, (float)r) - fmaxf(x0, (float)(r - 1));
@@ -113,31 +119,47 @@ static void edge1(float x0, float y0, float x1, float y1, int w, int h) {      /
     float lf = floorf(l), rc = ceilf(r); int li = (int)lf, ri = (int)rc; if (ri <= li + 1) { float m = .5f * (l + r) - lf; a[li] += d - d * m; a[li + 1] += d * m; } else { float s = 1 / (r - l), f = l - lf, a0 = .5f * s * (1 - f) * (1 - f), g = r - rc + 1, am = .5f * s * g * g; a[li] += d * a0; if (ri == li + 2) a[li + 1] += d * (1 - a0 - am); else { float a1 = s * (1.5f - f); a[li + 1] += d * (a1 - a0); for (int i = li + 2; i < ri - 1; i++) a[i] += d * s; float a2 = a1 + (float)(ri - li - 3) * s; a[ri - 1] += d * (1 - a2 - am); } a[ri] += d * am; } x = xn; }
 }
 static int bx, by, bw, bh;      // where the path lies: only these dots are looked at
-static bool cover(int w, int y0, int y1) {      // the path as covering, dot by dot, in that box; w: the canvas's width, y0 to y1 its rows that matter
+static bool cover(int w, int y0, int y1, bool odd) {      // the path as covering, dot by dot, in that box; w: the canvas's width, y0 to y1 its rows that matter
   float ax = 1e9f, ay = 1e9f, zx = -1e9f, zy = -1e9f; for (int i = 0; i < npath; i++) { Pt q = path[i]; if (!isfinite(q.x + q.y)) return false; ax = fminf(ax, q.x); zx = fmaxf(zx, q.x); ay = fminf(ay, q.y); zy = fmaxf(zy, q.y); }
   bx = lo(ax, 0); by = lo(ay, y0); bw = hi(zx, w) - bx; bh = hi(zy, y1) - by; if (bw <= 0 || bh <= 0) return false;
   size_t n = (size_t)(bw + 2) * (size_t)bh; if (n > nacc) { free(acc); acc = malloc(n * sizeof *acc); nacc = acc ? n : 0; if (!acc) return false; } memset(acc, 0, n * sizeof *acc); float ox = (float)bx, oy = (float)by;
   for (int i = 0; i < npath;) { int j = i + 1; while (j < npath && !path[j].first) j++; for (int k = i; k < j; k++) { Pt a = path[k], b = path[k + 1 < j ? k + 1 : i]; edge1(a.x - ox, a.y - oy, b.x - ox, b.y - oy, bw, bh); } i = j; }
-  for (int y = 0; y < bh; y++) { float *a = acc + (size_t)y * (size_t)(bw + 2), s = 0; for (int x = 0; x < bw; x++) { s += a[x]; float v = fabsf(s); a[x] = v > 1 ? 1 : v; } } return true;
+  for (int y = 0; y < bh; y++) { float *a = acc + (size_t)y * (size_t)(bw + 2), s = 0; for (int x = 0; x < bw; x++) { s += a[x]; float v = odd ? fabsf(s - 2 * roundf(s / 2)) : fabsf(s); a[x] = v > 1 ? 1 : v; } } return true;
 }
-static void fill(Cv *c) {
-  if (only_rects) { for (int i = 0; i < nrects; i++) rect(c, rects[i].x0, rects[i].y0, rects[i].x1, rects[i].y1); return; } const St *s = &c->s; if (npath < 3 || s->pat || !cover(c->w, s->y0, s->y1)) return; uint32_t col = ink(s); room(c->w);
-  for (int y = by; y < by + bh; y++) { const float *a = acc + (size_t)(y - by) * (size_t)(bw + 2) - bx; int x0 = bx > s->x0 ? bx : s->x0, x1 = bx + bw < s->x1 ? bx + bw : s->x1; while (x0 < x1 && a[x0] < .002f) x0++; while (x1 > x0 && a[x1 - 1] < .002f) x1--; const uint8_t *m = s->mask ? s->mask->a + (size_t)y * (size_t)c->w : NULL; if (x0 >= x1) continue;
-    for (int x = x0; x < x1; x++) { uint32_t v = (uint32_t)(a[x] * 255 + .5f); if (m) v = m255(v, m[x]); tmp[x] = v == 255 ? col : mulp(col, v); } row(c->px + (size_t)y * (size_t)c->w + x0, tmp + x0, x1 - x0, 255, s->comp); }
+static void solid(Cv *c, bool odd) {      // the path, filled
+  const St *s = &c->s; bool fan = fancy(s), all = whole(s->comp); if (npath < 2 || (s->pat && !s->tiled) || !cover(c->w, s->y0, s->y1, odd)) { if (all) bare(c, 0, 0, 0, 0); return; } uint32_t col = ink(s); room(c->w); if (all) bare(c, bx, by, bx + bw, by + bh);
+  for (int y = by; y < by + bh; y++) { const float *a = acc + (size_t)(y - by) * (size_t)(bw + 2) - bx; int x0 = bx > s->x0 ? bx : s->x0, x1 = bx + bw < s->x1 ? bx + bw : s->x1; if (!all) { while (x0 < x1 && a[x0] < .002f) x0++; while (x1 > x0 && a[x1 - 1] < .002f) x1--; } const uint8_t *m = s->mask ? s->mask->a + (size_t)y * (size_t)c->w : NULL; if (x0 >= x1) continue; const uint32_t *d = fan ? dye(c, y, x0, x1) : NULL;
+    for (int x = x0; x < x1; x++) { uint32_t v = (uint32_t)(a[x] * 255 + .5f), k = d ? d[x - x0] : col; if (m) v = m255(v, m[x]); tmp[x] = v == 255 ? k : mulp(k, v); } row(c->px + (size_t)y * (size_t)c->w + x0, tmp + x0, x1 - x0, 255, s->comp); }
+}
+static void fill(Cv *c, bool odd) { if (only_rects && !(odd && nrects > 1)) { for (int i = 0; i < nrects; i++) rect(c, rects[i].x0, rects[i].y0, rects[i].x1, rects[i].y1); return; } solid(c, odd); }
+uint8_t *cv_covering(int *x, int *y, int *w, int *h) {      // the path on its own, wherever it lies
+  float ax = 1e9f, ay = 1e9f, zx = -1e9f, zy = -1e9f; for (int i = 0; i < npath; i++) { ax = fminf(ax, path[i].x); zx = fmaxf(zx, path[i].x); ay = fminf(ay, path[i].y); zy = fmaxf(zy, path[i].y); } int X = (int)floorf(ax), Y = (int)floorf(ay), W = (int)ceilf(zx) - X, H = (int)ceilf(zy) - Y; if (W < 1 || H < 1 || W > 4000 || H > 4000) return NULL; for (int i = 0; i < npath; i++) { path[i].x -= (float)X; path[i].y -= (float)Y; }
+  uint8_t *o = calloc((size_t)W, (size_t)H); if (!o || !cover(W, 0, H, false)) { free(o); return NULL; } for (int j = 0; j < bh; j++) for (int i = 0; i < bw; i++) o[(size_t)(j + by) * (size_t)W + (size_t)(i + bx)] = (uint8_t)(acc[(size_t)j * (size_t)(bw + 2) + (size_t)i] * 255 + .5f); *x = X; *y = Y; *w = W; *h = H; return o;
+}
+static void aside_path(void) { Pt *p = path; int n = cpath; path = spare; cpath = cspare; spare = p; cspare = n; }
+static void stroke(Cv *c, const float *v, uint32_t col, const float *dash, int nd) {      // width cap join miter offset
+  int n = npath; bool ko = only_rects; St *s = &c->s; if (n < 1) return; aside_path(); npath = 0; sh_stroke(spare, n, s->m, v[0], (int)v[1], (int)v[2], v[3], dash, nd, v[4]);
+  uint32_t kc = s->col; int kp = s->pat; Grad *kg = s->grad; bool kt = s->tiled; s->col = col; s->pat = 0; s->tiled = false; s->grad = s->line; only_rects = false; solid(c, false); s->col = kc; s->pat = kp; s->grad = kg; s->tiled = kt; only_rects = ko; aside_path(); npath = n;
 }
 static void clip(Cv *c, bool odd) {
   St *s = &c->s; if (only_rects && nrects == 1 && !odd) { float x0 = fminf(rects[0].x0, rects[0].x1), x1 = fmaxf(rects[0].x0, rects[0].x1), y0 = fminf(rects[0].y0, rects[0].y1), y1 = fmaxf(rects[0].y0, rects[0].y1); s->x0 = lo(roundf(x0), s->x0); s->y0 = lo(roundf(y0), s->y0); s->x1 = hi(roundf(x1), s->x1); s->y1 = hi(roundf(y1), s->y1); if (s->x1 < s->x0) s->x1 = s->x0; if (s->y1 < s->y0) s->y1 = s->y0; return; }
   if (only_rects && !nrects) { s->x1 = s->x0; return; } Mask *m = calloc(1, sizeof *m + (size_t)c->w * (size_t)c->h); if (!m) return; m->uses = 1;
   if (only_rects) for (int i = 0; i < nrects; i++) { int x0 = lo(roundf(fminf(rects[i].x0, rects[i].x1)), 0), x1 = hi(roundf(fmaxf(rects[i].x0, rects[i].x1)), c->w), y0 = lo(roundf(fminf(rects[i].y0, rects[i].y1)), 0), y1 = hi(roundf(fmaxf(rects[i].y0, rects[i].y1)), c->h); for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { uint8_t *a = &m->a[(size_t)y * (size_t)c->w + (size_t)x]; *a = odd ? (uint8_t)~*a : 255; } }
-  else if (npath >= 3 && cover(c->w, s->y0, s->y1)) { for (int y = 0; y < bh; y++) { const float *a = acc + (size_t)y * (size_t)(bw + 2); uint8_t *o = m->a + (size_t)(y + by) * (size_t)c->w + bx; for (int x = 0; x < bw; x++) o[x] = (uint8_t)(a[x] * 255 + .5f); } if (bx > s->x0) s->x0 = bx; if (by > s->y0) s->y0 = by; if (bx + bw < s->x1) s->x1 = bx + bw; if (by + bh < s->y1) s->y1 = by + bh; if (s->x1 < s->x0) s->x1 = s->x0; if (s->y1 < s->y0) s->y1 = s->y0; } else s->x1 = s->x0;
+  else if (npath >= 3 && cover(c->w, s->y0, s->y1, odd)) { for (int y = 0; y < bh; y++) { const float *a = acc + (size_t)y * (size_t)(bw + 2); uint8_t *o = m->a + (size_t)(y + by) * (size_t)c->w + bx; for (int x = 0; x < bw; x++) o[x] = (uint8_t)(a[x] * 255 + .5f); } if (bx > s->x0) s->x0 = bx; if (by > s->y0) s->y0 = by; if (bx + bw < s->x1) s->x1 = bx + bw; if (by + bh < s->y1) s->y1 = by + bh; if (s->x1 < s->x0) s->x1 = s->x0; if (s->y1 < s->y0) s->y1 = s->y0; } else s->x1 = s->x0;
   if (s->mask) for (int y = s->y0; y < s->y1; y++) for (size_t i = (size_t)y * (size_t)c->w + (size_t)s->x0, e = (size_t)y * (size_t)c->w + (size_t)s->x1; i < e; i++) m->a[i] = (uint8_t)m255(m->a[i], s->mask->a[i]); drop(s->mask); s->mask = m;
 }
-static void add(float x, float y, bool first) { if (npath == cpath) { cpath = cpath ? cpath * 2 : 256; path = realloc(path, (size_t)cpath * sizeof *path); if (!path) abort(); } path[npath++] = (Pt){x, y, first}; }
-static void at(const float *m, float x, float y, float *X, float *Y) { *X = m[0] * x + m[2] * y + m[4]; *Y = m[1] * x + m[3] * y + m[5]; }
+void add(float x, float y, bool first) { if (npath == cpath) { cpath = cpath ? cpath * 2 : 256; path = realloc(path, (size_t)cpath * sizeof *path); if (!path) abort(); } path[npath++] = (Pt){x, y, first, false}; }
 
 // ---- pictures ----
 static void lay(Cv *c, int y, int x0, int x1, uint32_t *p, uint32_t a) {      // dots x0 to x1 of row y, from p (which may be written over when there is a mask)
   const St *s = &c->s; if (s->mask) { const uint8_t *m = s->mask->a + (size_t)y * (size_t)c->w; for (int x = x0; x < x1; x++) p[x - x0] = m[x] == 255 ? p[x - x0] : mulp(p[x - x0], m[x]); } row(c->px + (size_t)y * (size_t)c->w + x0, p, x1 - x0, a, s->comp);
+}
+static float *sum_; static int csum; static void smaller(Cv *c, const uint32_t *px, int iw, int ih, float l, float t, float r, float b, float sx, float sy, float sw, float sh, bool fx, bool fy, uint32_t a) {      // each dot is the mean of those it covers; l t r b: where it lies, fx fy: turned about
+  const St *s = &c->s; int x0 = lo(l, s->x0), x1 = hi(r, s->x1), y0 = lo(t, s->y0), y1 = hi(b, s->y1); if (x0 >= x1 || y0 >= y1) return; int n = x1 - x0; if (n * 4 > csum) { csum = n * 4 + 1024; free(sum_); sum_ = malloc((size_t)csum * sizeof *sum_); if (!sum_) abort(); } float kx = sw / (r - l), ky = sh / (b - t);
+  for (int y = y0; y < y1; y++) { float v0 = (fmaxf((float)y, t) - t) * ky, v1 = (fminf((float)(y + 1), b) - t) * ky; if (fy) { float q = sh - v0; v0 = sh - v1; v1 = q; } v0 += sy; v1 += sy; float cy = fminf((float)(y + 1), b) - fmaxf((float)y, t); memset(sum_, 0, (size_t)n * 4 * sizeof *sum_); float wy = v1 - v0; if (wy <= 0) continue; if (wy < 1) { float mid = (v0 + v1) / 2; v0 = mid - .5f; v1 = mid + .5f; wy = 1; }
+    for (int j = (int)floorf(v0); (float)j < v1; j++) { float k = fminf((float)(j + 1), v1) - fmaxf((float)j, v0); if (k <= 0) continue; int jj = j < 0 ? 0 : j >= ih ? ih - 1 : j; const uint32_t *p = px + (size_t)jj * (size_t)iw;
+      for (int x = x0; x < x1; x++) { float u0 = (fmaxf((float)x, l) - l) * kx, u1 = (fminf((float)(x + 1), r) - l) * kx; if (fx) { float q = sw - u0; u0 = sw - u1; u1 = q; } u0 += sx; u1 += sx; float w = u1 - u0; if (w <= 0) continue; if (w < 1) { float mid = (u0 + u1) / 2; u0 = mid - .5f; u1 = mid + .5f; w = 1; } float A[4] = {0}; for (int i = (int)floorf(u0); (float)i < u1; i++) { float q = fminf((float)(i + 1), u1) - fmaxf((float)i, u0); if (q <= 0) continue; uint32_t e = p[i < 0 ? 0 : i >= iw ? iw - 1 : i]; if (!e) continue; A[0] += q * (float)(e & 255); A[1] += q * (float)(e >> 8 & 255); A[2] += q * (float)(e >> 16 & 255); A[3] += q * (float)(e >> 24); } float *o = sum_ + (x - x0) * 4; w = k / w; for (int i = 0; i < 4; i++) o[i] += A[i] * w; } }
+    room(c->w + 8); for (int x = x0; x < x1; x++) { float *o = sum_ + (x - x0) * 4, q = cy * (fminf((float)(x + 1), r) - fmaxf((float)x, l)) / wy; tmp[x - x0] = (uint32_t)(o[0] * q + .5f) | (uint32_t)(o[1] * q + .5f) << 8 | (uint32_t)(o[2] * q + .5f) << 16 | (uint32_t)(o[3] * q + .5f) << 24; } lay(c, y, x0, x1, tmp, a); }
 }
 static void draw(Cv *c, Cv *im, const float *v) {
   float sx = v[0], sy = v[1], sw = v[2], sh = v[3], dx = v[4], dy = v[5], dw = v[6], dh = v[7]; if (!im->px || sw == 0 || sh == 0) return; if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; }
@@ -148,6 +170,7 @@ static void draw(Cv *c, Cv *im, const float *v) {
   float X[4], Y[4]; at(m, dx, dy, &X[0], &Y[0]); at(m, dx + dw, dy, &X[1], &Y[1]); at(m, dx, dy + dh, &X[2], &Y[2]); at(m, dx + dw, dy + dh, &X[3], &Y[3]); float l = X[0], r = X[0], t = Y[0], b = Y[0]; for (int i = 1; i < 4; i++) { l = fminf(l, X[i]); r = fmaxf(r, X[i]); t = fminf(t, Y[i]); b = fmaxf(b, Y[i]); }
   bool plain = fabsf(bx) + fabsf(cx) < 1e-5f, soft = s->smooth && !(plain && fabsf(fabsf(ax) - 1) < 1e-4f && fabsf(fabsf(dy_) - 1) < 1e-4f && even(l) && even(t));
   int x0 = lo(floorf(l + .5f), s->x0), x1 = hi(floorf(r + .5f), s->x1), y0 = lo(floorf(t + .5f), s->y0), y1 = hi(floorf(b + .5f), s->y1); if (soft) { x0 = lo(l, s->x0); x1 = hi(r, s->x1); y0 = lo(t, s->y0); y1 = hi(b, s->y1); }
+  if (soft && plain && s->smooth > 1 && !whole(s->comp) && (fabsf(ax) < .9f || fabsf(dy_) < .9f)) { smaller(c, px, iw, ih, l, t, r, b, sx, sy, sw, sh, ax < 0, dy_ < 0, a); free(copy); return; }
   if (x0 < x1 && y0 < y1) {
     float minx = fmaxf(0, sx), miny = fmaxf(0, sy), maxx = fminf((float)iw, sx + sw), maxy = fminf((float)ih, sy + sh);
     if (plain && !soft && fabsf(ax - 1) < 1e-4f && fabsf(fabsf(dy_) - 1) < 1e-4f) {           // dot for dot: nearly all of them
@@ -167,6 +190,36 @@ static void draw(Cv *c, Cv *im, const float *v) {
           if (q) any = true; tmp[x - x0] = q; } if (any || whole(s->comp)) lay(c, y, x0, x1, tmp, a); }
     } } else if (whole(s->comp)) bare(c, 0, 0, 0, 0); free(copy);
 }
+// covering, dot by dot, in the colour that is set: what a letter or a blurred word is
+static void mask(Cv *c, const uint8_t *a, int stride, int x, int y, int w, int h, uint32_t col, bool own) {
+  const St *s = &c->s; int x0 = x > s->x0 ? x : s->x0, x1 = x + w < s->x1 ? x + w : s->x1, y0 = y > s->y0 ? y : s->y0, y1 = y + h < s->y1 ? y + h : s->y1; if (x0 >= x1) return; bool fan = !own && fancy(s); room(c->w);
+  for (int j = y0; j < y1; j++) { const uint8_t *q = a + (size_t)(j - y) * (size_t)stride - x, *m = s->mask ? s->mask->a + (size_t)j * (size_t)c->w : NULL; const uint32_t *d = fan ? dye(c, j, x0, x1) : NULL; for (int i = x0; i < x1; i++) { uint32_t v = q[i], k = d ? d[i - x0] : col; if (m) v = m255(v, m[i]); tmp[i] = v ? v == 255 ? k : mulp(k, v) : 0; } row(c->px + (size_t)j * (size_t)c->w + x0, tmp + x0, x1 - x0, 255, s->comp); }
+}
+// The soft shadow of a box with round corners: x y w h, how round, moved by x y, blur, how much larger, whether it falls inwards. Row by row of the box, softened across: each row's own width counts
+static float boxed(float x, float y, float cx, float cy, float hw, float hh, float r) { float qx = fabsf(x - cx) - hw + r, qy = fabsf(y - cy) - hh + r, d = hypotf(fmaxf(qx, 0), fmaxf(qy, 0)) + fminf(fmaxf(qx, qy), 0) - r; return d < -.5f ? 1 : d > .5f ? 0 : .5f - d; }
+void sh_shade(Cv *c, const float *p, uint32_t col) {
+  const St *s = &c->s; const float *m = s->m; float z = sqrtf(fabsf(m[0] * m[3] - m[1] * m[2])), X, Y; at(m, p[0], p[1], &X, &Y); float w = p[2] * fabsf(m[0]), h = p[3] * fabsf(m[3]), r = fminf(p[4] * z, fminf(w, h) / 2), dx = p[5] * m[0], dy = p[6] * m[3], sg = p[7] * z / 2, sp = p[8] * z; bool in = p[9] != 0; if (w <= 0 || h <= 0 || z <= 0) return;
+  float cx = X + w / 2, cy = Y + h / 2, hw = w / 2 + (in ? -sp : sp), hh = h / 2 + (in ? -sp : sp), rr = fmaxf(0, r + (r > 0 ? in ? -sp : sp : 0)), sx = cx + dx, sy = cy + dy, reach = sg * 2.6f + 1; if ((hw <= 0 || hh <= 0) && !in) return; hw = fmaxf(hw, 0); hh = fmaxf(hh, 0); rr = fminf(rr, fminf(hw, hh));
+  int x0 = lo(in ? X : sx - hw - reach, s->x0), x1 = hi(in ? X + w : sx + hw + reach, s->x1), y0 = lo(in ? Y : sy - hh - reach, s->y0), y1 = hi(in ? Y + h : sy + hh + reach, s->y1); if (x0 >= x1 || y0 >= y1) return; uint32_t kc = c->s.col; c->s.col = col; uint32_t k = ink(&c->s); c->s.col = kc; room(c->w);
+  static uint8_t *a; static float *sum; static int ca; int n = x1 - x0; if (n > ca) { ca = n + 512; free(a); free(sum); a = malloc((size_t)ca); sum = malloc((size_t)ca * sizeof *sum); if (!a || !sum) abort(); } float iq = sg > .1f ? 1 / (sg * 1.41421356f) : 0;
+  for (int y = y0; y < y1; y++) { float py = (float)y + .5f; if (sg <= .1f) for (int i = 0; i < n; i++) sum[i] = boxed((float)(x0 + i) + .5f, py, sx, sy, hw, hh, rr);
+    else { enum { N = 9 }; memset(sum, 0, (size_t)n * sizeof *sum); float a0 = fmaxf(sy - hh, py - 2.6f * sg), a1 = fminf(sy + hh, py + 2.6f * sg), last = -1, wt = 0; if (a1 > a0) for (int q = 0; q <= N; q++) {      // (stretches of rows whose width is the same are taken together)
+          float half = -1, share = 0; if (q < N) { float t0 = a0 + (a1 - a0) * (float)q / N, t1 = a0 + (a1 - a0) * (float)(q + 1) / N, mid = (t0 + t1) / 2, dd = fabsf(mid - sy) - (hh - rr); half = hw - (dd > 0 ? rr - sqrtf(fmaxf(0, rr * rr - dd * dd)) : 0); share = .5f * (erff((t1 - py) * iq) - erff((t0 - py) * iq)); } if (q < N && fabsf(half - last) < .02f) { wt += share; continue; }
+          if (wt > 1e-4f) for (int i = 0; i < n; i++) { float x = (float)(x0 + i) + .5f - sx, d = last - fabsf(x); if (d > 2.6f * sg && last > 2.6f * sg) { sum[i] += wt; continue; } if (d < -2.6f * sg) continue; sum[i] += wt * .5f * (erff((x + last) * iq) - erff((x - last) * iq)); } last = half; wt = share; } }
+    for (int i = 0; i < n; i++) { float v = sum[i], e = boxed((float)(x0 + i) + .5f, py, cx, cy, w / 2, h / 2, r); v = in ? (1 - v) * e : v * (1 - e); a[i] = (uint8_t)(v <= 0 ? 0 : v >= 1 ? 255 : v * 255 + .5f); } mask(c, a, n, x0, y, n, 1, k, true); }
+}
+static uint8_t *word; static size_t cword;
+static void letters(Cv *c, const float *v, uint32_t col, bool own, const uint32_t *s, int n) {      // font, size, gap between letters, x, y, how thick its outline (0: filled), blur, -
+  St *S = &c->s; const float *m = S->m; int font = (int)v[0]; float px = v[1], gap = v[2], x = v[3], y = v[4], line = v[5], blur = v[6], X, Y; uint32_t kc = S->col; if (own) S->col = col; uint32_t k = ink(S); S->col = kc; bool flat_ = fabsf(m[1]) + fabsf(m[2]) < 1e-4f && m[0] > 0 && fabsf(m[0] - m[3]) < m[0] * .02f;
+  if (!flat_) { aside_path(); int keep_ = npath; bool ko = only_rects; Grad *kg = S->grad; bool kt = S->tiled; int kp = S->pat; if (own) { S->grad = NULL; S->tiled = false; S->pat = 0; S->col = col; } for (int i = 0; i < n; i++) { npath = 0; only_rects = false; tx_outline(font, px, s[i], x, y, m); if (npath && line > 0) { Pt *in = malloc((size_t)npath * sizeof *in); int q = npath; if (in) { memcpy(in, path, (size_t)q * sizeof *in); npath = 0; sh_stroke(in, q, m, line, 1, 1, 10, NULL, 0, 0); free(in); } } if (npath) solid(c, false); const Glyph *g = tx_glyph(font, px, s[i], -1, 0); x += (g ? g->adv : 0) + gap + (i + 1 < n ? tx_kern(font, s[i], s[i + 1]) * px : 0); }
+    S->grad = kg; S->tiled = kt; S->pat = kp; S->col = kc; aside_path(); npath = keep_; only_rects = ko; return; }
+  at(m, x, y, &X, &Y); float z = m[0]; int by_ = (int)floorf(Y + .5f); px *= z; gap *= z; line *= z; blur *= z;
+  if (blur < .3f) { for (int i = 0; i < n; i++) { float fx = floorf(X), sub = floorf((X - fx) * 4) / 4; const Glyph *g = tx_glyph(font, px, s[i], line, sub); if (!g) continue; if (g->a) mask(c, g->a, g->w, (int)fx + g->ox, by_ + g->oy, g->w, g->h, k, own); X += g->adv + gap + (i + 1 < n ? tx_kern(font, s[i], s[i + 1]) * px : 0); } return; }
+  // a word's soft shadow: all of its letters at once, then softened
+  int pad = (int)ceilf(blur * 1.6f) + 2; float w = 0; for (int i = 0; i < n; i++) { const Glyph *g = tx_glyph(font, px, s[i], line, 0); if (g) w += g->adv + gap + (i + 1 < n ? tx_kern(font, s[i], s[i + 1]) * px : 0); } int bw_ = (int)ceilf(w) + 2 * pad + (int)px, up = (int)ceilf(px * 1.1f) + pad, bh_ = up + (int)ceilf(px * .5f) + pad, x0 = (int)floorf(X) - pad; if (bw_ < 1 || bw_ > 4096 || bh_ > 1024) return;
+  size_t need = (size_t)bw_ * (size_t)bh_; if (need > cword) { free(word); word = malloc(need); cword = word ? need : 0; if (!word) return; } memset(word, 0, need); for (int i = 0; i < n; i++) { float fx = floorf(X); const Glyph *g = tx_glyph(font, px, s[i], line, floorf((X - fx) * 4) / 4); if (!g) continue; if (g->a) for (int j = 0; j < g->h; j++) { int yy = j + g->oy + up; if (yy < 0 || yy >= bh_) continue; for (int e = 0; e < g->w; e++) { int xx = (int)fx + g->ox + e - x0; if (xx < 0 || xx >= bw_) continue; uint8_t *q = &word[(size_t)yy * (size_t)bw_ + (size_t)xx], a = g->a[j * g->w + e]; if (a > *q) *q = a; } } X += g->adv + gap + (i + 1 < n ? tx_kern(font, s[i], s[i + 1]) * px : 0); }
+  sh_blur(word, bw_, bh_, blur / 2); mask(c, word, bw_, x0, by_ - up, bw_, bh_, k, own);
+}
 static void put(Cv *c, const uint32_t *p, int w, int h, int x, int y) {      // putImageData: neither transform, clip nor blending
   for (int j = 0; j < h; j++, p += w) { if (y + j < 0 || y + j >= c->h) continue; uint32_t *d = c->px + (size_t)(y + j) * (size_t)c->w; for (int i = x < 0 ? -x : 0; i < w && x + i < c->w; i++) { uint32_t v = p[i], a = v >> 24; d[x + i] = a == 255 ? v : a ? (mulp(v | 0xff000000, a) & 0xffffff) | a << 24 : 0; } }
 }
@@ -175,24 +228,31 @@ static void put(Cv *c, const uint32_t *p, int w, int h, int x, int y) {      // 
 static void run(const uint32_t *u, int n) {
 #define f(i) (((const float *)(const void *)p)[i])
   Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; } if (op == O_GIFT) { unwrap((int)f(0)); c = on_; p++; continue; }      // (what was being drawn on stays so)
-    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1}; if (op < 1 || op > O_SOLID) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); if (!c) { p = next; continue; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
+    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1, 4, 6, 8, 9, 8, 8, 11, 11, 4, 1, 13, 14}; if (op < 1 || op >= O_LAST) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); else if (op == O_GRAD) next += (size_t)f(8) * 2; else if (op == O_STROKE) next += (size_t)f(7); else if (op == O_TEXT) next += (size_t)f(10); if (!c) { p = next; continue; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
     switch (op) {
       case O_FILLRECT: case O_RECT: { float x = f(0), y = f(1), w = f(2), h = f(3); if (!isfinite(x + y + w + h)) break; at(m, x, y, &X, &Y); at(m, x + w, y + h, &X1, &Y1); bool sq = square(m); if (op == O_FILLRECT && sq) { if (w != 0 && h != 0 && real(c)) rect(c, X, Y, X1, Y1); break; }
         int keep = npath, kr = nrects; bool ko = only_rects; if (op == O_FILLRECT) npath = 0; if (op == O_RECT && sq && only_rects && nrects < 64) { rects[nrects].x0 = X; rects[nrects].y0 = Y; rects[nrects].x1 = X1; rects[nrects++].y1 = Y1; } else only_rects = false;
-        if (op == O_FILLRECT) { Pt *old = path; int oc = cpath; path = NULL; cpath = 0; add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); if (real(c)) fill(c); free(path); path = old; cpath = oc; npath = keep; nrects = kr; only_rects = ko; }
-        else { add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); } break; }
+        if (op == O_FILLRECT) { Pt *old = path; int oc = cpath; path = NULL; cpath = 0; add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); if (real(c)) solid(c, false); free(path); path = old; cpath = oc; npath = keep; nrects = kr; only_rects = ko; }
+        else { add(X, Y, true); at(m, x + w, y, &X, &Y); add(X, Y, false); add(X1, Y1, false); at(m, x, y + h, &X, &Y); add(X, Y, false); path[npath - 1].shut = true; } break; }
       case O_CLEAR: { if (!real(c)) break; at(m, f(0), f(1), &X, &Y); at(m, f(0) + f(2), f(1) + f(3), &X1, &Y1); int x0 = lo(roundf(fminf(X, X1)), s->x0), x1 = hi(roundf(fmaxf(X, X1)), s->x1), y0 = lo(roundf(fminf(Y, Y1)), s->y0), y1 = hi(roundf(fmaxf(Y, Y1)), s->y1); for (int y = y0; y < y1 && x0 < x1; y++) if (c->solid) black(c->px + (size_t)y * (size_t)c->w + x0, (size_t)(x1 - x0)); else memset(c->px + (size_t)y * (size_t)c->w + x0, 0, (size_t)(x1 - x0) * 4); break; }
       case O_SOLID: c->solid = f(0) != 0; if (c->px && c->solid) black(c->px, (size_t)c->w * (size_t)c->h); break;
-      case O_COLOR: s->col = p[0]; s->pat = 0; break; case O_ALPHA: s->alpha = f(0); break; case O_COMP: s->comp = (uint8_t)f(0); break; case O_SMOOTH: s->smooth = f(0) != 0; break; case O_PATTERN: s->pat = (int)f(0); break;
-      case O_SAVE: if (c->nkept == c->cap) { c->cap = c->cap ? c->cap * 2 : 4; c->kept = realloc(c->kept, (size_t)c->cap * sizeof *c->kept); if (!c->kept) abort(); } c->kept[c->nkept++] = *s; hold(s->mask); break;
-      case O_RESTORE: if (c->nkept) { drop(s->mask); *s = c->kept[--c->nkept]; } break;
+      case O_COLOR: s->col = p[0]; s->pat = 0; s->tiled = false; if (s->grad) { let(s->grad); s->grad = NULL; } break; case O_ALPHA: s->alpha = f(0); break; case O_COMP: s->comp = (uint8_t)f(0); break; case O_SMOOTH: s->smooth = (uint8_t)f(0); break; case O_PATTERN: s->pat = (int)f(0); s->tiled = false; break;
+      case O_SAVE: if (c->nkept == c->cap) { c->cap = c->cap ? c->cap * 2 : 4; c->kept = realloc(c->kept, (size_t)c->cap * sizeof *c->kept); if (!c->kept) abort(); } c->kept[c->nkept++] = *s; hold(s->mask); keep(s->grad); keep(s->line); break;
+      case O_RESTORE: if (c->nkept) { done(s); *s = c->kept[--c->nkept]; } break;
       case O_MOVE: m[4] += m[0] * f(0) + m[2] * f(1); m[5] += m[1] * f(0) + m[3] * f(1); break; case O_SCALE: m[0] *= f(0); m[1] *= f(0); m[2] *= f(1); m[3] *= f(1); break; case O_SET: for (int i = 0; i < 6; i++) m[i] = f(i); break;
       case O_TURN: { float k = cosf(f(0)), q = sinf(f(0)), a = m[0], b = m[1]; m[0] = a * k + m[2] * q; m[1] = b * k + m[3] * q; m[2] = m[2] * k - a * q; m[3] = m[3] * k - b * q; for (int i = 0; i < 4; i++) if (fabsf(m[i]) < 1e-6f) m[i] = 0; break; }
-      case O_BEGIN: npath = nrects = 0; only_rects = true; break; case O_TO: case O_LINE: only_rects = false; at(m, f(0), f(1), &X, &Y); add(X, Y, op == O_TO || !npath); break; case O_CLOSE: break;
-      case O_ELLIPSE: { only_rects = false; int k = 64; float a0 = f(5), a1 = f(6), cr = cosf(f(4)), sr = sinf(f(4)); for (int i = 0; i <= k; i++) { float t = a0 + (a1 - a0) * (float)i / (float)k, ex = f(2) * cosf(t), ey = f(3) * sinf(t); at(m, f(0) + ex * cr - ey * sr, f(1) + ex * sr + ey * cr, &X, &Y); add(X, Y, !npath); } break; }
-      case O_FILL: if (real(c)) fill(c); break; case O_CLIP: clip(c, f(0) != 0); break;
+      case O_BEGIN: npath = nrects = 0; only_rects = true; break; case O_TO: case O_LINE: only_rects = false; at(m, f(0), f(1), &X, &Y); if (op == O_LINE && npath && path[npath - 1].shut) { int i = npath - 1; while (!path[i].first) i--; add(path[i].x, path[i].y, true); } add(X, Y, op == O_TO || !npath); break; case O_CLOSE: if (npath) path[npath - 1].shut = true; break;
+      case O_ELLIPSE: { only_rects = false; int k = 64; float a0 = f(5), a1 = f(6), cr = cosf(f(4)), sr = sinf(f(4)); if (npath && path[npath - 1].shut) { int j = npath - 1; while (!path[j].first) j--; add(path[j].x, path[j].y, true); } for (int i = 0; i <= k; i++) { float t = a0 + (a1 - a0) * (float)i / (float)k, ex = f(2) * cosf(t), ey = f(3) * sinf(t); at(m, f(0) + ex * cr - ey * sr, f(1) + ex * sr + ey * cr, &X, &Y); add(X, Y, !npath); } break; }
+      case O_FILL: if (real(c)) fill(c, f(0) != 0); break; case O_CLIP: clip(c, f(0) != 0); break;
       case O_FRAME: { if (!real(c) || !square(m)) break; float x = f(0), y = f(1), w = f(2), h = f(3), k = f(4) / 2; uint32_t col = s->col; int pt = s->pat; s->col = p[5]; s->pat = 0; float R[4][4] = {{x - k, y - k, x + w + k, y + k}, {x - k, y + h - k, x + w + k, y + h + k}, {x - k, y + k, x + k, y + h - k}, {x + w - k, y + k, x + w + k, y + h - k}}; for (int i = 0; i < 4; i++) { at(m, R[i][0], R[i][1], &X, &Y); at(m, R[i][2], R[i][3], &X1, &Y1); rect(c, X, Y, X1, Y1); } s->col = col; s->pat = pt; break; }
       case O_DRAW: { Cv *im = cv((int)f(0)); float v[8], sum = 0; for (int i = 0; i < 8; i++) sum += v[i] = f(i + 1); if (im && isfinite(sum) && real(im) && real(c)) draw(c, im, v); break; }
+      case O_QUAD: only_rects = false; sh_quad(m, f(0), f(1), f(2), f(3)); break; case O_CUBIC: only_rects = false; sh_cubic(m, f(0), f(1), f(2), f(3), f(4), f(5)); break; case O_ROUND: only_rects = false; sh_round(m, f(0), f(1), f(2), f(3), &f(4)); break;
+      case O_GRAD: { bool line = (int)f(0) & 1; Grad **g = line ? &s->line : &s->grad; let(*g); *g = f(8) > 0 ? sh_grad((int)f(1), &f(2), (int)f(8), p + 9, (int)f(0) & 2) : NULL; if (!line) { s->tiled = false; s->pat = 0; } break; }      // which (1: for lines, 2: multiplied by alpha), kind, six numbers, how many colours, [where, colour] each
+      case O_STROKE: if (real(c)) stroke(c, &f(0), p[5], &f(8), (int)f(7)); break;      // width cap join miter offset colour - how many dashes, dashes
+      case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); { Cv *q = cv(s->pat); if (q) real(q); } break;
+      case O_TEXT: if (real(c)) letters(c, &f(0), p[9], f(8) != 0, p + 11, (int)f(10)); break;
+      case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: case O_CHIP: break;
+      case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (real(c)) sh_recolor(c, &f(0)); break;
       case O_PUT: if (real(c)) put(c, p + 4, (int)f(0), (int)f(1), (int)f(2), (int)f(3)); break; }
     p = next; }
 #undef f

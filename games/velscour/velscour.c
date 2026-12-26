@@ -1,0 +1,16 @@
+// What Velscour has of its own in the player (games/page/): its fonts, and how wide a word is in them. The page it finds itself in is a fuller one (ctx.js, css.js, dom.js, ... beside this file; docs/VELSCOUR.md).
+#define _GNU_SOURCE
+#include "../page/canvas.h"
+#include <stdlib.h>
+#include <string.h>
+static const struct { const char *family; int weight; const char *file; } FONT[] = {{"sans", 400, "sans400"}, {"sans", 700, "sans700"}, {"cinzel", 500, "cinzel500"}, {"cinzel", 700, "cinzel700"}, {"cinzel", 900, "cinzel900"}, {"serif", 400, "serif400"}, {"serif", 700, "serif700"}, {"mono", 400, "signs"}};      // (the last one has the signs and arrows that the others have not)
+enum { NF = sizeof FONT / sizeof *FONT };
+static int points(const char *s, uint32_t *o, int most) { int n = 0; const unsigned char *p = (const unsigned char *)s; while (*p && n < most) { uint32_t c = *p++; int k = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0; if (k) c &= 0x3fu >> k; while (k-- && (*p & 0xc0) == 0x80) c = c << 6 | (*p++ & 0x3f); o[n++] = c; } return n; }
+static FN(h_wide) { UN; char *s = chars(a[2]); if (!s) return num(0); size_t l = strlen(s) + 1; uint32_t *u = malloc(l * 4); double w = u ? tx_wide((int)ARG(0), u, points(s, u, (int)l), (float)ARG(1), n > 3 ? (float)ARG(3) : 0) : 0; free(u); free(s); return num(w); }
+static FN(h_metrics) { UN; float up, down; tx_metrics((int)ARG(0), &up, &down); JSValueRef r[3] = {num(up), num(down), num(tx_em((int)ARG(0)))}; return JSObjectMakeArray(c, 3, r, NULL); }
+static const Hook hooks[] = {{"wide", h_wide}, {"metrics", h_metrics}, {NULL, NULL}};
+static void start(JSObjectRef h) {
+  JSValueRef l[NF]; for (int i = 0; i < NF; i++) { char p[700], f[60]; if (!tx_font(i, file_(fmts(f, sizeof f, "fonts/%s.ttf", FONT[i].file), p, sizeof p))) faults++; JSStringRef s = JSStringCreateWithUTF8CString(FONT[i].family); JSValueRef v[3] = {JSValueMakeString(js, s), num(FONT[i].weight), JSValueMakeBoolean(js, false)}; JSStringRelease(s); l[i] = JSObjectMakeArray(js, 3, v, NULL); } set(h, "fonts", JSObjectMakeArray(js, NF, l, NULL));
+}
+static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int was = faults; eval(t, "game.js"); free(t); return faults == was; }
+const Game game = {.id = "velscour", .env = "VS", .title = "Velscour", .probe = "game.js", .hooks = hooks, .start = start, .load = load};

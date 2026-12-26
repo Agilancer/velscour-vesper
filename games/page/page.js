@@ -259,5 +259,6 @@ H.on.size = (w, h) => { G.innerWidth = G.screen.width = w; G.innerHeight = G.scr
 H.on.settle = () => { const n = coming.size; arrive(); out(); return n; };
 H.on.end = () => { tell('pagehide'); };
 H.on.flush = () => { out(); send(); };
+//@full (a fuller page, where a game needs one: games/velscour/, put in here when it is built)
 G.__page = { H, G, Canvas, Element, byId, page, out, send, tell, listen, now: () => now };
 })();

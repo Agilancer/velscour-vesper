@@ -34,19 +34,26 @@ $(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
 # Browser games as they are, in a player of the console's own (games/page/): Jump World Jamie (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
 # and Vesperwrithe (system/bin/vesperwrithe-build, laid into /usr/share/vesperwrithe)
-PAGE = page canvas load synth music lists
+PAGE = page canvas shape text load synth music lists
 TEXT = { echo 'const char $(1)[] = {'; od -An -v -tu1 $(2) | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; }
 $(B)/page.js.c: games/page/page.js | $(B)
 	$(call TEXT,page_js,$<) > $@
 $(B)/%-own.js.c: games/%/own.js | $(B)
 	$(call TEXT,game_js,$<) > $@
-$(B)/page-%.o: games/page/%.c games/page/page.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
+$(B)/page-%.o: games/page/%.c games/page/page.h games/page/canvas.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
 	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $< -o $@
 PLAYER = $(PAGE:%=$(B)/page-%.o) $(B)/page.js.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
 PLAY = $(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa) -l:libdeflate.a -lm -lpthread      # (libdeflate inside: a card that was made before it was used has it not)
 $(B)/jwj-game: games/jwj/jwj.c $(B)/jwj-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
 $(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLAYER) games/page/page.h
+	$(PLAY)
+# Velscour: the same player, and in its page a whole 2D context, a document with styles and layout, and pads (docs/VELSCOUR.md)
+VSJS = $(addprefix games/velscour/,ctx.js)
+$(B)/velscour-page.js.c: games/page/page.js $(VSJS) | $(B)
+	{ sed '/^\/\/@full/,$$d' $<; cat $(VSJS); sed '1,/^\/\/@full/d' $<; } > $(B)/velscour-page.js
+	$(call TEXT,page_js,$(B)/velscour-page.js) > $@
+$(B)/velscour-game: games/velscour/velscour.c $(B)/velscour-page.js.c $(filter-out $(B)/page.js.c,$(PLAYER)) games/page/page.h games/page/canvas.h
 	$(PLAY)
 # The consoles of old: a player for libretro cores (the cores themselves: tools/cores.sh, laid into /usr/lib/vesper/cores)
 $(B)/systems.o: src/systems.c src/systems.h src/common.h | $(B)
