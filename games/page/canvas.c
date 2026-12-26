@@ -59,7 +59,7 @@ static Mask *hold(Mask *m) { if (m) m->uses++; return m; }
 static void drop(Mask *m) { if (m && !--m->uses) free(m); }
 static Grad *keep(Grad *g) { if (g) g->uses++; return g; }
 static void let(Grad *g) { if (g && !--g->uses) free(g); }
-static void done(St *s) { drop(s->mask); let(s->grad); let(s->line); }
+static void done(St *s) { drop(s->mask); if (s->poly && !--s->poly->uses) free(s->poly); let(s->grad); let(s->line); }
 static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) done(&c->kept[i]); c->nkept = 0; done(&c->s); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
 static Patch patch;
 static Cv *size(int id, int w, int h) { if (id == patch.id) patch.n += 100;
@@ -149,6 +149,8 @@ static void clip(Cv *c, bool odd) {
   else if (npath >= 3 && cover(c->w, s->y0, s->y1, odd)) { for (int y = 0; y < bh; y++) { const float *a = acc + (size_t)y * (size_t)(bw + 2); uint8_t *o = m->a + (size_t)(y + by) * (size_t)c->w + bx; for (int x = 0; x < bw; x++) o[x] = (uint8_t)(a[x] * 255 + .5f); } if (bx > s->x0) s->x0 = bx; if (by > s->y0) s->y0 = by; if (bx + bw < s->x1) s->x1 = bx + bw; if (by + bh < s->y1) s->y1 = by + bh; if (s->x1 < s->x0) s->x1 = s->x0; if (s->y1 < s->y0) s->y1 = s->y0; } else s->x1 = s->x0;
   if (s->mask) for (int y = s->y0; y < s->y1; y++) for (size_t i = (size_t)y * (size_t)c->w + (size_t)s->x0, e = (size_t)y * (size_t)c->w + (size_t)s->x1; i < e; i++) m->a[i] = (uint8_t)m255(m->a[i], s->mask->a[i]); drop(s->mask); s->mask = m;
 }
+void cv_shift(float dx, float dy) { for (int i = 0; i < npath; i++) { path[i].x += dx; path[i].y += dy; } for (int i = 0; i < nrects; i++) { rects[i].x0 += dx; rects[i].x1 += dx; rects[i].y0 += dy; rects[i].y1 += dy; } }
+bool cv_box(void) { return only_rects && nrects == 1; }
 void add(float x, float y, bool first) { if (npath == cpath) { cpath = cpath ? cpath * 2 : 256; path = realloc(path, (size_t)cpath * sizeof *path); if (!path) abort(); } path[npath++] = (Pt){x, y, first, false}; }
 
 // ---- pictures ----
@@ -232,7 +234,7 @@ static bool tolls; static struct { int id, w, h; long n[O_LAST], ns[O_LAST]; } t
 static long ns_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000000000l + t.tv_nsec; }
 static void toll(int op, const Cv *c) { long t = ns_(); if (toll_c >= 0) toll_[toll_c].ns[toll_op] += t - toll_at; int id = c ? c->id : 0, i = 0; while (i < ntoll && toll_[i].id != id) i++; if (i == ntoll) { if (ntoll == 256) i = 255; else { ntoll++; memset(&toll_[i], 0, sizeof toll_[i]); toll_[i].id = id; } } if (c) { toll_[i].w = c->w; toll_[i].h = c->h; } toll_[i].n[op]++; toll_c = i; toll_op = op; toll_at = t; }
 void cv_toll(int pictures) {
-  if (tolls && chip_on) { cv_wait(); chip_say(pictures); }
+  if (chip_on) { cv_wait(); chip_say(tolls ? pictures : 0); }
   cv_wait(); if (!tolls) { tolls = true; ntoll = 0; toll_c = -1; return; } tolls = false; double p = pictures > 0 ? pictures * 1e6 : 1e6; for (int k = 0; k < 10; k++) { int b = -1; long most = 0; for (int i = 0; i < ntoll; i++) { long s = 0; for (int o = 0; o < O_LAST; o++) s += toll_[i].ns[o]; if (s > most) { most = s; b = i; } } if (b < 0) break; printf("canvas %d (%dx%d) %.2f ms:", toll_[b].id, toll_[b].w, toll_[b].h, (double)most / p); for (int o = 0; o < O_LAST; o++) if (toll_[b].ns[o] > most / 40) printf(" %d x%.0f %.2f", o, toll_[b].n[o] * 1e6 / p, (double)toll_[b].ns[o] / p); puts(""); memset(toll_[b].ns, 0, sizeof toll_[b].ns); }
 }
 static void run(const uint32_t *u, int n) {
@@ -247,7 +249,7 @@ static void run(const uint32_t *u, int n) {
       case O_CLEAR: { if (!real(c)) break; at(m, f(0), f(1), &X, &Y); at(m, f(0) + f(2), f(1) + f(3), &X1, &Y1); int x0 = lo(roundf(fminf(X, X1)), s->x0), x1 = hi(roundf(fmaxf(X, X1)), s->x1), y0 = lo(roundf(fminf(Y, Y1)), s->y0), y1 = hi(roundf(fmaxf(Y, Y1)), s->y1); for (int y = y0; y < y1 && x0 < x1; y++) if (c->solid) black(c->px + (size_t)y * (size_t)c->w + x0, (size_t)(x1 - x0)); else memset(c->px + (size_t)y * (size_t)c->w + x0, 0, (size_t)(x1 - x0) * 4); break; }
       case O_SOLID: c->solid = f(0) != 0; if (c->px && c->solid) black(c->px, (size_t)c->w * (size_t)c->h); break;
       case O_COLOR: s->col = p[0]; s->pat = 0; s->tiled = false; if (s->grad) { let(s->grad); s->grad = NULL; } break; case O_ALPHA: s->alpha = f(0); break; case O_COMP: s->comp = (uint8_t)f(0); break; case O_SMOOTH: s->smooth = (uint8_t)f(0); break; case O_PATTERN: s->pat = (int)f(0); s->tiled = false; break;
-      case O_SAVE: if (c->nkept == c->cap) { c->cap = c->cap ? c->cap * 2 : 4; c->kept = realloc(c->kept, (size_t)c->cap * sizeof *c->kept); if (!c->kept) abort(); } c->kept[c->nkept++] = *s; hold(s->mask); keep(s->grad); keep(s->line); break;
+      case O_SAVE: if (c->nkept == c->cap) { c->cap = c->cap ? c->cap * 2 : 4; c->kept = realloc(c->kept, (size_t)c->cap * sizeof *c->kept); if (!c->kept) abort(); } c->kept[c->nkept++] = *s; hold(s->mask); if (s->poly) s->poly->uses++; keep(s->grad); keep(s->line); break;
       case O_RESTORE: if (c->nkept) { done(s); *s = c->kept[--c->nkept]; } break;
       case O_MOVE: m[4] += m[0] * f(0) + m[2] * f(1); m[5] += m[1] * f(0) + m[3] * f(1); break; case O_SCALE: m[0] *= f(0); m[1] *= f(0); m[2] *= f(1); m[3] *= f(1); break; case O_SET: for (int i = 0; i < 6; i++) m[i] = f(i); break;
       case O_TURN: { float k = cosf(f(0)), q = sinf(f(0)), a = m[0], b = m[1]; m[0] = a * k + m[2] * q; m[1] = b * k + m[3] * q; m[2] = m[2] * k - a * q; m[3] = m[3] * k - b * q; for (int i = 0; i < 4; i++) if (fabsf(m[i]) < 1e-6f) m[i] = 0; break; }
@@ -280,7 +282,7 @@ static void copy(Shown *o, int k, int l, const Cv *c, bool again) {      // only
 }
 static void aside(void) {                                                      // (on the drawing thread)
   int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; o->chip[l] = -1; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (c && c->chip) { o->chip[l] = chip_end(c->id, &o->w[l], &o->h[l]); continue; } if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; bool again = o->buf[l] && o->w[l] == c->w && o->h[l] == c->h && o->patch.id == c->id; if (n > cap_[k][l]) { again = false; free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } copy(o, k, l, c, again); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; } o->patch = patch;
-  if (!(++age & 255)) tidy(); newest = k;
+  if (chip_on) chip_done(); if (!(++age & 255)) tidy(); newest = k;
 }
 static void *work(void *u) {
   (void)u; pthread_mutex_lock(&mu); for (;;) { while (!filled && open_ && !(due && ran >= due_at)) pthread_cond_wait(&more, &mu);
