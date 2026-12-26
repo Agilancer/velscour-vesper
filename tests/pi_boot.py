@@ -62,11 +62,13 @@ class Pi:
             if s.do('stty -echo cols 200 2>/dev/null; dmesg -n 1; PS1=', 6)[0] == 0: return True
             if s.p.poll() is not None: return False
         return False
-    def off(s): s.send('sync; systemctl poweroff\n'); 
+    def off(s): s.buf = b''; s.do('dmesg -n 7'); s.send('sync; echo written; systemctl poweroff\n')      # (what it says from here on is shown should it not come to its end)
     def wait(s, secs):
         end = time.time() + secs
         while time.time() < end and s.p.poll() is None: s.read(rb'$^', 1)
-        r = s.p.poll() is not None; s.p.kill(); s.p.wait(); s.log.close(); return r
+        r = s.p.poll() is not None
+        if not r: s.where(); print('\n'.join('      ' + x[:200] for x in open(f'{out}/serial-{s.no}.txt', 'rb').read()[-6000:].decode(errors='replace').replace('\r', '').splitlines()[-60:]))
+        s.p.kill(); s.p.wait(); s.log.close(); return r
 def until(pi, cmd, want, secs):
     end = time.time() + secs; t = ''
     while time.time() < end:
