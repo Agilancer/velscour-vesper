@@ -44,7 +44,7 @@ void bt_find(bool on); void bt_join(const BtDev *d); void bt_forget(const BtDev 
 extern float T, DT;                                    // seconds since the start; since the last picture
 extern bool moving;                                    // something is on its way: draw the next one at once
 extern Kv set;                                         // settings.conf
-typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400], hero[400]; float tint[3]; bool web, kept, fresh, ships, renews, both, absent, sys; int order; long long played; Tex tex, round; int tried; } Game;   // absent: one of the console's own whose files are not here yet; renews: it comes with the console and its repository may have a newer one (vesper-web renew); both: it can be played by the console's own player or in the browser; face: a square picture, for its tile while it is small; hero: a wide one, for the background
+typedef struct { char id[104], title[90], by[80], line[160]; char cover[400], icon[400], face[400], hero[400]; float tint[3]; bool web, kept, fresh, ships, renews, both, absent, sys, own; int order; long long played; Tex tex, round; int tried; } Game;   // absent: one of the console's own whose files are not here yet; renews: it comes with the console and its repository may have a newer one (vesper-web renew); both: it can be played by the console's own player or in the browser; face: a square picture, for its tile while it is small; hero: a wide one, for the background
 extern Game games[64]; extern int ngames;
 typedef struct { int slot, bat; char name[80], id[12]; bool guessed; } PadInfo; extern PadInfo padi[8]; extern int npads;
 float ease(float *v, float to, float rate);            // toward `to`, quicker or slower; the same at any frame rate
@@ -77,6 +77,11 @@ void scene_draw(float blur, float head, float foot, float from); Col scene_tone(
 Col tint_col(const float t[3], float a);
 bool show_begin(void); bool show_ready(void); void show_end(void); void show_draw(float light);      // show.c: the screensaver
 void boot_over(void);                                  // the last of the start-up, over the home it opens on
+
+// ---- shine.c: light that runs, sparks that fly ----
+bool calm(void); void comet(float x, float y, float w, float h, float r, int n, float len, float k); void sparks_draw(void);
+void spark(float x, float y, float vx, float vy, float life, float w, Col c); void sparks_off(float x, float y, float w, float h, float r, int n, float push_, Col c); void sparks_by(float x, float y, float h, float dir, int n, Col c);
+void name_in_(int font, float size, float x, float y, float w, float t, const char *s); void sweep(float k, float dir); extern float page_t;      // page_t: seconds since this page was gone to
 
 // ---- widgets.c ----
 typedef struct { int icon; char label[100], value[90]; int id, arg; enum { R_ACT, R_PICK, R_SLIDE, R_INFO, R_HEAD } kind; float at; Col tone; } Row;   // PICK: < value >; SLIDE: at 0..1

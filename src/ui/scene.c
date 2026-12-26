@@ -1,7 +1,8 @@
 // The living backgrounds. Vesperwrithe's own skies (tools/make_backgrounds.py), each a night with its layers far to near: they are
 // drawn at the game's own size, 360 rows, pixel on pixel, and laid over the screen enlarged; what is near slides further than what
-// is far as one goes from tile to tile. One is no picture but a black sun; one shows the game that is in hand.
+// is far as one goes from tile to tile. One is no picture but a black sun, twelve more are reckoned as they stand (skies.c); one shows the game that is in hand.
 #include "ui.h"
+#include "skies.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,18 @@ static const Scene S[] = {
   {"cloister", "The Marble Cloister", 0xc8883aff, PETALS, {{"woods_nightA", 'n', 0, 0, 0, 0}, {"woods_moon", 'm', 66, .01f, 0, .66f}, {"cg_drift", 't', 330, .03f, -1.8f, 0}, {"cs_wards", 't', 330, .06f, 0, 300}, {"woods_mist1", 't', 168, .12f, -3, 0}, {"cg_range", 't', 270, .18f, 0, 0}, {"woods_mist1", 't', 112, .26f, -4.8f, 420}, {"cg_garth", 't', 140, .34f, 0, 0}}},
   {"lights", "Northern Lights", 0x3ab0b0ff, SNOW, {{"woods_nightA", 'n', 0, 0, 0, 0}, {"ob_aurora", 'a', 4, .012f, 1.2f, 0}, {"woods_moonL", 'm', 84, .01f, 0, .74f}, {"ob_sea", 't', 168, .03f, 1.8f, 0}, {"ob_peaks", 't', 192, .05f, 0, 0}, {"ob_bank", 't', 116, .09f, 4.8f, 0}, {"ob_domes", 't', 150, .24f, 0, 0}}},
   {"sun", "The Black Sun", 0xd0302aff, EMBERS, {{0}}},
+  {"moon", "The Blood Moon", 0xd83420ff, 0, {{0}}},
+  {"eye", "The Watcher", 0xe05a1cff, 0, {{0}}},
+  {"rift", "The Rift", 0x9a50f0ff, 0, {{0}}},
+  {"rose", "The Rose Window", 0xd05a70ff, 0, {{0}}},
+  {"silk", "The Silk of Night", 0x9a58d8ff, 0, {{0}}},
+  {"drive", "Black Sun Drive", 0xf04a48ff, 0, {{0}}},
+  {"forge", "The Forge Below", 0xff6a20ff, 0, {{0}}},
+  {"fall", "The Long Fall", 0xe08038ff, 0, {{0}}},
+  {"clock", "The Great Clock", 0xe89a40ff, 0, {{0}}},
+  {"nave", "The Drowned Nave", 0x30c0b0ff, 0, {{0}}},
+  {"chart", "The Star Chart", 0xd8a050ff, 0, {{0}}},
+  {"wyrm", "The Storm Wyrm", 0x8098e0ff, 0, {{0}}},
   {"game", "The game in hand", 0xe8bc55ff, 0, {{0}}}};
 #define NS (int)(sizeof S / sizeof *S)
 Col tint_col(const float t[3], float a) { Col c = 255; for (int i = 0; i < 3; i++) c |= (Col)(fminf(1, sqrtf(t[i])) * 255) << (24 - 8 * i); return glow(c, a); }
@@ -50,6 +63,7 @@ static void air(unsigned k, float W, float H) {          // what is in the air: 
 static void paint(float W, float H) {
   const Scene *s = &S[now_]; float t = T;
   if (!s->l[0].f && !strcmp(s->id, "sun")) { sun(W * .5f - camx * .12f, H * .37f, H * .185f, t, .92f + .08f * sinf(t * .7f), 1); for (int i = 0; i < 60; i++) { float x = hash(i) * W - camx * .05f, y = hash(i + 200) * H, b = .25f + .45f * hash(i + 7) * (.6f + .4f * sinf(t * (1 + hash(i)) + (float)i)); if (hypotf(x - W * .5f + camx * .12f, y - H * .37f) > H * .24f) box(x, y, 1, 1, .5f, glow(0xffe8d0ff, b)); } air(s->air, W, H); return; }
+  if (!s->l[0].f && sky_draw(s->id, W, H, camx)) return;
   if (!s->l[0].f) { box(0, 0, W, H, 0, 0x07050cff); if (hero.id) { float z = 1.045f + .025f * sinf(t * .11f), w = W * z, h = H * z; bool wide = hero.w >= 900; pic_fill(&hero, (W - w) / 2 - camx * .10f, (H - h) / 2 + sinf(t * .07f) * 3, w, h, 0, 0xffffffff); if (!wide) box(0, 0, W, H, 0, 0x07050c80); } else sun(W * .5f, H * .37f, H * .185f, t, .9f, 1); return; }
   for (int k = 0; k < 10 && s->l[k].f; k++) { const L *l = &s->l[k]; Tex *x = &tx[k]; float w = (float)x->w, h = (float)x->h, y = l->k == 'm' ? l->y - h / 2 : l->k == 'n' ? 0 : l->k == 'a' ? l->y : H - l->y; y = roundf(y + camy * l->p); if (!x->id) continue;
     if (l->k == 'm') { pic(x, roundf(l->dx * W - w / 2 - camx * l->p), y, w, h, 0, 0xffffffff); continue; } if (l->k == 's') { pic(x, roundf(l->dx * W - w / 2 - camx * l->p), y, w, h, 0, 0xffffffff); continue; }
@@ -62,8 +76,9 @@ static void paint(float W, float H) {
 }
 void scene_draw(float blur, float head, float foot, float from) {   // called first in every frame that is not over a game
   if (want < 0) scene_set(scene_find(kv_get(&set, "background", "castle")), NULL); if (pending && scene_ready()) turn_to(); if (now_ < 0) return; static float at = -1; bool still = !strcmp(kv_get(&set, "motion", "on"), "off");
-  ease(&camx, tocam[0], 5.5f); ease(&camy, tocam[1], 5.5f); Col c = now_ == NS - 1 && want_g ? tint_col(want_g->tint, 1) : S[now_].tone; for (int i = 0; i < 3; i++) ease(&tone_[i], (float)(c >> (24 - 8 * i) & 255) / 255, 3); if (mixed < 1) { mixed += DT * 1.9f; moving = true; if (mixed > 1) mixed = 1; }
+  ease(&camx, tocam[0], 5.5f); ease(&camy, tocam[1], 5.5f); Col c = (now_ == NS - 1 || !strcmp(S[now_].id, "silk")) && want_g ? tint_col(want_g->tint, 1) : S[now_].tone; for (int i = 0; i < 3; i++) ease(&tone_[i], (float)(c >> (24 - 8 * i) & 255) / 255, 3); if (mixed < 1) { mixed += DT * 1.9f; moving = true; if (mixed > 1) mixed = 1; }
   if (S[now_].air & STORM) { if (T > flash_at) { flash_at = T + 7 + hash((int)T) * 14; flash = 1; } flash *= expf(-DT * (flash > .55f ? 5 : 9)); if (T > flash_at - .16f && T < flash_at - .1f) flash = .5f; }
-  if (moving || (!still && T - at > .030f) || at < 0) { at = T; bool dots = S[now_].l[0].f != NULL; float H = 360, W = back_begin(dots ? 360 : now_ == NS - 1 ? 720 : 480, H, dots); paint(W, H); if (mixed < 1) { float e = mixed * mixed * (3 - 2 * mixed); back_old(1 - e); } back_end(); }
+  int rows = sky_rows(S[now_].id); bool sun_ = !strcmp(S[now_].id, "sun"); static float fine = 1, late; if (!filming() && !getenv("VV_DEV") && T > 4 && (rows || sun_)) { late += ((moving && DT > .024f ? 1 : 0) - late) * .03f; if (late > .5f && fine > .6f) { fine *= .84f; late = 0; vlog("the sky is drawn in fewer rows: %d in a hundred", (int)(fine * 100)); } } rows = (int)((float)rows * fine);      // (a chip that cannot keep up is given less to do)
+  if ((moving && ((!rows && !sun_) || T - at > .028f)) || (!still && T - at > .030f) || at < 0) { at = T; bool dots = S[now_].l[0].f != NULL; float H = 360, W = back_begin(dots ? 360 : rows ? rows : now_ == NS - 1 ? 720 : (int)(480 * fine), H, dots); paint(W, H); if (mixed < 1) { float e = mixed * mixed * (3 - 2 * mixed); back_old(1 - e); } back_end(); }
   back_lay(blur, head, foot, from, 0x06040cff);
 }

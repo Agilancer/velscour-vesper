@@ -200,6 +200,8 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | `pages.c` | Home, backgrounds, library, find, loading, menu, settings. Each is a `Page`: `open`, `draw`, `key`, `tick`, and how the background lies under it |
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
+| `skies.c`, `skies.h` | The backgrounds with no pictures: twelve programs for the graphics chip and what is drawn over them |
+| `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages |
 | `boot.c` | The start-up film |
 | `show.c` | The screensaver: the stage, its people, its specks, and the reader of `share/show/skits.txt` |
 | `gfx.c`, `gfx.h` | Drawing: a batch of quads, rounded boxes, glows, pictures, letters (`stb_truetype`), the background's canvas and its effects. The native games draw with it too |
@@ -274,6 +276,8 @@ journal, is checked at each start, and to which whole files are written beside a
 | `screen` | `auto` `720` `1080` | `auto`: 720 on a Pi 3, 3 A+, CM3 and Zero 2, else 1080 |
 | `sound_out` | `auto` `hdmi` `headphones` | |
 | `ui_sounds`, `motion` | `on` `off` | The console's own sounds; moving backgrounds |
+| `effects` | `full` `calm` | Lights, sparks and leaning tiles on the screens (`shine.c`) |
+| `own_first` | `on` `off` | The owner's own games always stand on the left of Home: every `.game` with `own=1`, or whose `by` or whose repository's owner is the `github` of the settings. Among themselves, and all the others after them, the last played first |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |
 | `low_memory` | `auto` `on` `off` | Adds a web game's `query_low`; `auto`: under 1.5 GB |
 | `rest` | minutes, 0 never | When the screensaver begins |

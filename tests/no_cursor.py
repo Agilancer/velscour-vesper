@@ -40,6 +40,8 @@ sh('tools/desk.sh', 'start', '1280x720'); t = time.time(); path = ''; X = D + '/
 while time.time() - t < 20 and not path: path = next((f'{X}/{f}' for f in (os.listdir(X) if os.path.isdir(X) else []) if f.startswith('wayland-') and not f.endswith('.lock')), ''); time.sleep(.05)
 try:
     m = Mouse(path); look('while it starts'); until('home'); do('press', 'b'); time.sleep(2); look('home')
+    own = sum('own=1' in open('share/library/' + f).read().split('\n') for f in os.listdir('share/library') if f.endswith('.game'))      # (the owner's own games stand before it, by the setting own_first)
+    for _ in range(own): do('press', 'right'); time.sleep(.35)
     do('press', 'a'); until('playing page ui=0', 40); time.sleep(3); look('a web page that asks for a hand and a text mark'); srv.kill(); do('quit'); until('home page')
     do('launch', 'jwj'); until('playing jwj ui=0'); time.sleep(1); look('a game'); do('press', 'guide'); until('held jwj ui='); time.sleep(1.5); look('the menu over it'); do('quit'); until('home jwj')
     if bad: print(open(D + '/log').read()[-1500:])

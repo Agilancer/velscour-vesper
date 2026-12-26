@@ -125,7 +125,13 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 ## Recipes
 
 - **A setting**: a line in `share/settings.default`, a row in the settings page of `pages.c`, and `apply` if a script has to act on it (`vesper-apply`).
-- **A background**: a line in `S` of `src/ui/scene.c`; `python3 tools/make_backgrounds.py <vesperwrithe>`; with the desk running, `tools/bake_thumbs.sh <id>`. Look at it on home and behind a page.
+- **A background made of pictures**: a line in `S` of `src/ui/scene.c`; `python3 tools/make_backgrounds.py <vesperwrithe>`; with the desk running, `tools/bake_thumbs.sh <id>`. Look at it on home and behind a page.
+- **A background that is reckoned** (the Blood Moon, the Watcher ...): all in `src/ui/skies.c`. A program for the graphics chip in `F` (its head says what it is handed), a function that
+  sets it off with `light()` and draws over it, a line in `K` with the rows it is drawn in, and a line with no layers in `S` of `scene.c`. Then `tools/bake_thumbs.sh <id>`. Three things to keep to:
+  only what OpenGL ES 2 has (no `texelFetch`, no arrays of constants); no motion that needs more than 30 pictures a second; and the cost: `tools/sky_cost.sh <mesa>` counts what a Pi 3
+  makes of it. Steps times rows times rows should stay below about 65 million (so 280 steps at 480 rows, 370 at 420); an `if` that parts the picture in two is worth it.
+  A console that cannot keep up draws the skies in fewer rows by itself (`fine` in `scene_draw`; it says so in the log).
+- **Shine** (the light that runs round what is in hand, sparks, names that arrive letter by letter, the band between two pages): `src/ui/shine.c`. All of it must ask `calm()` first, which is *Effects: calm* in Settings or *Moving backgrounds: off*.
 - **A sound**: replace the file in `share/sounds` (48 kHz, stereo, 16 bit). The owner makes these; what each is for is in [sounds.json](sounds.json), as they described it. If the start-up track changes, change `start-up.cues` with it and film the start.
 - **An act for the theatre**: write it in `share/show/skits.txt` (its head explains the language; `build/show/cast.txt` lists everybody and what they can do), then `tests/show_test.py`, and look at it with `tools/show_film.sh`. Somebody new, or a new move: `tools/show_bake.py`.
 - **A page**: a `Page` in `pages.c`: `open`, `draw`, `key`, `tick`. Draw in 1080 units, set `moving` while something is on its way, put its buttons in `hints`.

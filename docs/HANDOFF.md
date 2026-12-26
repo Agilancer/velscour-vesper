@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.5.2, December 2026)
+## Where it stands (version 0.6.0, 25 December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -60,7 +60,10 @@ Everything the owner has asked for is built and on the card:
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
 | A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
 | C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
-| All the other games of [MORE_GAMES.md](MORE_GAMES.md) that may be shipped (asked for on 25 December 2026) | Begun: the shelf ([SHELF.md](SHELF.md)) is there with the first fourteen; the others follow, and need no new version of the console |
+| All the other games that may be shipped, and "even more" | **62 on the shelf** ([SHELF.md](SHELF.md)); they need no new version of the console. On 25 December 2026 the owner said to stop adding others' games until they say so. What was weighed is in [MORE_GAMES.md](MORE_GAMES.md) |
+| The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
+| A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
+| **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | **Being worked on**: [VELSCOUR.md](VELSCOUR.md) says how far it is |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
@@ -77,6 +80,7 @@ Everything the owner has asked for is built and on the card:
 | Xbox Series controller by cable | seen and taken up (from its report) | a made-up controller, down to the game | |
 | Start-up time | 21 s before the changes; **not measured since** | not comparable (an emulated processor) | |
 | Sound | **not confirmed**: there was none; a fix has been on the card since | no sound there | logic only (`tests/system_test.sh`) |
+| The twelve skies and the shine of 0.6.0 | **not tried** | no | drawn by Mesa's software driver; steps counted with the Pi's own compiler (`tools/sky_cost.sh`) |
 | Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
 | Vesperwrithe's speed | **not confirmed** | runs | 63 rooms and 32 lords played |
@@ -111,7 +115,8 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
 4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
-6. **Other open source games** whose art and sound may be handed out: the list, with licences read at their source, is [MORE_GAMES.md](MORE_GAMES.md). The owner chooses; port none before they name it.
+6. **Velscour**: [VELSCOUR.md](VELSCOUR.md).
+7. **Other open source games** only when the owner says so again: [MORE_GAMES.md](MORE_GAMES.md) has what was found, with licences read at their source.
 
 Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.
 
@@ -128,12 +133,13 @@ Kept from what they have said while this was made; they outrank anybody's own id
 - **Performance** matters everywhere: the machine is small, and games come first.
 - They test on real hardware, are quick to try things, and like to be told plainly what to do: short steps, the download
   link, what to delete first, what to look out for.
-- Port only the games they name. So far: Aces of the Hollow, Jump World Jamie and Vesperwrithe.
+- Of their own games port those they name. So far: Aces of the Hollow, Jump World Jamie, Vesperwrithe, Velscour. They stand on the left of Home, always.
+- **Document as you go**: they want any other Claude account to be able to pick this up from the repository alone. Commit and push often, and keep this page true.
 
 ## The rules of the house
 
 - Work on a branch, open a pull request into `main` when the owner asks for it, merge when GitHub's tests are green.
-- `Agilancer/aces`, `Agilancer/jwj` and `Agilancer/vesperwrithe` are sources here, read at a fixed commit. Never change them from this project.
+- `Agilancer/aces`, `Agilancer/jwj`, `Agilancer/vesperwrithe` and `Agilancer/velscour` are sources here, read at a fixed commit. Never change them from this project.
 - Nothing personal in the repository, in a report, or in a request to the outside: no names, addresses, network names or passwords.
 - No game's art or scripts are committed here. They are fetched at a pinned commit when the card is built (`games/*/SOURCE`).
 - Say what has not been tested. Never skip or weaken a test to get a green run.

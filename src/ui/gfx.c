@@ -173,7 +173,7 @@ bool gfx_bake(Tex *t, void (*draw)(void *), void *u) {
   if (ok) { Xf was = X[xi]; X[xi] = (Xf){1, 0, 0, 1, 0, 0, 1}; flip = true; curp = -1; curt = 0; glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); draw(u); flush(); flip = false; X[xi] = was; } glBindFramebuffer(GL_FRAMEBUFFER, 0); curp = -1; curt = 0; return ok;
 }
 void pic(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, 0, 0, 1, 1, r, 0, c, c); }
-void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; float a = (float)t->w / (float)t->h, b = w / h, u = 0, v = 0; if (a > b) u = (1 - b / a) / 2; else v = (1 - a / b) / 2; use(P_PIC, t->id); quad(x, y, w, h, 0, u, v, 1 - u, 1 - v, r, 0, c, c); }
+float fill_zoom = 1, fill_x, fill_y; void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; float a = (float)t->w / (float)t->h, b = w / h, u = 0, v = 0, dx, dy; if (a > b) u = (1 - b / a) / 2; else v = (1 - a / b) / 2; u = .5f - (.5f - u) / fill_zoom; v = .5f - (.5f - v) / fill_zoom; dx = u * fill_x; dy = v * fill_y; use(P_PIC, t->id); quad(x, y, w, h, 0, u + dx, v + dy, 1 - u + dx, 1 - v + dy, r, 0, c, c); }
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, u0, v0, u1, v1, 0, 0, c, c); }
 void moon(float cx, float cy, float r, float dx, float mr, float sp, Col c) { use(P_MOON, 0); flush(); const Xf *t = &X[xi]; float z = K * sqrtf(t->c * t->c + t->d * t->d); glUniform4f(uA[P_MOON], dx * z, 0, mr * z, sp * z); quad(cx - r, cy - r, r * 2, r * 2, 1, 0, 0, 0, 0, r, 0, c, c); flush(); }
 
@@ -203,6 +203,13 @@ void glass(float x, float y, float w, float h, float r, Col c) {
 }
 void sun(float cx, float cy, float r, float t, float fire, float dusk) {   // over the whole of what is being drawn into
   flush(); float h = (float)PH / K; glDisable(GL_BLEND); glUseProgram(pg(P_SUN)); glUniform4f(uS[P_SUN], 2, flip ? 2 : -2, -1, flip ? -1 : 1); glUniform4f(uA[P_SUN], t, r / h, 0, SW / h); glUniform4f(uSB, cx / SW, cy / h, fire, dusk); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, noise); whole(); glEnable(GL_BLEND);
+}
+void effect(int i, const char *f, const float u[12]) {   // made when first wanted; one the chip will not take is a dark sky
+  static struct { GLuint p; GLint S, A, B, D; bool bad; } E[16]; if (i < 0 || i > 15) return; flush();
+  if (!E[i].p && !E[i].bad) { char *s = malloc(strlen(f) + 700); strcat(strcpy(s, FH "uniform vec4 B;uniform vec4 D;"), f); static GLuint vs; if (!vs) vs = shader(GL_VERTEX_SHADER, VS); static const char *const at[] = {"p", "u", "l", "q", "c"}; GLuint p = glCreateProgram(), fs = shader(GL_FRAGMENT_SHADER, s); free(s); glAttachShader(p, vs); glAttachShader(p, fs); for (unsigned a = 0; a < 5; a++) glBindAttribLocation(p, a, at[a]); glLinkProgram(p); GLint ok; glGetProgramiv(p, GL_LINK_STATUS, &ok);
+    if (!ok) { char b[400] = ""; glGetProgramInfoLog(p, sizeof b, NULL, b); vlog("sky %d: %s", i, b); lame = E[i].bad = true; } else { E[i].p = p; E[i].S = glGetUniformLocation(p, "S"); E[i].A = glGetUniformLocation(p, "A"); E[i].B = glGetUniformLocation(p, "B"); E[i].D = glGetUniformLocation(p, "D"); } }
+  if (E[i].bad) { box2(0, 0, SW, (float)PH / K, 0, 0x0a0614ff, 0x2a0a1eff); return; }
+  glDisable(GL_BLEND); glUseProgram(E[i].p); glUniform4f(E[i].S, 2, flip ? 2 : -2, -1, flip ? -1 : 1); glUniform4fv(E[i].A, 1, u); glUniform4fv(E[i].B, 1, u + 4); glUniform4fv(E[i].D, 1, u + 8); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, noise); whole(); glEnable(GL_BLEND);
 }
 void forged(const Tex *t, float x, float y, float w, float h, float ax, float ay, float line, float tail, float heat, float gold, Col c) {
   if (!t->id) return; use(P_HEAT, t->id); flush(); const Xf *m = &X[xi]; float z = K * sqrtf(m->c * m->c + m->d * m->d); glUniform4f(uA[P_HEAT], line * z, tail * z, heat, gold); quad(x, y, w, h, 0, 0, 0, 1, 1, ax, ay, c, c); flush();
