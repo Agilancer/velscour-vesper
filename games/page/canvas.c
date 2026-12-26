@@ -61,7 +61,8 @@ static Grad *keep(Grad *g) { if (g) g->uses++; return g; }
 static void let(Grad *g) { if (g && !--g->uses) free(g); }
 static void done(St *s) { drop(s->mask); let(s->grad); let(s->line); }
 static void fresh(Cv *c) { for (int i = 0; i < c->nkept; i++) done(&c->kept[i]); c->nkept = 0; done(&c->s); c->s = (St){.m = {1, 0, 0, 1, 0, 0}, .alpha = 1, .col = 0xff000000, .smooth = 1, .x1 = c->w, .y1 = c->h}; }
-static Cv *size(int id, int w, int h) {
+static Patch patch;
+static Cv *size(int id, int w, int h) { if (id == patch.id) patch.n += 100;
   Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384;
   free(c->path); c->path = NULL; if (c->px) { if (c->w == w && c->h == h) { if (c->solid) for (size_t i = 0; i < (size_t)w * (size_t)h; i++) c->px[i] = 0xff000000; else memset(c->px, 0, (size_t)w * (size_t)h * 4); } else { __atomic_fetch_sub(&held_, (size_t)c->w * (size_t)c->h * 4, __ATOMIC_RELAXED); free(c->px); c->px = NULL; } } c->w = w; c->h = h; fresh(c); return c;
 }
@@ -251,7 +252,7 @@ static void run(const uint32_t *u, int n) {
       case O_STROKE: if (real(c)) stroke(c, &f(0), p[5], &f(8), (int)f(7)); break;      // width cap join miter offset colour - how many dashes, dashes
       case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); { Cv *q = cv(s->pat); if (q) real(q); } break;
       case O_TEXT: if (real(c)) letters(c, &f(0), p[9], f(8) != 0, p + 11, (int)f(10)); break;
-      case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: case O_CHIP: break;
+      case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: if (real(c)) { if (patch.id != c->id) { patch.id = c->id; patch.n += 100; } int *r = patch.r[patch.n++ % CV_SPOTS]; r[0] = lo(f(0), 0); r[1] = lo(f(1), 0); r[2] = hi(f(0) + f(2), c->w); r[3] = hi(f(1) + f(3), c->h); } break; case O_CHIP: break;
       case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (real(c)) sh_recolor(c, &f(0)); break;
       case O_PUT: if (real(c)) put(c, p + 4, (int)f(0), (int)f(1), (int)f(2), (int)f(3)); break; }
     p = next; }
@@ -263,8 +264,12 @@ static void run(const uint32_t *u, int n) {
 // next one may be drawn over it while it is still on its way to the screen.
 static uint32_t *block[CV_BLOCKS]; static int count[CV_BLOCKS], head, tail, filled; static bool busy, open_, due; static unsigned long sent, ran, due_at; static pthread_t th; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t more = PTHREAD_COND_INITIALIZER, less; static int *young, nyoung, cyoung;
 static struct Lost { int id; unsigned long at; } *lost; static int nlost, clost; static float asked[8 * CV_LAYERS]; static Shown shown[3]; static size_t cap_[3][CV_LAYERS]; static int newest = -1, held = -1;
+static unsigned have[3];      // which state of the patched canvas each copy holds
+static void copy(Shown *o, int k, int l, const Cv *c, bool again) {      // only where it has changed, if it says where
+  size_t w = (size_t)c->w; if (c->id == patch.id && again && have[k] <= patch.n && patch.n - have[k] <= CV_SPOTS) { for (unsigned i = have[k]; i != patch.n; i++) { const int *r = patch.r[i % CV_SPOTS]; for (int y = r[1]; y < r[3] && y < c->h; y++) if (r[2] > r[0]) memcpy(o->buf[l] + (size_t)y * w + r[0], c->px + (size_t)y * w + r[0], (size_t)(r[2] - r[0]) * 4); } } else memcpy(o->buf[l], c->px, w * (size_t)c->h * 4); if (c->id == patch.id) have[k] = patch.n;
+}
 static void aside(void) {                                                      // (on the drawing thread)
-  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; if (n > cap_[k][l]) { free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } memcpy(o->buf[l], c->px, n * 4); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; }
+  int k = 0; while (k == newest || k == held) k++; Shown *o = &shown[k]; for (int l = 0; l < CV_LAYERS; l++) { const float *a = asked + l * 8; memcpy(o->at[l], a, 32); o->px[l] = NULL; Cv *c = l && a[5] == 0 ? NULL : cv((int)a[0]); if (!real(c)) continue; size_t n = (size_t)c->w * (size_t)c->h; bool again = o->buf[l] && o->w[l] == c->w && o->h[l] == c->h && o->patch.id == c->id; if (n > cap_[k][l]) { again = false; free(o->buf[l]); o->buf[l] = malloc(n * 4); cap_[k][l] = o->buf[l] ? n : 0; if (!o->buf[l]) continue; } copy(o, k, l, c, again); o->px[l] = o->buf[l]; o->w[l] = c->w; o->h[l] = c->h; } o->patch = patch;
   if (!(++age & 255)) tidy(); newest = k;
 }
 static void *work(void *u) {

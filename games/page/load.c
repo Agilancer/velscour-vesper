@@ -33,7 +33,8 @@ static uint8_t *quick(const uint8_t *f, size_t n, int *w, int *h) {      // the 
     else { for (size_t x = 0; x < 4; x++) q[x] = (uint8_t)(s[x] + u[x]); for (size_t x = 4; x < W; x++) { int a = q[x - 4], b = u[x], c = u[x - 4], pa = b - c, pb = a - c, pc = pa + pb; pa = pa < 0 ? -pa : pa; pb = pb < 0 ? -pb : pb; pc = pc < 0 ? -pc : pc; q[x] = (uint8_t)(s[x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)); } } }
   if (!ok) { free(o); return NULL; } uint8_t *t = realloc(o, W * H); return t ? t : o;
 }
-uint8_t *ld_png(const uint8_t *f, size_t n, int *w, int *h, int channels) { uint8_t *q = channels == 4 ? quick(f, n, w, h) : NULL; if (q) return q; int k; return stbi_load_from_memory(f, (int)n, w, h, &k, channels); }
+uint8_t *(*ld_other)(const uint8_t *f, size_t n, int *w, int *h); bool (*ld_size)(const uint8_t *f, size_t n, int *w, int *h);
+uint8_t *ld_png(const uint8_t *f, size_t n, int *w, int *h, int channels) { uint8_t *q = channels == 4 ? quick(f, n, w, h) : NULL; if (!q && channels == 4 && ld_other) q = ld_other(f, n, w, h); if (q) return q; int k; return stbi_load_from_memory(f, (int)n, w, h, &k, channels); }
 static void steep(uint32_t *p, size_t n) {      // colours multiplied by their alpha, as the canvases hold them
   for (size_t i = 0; i < n; i++) { uint32_t v = p[i], a = v >> 24; if (a == 255) continue; if (!a) { p[i] = 0; continue; } uint32_t rb = (v & 0xff00ff) * a + 0x800080, g = (v >> 8 & 0xff) * a + 0x80; rb = (rb + (rb >> 8 & 0xff00ff)) >> 8 & 0xff00ff; g = (g + (g >> 8)) >> 8; p[i] = rb | g << 8 | a << 24; }
 }
@@ -41,7 +42,7 @@ uint32_t *ld_file(const char *path, int *w, int *h) { size_t n; char *f = *path 
 static void *work(void *u) {
   (void)u; setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), 5); pthread_mutex_lock(&mu);
   for (;;) { while (!todo && open_) pthread_cond_wait(&more, &mu); if (!open_) break; Job *j = todo; todo = j->next; if (!todo) last = NULL; pthread_mutex_unlock(&mu);
-    uint32_t *px = NULL; bool ok; if (j->look) { uint8_t b[33]; FILE *f = *j->path ? fopen(j->path, "rb") : NULL; ok = f && head(b, fread(b, 1, sizeof b, f), &j->w, &j->h); if (f) fclose(f); } else { px = ld_file(j->path, &j->w, &j->h); ok = px != NULL; }
+    uint32_t *px = NULL; bool ok; if (j->look) { uint8_t b[64]; FILE *f = *j->path ? fopen(j->path, "rb") : NULL; size_t n = f ? fread(b, 1, sizeof b, f) : 0; ok = head(b, n, &j->w, &j->h) || (ld_size && n && ld_size(b, n, &j->w, &j->h)); if (f) fclose(f); } else { px = ld_file(j->path, &j->w, &j->h); ok = px != NULL; }
     if (ok) cv_gift(j->id, j->w, j->h, px, px ? NULL : j->path); else { j->w = j->h = 0; vlog("a picture that is not there, or cannot be read: %s", j->path); }
     pthread_mutex_lock(&mu); j->next = NULL; if (done_last) done_last->next = j; else done = j; done_last = j; going--; pthread_cond_broadcast(&less); }
   pthread_mutex_unlock(&mu); return NULL;

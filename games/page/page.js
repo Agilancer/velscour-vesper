@@ -7,9 +7,9 @@ const LIM = 1024, CAP = H.words;
 
 // ---- orders for canvas.c: words in a block, a number or a colour each. Op numbers as in canvas.c ----
 const blocks = H.blocks.map((b) => [new Float32Array(b), new Uint32Array(b)]);
-let F = blocks[0][0], U = blocks[0][1], p = 0, on = 0, nid = 1;
+let F = blocks[0][0], U = blocks[0][1], p = 0, on = 0, nid = 1, drawnTo = null;      // drawnTo: a Set that is told which canvases are drawn on (the fuller page)
 const out = () => { if (p) { const b = blocks[H.go(p)]; F = b[0]; U = b[1]; p = 0; } };
-const to = (i) => { if (p > LIM) out(); if (on !== i) { F[p++] = 1; F[p++] = on = i; } };
+const to = (i) => { if (p > LIM) out(); if (on !== i) { F[p++] = 1; F[p++] = on = i; if (drawnTo) drawnTo.add(i); } };
 const NAMED = { transparent: 0, black: 0xff000000, white: 0xffffffff, red: 0xff0000ff };
 let seen = new Map();
 const colour = (s) => {      // -> 0xAABBGGRR, or undefined for what is none

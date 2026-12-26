@@ -10,7 +10,10 @@
 void JSReportExtraMemoryCost(JSContextRef c, size_t n);              // (in the library, not in its headers)
 // ---- canvas.c: orders come from the script in blocks of words, and are carried out in turn on another core ----
 enum { CV_BLOCKS = 12, CV_WORDS = 32768, CV_LAYERS = 2 };
-typedef struct { float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAYERS]; const uint32_t *px[CV_LAYERS]; uint32_t *buf[CV_LAYERS]; } Shown;      // a picture that has been drawn: what the page has on it, and the dots of each (NULL: not seen)
+extern uint8_t *(*ld_other)(const uint8_t *f, size_t n, int *w, int *h);      // a game that has pictures of another kind than PNG says how they are read (RGBA), and how large one is by its first 64 bytes
+extern bool (*ld_size)(const uint8_t *f, size_t n, int *w, int *h);
+enum { CV_SPOTS = 16 }; typedef struct { int id; unsigned n; int r[CV_SPOTS][4]; } Patch;      // a canvas that says where it has been painted on: n counts those places, r keeps the last of them (left, top, right, bottom)
+typedef struct { Patch patch; float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAYERS]; const uint32_t *px[CV_LAYERS]; uint32_t *buf[CV_LAYERS]; } Shown;      // a picture that has been drawn: what the page has on it, and the dots of each (NULL: not seen)
 void cv_show(const float *layers); bool cv_shown(double ms);           // as it is after all that has been ordered so far, it is to be shown; is it ready? (wait so long, below nought: for ever)
 const Shown *cv_newest(void);                                         // the last one that is; it stays as it is until this is asked again
 bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);

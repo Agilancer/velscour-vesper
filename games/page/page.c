@@ -110,17 +110,20 @@ static bool begin(void) {
 }
 
 // ---- the screen: a square for each canvas on the page ----
-static GLuint prog, tex[LAYERS][3]; static int tw[LAYERS][3], th_[LAYERS][3], which; static GLint u_box;
+static GLuint prog, tex[LAYERS][3]; static int tw[LAYERS][3], th_[LAYERS][3], which; static unsigned tn[LAYERS][3]; static int rows_; static GLint u_box;
 static GLuint shader(GLenum k, const char *s) { GLuint i = glCreateShader(k); glShaderSource(i, 1, &s, NULL); glCompileShader(i); GLint ok; glGetShaderiv(i, GL_COMPILE_STATUS, &ok); if (!ok) { char b[400]; glGetShaderInfoLog(i, sizeof b, NULL, b); vlog("%s", b); } return i; }
 static bool gl_open(void) {
   prog = glCreateProgram(); glAttachShader(prog, shader(GL_VERTEX_SHADER, "attribute vec2 p; uniform vec4 b; varying vec2 t; void main() { t = p; gl_Position = vec4(b.xy + p * b.zw, 0., 1.); }")); glAttachShader(prog, shader(GL_FRAGMENT_SHADER, "precision mediump float; varying vec2 t; uniform sampler2D s; void main() { gl_FragColor = texture2D(s, t); }")); glBindAttribLocation(prog, 0, "p"); glLinkProgram(prog); GLint ok; glGetProgramiv(prog, GL_LINK_STATUS, &ok); if (!ok) return false; u_box = glGetUniformLocation(prog, "b"); glGenTextures(LAYERS * 3, tex[0]); return true;
+}
+static void patches(const Shown *o, int l, unsigned from) {      // of a canvas that says where it has changed, only that
+  if (!rows_) rows_ = strstr((const char *)glGetString(GL_EXTENSIONS), "GL_EXT_unpack_subimage") ? 1 : -1; int w = o->w[l]; for (unsigned i = from; i != o->patch.n; i++) { const int *r = o->patch.r[i % CV_SPOTS]; if (r[2] <= r[0] || r[3] <= r[1]) continue; if (rows_ > 0) { glPixelStorei(0x0CF2, w); glTexSubImage2D(GL_TEXTURE_2D, 0, r[0], r[1], r[2] - r[0], r[3] - r[1], GL_RGBA, GL_UNSIGNED_BYTE, o->px[l] + (size_t)r[1] * (size_t)w + r[0]); glPixelStorei(0x0CF2, 0); } else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, r[1], w, r[3] - r[1], GL_RGBA, GL_UNSIGNED_BYTE, o->px[l] + (size_t)r[1] * (size_t)w); }
 }
 static void present(void) {
   const Shown *now = cv_newest(); if (!now) return;
   int W, H; win_size(&W, &H); glViewport(0, 0, W, H); glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glUseProgram(prog); glBindBuffer(GL_ARRAY_BUFFER, 0); static const GLfloat q[] = {0, 0, 1, 0, 0, 1, 1, 1}; glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, q);
   float fw = (float)W, fh = (float)H; which = (which + 1) % 3; int i = which; bool under = false;      // (three textures in turn, so that none is written to while the chip still reads it)
   for (int l = 0; l < LAYERS; l++) { const float *s = now->at[l]; int w = now->w[l], h = now->h[l]; const uint32_t *px = now->px[l]; if (!px) continue; glBindTexture(GL_TEXTURE_2D, tex[l][i]);
-    if (tw[l][i] != w || th_[l][i] != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); tw[l][i] = w; th_[l][i] = h; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    if (tw[l][i] != w || th_[l][i] != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); tw[l][i] = w; th_[l][i] = h; GLint soft = fabsf(s[3] - (float)w) > .5f && l ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, soft); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else if (now->patch.id == (int)s[0] && now->patch.id && now->patch.n - tn[l][i] <= CV_SPOTS) patches(now, l, tn[l][i]); else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); tn[l][i] = now->patch.id == (int)s[0] ? now->patch.n : 0;
     if (under) { glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); } under = true; glUniform4f(u_box, s[1] / fw * 2 - 1, 1 - s[2] / fh * 2, s[3] / fw * 2, -s[4] / fh * 2); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
   if (under) win_swap();
 }
