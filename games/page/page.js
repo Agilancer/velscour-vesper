@@ -3,12 +3,12 @@
 'use strict';
 (() => {
 const G = globalThis, H = G.__host; delete G.__host;
-const LIM = 1024, CAP = H.words;
+let LIM = 1024; const CAP = H.words;      // LIM: how full a block is handed over; more when many are waiting, so that the script need not
 
 // ---- orders for canvas.c: words in a block, a number or a colour each. Op numbers as in canvas.c ----
 const blocks = H.blocks.map((b) => [new Float32Array(b), new Uint32Array(b)]);
 let F = blocks[0][0], U = blocks[0][1], p = 0, on = 0, nid = 1, drawnTo = null;      // drawnTo: a Set that is told which canvases are drawn on (the fuller page)
-const out = () => { if (p) { const b = blocks[H.go(p)]; F = b[0]; U = b[1]; p = 0; } };
+const out = () => { if (p) { const r = H.go(p), b = blocks[r % 100]; LIM = r >= 600 ? 12288 : 1024; F = b[0]; U = b[1]; p = 0; } };      // (r: the next block, and a hundred for each that waits)
 const to = (i) => { if (p > LIM) out(); if (on !== i) { F[p++] = 1; F[p++] = on = i; if (drawnTo) drawnTo.add(i); } };
 const NAMED = { transparent: 0, black: 0xff000000, white: 0xffffffff, red: 0xff0000ff };
 let seen = new Map();

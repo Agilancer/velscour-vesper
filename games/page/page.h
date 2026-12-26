@@ -17,7 +17,7 @@ typedef struct { Patch patch; float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAY
 void cv_show(const float *layers); bool cv_shown(double ms);           // as it is after all that has been ordered so far, it is to be shown; is it ready? (wait so long, below nought: for ever)
 const Shown *cv_newest(void);                                         // the last one that is; it stays as it is until this is asked again
 bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);
-int cv_go(int words);                                                 // the block being written is handed over; which one to write next
+int cv_waits(void); void cv_list(int most); int cv_go(int words);                                                 // the block being written is handed over; which one to write next
 void cv_wait(void);                                                   // until all of them are carried out
 const uint32_t *cv_look(int id, int *w, int *h);                      // (after cv_wait) a canvas's dots, red first, multiplied by their alpha
 void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImageData
@@ -26,7 +26,7 @@ void cv_gift(int id, int w, int h, uint32_t *px, const char *path);   // from an
 void cv_forget(int id);                                               // from any thread: the script has let go of it
 size_t cv_bytes(void); void cv_toll(int pictures); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
 // ---- chip.c: canvases drawn by the graphics chip (all of it on the thread that has the window) ----
-bool chip_open(void); void chip_play(void); unsigned chip_name(int tex); bool chip_look(int tex, int w, int h, uint8_t *rgba);      // open: there is a chip; play: all that waits is drawn; name: its texture for a Shown's `chip` (-1: that layer has dots)
+extern bool chip_on; bool chip_open(void); void chip_play(void); unsigned chip_name(int tex); bool chip_look(int tex, int w, int h, uint8_t *rgba);      // open: there is a chip; play: all that waits is drawn; name: its texture for a Shown's `chip` (-1: that layer has dots)
 // ---- load.c ----
 bool ld_open(void); void ld_close(void);
 void ld_ask(int id, const char *path, bool look);                     // a picture: it comes when it comes (cv_gift, then ld_come); look: only how large it is

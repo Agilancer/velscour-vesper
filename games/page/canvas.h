@@ -9,9 +9,9 @@ typedef struct { int uses; uint8_t a[]; } Mask;
 typedef struct { int uses, n; float x[96], y[96]; } Poly;      // a clip of the chip's canvases: a convex shape, its corners in order
 typedef struct { int uses, kind, n; float c[6]; uint32_t lut[256]; } Grad;      // kind: 0 along a line, 1 round, 2 about a point; its 256 colours, multiplied by their alpha
 typedef struct { float m[6], alpha; uint32_t col; int pat; uint8_t comp, smooth; int x0, y0, x1, y1; Mask *mask; Poly *poly; Grad *grad, *line; float pm[6]; bool tiled; struct Bits *bits; } St;
-typedef struct Cv { int id, w, h; bool solid, chip; unsigned made, moved; char *path; unsigned seen; uint32_t *px; St s, *kept; int nkept, cap; struct Cv *next; } Cv;      // made: which state its dots are in (chip.c keeps copies by it), and in which picture they came to be so
+typedef struct Cv { int id, w, h; bool solid, chip; unsigned made, moved; char *path; unsigned seen; uint32_t *px, *zip; size_t nzip; bool nozip; St s, *kept; int nkept, cap; struct Cv *next; } Cv;      // made: which state its dots are in (chip.c keeps copies by it), and in which picture they came to be so
 typedef struct { float x, y; bool first, shut; } Pt;
-extern Pt *path; extern int npath, cpath; void add(float x, float y, bool first); Cv *cv(int id); bool real(Cv *c); extern unsigned cv_made;
+extern Pt *path; extern int npath, cpath; void add(float x, float y, bool first); Cv *cv(int id); bool real(Cv *c); extern unsigned cv_made; bool cv_cut(const Cv *c, int x, int y, int w, int h, uint32_t *o);      // cut: a part of one that is packed
 static inline uint32_t m255(uint32_t a, uint32_t b) { uint32_t t = a * b + 128; return (t + (t >> 8)) >> 8; }
 static inline uint32_t mulp(uint32_t p, uint32_t a) { uint32_t rb = (p & 0xff00ff) * a + 0x800080, ag = (p >> 8 & 0xff00ff) * a + 0x800080; rb = (rb + (rb >> 8 & 0xff00ff)) >> 8 & 0xff00ff; ag = (ag + (ag >> 8 & 0xff00ff)) & 0xff00ff00; return rb | ag; }
 static inline void at(const float *m, float x, float y, float *X, float *Y) { *X = m[0] * x + m[2] * y + m[4]; *Y = m[1] * x + m[3] * y + m[5]; }
@@ -29,7 +29,7 @@ typedef struct Glyph { uint32_t cp; short font, sub, w, h, ox, oy; float px, lin
 bool tx_font(int i, const char *file); double tx_wide(int font, const uint32_t *s, int n, float px, float gap); void tx_metrics(int font, float *up, float *down, float *gap); float tx_em(int font); float tx_x(int font);
 const Glyph *tx_glyph(int font, float px, uint32_t cp, float line, float frac); float tx_kern(int font, uint32_t a, uint32_t b); int tx_face(int font, uint32_t cp); void tx_outline(int font, float px, uint32_t cp, float x, float y, const float *m);
 // ---- chip.c, and what it asks of canvas.c ----
-extern bool chip_on; bool chip_take(Cv *c), chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next); void chip_gone(int id), chip_size(Cv *c); unsigned chip_now(void); int chip_end(int id, int *w, int *h); void chip_done(void), chip_say(double pictures);
+bool chip_take(Cv *c), chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next); void chip_gone(int id), chip_size(Cv *c); unsigned chip_now(void); int chip_end(int id, int *w, int *h); void chip_done(void), chip_held(void), chip_say(double pictures);
 void cv_one(Cv *c, const uint32_t *order, int words);      // one order carried out on a canvas that is nobody's
 void cv_shift(float dx, float dy); bool cv_box(void);      // the path moved; whether it is one upright box
 #endif

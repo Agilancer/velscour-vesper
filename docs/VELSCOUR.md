@@ -36,24 +36,58 @@ as they are and gives them a page. Vesperwrithe and Jamie need little of a page;
 |---|---|---|
 | `games/velscour/ctx.js` | the whole 2D context: curves, widths, dashes, gradients, tiles, words, filters, shadows, `Path2D`, `DOMMatrix`. It keeps its state on the script's side and tells it only when something is drawn with it | done; `tests/velscour_ctx.mjs` holds it against Chromium, 19 drawings |
 | `games/page/canvas.c`, `shape.c`, `text.c` | those orders carried out (numbers 29 to 40, `canvas.h`); letters by `vendor/stb_truetype.h`, kept once drawn | done |
-| `games/velscour/dom.js`, `css.js`, ... | a document: elements, selectors, the game's own style sheet, layout (block, inline, flex, grid, tables), painted on a canvas over the game's | next |
+| `games/velscour/css.js`, `dom.js` | the game's own style sheet read whole; elements, selectors, events, styles made anew only where something changed | done |
+| `games/velscour/layout.js`, `motion.js` | where everything stands: block, inline, flex, grid, tables, floats of a tooltip; keyframes stepped 24 times a second, fades | done; `tests/velscour_page.mjs` holds every box of ten kept pages against Chromium's |
+| `games/velscour/paint.js` | the page painted on a canvas over the game's, only where it changed; what is faded or filtered as one and does not change is kept | done; `tests/velscour_look.mjs` |
+| `games/page/chip.c` | the game's canvases and the page are not painted by the processor but written down as lists and drawn by the graphics chip (`G.__chip(canvas)` marks one). See below | done; `tests/velscour_chip.mjs` |
+| `games/velscour/entry.js` | what the console bundles in place of the game's own first file: the game, and what the pads need of it (`VV`) | done but for the pads |
 | `games/velscour/pad.js` | the controller: walking, skills that aim by themselves, windows gone through with the stick, a keyboard on the screen | |
-| `games/velscour/chip.c` | the game's main canvas is not painted by the processor but written down as a list and drawn by the graphics chip, at 960 x 540, then enlarged | |
 | the pack | the scripts in one file (esbuild), pictures made smaller, fonts, for the shelf (`own=1` in its `.game`: it stands on the left) | |
 
 `page.js` has a line that begins `//@full`; the Makefile puts the fuller page's files there (`VSJS`). They stand *inside* its one closure, so they may use its block writer (`F`, `U`, `p`, `to`, `out`), its loader and its events.
 
 **What will not be there at first:** what the game draws with three.js (WebGL 2, which a Pi 3's chip has not): the Sea of Sand, the Serpentine Tower, the Pirate Seas, the Mountainside, the Glacial Spires, the caves, the ghost train, some great beasts. The game reaches them by `import('three')` when they are entered.
 
+## The graphics chip (`games/page/chip.c`)
+
+The script writes orders into blocks (`page.js`); the drawing thread (`canvas.c`) reads them. For a canvas that is *the chip's* it does not paint: `chip_do` writes triangles into a `List`,
+and the main thread plays the list with OpenGL (`chip_play`) when it shows the next picture. Four lists go round.
+
+- **Textures.** Pictures lie together on pages of 1024 x 1024 (`place`), each in the size it is drawn at or half of it; large ones have a texture of their own (`SOLOS`). What was not used for a while makes room.
+  Nothing over 2048 a side: a Pi 3's chip has no more. What is only used once goes on a page of the list's own, so that nothing the chip still reads is written over (that would stall it).
+- **Runs.** What follows on another with the same texture and blending is one call. An order may move back past others (up to 24) whose places on a coarse grid it does not touch: about 100 calls a picture in town, 300 in a fight.
+- **Shapes** are cut into triangles with a rim that fades over one dot (`soft`), so edges are smooth without multisampling. Box shadows are nine parts, discs one, lines of letters are kept whole and tinted.
+  What it cannot (a path that cuts itself, some gradients) is painted aside by the processor and kept by what it was made of (`path_aside`).
+- **Clips**: one convex shape is cut to in the triangles themselves; any other makes a mask (`masked`).
+- **A canvas of the chip's is never read back.** `getImageData` on one gives nothing and says so once.
+- `VS_CHIP=1` in the tests opens a chip without a screen (`chip_alone`); `shot` then reads what it drew.
+
+**Memory.** What a chip draws it needs the dots of only once. So `tidy()` in `canvas.c` packs what has not been needed for sixty pictures (row by row: how many clear dots, how many others, and those; `cv_cut` takes a part out of it
+without unpacking the rest) and lets go of files that were not needed for longer, which can be read again. 330 MB of pictures became 138. `mallopt` in `page.c` sees to it that what is let go goes back to the system.
+
 ## How to work on it
 
 ```
 make build/velscour-game
-node tests/velscour_ctx.mjs <folder with fonts/> out.png      # ours beside the browser's
-VS=<folder with game.js and fonts/> VS_DRIVE=1 build/velscour-game      # by lines of text: frames, eval, shot, pad ... (games/page/page.c, `drive`)
+node tests/velscour_ctx.mjs <folder with fonts/> out.png      # the 2D context beside the browser's
+KEEP=<folder> node tests/velscour_page.mjs http://127.0.0.1:8123/ <folder with fonts/> [scene ...]      # every box beside the browser's; the game's repository served there. KEEP keeps the pages
+node tests/velscour_look.mjs <KEEP folder> <the game's folder> <out> [scene ...]      # the painted page beside the browser's
+node tests/velscour_chip.mjs <KEEP folder> <the game's folder> <out> [scene ...]      # the chip's picture beside the processor's
+VS=<folder with game.js, assets/ and fonts/> VS_DRIVE=1 VS_CHIP=1 build/velscour-game      # by lines of text (games/page/page.c, `drive`):
 ```
 
+`frames 60`, `eval <script>`, `shot <file.ppm> [layer]`, `pad <which> <button> <how far>`, `time` (what a picture cost since last asked), `toll` (what the chip was given), `held [n]` (memory: the script's, malloc's, the chip's, and the n largest pictures),
+`prof` and `prof <file>` (where the script's time goes; `node tools/prof.mjs <file>`), `eval __why()` (what of the page was painted again since last asked, element by element). `VS_LOG=1` tells more.
+
 The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what it calls Georgia: cut out of Google's variable ones at the weights the page asks for, with DejaVu Sans for signs.
+
+**What it costs** (this machine; a Pi 3 is 8 to 10 times slower, and has four cores: script, drawing thread and chip go on at the same time), game at 960 x 540, page at 1920 x 1080:
+
+| | script | drawing thread | runs |
+|---|---|---|---|
+| town | 3.1 ms | 2.7 ms | 100 |
+| the dark forest, playing itself | 3.5 ms | 4.6 ms | 250 |
+| the catacombs, depth 24, 250 monsters, playing itself | 6.3 ms | 4.3 ms | 300 |
 
 ## Learnt on the way
 
@@ -61,6 +95,10 @@ The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what 
 - A browser's `middle` and `top` are measured in the em box (typographic ascent), `alphabetic` and the lines of a page in the rounded ascent and descent.
 - `source-in`, `destination-in` and `copy` clear what lies *outside* the shape as well, for paths as for boxes.
 
+- The game's `frozen()` copies every field a canvas has onto its picture: the player's own fields (`_i` and the like) must not be enumerable, or the hero and every monster vanish.
+- `ctx.save()` is only told to `canvas.c` when a clip follows (`State.nat`). Whoever copies a state over another (`from`) after a clip must set `nat` again, or that clip is never undone.
+- glibc keeps large blocks that were freed for later once it has seen a few (its mmap threshold grows to 32 MB): 200 MB of nothing, with a game that lets go of pictures by the hundred.
+
 ## State
 
-The 2D context is done and checked. No page yet, so the game does not start. Nothing of it is on the console yet.
+26 December 2026: the game starts, walks through town and fights in the dungeons in the player, page and all, drawn by the graphics chip. To come: the controller, the pack, the shelf's entry and its tests. Nothing of it is on the console yet, and nothing of it is proven on a real Pi 3.
