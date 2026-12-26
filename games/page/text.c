@@ -18,10 +18,12 @@
 #include "../../vendor/stb_truetype.h"
 #pragma GCC diagnostic pop
 enum { FONTS = 16 };
-static struct { stbtt_fontinfo f; unsigned char *data; float em; int up, down; } F[FONTS]; static int nf; static Glyph *G[4096]; static int ng; static size_t gb; static unsigned gid; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;      // (the script measures while the drawing goes on)
+static struct { stbtt_fontinfo f; unsigned char *data; float em; int up, down, gap; } F[FONTS]; static int nf; static Glyph *G[4096]; static int ng; static size_t gb; static unsigned gid; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;      // (the script measures while the drawing goes on)
 static struct { uint64_t k; float v; } K[16384];
-bool tx_font(int i, const char *file) { if (i < 0 || i >= FONTS) return false; F[i].data = (unsigned char *)read_all(file, NULL); if (!F[i].data || !stbtt_InitFont(&F[i].f, F[i].data, 0)) { free(F[i].data); F[i].data = NULL; vlog("no font %s", file); return false; } F[i].em = stbtt_ScaleForMappingEmToPixels(&F[i].f, 1); int gap; stbtt_GetFontVMetrics(&F[i].f, &F[i].up, &F[i].down, &gap); if (i >= nf) nf = i + 1; return true; }
-void tx_metrics(int i, float *up, float *down) { if (i < 0 || i >= nf || !F[i].data) i = 0; *up = F[i].data ? (float)F[i].up * F[i].em : .8f; *down = F[i].data ? -(float)F[i].down * F[i].em : .2f; }
+bool tx_font(int i, const char *file) { if (i < 0 || i >= FONTS) return false; F[i].data = (unsigned char *)read_all(file, NULL); if (!F[i].data || !stbtt_InitFont(&F[i].f, F[i].data, 0)) { free(F[i].data); F[i].data = NULL; vlog("no font %s", file); return false; } F[i].em = stbtt_ScaleForMappingEmToPixels(&F[i].f, 1); stbtt_GetFontVMetrics(&F[i].f, &F[i].up, &F[i].down, &F[i].gap); if (i >= nf) nf = i + 1; return true; }
+void tx_metrics(int i, float *up, float *down, float *gap) {      // as a browser takes them: from the table the font itself says is the one that counts
+  if (i < 0 || i >= nf || !F[i].data) i = 0; *up = .8f; *down = .2f; *gap = 0; if (!F[i].data) return; int a = F[i].up, d = F[i].down, g = F[i].gap; uint32_t o = stbtt__find_table(F[i].data, 0, "OS/2"); if (o && ttUSHORT(F[i].data + o + 62) & 128) stbtt_GetFontVMetricsOS2(&F[i].f, &a, &d, &g); *up = (float)a * F[i].em; *down = -(float)d * F[i].em; *gap = (float)g * F[i].em;
+}
 float tx_em(int i) { int a, d, g; if (i < 0 || i >= nf || !F[i].data) return .8f; if (!stbtt_GetFontVMetricsOS2(&F[i].f, &a, &d, &g) || a - d <= 0) { a = F[i].up; d = F[i].down; } return (float)a / (float)(a - d); }      // how much of the em lies above the line
 static int find(int *font, uint32_t cp) { int i = *font; if (i < 0 || i >= nf || !F[i].data) i = 0; if (!F[i].data) return 0; int g = stbtt_FindGlyphIndex(&F[i].f, (int)cp); if (!g) { int l = nf - 1; if (l > 0 && F[l].data && (g = stbtt_FindGlyphIndex(&F[l].f, (int)cp))) i = l; else g = cp == '?' ? 0 : stbtt_FindGlyphIndex(&F[i].f, '?'); } *font = i; return g; }      // (what a font has not, the last one may have: signs and arrows)
 static float kern(int font, uint32_t a, uint32_t b) {      // in parts of the letters' size
@@ -29,6 +31,7 @@ static float kern(int font, uint32_t a, uint32_t b) {      // in parts of the le
 }
 float tx_kern(int font, uint32_t a, uint32_t b) { pthread_mutex_lock(&mu); float v = kern(font, a, b); pthread_mutex_unlock(&mu); return v; }
 static float wide1(int font, uint32_t cp) { static struct { uint32_t k; float v; } W[8192]; uint32_t k = (cp << 4 | (uint32_t)(font & 15)) + 1, h = (k * 2654435761u) >> 19; if (W[h].k == k) return W[h].v; int f = font, g = find(&f, cp), adv = 0, lsb; if (F[f].data) stbtt_GetGlyphHMetrics(&F[f].f, g, &adv, &lsb); W[h].k = k; W[h].v = (float)adv * F[f].em; return W[h].v; }
+float tx_x(int i) { int a, b, c, d; return i < 0 || i >= nf || !F[i].data || !stbtt_GetCodepointBox(&F[i].f, 'x', &a, &b, &c, &d) ? .5f : (float)d * F[i].em; }      // how high a small letter is
 double tx_wide(int font, const uint32_t *s, int n, float px, float gap) { double w = 0; pthread_mutex_lock(&mu); for (int i = 0; i < n; i++) w += (double)((wide1(font, s[i]) + (i + 1 < n ? kern(font, s[i], s[i + 1]) : 0)) * px + gap); pthread_mutex_unlock(&mu); return w; }
 int tx_face(int font, uint32_t cp) { find(&font, cp); return font; }
 void tx_outline(int font, float px, uint32_t cp, float x, float y, const float *m) {      // added to the path

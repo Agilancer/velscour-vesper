@@ -25,6 +25,6 @@ void sh_fx(Cv *c, const float *m, float blur);           // every dot through a 
 void sh_recolor(Cv *c, const float *p);                  // (the game's own `recolor`, on this side)
 // ---- text.c ----
 typedef struct Glyph { uint32_t cp; short font, sub, w, h, ox, oy; float px, line, adv; uint8_t *a; struct Glyph *next; unsigned id; } Glyph;      // one letter as covering, dot by dot; line: how thick its outline is (0: filled)
-bool tx_font(int i, const char *file); double tx_wide(int font, const uint32_t *s, int n, float px, float gap); void tx_metrics(int font, float *up, float *down); float tx_em(int font);
+bool tx_font(int i, const char *file); double tx_wide(int font, const uint32_t *s, int n, float px, float gap); void tx_metrics(int font, float *up, float *down, float *gap); float tx_em(int font); float tx_x(int font);
 const Glyph *tx_glyph(int font, float px, uint32_t cp, float line, float frac); float tx_kern(int font, uint32_t a, uint32_t b); int tx_face(int font, uint32_t cp); void tx_outline(int font, float px, uint32_t cp, float x, float y, const float *m);
 #endif

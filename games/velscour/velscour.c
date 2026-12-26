@@ -7,7 +7,7 @@ static const struct { const char *family; int weight; const char *file; } FONT[]
 enum { NF = sizeof FONT / sizeof *FONT };
 static int points(const char *s, uint32_t *o, int most) { int n = 0; const unsigned char *p = (const unsigned char *)s; while (*p && n < most) { uint32_t c = *p++; int k = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0; if (k) c &= 0x3fu >> k; while (k-- && (*p & 0xc0) == 0x80) c = c << 6 | (*p++ & 0x3f); o[n++] = c; } return n; }
 static FN(h_wide) { UN; char *s = chars(a[2]); if (!s) return num(0); size_t l = strlen(s) + 1; uint32_t *u = malloc(l * 4); double w = u ? tx_wide((int)ARG(0), u, points(s, u, (int)l), (float)ARG(1), n > 3 ? (float)ARG(3) : 0) : 0; free(u); free(s); return num(w); }
-static FN(h_metrics) { UN; float up, down; tx_metrics((int)ARG(0), &up, &down); JSValueRef r[3] = {num(up), num(down), num(tx_em((int)ARG(0)))}; return JSObjectMakeArray(c, 3, r, NULL); }
+static FN(h_metrics) { UN; float up, down, gap; tx_metrics((int)ARG(0), &up, &down, &gap); JSValueRef r[5] = {num(up), num(down), num(tx_em((int)ARG(0))), num(tx_x((int)ARG(0))), num(gap)}; return JSObjectMakeArray(c, 5, r, NULL); }
 static const Hook hooks[] = {{"wide", h_wide}, {"metrics", h_metrics}, {NULL, NULL}};
 static void start(JSObjectRef h) {
   JSValueRef l[NF]; for (int i = 0; i < NF; i++) { char p[700], f[60]; if (!tx_font(i, file_(fmts(f, sizeof f, "fonts/%s.ttf", FONT[i].file), p, sizeof p))) faults++; JSStringRef s = JSStringCreateWithUTF8CString(FONT[i].family); JSValueRef v[3] = {JSValueMakeString(js, s), num(FONT[i].weight), JSValueMakeBoolean(js, false)}; JSStringRelease(s); l[i] = JSObjectMakeArray(js, 3, v, NULL); } set(h, "fonts", JSObjectMakeArray(js, NF, l, NULL));
