@@ -62,6 +62,7 @@ Everything the owner has asked for is built and on the card:
 | C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
 | All the other games that may be shipped, and "even more" | **62 on the shelf** ([SHELF.md](SHELF.md)); they need no new version of the console. On 25 December 2026 the owner said to stop adding others' games until they say so. What was weighed is in [MORE_GAMES.md](MORE_GAMES.md) |
 | The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
+| "A special directory off the Home Screen for 'Ports'", with an option to turn it off | Done for 0.7.0 (`ports.c`, `ports_folder`) |
 | A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
 | **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | **Paused by the owner on 26 December 2026** ("I'll tell you when to return to it"). [VELSCOUR.md](VELSCOUR.md), "State", says what works and what is to be done |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |

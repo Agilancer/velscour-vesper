@@ -197,6 +197,7 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | File | What is in it |
 | --- | --- |
 | `main.c` | The loop, the library (`games_load`), what comes over the socket (`hear`), page changes (`draw`), when the screensaver comes and goes (`resting`), the film machine for tests |
+| `ports.c` | `home_list`: what stands on home, in which order; the folder's tile (the games' faces in two rows, going by while it is in hand); its page |
 | `pages.c` | Home, backgrounds, library, find, loading, menu, settings. Each is a `Page`: `open`, `draw`, `key`, `tick`, and how the background lies under it |
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
@@ -278,6 +279,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `ui_sounds`, `motion` | `on` `off` | The console's own sounds; moving backgrounds |
 | `effects` | `full` `calm` | Lights, sparks and leaning tiles on the screens (`shine.c`) |
 | `own_first` | `on` `off` | The owner's own games always stand on the left of Home: every `.game` with `own=1`, or whose `by` or whose repository's owner is the `github` of the settings. Among themselves, and all the others after them, the last played first |
+| `ports_folder` | `on` `off` | The ports (every `native` game that is not the owner's own) lie in one tile of home, right after the owner's games, and on a page of their own behind it (`ports.c`). `off`: each has its tile on home |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |
 | `low_memory` | `auto` `on` `off` | Adds a web game's `query_low`; `auto`: under 1.5 GB |
 | `rest` | minutes, 0 never | When the screensaver begins |

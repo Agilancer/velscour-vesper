@@ -11,7 +11,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
   pads; holds the game in its own cgroup under the menu. Its header lists the socket's words. Keep it about a megabyte.
 - `src/ui/` (`vesper-ui`, C and OpenGL ES 2, no toolkit): the screens. The program leaves when a game is up and is started again for the menu, so a start
   must stay under half a second on a Pi 3: read little, make sounds and glyphs when first needed. 1080 units high, whatever the screen (`gfx.h`).
-  `pages.c` the pages, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files, or what somebody chose instead), `show.c` the screensaver.
+  `pages.c` the pages, `ports.c` what stands on home and the folder of the ports, `widgets.c` rows, keyboard, sheets, `net.c` Wi-Fi (iwd) and Bluetooth (BlueZ), `sound.c` its sounds (the owner's files, or what somebody chose instead), `show.c` the screensaver.
 - `src/web.c` (`vesper-web`): the Web Player: `play|serve|keep|drop|renew|back <id>`, `add <where>`, `scan <name>`, `shelf list`, `get <id>`.
 - `games/aces/` (`aces-game`, installed as `<lib>/aces`): Aces of the Hollow, native, 1920x1080, on the screens' own `gfx.c` and `window.c`. `rules.c` is the
   browser game's rules to the letter (`data.inc` from `tools/aces_data.mjs`); `main.c` the loop, menus and saves, `road.c` the map and its stops, `fight.c` the
@@ -41,6 +41,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - **The look** (the owner's: "a modern console interface, like the Xbox Series X", with Vesperwrithe's own air; sleek, never a picture of the case's parts, nothing bevelled):
   big tiles on a living background, glass over it (`glass`, `panel`, `lit`), Marcellus for names, Barlow for the rest, gold hairlines, one slanted lit edge. Everything
   moves on springs (`spr`) and pages slide past each other (`draw` in `main.c`; a `Page` says how the background lies under it).
+- **The ports lie in a folder off Home** (the owner's wish of 26 December 2026; *Settings, Screen* turns it off, `ports_folder`): every `native` game that is not the owner's own (`Game.port`), in one tile and on a page of their own, `src/ui/ports.c`. What stands
+  on home is `home[]`, not `games[]`; coming back from a game goes by `page_of()`.
 - **The owner's own games stand on the left of Home, always** (their wish of 25 December 2026; a switch in *Settings, Screen* turns it off): `own=1` in the `.game`, `by_played` in `main.c`. A game of theirs that is added gets that line.
 - **Skies that are reckoned** (`src/ui/skies.c`: twelve; asked for as "like the black sun, but different and unique"): no two may move alike. How to add one, and what it may cost a Pi 3: `docs/DEVELOPING.md`. **The shine** on the interface is `src/ui/shine.c`; everything in it asks `calm()` first.
 - **The backgrounds** are `src/ui/scene.c`: Vesperwrithe's own skies, drawn 360 rows high and laid over the screen, layer by layer. A new one is a line in `S`; then
