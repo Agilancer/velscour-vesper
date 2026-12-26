@@ -9,7 +9,7 @@ typedef struct { int uses; uint8_t a[]; } Mask;
 typedef struct { int uses, n; float x[96], y[96]; } Poly;      // a clip of the chip's canvases: a convex shape, its corners in order
 typedef struct { int uses, kind, n; float c[6]; uint32_t lut[256]; } Grad;      // kind: 0 along a line, 1 round, 2 about a point; its 256 colours, multiplied by their alpha
 typedef struct { float m[6], alpha; uint32_t col; int pat; uint8_t comp, smooth; int x0, y0, x1, y1; Mask *mask; Poly *poly; Grad *grad, *line; float pm[6]; bool tiled; struct Bits *bits; } St;
-typedef struct Cv { int id, w, h; bool solid, chip; unsigned made, moved; char *path; unsigned seen; uint32_t *px, *zip; size_t nzip; bool nozip; St s, *kept; int nkept, cap; struct Cv *next; } Cv;      // made: which state its dots are in (chip.c keeps copies by it), and in which picture they came to be so
+typedef struct Cv { int id, w, h; bool solid, chip; unsigned made, moved; char *path; unsigned seen; uint32_t *px, *zip; size_t nzip; bool nozip; unsigned char least; St s, *kept; int nkept, cap; struct Cv *next; } Cv;      // made: which state its dots are in (chip.c keeps copies by it), and in which picture they came to be so; least: the finest size the chip has asked for, and one (0: it never has: a sheet that others are cut from, which its file has again if it must)
 typedef struct { float x, y; bool first, shut; } Pt;
 extern Pt *path; extern int npath, cpath; void add(float x, float y, bool first); Cv *cv(int id); bool real(Cv *c); extern unsigned cv_made; bool cv_cut(const Cv *c, int x, int y, int w, int h, uint32_t *o);      // cut: a part of one that is packed
 static inline uint32_t m255(uint32_t a, uint32_t b) { uint32_t t = a * b + 128; return (t + (t >> 8)) >> 8; }

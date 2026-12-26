@@ -98,7 +98,40 @@ The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what 
 - The game's `frozen()` copies every field a canvas has onto its picture: the player's own fields (`_i` and the like) must not be enumerable, or the hero and every monster vanish.
 - `ctx.save()` is only told to `canvas.c` when a clip follows (`State.nat`). Whoever copies a state over another (`from`) after a clip must set `nat` again, or that clip is never undone.
 - glibc keeps large blocks that were freed for later once it has seen a few (its mmap threshold grows to 32 MB): 200 MB of nothing, with a game that lets go of pictures by the hundred.
+- A canvas that is drawn anew for every picture and is larger than a page (1024) got a texture of its own each time: 160 of 8 MB. Now one of its own size that has rested for three pictures is taken again (`alone` in `chip.c`).
+- The title's fire was drawn at 1920 x 1080 by the processor though its flames are squares of 4.5 dots: two dots now, made larger by the chip.
+- The game times its title by its song, and starts the next song when `ended` says so: the player's `Audio` had neither a place in the song nor an end.
+- A box laid freely takes a share of its host's width (`max-width: 96%`), not of the room that is left beside it.
+- What a page asks of the script's engine: `JSC_forceRAMSize` tells it how large the machine is; it lets rubbish lie by that.
 
-## State
+## State: PAUSED
 
-26 December 2026: the game starts, walks through town and fights in the dungeons in the player, page and all, drawn by the graphics chip. To come: the controller, the pack, the shelf's entry and its tests. Nothing of it is on the console yet, and nothing of it is proven on a real Pi 3.
+**The owner, 26 December 2026: "Put the development of Velscour on pause, and work on the other stuff. I'll tell you when to return to it."** Do not go on with it before they say so. Nothing of it is on the console or on
+the shelf. All that is below was seen on the machine this was written on; nothing on a real Pi 3.
+
+**What works** (all by a controller, in the packed game, with the pictures looked at): the title with its fire and song, the warning page, choosing a class, writing a name with the on-screen keys, the town, walking, talking,
+shops (buying, selling), the storage chest, bag, character, skill tree, talents, skill book and its choice of buttons, every page of the settings, the pause menu, Save & Quit, the way into the dungeon, fighting, potions, catching
+the gilded critters, dying and coming back.
+
+| File | What it is |
+|---|---|
+| `games/velscour/pack.py <checkout> <out> [scripts\|assets]` | makes the game's folder: scripts in one file, words about mice and keys changed to a pad's, sounds to Ogg, fonts, style. Every change is written down by the words it takes the place of, and it stops when one is not there any more |
+| `games/velscour/pad.js`, `pad.css` | the controller: play, a gold frame that goes from thing to thing in every window, the wheel (View), the keys for a name, the hints |
+| `games/velscour/entry.js` | what the pack starts from |
+| `games/page/page.c` | the player. `VS_LINES=720`: 720 lines whatever the screen, made larger by the chip; by itself on a machine with under 1.5 GB. `VS_LINES=0`: never. `OWN_DRIVE` speaks the words of `tests/shelf_games.py` |
+| `games/velscour/fonts/` | its fonts and their terms |
+
+**What is left out**, to be told to the owner when it comes out: the places that are drawn in three dimensions from end to end (the Serpentine Tower, the Pirate Seas, the Depths' Edge, the Snowy Summit, the Mountainside, the Ghost Train), all other
+three-dimensional figures (the game itself has flat ones for them), saving in the cloud, the view through the hero's eyes. The pack is about 440 MB, more than any other game on the shelf.
+
+**What is to be done, in this order**
+
+1. **Memory.** At 720 lines the town and the catacombs lie at about 510 MB here, 85 of them the software that stands in for the graphics chip, and loading a level goes up to 620 to 690. `tests/shelf_games.py` lets no game have more than 400 MB, and that
+   is not to be loosened: a Pi 3 has 1 GB for everything. What it is made of: the script's own heap 130 (after `JSC_forceRAMSize`, which took 110 off), pictures that lie idle, packed, 65 to 80, the chip's pages 70, the lists 25, code and the rest.
+   Ideas, best first: (a) `pack.py` cuts pictures of more than 4 million dots (the helmets' atlas is 2560 x 5280: 54 MB, and as much again while it is unpacked) into strips in one file, and the player unpacks only the strips a cut needs;
+   (b) what the chip has only ever asked for at half size (walls, 17 MB) is kept at half size; (c) sheets that were drawn once to be cut up (recoloured walls and the like, 25 MB) let go of by the game's own code in `pack.py`'s changes;
+   (d) the chip's pages in 16 bits.
+2. **The shelf's entry**, `shelf/velscour/`: `about` (`own=1`; `with=../games/velscour` and `with=../games/page`), `build.sh` (the game at its commit with `git fetch --depth 1 --filter=blob:none` and a sparse checkout of `src css index.html tools assets/{audio,fx,props,sprites,tiles,ui}`;
+   `make build/velscour-game`, `tools/esbuild.sh`, `pack.py`), `play.py`, its three pictures. `tools/shelf.sh needs` and `tools/setup.sh` have to gain `libwebp-dev`, `libjavascriptcoregtk-4.1-dev`, `mpg123`, `vorbis-tools`; `play.py` has to name the libraries that the console has beyond `HAS`.
+3. **Tests**: `velscour_page`, `velscour_look` and `velscour_chip` again (they were last run before the controller), and one that plays it by a pad.
+4. Every class's skills tried for faults; the Reliquary, the Jewel Box and the portals by a pad; `mask-image` in the ticker, the little arrow of `<details>`, typing into a field on a USB keyboard.

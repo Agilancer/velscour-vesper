@@ -39,6 +39,13 @@ static int open_page(void) {      // a page with nothing on it: a new one, or th
   if (!page[k].there) { page[k].there = true; Up *u = up(k, 0, 0, SIDE, SIDE, true); memset(L->px + u->at, 0, SIDE * SIDE * 4); white(L->px + u->at, SIDE); tsw[k] = tsh[k] = SIDE; } page[k].x = 4; page[k].y = 0; page[k].tall = 4; page[k].used = now_; page[k].gen++; return k;
 }
 static Own *own_page(int w, int h, int *x, int *y) { for (int i = L->nown ? L->nown - 1 : 0; i < OWN; i++) { Own *o = &L->own[i]; if (i == L->nown) { if (!o->px && !(o->px = malloc(SIDE * SIDE * 4))) return NULL; o->x = 4; o->y = 0; o->tall = 4; white(o->px, SIDE); L->nown++; } if (shelf(&o->x, &o->y, &o->tall, w, h, x, y)) return o; } return NULL; }
+// Which of the large ones a picture may have. A canvas that is drawn anew sixty times a second would fill them all (160 of 8 MB: 1.3 GB): so one of its size that nobody has asked for in the last three pictures goes first; past
+// LARGE bytes the one that has rested for longest, unless all are in use; then a new one
+#define LARGE (72u << 20)
+static int alone(int W, int H) {
+  int k = -1, rest = -1; size_t sum = (size_t)W * (size_t)H * 4; for (int i = 0; i < SOLOS; i++) if (solo[i].there) { int t = T_SOLO + i; sum += (size_t)tsw[t] * (size_t)tsh[t] * 4; if (solo[i].used + 2 >= now_) continue; if (tsw[t] == W && tsh[t] == H && (k < 0 || solo[i].used < solo[k].used)) k = i; if (rest < 0 || solo[i].used < solo[rest].used) rest = i; }
+  if (k < 0 && sum > LARGE) k = rest; for (int i = 0; k < 0 && i < SOLOS; i++) if (!solo[i].there) k = i; if (k < 0) k = rest; if (k < 0) return -1; if (solo[k].there) sweep(T_SOLO + k); solo[k].there = true; solo[k].used = now_; tsw[T_SOLO + k] = W; tsh[T_SOLO + k] = H; return k;
+}
 static int down(int v, int l) { return (v + (1 << l) - 1) >> l; }
 static void copy(uint32_t *o, size_t stride, const uint32_t *s, int iw, int w, int h, int l) {      // that part of a picture, 2^l times smaller, and a rim of its own last dots around it
   int W = down(w, l), H = down(h, l); uint32_t *d = o + stride + 1;
@@ -52,13 +59,14 @@ static Piece *look_up(unsigned h, unsigned made, int l, int x, int y, int w, int
 static Piece *place(unsigned h, unsigned made, int l, int x, int y, int w, int h_, const uint32_t *s, int stride, bool stays) {      // NULL: there is no room for it
   int W = down(w, l) + 2, H = down(h_, l) + 2; static Piece once; Piece *p; if (stays) { p = malloc(sizeof *p); if (!p) return NULL; } else p = &once; *p = (Piece){NULL, made, h, l, x, y, w, h_, -1, 0, 0, 0, now_}; int ox, oy; size_t to_w = SIDE; uint32_t *to_ = NULL;
   if (W > SIDE || H > SIDE) {      // one that fills more than a page lies by itself
-    int k = -1; for (int i = 0; i < SOLOS; i++) if (!solo[i].there) { k = i; break; } if (k < 0) { for (int i = 0; i < SOLOS; i++) if (solo[i].used + 2 < now_ && (k < 0 || solo[i].used < solo[k].used)) k = i; if (k < 0) { if (stays) free(p); return NULL; } sweep(T_SOLO + k); } solo[k].there = true; solo[k].used = now_; p->tex = T_SOLO + k; tsw[p->tex] = W; tsh[p->tex] = H; Up *u = up(p->tex, 0, 0, W, H, true); to_ = L->px + u->at; to_w = (size_t)W; ox = oy = 0; if (!stays) { p = malloc(sizeof *p); if (!p) return NULL; *p = once; stays = true; } }
+    int k = alone(W, H); if (k < 0) { if (stays) free(p); return NULL; } p->tex = T_SOLO + k; Up *u = up(p->tex, 0, 0, W, H, true); to_ = L->px + u->at; to_w = (size_t)W; ox = oy = 0; if (!stays) { p = malloc(sizeof *p); if (!p) return NULL; *p = once; stays = true; } }
   else if (stays) { int k = -1; for (int i = npage - 1; i >= 0 && i >= npage - 6; i--) if (shelf(&page[i].x, &page[i].y, &page[i].tall, W, H, &ox, &oy)) { k = i; break; } if (k < 0) { k = open_page(); if (k < 0 || !shelf(&page[k].x, &page[k].y, &page[k].tall, W, H, &ox, &oy)) { free(p); return NULL; } } page[k].used = now_; p->tex = k; Up *u = up(k, ox, oy, W, H, false); to_ = L->px + u->at; to_w = (size_t)W; }
   else { Own *o = own_page(W, H, &ox, &oy); if (!o) return NULL; tally.fresh_++; p->tex = T_OWN + (int)(L - lists) * OWN + (int)(o - L->own); tsw[p->tex] = tsh[p->tex] = SIDE; to_ = o->px + (size_t)oy * SIDE + ox; }
   copy(to_, to_w, s, stride, w, h_, l); p->px = ox + 1; p->py = oy + 1; if (stays) { p->next = hold_[h & 16383]; hold_[h & 16383] = p; } return p;
 }
 static struct { unsigned h, made; int l, x, y, w, h_, tex, px, py; unsigned frame; } just[512];      // what lies on this list's own pages, should it be asked for twice
 static bool piece(Cv *im, int l, int x, int y, int w, int h_, Piece *o) {
+  if (im->least > l + 1 || !im->least) im->least = (unsigned char)(l + 1);
   if (!im->made) { im->made = ++cv_made; im->moved = now_; } unsigned h = mixh(mixh(mixh(mixh(im->made, (unsigned)x), (unsigned)y), (unsigned)w << 4 ^ (unsigned)l), (unsigned)h_); Piece *p = look_up(h, im->made, l, x, y, w, h_); if (p) { if (p->tex < PAGES) page[p->tex].used = now_; else solo[p->tex - T_SOLO].used = now_; tally.kept++; *o = *p; return true; }
   int j = (int)(h & 511); if (just[j].frame == now_ && just[j].h == h && just[j].made == im->made && just[j].l == l && just[j].x == x && just[j].y == y && just[j].w == w && just[j].h_ == h_) { *o = (Piece){.tex = just[j].tex, .px = just[j].px, .py = just[j].py}; return true; }
   bool stays = im->path || now_ - im->moved > 3; const uint32_t *s; int stride = im->w; static uint32_t *cutting; static size_t cap; size_t n = (size_t)w * (size_t)h_; if (!im->px && im->zip && n <= 1u << 20) { if (n > cap) { free(cutting); cutting = malloc(n * 4); cap = cutting ? n : 0; if (!cutting) return false; } if (!cv_cut(im, x, y, w, h_, cutting)) return false; s = cutting; stride = w; } else { if (!real(im)) return false; s = im->px + (size_t)y * (size_t)im->w + x; }
@@ -140,7 +148,7 @@ static bool ramp(Cv *c, const Grad *g, Ramp *o) {
   unsigned h = mixh(g->kind ? 5381 : 33, g->kind ? (unsigned)(int)(G[2] / G[5] * 4096) : 0); for (int i = 0; i < 256; i += 3) h = mixh(h, g->lut[i]); h = mixh(h, g->lut[255]) | 1; int W = g->kind ? 126 : 254, H = g->kind ? 126 : 2; Piece *p = look_up(h, h, 0, 0, 0, W, H);
   if (!p) { static uint32_t px[256 * 128]; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float t = g->kind ? (hypotf((float)x + .5f - 63, (float)y + .5f - 63) / 62.f * G[5] - G[2]) / fmaxf(G[5] - G[2], 1e-6f) : ((float)x + .5f) / 254; px[y * W + x] = g->lut[(int)(fminf(fmaxf(t, 0), 1) * 255 + .5f)]; }
     // (by itself, so that beyond its rim its last colours go on for ever)
-    int k = -1; for (int i = 0; i < SOLOS; i++) if (!solo[i].there) { k = i; break; } if (k < 0) { for (int i = 0; i < SOLOS; i++) if (solo[i].used + 2 < now_ && (k < 0 || solo[i].used < solo[k].used)) k = i; if (k < 0) return false; sweep(T_SOLO + k); } p = malloc(sizeof *p); if (!p) return false; solo[k].there = true; *p = (Piece){NULL, h, h, 0, 0, 0, W, H, T_SOLO + k, 1, 1, 0, now_}; tsw[p->tex] = W + 2; tsh[p->tex] = H + 2; Up *u = up(p->tex, 0, 0, W + 2, H + 2, true); copy(L->px + u->at, (size_t)W + 2, px, W, W, H, 0); p->next = hold_[h & 16383]; hold_[h & 16383] = p; }
+    int k = alone(W + 2, H + 2); if (k < 0) return false; p = malloc(sizeof *p); if (!p) return false; *p = (Piece){NULL, h, h, 0, 0, 0, W, H, T_SOLO + k, 1, 1, 0, now_}; Up *u = up(p->tex, 0, 0, W + 2, H + 2, true); copy(L->px + u->at, (size_t)W + 2, px, W, W, H, 0); p->next = hold_[h & 16383]; hold_[h & 16383] = p; }
   solo[p->tex - T_SOLO].used = now_; tally.inks++; *o = (Ramp){g, p->tex, W, H, BLEND(c, s->comp), tint(c, s->alpha, 0xffffff, s->comp), det}; return true;
 }
 static void ramped(Cv *c, const Ramp *R, C4 *q, int n) {
@@ -265,5 +273,5 @@ static void play(int k) {
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glDisableVertexAttribArray(1); glDisableVertexAttribArray(2); glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glDisable(GL_BLEND);
 }
 void chip_play(void) { if (!ready) return; for (;;) { pthread_mutex_lock(&mu); int k = nwait ? waiting[0] : -1; pthread_mutex_unlock(&mu); if (k < 0) break; play(k); pthread_mutex_lock(&mu); nwait--; memmove(waiting, waiting + 1, (size_t)nwait * sizeof *waiting); busy_[k] = false; pthread_mutex_unlock(&mu); } }
-unsigned chip_name(int tex) { return tex < 0 || tex >= TEXES ? 0 : name[tex]; }
+unsigned chip_name(int tex, bool soft) { if (tex < 0 || tex >= TEXES) return 0; if (soft && name[tex]) { bound = -1; bind(tex, false); bound = -1; } return name[tex]; }
 bool chip_look(int tex, int w, int h, uint8_t *o) { if (!ready || tex < T_TARGET || !name[tex] || !fbo[tex - T_TARGET]) return false; glBindFramebuffer(GL_FRAMEBUFFER, fbo[tex - T_TARGET]); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, o); glBindFramebuffer(GL_FRAMEBUFFER, 0); return glGetError() == GL_NO_ERROR; }      // (the tests)

@@ -26,7 +26,7 @@ void cv_gift(int id, int w, int h, uint32_t *px, const char *path);   // from an
 void cv_forget(int id);                                               // from any thread: the script has let go of it
 size_t cv_bytes(void); void cv_toll(int pictures); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
 // ---- chip.c: canvases drawn by the graphics chip (all of it on the thread that has the window) ----
-extern bool chip_on; bool chip_open(void); void chip_play(void); unsigned chip_name(int tex); bool chip_look(int tex, int w, int h, uint8_t *rgba);      // open: there is a chip; play: all that waits is drawn; name: its texture for a Shown's `chip` (-1: that layer has dots)
+extern bool chip_on; bool chip_open(void); void chip_play(void); unsigned chip_name(int tex, bool soft); bool chip_look(int tex, int w, int h, uint8_t *rgba);      // open: there is a chip; play: all that waits is drawn; name: its texture for a Shown's `chip` (-1: that layer has dots)
 // ---- load.c ----
 bool ld_open(void); void ld_close(void);
 void ld_ask(int id, const char *path, bool look);                     // a picture: it comes when it comes (cv_gift, then ld_come); look: only how large it is
@@ -56,6 +56,6 @@ void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed
 #define UN (void)c, (void)f, (void)me, (void)n, (void)a, (void)ex
 #define ARG(i) JSValueToNumber(c, a[i], NULL)
 typedef struct { const char *n; JSObjectCallAsFunctionCallback f; } Hook;
-typedef struct { const char *id, *env, *title, *probe, *query, *script, *end; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; } Game;
+typedef struct { const char *id, *env, *title, *probe, *query, *script, *end; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; int lines; } Game;      // lines: on a machine of 1 GB its pictures have no more of them, and the graphics chip makes them as large as the television
 extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped; chip: it has canvases for the graphics chip
 #endif

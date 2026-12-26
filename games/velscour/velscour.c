@@ -19,4 +19,4 @@ static void start(JSObjectRef h) {
   JSValueRef l[NF]; for (int i = 0; i < NF; i++) { char p[700], f[60]; if (!tx_font(i, file_(fmts(f, sizeof f, "fonts/%s.ttf", FONT[i].file), p, sizeof p))) faults++; JSStringRef s = JSStringCreateWithUTF8CString(FONT[i].family); JSValueRef v[3] = {JSValueMakeString(js, s), num(FONT[i].weight), JSValueMakeBoolean(js, false)}; JSStringRelease(s); l[i] = JSObjectMakeArray(js, 3, v, NULL); } set(h, "fonts", JSObjectMakeArray(js, NF, l, NULL));
 }
 static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int was = faults; eval(t, "game.js"); free(t); return faults == was; }
-const Game game = {.id = "velscour", .env = "VS", .title = "Velscour", .probe = "game.js", .hooks = hooks, .start = start, .load = load, .chip = true};
+const Game game = {.id = "velscour", .env = "VS", .title = "Velscour", .probe = "game.js", .hooks = hooks, .start = start, .load = load, .chip = true, .lines = 720};

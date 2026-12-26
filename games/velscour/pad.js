@@ -10,7 +10,9 @@ import { Auto } from './src/game/autoplay.js';
 import { smiteArmed } from './src/game/smite.js';
 import { Macros } from './src/game/macros.js';
 import { UI } from './src/ui/ui.js';
+import { HUD } from './src/ui/hud.js';
 import { SLOT_LABELS } from './src/data/bar.js';
+import { catchCritter } from './src/game/critters.js';
 import { SKILLS } from './src/data/skills.js';
 import { sfx } from './src/core/audio.js';
 
@@ -37,10 +39,11 @@ let near = null, repeat = 0, hp = 0;
 const lying = (l) => !l.taken && !l.gone && !l.dead;
 const reach = () => {      // the nearest thing A would use rather than strike: someone to talk to, a chest, a way through, something lying there
   const p = G.player, w = G.world; let best = null, bd = 9; const see = (o, r, what, word) => { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < r && d < bd) { bd = d; best = { o, what, word }; } };
-  for (const n of w.npcs || []) if (!n.hidden && n.use) see(n, 2.6, 'use', n.name ? 'Talk to ' + n.name : 'Talk');
+  for (const n of w.npcs || []) if (!n.hidden && n.use) { const who = n.name || (n.vendor && n.vendor.name); see(n, 2.6, 'use', n.stash || n.altar || /^The |Chest|Box/.test(who) ? who || 'Open' : who ? 'Talk to ' + who : 'Talk'); }
   for (const c of w.chests || []) if (!c.opened) see(c, 2.2, 'use', c.name || 'Open');
   for (const q of w.portals || []) see(q, 2.2, 'use', q.label || q.name || 'Enter');
   if (!best || bd > 1.2) for (const l of w.loot || []) if (lying(l)) see(l, 2.4, 'take', 'Take ' + ((l.item && (l.item.name || l.item.base)) || l.name || (l.gold ? 'gold' : 'it')));
+  if (!best) { bd = 9; for (const c of w.critters || []) if (c.alive) see(c, 9, 'catch', 'Catch it: ' + c.K.name); }      // (they run from him: no walking up to one)
   if (best && w.nearestHostile('player', p.x, p.y, 3.2, true)) return best.what === 'take' || !bd ? null : bd < 1 ? best : null;      // (never while somebody stands there with an axe)
   return best;
 };
@@ -50,7 +53,7 @@ const play = (dt) => {
   if (aimed) { const [a, b] = camera.screenToTile(G.W / 2 + stick[2] * 200, G.H / 2 + stick[3] * 200), [c, d] = camera.screenToTile(G.W / 2, G.H / 2), l = Math.hypot(a - c, b - d) || 1; at = [p.x + (a - c) / l * 6, p.y + (b - d) / l * 6]; }
   const foe = aimed ? null : w.nearestHostile('player', p.x, p.y, 10, true); p.aim = at || (foe ? [foe.x, foe.y] : [p.x + Math.cos(p.facing) * 4, p.y + Math.sin(p.facing) * 4]);
   if (smiteArmed()) { if (hit(B)) { G.smiteArmed = false; return; } if (hit(A)) { const t = at || (foe ? [foe.x, foe.y] : null); if (t) { const s = camera.tileToScreen(t[0], t[1]); G.tapHook(s[0], s[1], null); } return; } }
-  if (hit(A) && !lt && near) { Auto.noteInput(); if (near.what === 'take') { p.lootTarget = near.o; p.interact = null; p.attackTarget = null; p.setMoveTarget(near.o.x, near.o.y); } else { p.attackTarget = null; p.interact = near.o; } taking = true; }
+  if (hit(A) && !lt && near) { Auto.noteInput(); if (near.what === 'catch') catchCritter(near.o); else if (near.what === 'take') { p.lootTarget = near.o; p.interact = null; p.attackTarget = null; p.setMoveTarget(near.o.x, near.o.y); } else { p.attackTarget = null; p.interact = near.o; } taking = true; }
   if (!down(A)) taking = false;
   for (const [b, slot] of lt ? HELD : PLAIN) { if (b === A && taking) continue; if (hit(b) || (down(b) && b < 12 && fired.has(b) && p.castLock <= 0)) { fired.add(b); if (G.char.bar[slot]) controls.useSlot(slot, at || undefined); else if (hit(b) && slot) { empty(slot); } } if (!down(b)) fired.delete(b); }
   if (hit(LB)) p.usePotion('hp'); if (!lt) { if (hit(UP)) p.usePotion('rejuv'); if (hit(LEFT)) p.usePotion('mp'); if (hit(RIGHT)) p.usePotion('fury'); if (hit(DOWN)) G.showAutomap = !G.showAutomap; } else if (hit(DOWN)) Macros.run(0);
@@ -59,11 +62,16 @@ let taking = false; const fired = new Set(); let told_ = 0;
 const empty = (slot) => { if (G.time - told_ < 4 && G.time >= told_) return; told_ = G.time; UI.log(`Nothing lies on <b>${SLOT_LABELS[slot]}</b> yet: open the menu with View, then Skills, and choose a button for a skill.`, '#ffd860'); };
 const update_ = controls.update; controls.update = function (dt) { play(dt); return update_.call(this, dt); };
 
+// ---- what stands under the bar: buttons where the game has painted keys ----
+const PAD_ = { A: 'a', B: 'b', X: 'x', Y: 'y' }, face = (s) => PAD_[s] ? `<i class="k-${PAD_[s]}">${s}</i>` : `<i>${s}</i>`;
+const label = () => { for (const s of HUD.slots) { const m = s.map, w = typeof m === 'string' ? { hp: 'LB', mp: '◀', rejuv: '▲', fury: '▶' }[m] : SLOT_LABELS[m], e = document.createElement('div'); e.className = 'pad-key'; e.innerHTML = w.split('+').map(face).join(''); s.d.appendChild(e); } };
+const hud_ = HUD.init; HUD.init = function () { hud_.call(this); label(); };
+
 // ---- the frame that goes from thing to thing ----
 const el = (cls, html, up) => { const e = document.createElement('div'); e.className = cls; if (html) e.innerHTML = html; (up || document.body).appendChild(e); return e; };
 const ring = el('pad-ring hidden'), hint = el('pad-hint hidden'), say = el('pad-say hidden'); let at_ = null, box = null, inRoot = null, dragging = false, hinted = '', said = '';
 const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3 ? r : null; };
-const HOLDS = /(^|\s)(panel|panel-head|panel-body|screen|dialog-box|seizure-warning-splash)(\s|$)/;
+const HOLDS = /(^|\s)(panel|panel-head|panel-body|screen|dialog-box|seizure-warning-splash|class-big)(\s|$)/;
 const answers = (e) => {      // does it answer to a press?
   const t = e.localName; if (e.classList.contains('seizure-warning-prompt')) return true; if (t === 'button' || t === 'select' || t === 'input' || t === 'textarea' || t === 'summary') return !e.disabled && e.type !== 'hidden'; if (t === 'canvas' && e.id === 'game') return false; if (HOLDS.test(e.className)) return false;
   if (t === 'label') return false; const ev = e._ev; return !!(e.onclick || e.onpointerdown || e.oncontextmenu || (ev && (ev.has('click') || ev.has('pointerdown') || ev.has('contextmenu') || ev.has('pointerup'))) || (t === 'a' && e.getAttribute('href')) || (e._drop && e._ev) || e.dataset.pad);
@@ -114,9 +122,9 @@ const choose = () => {      // A
   if (!at_) return; if (dragging) { letGo(false); return; } const e = at_, t = e.localName; if (t === 'select') { openList(e); return; } if (t === 'textarea' || (t === 'input' && /^(text|search|email|url|number|password)$/.test(e.type))) { openKeys(e); return; } if (t === 'input' && e.type === 'range') return; press(e);
 };
 const turn = (d) => {      // LB and RB: from window to window
-  const open_ = [...UI.panels.keys()], i = WINDOWS.findIndex((n) => open_.includes(n) || (n === 'tree' && open_.some((q) => /tree|skill/.test(q) && q !== 'book'))); if (open_.some((n) => /vendor|stash|reliquary|jewelbox|keep/.test(n))) return tab(d); UI.closeAll(); key(OPENS[WINDOWS[(Math.max(0, i) + d + WINDOWS.length) % WINDOWS.length]]);
+  const open_ = [...UI.panels.keys()], i = WINDOWS.findIndex((n) => open_.includes(n) || (n === 'tree' && open_.some((q) => /tree|skill/.test(q) && q !== 'book'))); if (open_.some((n) => /vendor|stash|reliquary|jewelbox|keep/.test(n))) return tab(d); UI.closeAll(); key(OPENS[WINDOWS[(Math.max(0, i) + d + WINDOWS.length) % WINDOWS.length]]); drop_(); inRoot = null;
 };
-const tab = (d) => { const root = top_(); if (!root) return; const g = [...root.querySelectorAll('.tabs, .tab-row, [role="tablist"]')].find(shown); if (!g) return; const l = [...g.children].filter((e) => answers(e) && shown(e)), i = l.findIndex((e) => /(^|\s)(on|active|selected|sel)(\s|$)/.test(e.className)); const e = l[(Math.max(0, i) + d + l.length) % l.length]; if (e) { box = e.getBoundingClientRect(); press(e); at_ = null; const m = things(root), n = closest_(m, box); if (n) hold(n, true); } };
+const tab = (d) => { const root = top_(); if (!root) return; const g = [...root.querySelectorAll('.tabs, .tab-row, .settings-tabs, .rel-tabs, [role="tablist"]')].find(shown); if (!g) return; const l = [...g.children].filter((e) => answers(e) && shown(e)), i = l.findIndex((e) => /(^|\s)(on|active|selected|sel)(\s|$)/.test(e.className)); const e = l[(Math.max(0, i) + d + l.length) % l.length]; if (e) { leave(); at_ = null; box = e.getBoundingClientRect(); press(e); at_ = null; const m = things(root), n = closest_(m, box); if (n) hold(n, true); } };
 
 // ---- a list in place of a <select>'s own ----
 let list = null; const openList = (s) => { const w = el('pad-over'), b = el('pad-list', '', w); for (const o of s.options) { const q = document.createElement('button'); q.className = 'btn' + (o.selected ? ' red' : ''); if (o.selected) q.dataset.pad = 'first'; q.textContent = o.text; q.disabled = o.disabled; q.onclick = () => { shutList(); s.value = o.value; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }; b.appendChild(q); } list = { w, box: b, from: s }; };
@@ -125,7 +133,7 @@ const shutList = () => { const f = list.from; list.w.remove(); list = null; inRo
 // ---- a keyboard on the screen ----
 let keys = null; const ROWS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm-. '];
 const openKeys = (i) => {
-  const w = el('pad-over'), b = el('pad-keys', '', w), line = el('pad-line', '', b); let big = !i.value; const max = i.maxLength > 0 ? i.maxLength : 60, tell = () => { i.dispatchEvent(new Event('input', { bubbles: true })); draw(); }, draw = () => { line.textContent = i.value + '▏'; for (const q of b.querySelectorAll('[data-c]')) q.textContent = q.dataset.c === ' ' ? '␣' : big ? q.dataset.c.toUpperCase() : q.dataset.c; };
+  const w = el('pad-over'), b = el('pad-keys', '', w), line = el('pad-line', '', b); let big = !i.value; const max = i.maxLength > 0 ? i.maxLength : 60, tell = () => { i.dispatchEvent(new Event('input', { bubbles: true })); draw(); }, draw = () => { line.textContent = i.value + '|'; for (const q of b.querySelectorAll('[data-c]')) q.textContent = q.dataset.c === ' ' ? '␣' : big ? q.dataset.c.toUpperCase() : q.dataset.c; };
   const add = (c) => { if (i.value.length < max) { i.value += big ? c.toUpperCase() : c; big = c === ' '; tell(); } else sfx('error'); }, del = () => { i.value = i.value.slice(0, -1); if (!i.value) big = true; tell(); }, put = (up, t, f, cls = '') => { const q = document.createElement('button'); q.className = 'btn ' + cls; q.textContent = t; q.onclick = f; up.appendChild(q); return q; };
   for (const r of ROWS) { const row = el('pad-row', '', b); for (const c of r) { const q = put(row, c, () => add(c)); q.dataset.c = c; if (c === 'g') q.dataset.pad = 'first'; } } const row = el('pad-row', '', b); put(row, 'Shift (Y)', () => { big = !big; draw(); }, 'wide'); put(row, 'Delete (X)', del, 'wide'); put(row, 'Done (Menu)', () => done(), 'wide red');
   const done = () => { w.remove(); keys = null; i.dispatchEvent(new Event('change', { bubbles: true })); inRoot = top_(); if (i.isConnected) hold(i, true); sfx('ui'); }; keys = { box: b, done, del, shift: () => { big = !big; draw(); } }; draw();
@@ -134,9 +142,9 @@ const openKeys = (i) => {
 // ---- View: everything at a glance ----
 let wheel = null; const shutWheel = () => { if (wheel) { wheel.parentNode.remove(); wheel = null; inRoot = null; drop_(); } };
 const openWheel = () => {
-  const w = el('pad-over'), b = el('pad-wheel', '', w), put = (pic, name, f, mark) => { const q = document.createElement('button'); q.className = 'pad-tile'; q.innerHTML = `<img src="assets/ui/btn_${pic}.webp" alt="" draggable="false"><span>${name}</span>${mark ? `<b>${mark}</b>` : ''}`; q.onclick = () => { shutWheel(); sfx('ui'); f(); }; b.appendChild(q); return q; }, c = G.char || {};
+  const w = el('pad-over'), b = el('pad-wheel', '', w), put = (pic, name, f, mark) => { const q = document.createElement('button'); q.className = 'pad-tile'; q.innerHTML = `${pic.length > 1 ? `<img src="assets/ui/btn_${pic}.webp" alt="" draggable="false">` : `<em>${pic}</em>`}<span>${name}</span>${mark ? `<b>${mark}</b>` : ''}`; q.onclick = () => { shutWheel(); sfx('ui'); f(); }; b.appendChild(q); return q; }, c = G.char || {}, on = (id) => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); };
   put('bag', 'Inventory', () => key('KeyI')).dataset.pad = 'first'; put('stats', 'Character', () => key('KeyC'), c.statPoints || ''); put('skills', 'Skills', () => key('KeyK'), c.skillPoints || ''); put('talent', 'Talents', () => key('KeyT'), c.talentPoints || ''); put('book', 'Skill book', () => key('KeyB')); put('quest', 'Quests', () => key('KeyQ'));
-  put('auto', G.char && G.char.auto ? 'Auto-play: on' : 'Auto-play', () => key('KeyP')); put('menu', 'Hearthstone', () => key('KeyH')); put('menu', 'Madness', () => key('KeyG')); put('menu', 'Smite', () => key('KeyF')); put('menu', 'Controls', help); put('menu', 'Game menu', () => key('Escape')); wheel = b;
+  put('auto', Auto.on ? 'Auto-play: on' : 'Auto-play', () => key('KeyP')); if (on('hearth-btn')) put('⌂', 'Hearthstone', () => key('KeyH')); if (on('madness-btn')) put('☠', 'Madness', () => key('KeyG')); if (on('smite-btn')) put('⚡', 'Smite', () => key('KeyF')); put('✥', 'Controls', help); put('☰', 'Game menu', () => key('Escape')); wheel = b;
 };
 const chip = (b) => `<i class="pb pb-${b.replace(/[^A-Za-z]/g, '')}">${b}</i>`;
 const help = () => UI.dialog({ title: 'The controller', cls: 'pad-help', buttons: [{ label: 'Close' }], html: `<div class="ph">
@@ -151,7 +159,7 @@ const steer = (dt) => {      // the stick and the cross, one step at a time, the
 };
 const HINT = () => {
   if (!pads) return ''; if (keys) return `${chip('A')} letter ${chip('X')} delete ${chip('Y')} shift ${chip('Menu')} done`; if (dragging) return `${chip('A')} lay it here ${chip('B')} put it back`; if (list || wheel) return `${chip('A')} choose ${chip('B')} back`; const r = inRoot; if (!r) return '';
-  if (r === UI.tipEl) return `${chip('A')} choose ${chip('B')} back`; if (r === UI.panelsEl) { const e = at_, item = e && e._ev && e._ev.has('contextmenu'); return `${chip('A')} choose ${item ? `${chip('X')} at once ${chip('Y')} pick up ` : ''}${chip('B')} close ${chip('LB')}${chip('RB')} windows`; } if (G.mode === 'title' && !r.querySelector('.dialog-box')) return `${chip('A')} choose`; return `${chip('A')} choose ${chip('B')} back`;
+  if (r === UI.tipEl) return `${chip('A')} choose ${chip('B')} back`; if (r === UI.panelsEl) { const e = at_, item = e && e._ev && e._ev.has('contextmenu'); return `${chip('A')} choose ${item ? `${chip('X')} at once ${chip('Y')} pick up ` : ''}${chip('B')} close ${chip('LB')}${chip('RB')} windows`; } if (r.classList.contains('title-screen') || r.classList.contains('seizure-warning-splash')) return `${chip('A')} choose`; return `${chip('A')} choose ${chip('B')} back`;
 };
 const awake = () => { const t = document.querySelector('.title-screen'); if (t && !document.querySelector('.seizure-warning-splash') && !t.nextElementSibling && !t.classList.contains('title-ready') && any) { t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })); t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' })); t.click(); return true; } return false; };
 const tick = (t) => {

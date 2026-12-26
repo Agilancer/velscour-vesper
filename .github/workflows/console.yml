@@ -32,7 +32,7 @@ jobs:
       - name: the console's own game plays itself, on this kind of processor
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
       - name: and so does the other, from its first level to its last
-        run: gcc -O2 -w tests/jwj_rows.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -o build/jwj-rows -lm -lpthread && build/jwj-rows && python3 tests/jwj_play.py 12
+        run: gcc -O2 -w tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -o build/jwj-rows -lm -lpthread && build/jwj-rows && python3 tests/jwj_play.py 12
       - name: the third, a room in ten of it and every lord; and a newer version of it, fetched, put together and tried
         run: python3 tests/vw_play.py 10 && python3 tests/renew_test.py game
       - name: C-Dogs, every mission of every campaign and every arena, by one to four players of the test's own

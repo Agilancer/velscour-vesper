@@ -222,13 +222,16 @@ class Song extends Node {      // what plays a recording: one that starts once (
   _play(i, on) { need(); D[q++] = 15; D[q++] = this._n; D[q++] = i; D[q++] = on ? 1 : 0; D[q++] = this._el ? 1 : 0; }
   disconnect() { need(); D[q++] = 16; D[q++] = this._n; }
 }
-class Audio_ extends Element {
-  constructor(u) { super('audio'); this.loop = this.muted = false; this.volume = 1; this.preload = 'auto'; this.duration = NaN; this.paused = true; this.currentTime = 0; this.onended = this.onerror = null; this._u = u || ''; this._h = 0; this._n = null; }
-  get src() { return this._u; } set src(v) { this._u = String(v); this._shut(); }
-  removeAttribute(k) { if (k === 'src') { this._u = ''; this._shut(); } } load() {} canPlayType(t) { return /ogg/.test(t) ? 'probably' : ''; }
-  _shut() { if (this._h && this._n) this._n._play(0, false); this._h = 0; this.paused = true; this.duration = NaN; }
-  play() { if (!this._h) { if (!this._u || !this._n) return Promise.reject(new Error('nothing to play')); [this._h, this.duration] = H.song(this._u, !!this.loop, 0); if (!this._h) { const e = new Error('no such sound'); e.name = 'NotSupportedError'; return Promise.reject(e); } } this.paused = false; this._n._play(this._h, true); return Promise.resolve(); }
-  pause() { this.paused = true; if (this._h && this._n) this._n._play(this._h, false); }
+class Audio_ extends Element {      // where it stands: _at when it was last set going, and what the clock has gone since then
+  constructor(u) { super('audio'); this.loop = this.muted = false; this.volume = 1; this.preload = 'auto'; this.duration = NaN; this.onended = this.onerror = null; this._u = u || ''; this._h = 0; this._n = null; this._p = true; this._at = this._since = 0; }
+  get src() { return this._u; } set src(v) { this._u = String(v); this._shut(); this._at = 0; this._p = true; this.duration = NaN; }
+  get readyState() { return this._u ? 4 : 0; } get ended() { return !this.loop && this._where() >= this.duration - 0.02; } get paused() { return this._p || this.ended; }
+  _where() { const t = this._at + (this._p ? 0 : clock - this._since); return this.duration > 0 ? (this.loop ? t % this.duration : Math.min(t, this.duration)) : t; }
+  get currentTime() { return this._where(); } set currentTime(v) { const on = !this.paused; this._shut(); this._at = Math.max(0, +v || 0); this._p = true; if (on) this.play().catch(() => {}); }
+  removeAttribute(k) { if (k === 'src') this.src = ''; } load() {} canPlayType(t) { return /ogg/.test(t) ? 'probably' : ''; }
+  _shut() { if (this._h && this._n) this._n._play(0, false); this._h = 0; }
+  play() { if (this.ended) { this._shut(); this._at = 0; this._p = true; } if (!this._h) { if (!this._u || !this._n) return Promise.reject(new Error('nothing to play')); [this._h, this.duration] = H.song(this._u, !!this.loop, this._at); if (!this._h) { const e = new Error('no such sound'); e.name = 'NotSupportedError'; return Promise.reject(e); } } if (this._p) { this._p = false; this._since = clock; } this._n._play(this._h, true); return Promise.resolve(); }
+  pause() { this._at = this._where(); this._p = true; if (this._h && this._n) this._n._play(this._h, false); }
 }
 G.Audio = Audio_;
 const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } const [h, sec] = H.song(u, false, 0); H.unsong(h); const r = { _song: u, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };

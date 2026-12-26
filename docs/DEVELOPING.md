@@ -88,7 +88,7 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `tests/card_test.py` | The finished card read the way a Pi 3's firmware reads it | seconds | yes |
 | `tests/pi_boot.py` | The finished card started in an emulated Pi 3 (below) | 10 to 15 min | yes |
 
-`gcc -O2 -w tests/jwj_rows.c build/common.o -o build/jwj-rows -lm -lpthread` builds that one.
+`gcc -O2 -w tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o -o build/jwj-rows -lm -lpthread` builds that one.
 
 Which to run: anything in `src/web.c`, the first. Scripts in `system/bin`, the second and shellcheck. Anything else in `src/`, `home_test` and your own
 eyes. `games/aces`: parity and play. `games/jwj`: rows, play, parity, sound. `image/`: push and wait. Always build with `make CFLAGS="-O2 -Werror"`: GitHub does.

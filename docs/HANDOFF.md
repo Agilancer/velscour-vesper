@@ -63,7 +63,7 @@ Everything the owner has asked for is built and on the card:
 | All the other games that may be shipped, and "even more" | **62 on the shelf** ([SHELF.md](SHELF.md)); they need no new version of the console. On 25 December 2026 the owner said to stop adding others' games until they say so. What was weighed is in [MORE_GAMES.md](MORE_GAMES.md) |
 | The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
 | A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
-| **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | **Being worked on**: [VELSCOUR.md](VELSCOUR.md) says how far it is |
+| **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | **Paused by the owner on 26 December 2026** ("I'll tell you when to return to it"). [VELSCOUR.md](VELSCOUR.md), "State", says what works and what is to be done |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
@@ -115,7 +115,7 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
 4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
-6. **Velscour**: [VELSCOUR.md](VELSCOUR.md).
+6. **Velscour** only when the owner says so: they put it on pause. [VELSCOUR.md](VELSCOUR.md), "State".
 7. **Other open source games** only when the owner says so again: [MORE_GAMES.md](MORE_GAMES.md) has what was found, with licences read at their source.
 
 Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.

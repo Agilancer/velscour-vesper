@@ -8,6 +8,7 @@ import { BIOMES, BIOME_BY_ID } from './src/data/biomes.js';
 import { loadArtFor } from './src/core/enemyart.js';
 import { SKILLS } from './src/data/skills.js';
 import { SLOT_KEYS, RMB } from './src/data/bar.js';
+import { rollItem } from './src/data/items.js';
 import './src/main.js';
 import { Pad } from './pad.js';
-globalThis.VV = { G, saveSettings, input, camera, controls, Auto, BIOMES, BIOME_BY_ID, loadArtFor, SKILLS, SLOT_KEYS, RMB, Pad };
+globalThis.VV = { G, saveSettings, input, camera, controls, Auto, BIOMES, BIOME_BY_ID, loadArtFor, SKILLS, SLOT_KEYS, RMB, rollItem, Pad };
