@@ -77,7 +77,9 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 - **What was large and is not asked for any more goes** (`rest()` in `chip.c`, once a picture): a texture of its own after two seconds, the last page after ten. The title's forty flames held 76 MB for as long as one played: every measurement that
   began past the title had missed them. (A lower ceiling for the pages was tried, nine: small pieces went up again and again, 214 MB of packing in one fight. Do not.)
 - **A box filled with tiles** (`tiles()` in `chip.c`) is so many pictures of the tile, cut to the box. The abyss under the sheer drops (ten places) is four layers of tiles over the whole screen, and they drift: before, the processor painted each of them anew for every picture (15 MB sent up a picture, 100 KB now), and because
-  each had held still a moment before, the chip kept them all: 64 pages, 256 MB. It looked right and passed every test but the one for memory, by luck, in one run of three. **So look at what is sent up in every place**, not in a few: `toll` says it ("sent up").
+  each had held still a moment before, the chip kept them all: 64 pages, 256 MB. It looked right and passed every test but the one for memory, by luck, in one run of three. **So look at what is sent up in every place**, not in a few: `python3 tests/velscour_places.py` does (52 places, `toll`'s "sent up"), and calls more than 1 MB a picture a fault.
+- **A blurred shadow or a filter on something that is drawn anew for every picture** takes two or three canvases of the whole screen (`_aside` in `ctx.js`): made, painted by the processor and sent up each time. The speech bubbles had one: 7 MB a picture whenever anybody talked, 0.1 now. `pack.py` draws them three soft rims instead,
+  and nobody can tell them apart. The game's other six shadows are on things painted once and kept. A newer Velscour: look for `shadowBlur` and `ctx.filter` in what is new.
 - `held` says all of this, and how much has been read, packed and unpacked since it was last asked; `mallopt` in `page.c` sees to it that what is let go goes back to the system.
 - **`__sweep()`** (`H.sweep`, `page.c`): the game says that now is a good moment to clear up. `pack.py` has it say so behind the loading screen, before a level is built and when it is ready: the engine collects what nobody refers to (it takes no notice by itself of the pictures that hang on its small objects: 24 MB lay there), and the chip lets go of every texture that rested for half a second.
 - In the game's own scripts (`pack.py`): what was cut out of a castle's sheets (`cutCache`, `flipCache`, `scaledCache`, `tentCache`) goes with the sheets when the castle is left: it held on to one recoloured set, 11 MB packed, for each colour a castle comes in; the baked floor of a place that was left goes when the next is drawn (19 MB for each, and as much on the chip); no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
@@ -89,7 +91,7 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 | the dark forest | 596 | 419 to 451 |
 | the castle's keep | 668 | 427 to 440 |
 
-Those begin in the place itself, and count the libraries. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 485 to 500 (`shelf/velscour/play.py`, whose limit is 500 for this one game).
+Those begin in the place itself, and count the libraries. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 475 to 500, by how busy the machine is (`shelf/velscour/play.py`, whose limit is 540 for this one game; the soak below is the stricter test).
 
 **One place after another**, for as long as one likes, must come out level: `python3 tests/velscour_soak.py` lets a hero go by himself three times through a castle, the dark forest and a castle's keep. What the program holds of its own after each, in MB (libraries not counted; 100 more of those here, most of them the picture driver of a machine without a chip):
 
@@ -177,6 +179,7 @@ tools/shelf.sh build velscour                      # once: build/shelf/velscour,
 python3 tests/shelf_games.py velscour              # 40 s: from the warning to Save & Quit by a pad; no fault, its memory, its ending, what it keeps
 python3 tests/velscour_heroes.py [hero ...]        # every skill of every hero at a foe; 75 s a hero, three at once. SEEN=<folder> keeps a picture of each
 python3 tests/velscour_soak.py                     # 5 minutes: nine places one after another; what is held must come out level
+python3 tests/velscour_places.py [id,id,...]       # 5 minutes: all 52 places, a talk and a fight in each: what the chip is sent and the processor paints for a picture; nothing falls over, no picture is missing
 node tests/velscour_sound.mjs build/shelf/velscour # the sound beside the browser's
 ```
 

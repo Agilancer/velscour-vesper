@@ -38,6 +38,10 @@ CHANGES = {
     'src/ui/skills.js': [("'Shift-click: +5 · Ctrl-click: as many as it takes'", "''", 1), ("'Shift-click: +5 · Ctrl-click: max'", "''", 1), ('Talents (T)', 'Talents', 1), ('Talent Tree (T)', 'Talent Tree', 1), (r"G\.touch \? 'Tap a skill to inspect, upgrade & assign' : '[^']*'", "'A: look at a skill, learn it, give it a button · X: learn it at once'", 1),
         ('Drag one onto a skill bar slot (LMB, `, 1–9, 0, -, =, RMB) or hover/tap it to assign a slot.', 'Press A on one to give it a button.', 1)],
     'src/gfx/castle.js': [('loading=null;recolored.clear();}', 'loading=null;recolored.clear();cutCache.clear();tentCache.clear();flipCache.clear();scaledCache.clear();}', 1)],      # what was cut from a castle's sheets goes with them: it held on to one set of them for each colour a castle comes in
+    # A blurred shadow takes two more canvases of the whole screen: under a speech bubble that was 7 MB made, painted and sent to the chip for every picture somebody talks in. Three soft rims look the same
+    'src/game/townspeech.js': [("ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;", "ctx.fillStyle='rgba(0,0,0,.16)';for(const g of [4.5,2.5,1]){rounded(bx-3-g,by-1-g,width+6+2*g,height+6+2*g,radius+2+g);ctx.fill();}", 1)],
+    'src/gfx/runeblade3d.js': [("if (typeof Image === 'undefined') {", 'if (true) {', 1)],      # its sheets are a 3D model's, and not packed: the flat blade, at once
+    'src/gfx/grubs3d.js': [("ctx.lineWidth = 2; ctx.shadowColor = col; ctx.shadowBlur = 5;", "ctx.lineWidth = 2;", 1)],
     'src/gfx/fxkit.js': [('if (G.settings && G.settings.distort === false) return', 'return', 2)],      # shockwaves and heat bend a copy of the screen: a chip like the Pi 3's would have to put the whole picture down and take it up again for each
     'src/ui/macros.js': [(': click to take it out', ': A takes it out', 1)],
     'src/ui/itemui.js': [("Right-click or use 'Lock & Equip'", "Use 'Lock & Equip'", 1), ("${G.touch ? 'Tap' : 'Right-click'} or select <b>", 'Choose <b>', 1), ("${G.touch ? 'Tap' : 'Click'} <b>Break the Seal</b>, or the SEALED button on the HUD.", 'Choose <b>Break the Seal</b>.', 1)],
