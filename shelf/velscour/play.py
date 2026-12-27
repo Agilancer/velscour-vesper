@@ -1,5 +1,5 @@
 # the warning, the title, a hero of nineteen, the town, a skill learnt, the way down through the portal, a fight fought by the game's own auto-play, the menu, saved; and he is there when the game is started again
-import json
+import json, math
 LIBS = {'libjavascriptcoregtk-4.1.so.0', 'libwayland-egl.so.1', 'libwayland-client.so.0', 'libEGL.so.1', 'libGLESv2.so.2', 'libasound.so.2'}      # what the page player runs on, as for the card's own games (games/page)
 ENV = {'VS_CHIP': '1', 'VS_LINES': '720'}; SIZE = '1280x720'; CHIP = True; KEEPS = ['.local/share/velscour/save.json']      # as a Pi 3 has it: 720 lines, drawn by the graphics chip (here: Mesa's software in its place)
 LONG = 200      # GitHub's ARM machine draws every picture by its processor: 70 to 100 s
@@ -9,9 +9,13 @@ def play(g, ok):
     def ask(js): g.say("eval '*'+JSON.stringify((" + js + ')??null)'); return json.loads(json.loads(g.hear('"*'))[1:])
     pad = lambda: ask('VV.Pad.state()')
     def walk(to, near=1.4):      # by the stick, to where something stands: every town is laid out anew
-        for _ in range(60):
-            p = ask(f'(()=>{{const p=VV.G.player,t={to};return t&&[t.x-p.x,t.y-p.y]}})()'); x, y = p[0] - p[1], (p[0] + p[1]) / 2; m = max(abs(x), abs(y))
-            if (p[0] ** 2 + p[1] ** 2) ** .5 < near: break
+        last, stuck, round_, side = 1e9, 0, 0, 1
+        for _ in range(200):
+            p = ask(f'(()=>{{const p=VV.G.player,t={to};return t&&[t.x-p.x,t.y-p.y]}})()'); x, y = p[0] - p[1], (p[0] + p[1]) / 2; m = max(abs(x), abs(y)); far = math.hypot(*p)
+            if far < near and (far < .5 or 'Portal' in str(pad()['near'])): break      # (somebody may stand closer to him than it does)
+            stuck = stuck + 1 if last - far < .1 else 0; last = far; round_ -= 1
+            if stuck > 1 and round_ < 0: round_ = 6 + 3 * (side < 0); side = -side      # a house or somebody stands there: past it, to one side and then to the other
+            if round_ >= 0: a = math.atan2(y, x) + side * 1.3; x, y, m = math.cos(a), math.sin(a), 1
             g.say(f'pad 0 lx {int(x / m * 32000)}', f'pad 0 ly {int(y / m * 32000)}'); g.wait(6)
         g.say('pad 0 lx 0', 'pad 0 ly 0'); g.wait(12)
     ask(LUCK); g.wait(60); g.tap('a', w=60); t = g.shot('warning'); ok('the warning', drawn(t) and 'CONTINUE' in str(pad()['text']).upper(), str(pad())); g.tap('a', w=60); g.tap('a', w=90); a = g.shot('title'); ok('the title burns', differ(a, t) > 5, f'{differ(a, t):.1f}')
