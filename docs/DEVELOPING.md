@@ -63,6 +63,7 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/sounds_test.py` | Chosen sounds are listened to: own files of every kind, a game's, none, one that is gone; and the page where they are chosen. Needs the desk | 15 s | yes |
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
 | `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
+| `build/page-strips` (from `tests/page_strips.c`) | The page player's canvas: orders by luck, drawn at once and in strips by several threads, come out the same | seconds | yes |
 | `build/jwj-rows` (from `tests/jwj_rows.c`) | The canvas's fast row loops against the plain ones | seconds | yes |
 | `python3 tests/jwj_play.py 12` | Jamie: 65 places under a mashed pad: no script fault, no still picture, no leak | 2 min | yes |
 | `node tests/jwj_parity.mjs build/jwj-src 1/16` to `16/16` | Jamie's pictures against Chromium's, dot for dot | 16 parts; run several at once | no |
@@ -92,7 +93,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `tests/card_test.py` | The finished card read the way a Pi 3's firmware reads it | seconds | yes |
 | `tests/pi_boot.py` | The finished card started in an emulated Pi 3 (below) | 10 to 15 min | yes |
 
-`gcc -O2 -w tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o -o build/jwj-rows -lm -lpthread` builds that one.
+`gcc -O2 -w tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -o build/jwj-rows -lm -lpthread` builds that one,
+`gcc -O2 -w tests/page_strips.c games/page/shape.c $(pkg-config --cflags javascriptcoregtk-4.1) -o build/page-strips -lm -lpthread` the other.
 
 Which to run: anything in `src/web.c`, the first. Scripts in `system/bin`, the second and shellcheck. Anything else in `src/`, `home_test` and your own
 eyes. `games/aces`: parity and play. `games/jwj`: rows, play, parity, sound. `image/`: push and wait. Always build with `make CFLAGS="-O2 -Werror"`: GitHub does.
