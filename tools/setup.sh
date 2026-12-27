@@ -4,7 +4,7 @@
 # The card itself (image/build.sh) is made on GitHub: it needs a 64-bit ARM machine that may chroot.
 set -eu; cd "$(dirname "$0")/.."; S=; [ "$(id -u)" = 0 ] || S=sudo; export DEBIAN_FRONTEND=noninteractive
 $S apt-get update -qq || echo "(some package lists could not be fetched: going on with the others)"
-$S apt-get install -y -qq --no-install-recommends gcc make pkgconf git curl ca-certificates procps xz-utils libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libjavascriptcoregtk-4.1-dev \
+$S apt-get install -y -qq --no-install-recommends gcc make pkgconf git curl ca-certificates procps xz-utils libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libwayland-bin wayland-protocols libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libjavascriptcoregtk-4.1-dev libwebp-dev mpg123 vorbis-tools openssl \
   g++ cmake patch cc65 bison flex libxkbcommon-dev shellcheck cage grim wlr-randr libgl1-mesa-dri libegl-mesa0 libgles2 ffmpeg >/dev/null
 command -v rustup >/dev/null || $S apt-get install -y -qq --no-install-recommends rustup >/dev/null      # (two of the free games are written in Rust)
 command -v node >/dev/null || $S apt-get install -y -qq --no-install-recommends nodejs >/dev/null

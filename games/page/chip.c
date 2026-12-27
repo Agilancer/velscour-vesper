@@ -49,6 +49,10 @@ static int alone(int W, int H) {
   int k = -1, rest = -1; size_t sum = (size_t)W * (size_t)H * 4; for (int i = 0; i < SOLOS; i++) if (solo[i].there) { int t = T_SOLO + i; sum += (size_t)tsw[t] * (size_t)tsh[t] * 4; if (solo[i].used + 2 >= now_) continue; if (tsw[t] == W && tsh[t] == H && (k < 0 || solo[i].used < solo[k].used)) k = i; if (rest < 0 || solo[i].used < solo[rest].used) rest = i; }
   if (k < 0 && sum > LARGE) k = rest; for (int i = 0; k < 0 && i < SOLOS; i++) if (!solo[i].there) k = i; if (k < 0) k = rest; if (k < 0) return -1; if (solo[k].there) sweep(T_SOLO + k); solo[k].there = true; solo[k].used = now_; tsw[T_SOLO + k] = W; tsh[T_SOLO + k] = H; return k;
 }
+static void rest(void) {      // once a picture: a large one that nobody has asked for in two seconds gives its place back (the title's forty flames held 76 MB for as long as one played), and so does the last page after ten
+  for (int i = 0; i < SOLOS; i++) if (solo[i].there && solo[i].used + 120 < now_) { int t = T_SOLO + i; sweep(t); Up *u = up(t, 0, 0, 1, 1, true); L->px[u->at] = 0; solo[i].there = false; tsw[t] = tsh[t] = 1; break; }
+  int k = npage - 1; if (npage > FEW && page[k].there && page[k].used + 600 < now_) { sweep(k); Up *u = up(k, 0, 0, 1, 1, true); L->px[u->at] = 0; page[k].there = page[k].out = false; tsw[k] = tsh[k] = 1; npage--; }
+}
 static void copy(uint32_t *o, size_t stride, const uint32_t *s, int iw, int w, int h, int l) {      // that part of a picture, 2^l times smaller, and a rim of its own last dots around it
   int W = dn(w, l), H = dn(h, l); uint32_t *d = o + stride + 1;
   if (!l) for (int y = 0; y < h; y++) memcpy(d + (size_t)y * stride, s + (size_t)y * (size_t)iw, (size_t)w * 4);
@@ -213,7 +217,7 @@ static void first_page(void) {      // white, round things, and lines cut across
   L = L ? L : &lists[0]; open_page(); uint32_t *o = L->px + L->u[L->nu - 1].at; int x = 6, y = 0, tall = 0; for (int i = 0; i < 12; i++) { int w = (int)(2 * DISC[i]) + 4 + 1; if (x + w > SIDE) { x = 0; y += tall; tall = 0; } disc_at[i][0] = (uint16_t)x; disc_at[i][1] = (uint16_t)y; float R = DISC[i], mid = R + 2; for (int b = 0; b < w; b++) for (int a = 0; a < w; a++) { int n = 0; for (int j = 0; j < 8; j++) for (int k = 0; k < 8; k++) n += hypotf((float)a + ((float)k + .5f) / 8 - mid, (float)b + ((float)j + .5f) / 8 - mid) <= R; o[(y + b) * SIDE + x + a] = (uint32_t)(n * 255 / 64) * 0x01010101u; } x += w + 1; if (w > tall) tall = w; }
   prof_x = 0; prof_y = y + tall + 2; for (int i = 0; i < 64; i++) for (int a = 0; a < 32; a++) { float w = (float)i / 4, h = w / 2, d = fabsf(((float)a / 31 * 2 - 1) * (h + 1)), k = fminf(fmaxf(h + .5f - d, 0), fminf(w, 1)); o[(prof_y + i) * SIDE + prof_x + a] = (uint32_t)(k * 255 + .5f) * 0x01010101u; } page[0].x = 0; page[0].y = prof_y + 66; page[0].tall = 0;
 }
-static void begin_list(void) { pthread_mutex_lock(&mu); int k = -1; for (int i = 0; i < LISTS; i++) if (!busy_[i]) { k = i; break; } if (k >= 0) busy_[k] = true; pthread_mutex_unlock(&mu); if (k < 0) return; L = &lists[k]; L->nv = L->np = L->nr = L->nu = L->nown = 0; L->npx = 0; if (!npage) first_page(); }
+static void begin_list(void) { pthread_mutex_lock(&mu); int k = -1; for (int i = 0; i < LISTS; i++) if (!busy_[i]) { k = i; break; } if (k >= 0) busy_[k] = true; pthread_mutex_unlock(&mu); if (k < 0) return; L = &lists[k]; L->nv = L->np = L->nr = L->nu = L->nown = 0; L->npx = 0; if (!npage) first_page(); else rest(); }
 
 // An order for a canvas of the chip's. false: canvas.c does it (all that only changes how things will be drawn)
 bool chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next) {

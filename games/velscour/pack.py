@@ -11,7 +11,8 @@ HELP = '''<div><b style="color:#ffe2a0">The controller</b></div><div>Left stick:
     '''
 ALL = [('Right-click or double-tap to', 'X to', 16), ('🔒 Lock', 'Lock', 4), ('🔓 Unlock', 'Unlock', 3), ("'🔒'", "'⚿'", 1), ('Drag onto gear to socket', 'Y picks it up: lay it on a piece to set it', 2)]      # in whatever file it stands
 CHANGES = {
-    'src/game/render.js': [(r'\b(lightCanvas|glowCanvas|seeCanvas) = makeCanvas\(([a-zA-Z]*, [a-zA-Z]*)\)', r'\1 = __chip(makeCanvas(\2))', 3)],      # drawn by the graphics chip (games/page/chip.c)
+    'src/game/render.js': [('  world.floorNow = fc;', '  world.floorNow = fc; if (floorOf_ !== world) { if (floorOf_) floorOf_.floorChunks = floorOf_.floorChunksFlux = floorOf_.floorNow = null; floorOf_ = world; }', 1), ('let chunkBudgetFrame', 'let floorOf_ = null, chunkBudgetFrame', 1),      # the baked floor of a place that was left: 19 MB for each, and as much again on the chip
+        (r'\b(lightCanvas|glowCanvas|seeCanvas) = makeCanvas\(([a-zA-Z]*, [a-zA-Z]*)\)', r'\1 = __chip(makeCanvas(\2))', 3)],      # drawn by the graphics chip (games/page/chip.c)
     'src/core/util.js': [("if (typeof createImageBitmap !== 'function') return Promise.resolve(img);", 'return Promise.resolve(img);', 1),      # a browser may forget what it unpacked of a picture; here an unpacked copy of every sheet was 70 MB for nothing
         ('  // read the pixels on a throwaway CPU canvas:', '  return frozen(__recolor(c, src, sx, sy, sw, sh, params));\n  // read the pixels on a throwaway CPU canvas:', 1)],      # done in C, on the drawing thread, without the dots going through the script (three times 20 MB for a wall's)
     'src/core/gearart.js': [("    loadImage(HELMET_DIR[set] + 'atlas.webp' + V),", '    null,', 1), ('if (img.width !== meta.frame[0] * meta.cols || img.height < meta.frame[1] * meta.designs.length) {', 'if (img) {', 1),      # (its helmets: a sheet a class)
@@ -36,6 +37,7 @@ CHANGES = {
     'src/ui/talents.js': [('Click to inspect · double/right-click to spend · ', 'A: look at it · X: spend a point · ', 1), ('Active Skills (K)', 'Active Skills', 1), ('Skill Tree (K)', 'Skill Tree', 1), ('Right-click or double-click to learn', 'X learns it', 1), ("'Passive Talents (T)'", "'Passive Talents'", 1)],
     'src/ui/skills.js': [("'Shift-click: +5 · Ctrl-click: as many as it takes'", "''", 1), ("'Shift-click: +5 · Ctrl-click: max'", "''", 1), ('Talents (T)', 'Talents', 1), ('Talent Tree (T)', 'Talent Tree', 1), (r"G\.touch \? 'Tap a skill to inspect, upgrade & assign' : '[^']*'", "'A: look at a skill, learn it, give it a button · X: learn it at once'", 1),
         ('Drag one onto a skill bar slot (LMB, `, 1–9, 0, -, =, RMB) or hover/tap it to assign a slot.', 'Press A on one to give it a button.', 1)],
+    'src/gfx/fxkit.js': [('if (G.settings && G.settings.distort === false) return', 'return', 2)],      # shockwaves and heat bend a copy of the screen: a chip like the Pi 3's would have to put the whole picture down and take it up again for each
     'src/ui/macros.js': [(': click to take it out', ': A takes it out', 1)],
     'src/ui/itemui.js': [("Right-click or use 'Lock & Equip'", "Use 'Lock & Equip'", 1), ("${G.touch ? 'Tap' : 'Right-click'} or select <b>", 'Choose <b>', 1), ("${G.touch ? 'Tap' : 'Click'} <b>Break the Seal</b>, or the SEALED button on the HUD.", 'Choose <b>Break the Seal</b>.', 1)],
     'src/ui/hud.js': [("Key ${{ hp: 'Z', mp: 'X', rejuv: 'R', fury: 'V' }[map]} · Buy", "${{ hp: 'LB', mp: '◀', rejuv: '▲', fury: '▶' }[map]} · Buy", 1), ("${G.touch ? 'tap' : 'click'} the ground", 'A strikes', 1), ('Click to choose a skill, or drag one here from the Skill Book (B).', 'A: choose a skill for it.', 1), ("`Key [${SLOT_LABELS[map]}] · Click to change`", "`[${SLOT_LABELS[map]}] · A: change it`", 1),
@@ -54,7 +56,7 @@ CHANGES = {
     'index.html': [('<link rel="stylesheet" href="css/style.css">', '<link rel="stylesheet" href="css/style.css">\n<link rel="stylesheet" href="css/pad.css">', 1), (r'<link rel="preconnect"[^\n]*\n', '', 2), (r'<link href="https://fonts[^\n]*\n', '', 1), (r'(title="[^"]*?) \((?:[A-Z]|Esc)\)', r'\1', 11)],
 }
 # what of assets/ goes along: the folders the game asks for something of; the rest of it is what these were made from, or is only for what is built in three dimensions
-KEEP = ('audio', 'fx', 'props', 'sprites', 'tiles', 'ui'); SKIP = re.compile(r'generated_sources|\.(md|zip|glb|psd|txt)$|^fx/runeblade/')
+KEEP = ('audio', 'fx', 'props', 'sprites', 'tiles', 'ui'); SKIP = re.compile(r'generated_sources|\.(md|zip|glb|psd|txt)$|^fx/runeblade/|^audio/inst/')
 def change():
     t = Path(tempfile.mkdtemp(prefix='vs-')); shutil.copytree(G / 'src', t / 'src'); (t / 'tools').mkdir(); [shutil.copy(f, t / 'tools') for f in (G / 'tools').iterdir() if f.suffix in ('.js', '.mjs')]; [shutil.copy(G / f, t) for f in ('index.html',)]; bad = 0
     for f, l in CHANGES.items():
@@ -86,7 +88,7 @@ def assets():
     for f in sorted(A.rglob('*')):
         r = str(f.relative_to(A)); o = O / 'assets' / r
         if not f.is_file(): continue
-        if f.suffix == '.mp3' and r.startswith('audio/'): o = o.with_suffix('.ogg'); o.parent.mkdir(parents=True, exist_ok=True); snd.append((f, o)); continue
+        if f.suffix == '.mp3' and r.startswith('audio/') and not SKIP.search(r): o = o.with_suffix('.ogg'); o.parent.mkdir(parents=True, exist_ok=True); snd.append((f, o)); continue
         if SKIP.search(r) or r.split('/')[0] not in KEEP: continue
         o.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, o); n += 1; z += f.stat().st_size
     from PIL import Image; Image.MAX_IMAGE_PIXELS = None

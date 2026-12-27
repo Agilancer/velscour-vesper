@@ -176,7 +176,7 @@ G.navigator = { maxTouchPoints: 0, userAgent: 'VelscourVesper Chrome/130.0', lan
 const poll = () => { for (let i = 0; i < 4; i++) { const o = i * 22; if (!P[o]) continue; const q = pads[i]; q.timestamp = now; for (let k = 0; k < 4; k++) q.axes[k] = P[o + 1 + k]; for (let k = 0; k < 17; k++) { const b = q.buttons[k], v = P[o + 5 + k]; b.value = v; b.pressed = b.touched = v > 0.1; } } };
 
 // ---- Web Audio: orders for synth.c, numbers as there ----
-const D = new Float64Array(H.synth); let q = 0, an = 1, ab = 0, aw = 0, clock = 0;
+const D = new Float64Array(H.synth); let q = 0, an = 1, aw = 0, clock = 0;
 const send = () => { if (q) { H.play(q); q = 0; } };
 const need = () => { if (q > D.length - 16) send(); };
 class Param {
@@ -196,27 +196,29 @@ class Node {
   disconnect() { need(); D[q++] = 4; D[q++] = this._n; }
   _s(k, v) { need(); D[q++] = k; D[q++] = this._n; D[q++] = v; }
 }
-const BASIC = { sine: 0, square: 1, sawtooth: 2, triangle: 3 }, FILTER = { lowpass: 0, highpass: 1, bandpass: 2 };
+const BASIC = { sine: 0, square: 1, sawtooth: 2, triangle: 3 }, FILTER = { lowpass: 0, highpass: 1, bandpass: 2, peaking: 3 };
 class Gain extends Node { constructor(c) { super(c, 0); this.gain = new Param(this._n, 0, 1); } }
 class Osc extends Node {
-  constructor(c) { super(c, 1); this.frequency = new Param(this._n, 0, 440); this.detune = new Param(this._n, 1, 0); this._t = 'sine'; this.onended = null; }
+  constructor(c) { super(c, 1); this.frequency = new Param(this._n, 0, 440); this.detune = new Param(this._n, 1, 0); this._t = 'sine'; this._f = null; this._end = -1; }
+  get onended() { return this._f; } set onended(f) { if (f && !this._f && this._end >= 0) ends.push([this._end, this]); this._f = f; }
   get type() { return this._t; } set type(v) { if (BASIC[v] === undefined) { say('no such wave: ' + v); return; } this._t = v; this._s(9, BASIC[v]); }
   setPeriodicWave(w) { this._t = 'custom'; this._s(9, 4 + w._w); }
   start(t = 0) { need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = 0; }
-  stop(t = 0) { this._s(8, Math.max(t, clock)); }
+  stop(t = 0) { t = Math.max(t, clock); this._s(8, t); if (this._end < 0 && this._f) ends.push([t, this]); this._end = t; }
 }
-class Biquad extends Node { constructor(c) { super(c, 2); this.frequency = new Param(this._n, 0, 350); this.Q = new Param(this._n, 1, 1); this._t = 'lowpass'; } get type() { return this._t; } set type(v) { if (FILTER[v] === undefined) { say('no such filter: ' + v); return; } this._t = v; this._s(10, FILTER[v]); } }
+class Biquad extends Node { constructor(c) { super(c, 2); this.frequency = new Param(this._n, 0, 350); this.Q = new Param(this._n, 1, 1); this.gain = new Param(this._n, 2, 0); this._t = 'lowpass'; } get type() { return this._t; } set type(v) { if (FILTER[v] === undefined) { say('no such filter: ' + v); return; } this._t = v; this._s(10, FILTER[v]); } }
 class Delay extends Node { constructor(c) { super(c, 3); this.delayTime = new Param(this._n, 0, 0); } }
 class Compressor extends Node { constructor(c) { super(c, 4); ['threshold', 'knee', 'ratio', 'attack', 'release'].forEach((k, i) => { this[k] = new Param(this._n, i, [-24, 30, 12, 0.003, 0.25][i]); }); } }
 class Player extends Node {
-  constructor(c) { super(c, 5); this._to = []; this._r = null; this.buffer = null; this.loop = false; this.onended = null; this.playbackRate = { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }; }
-  start(t = 0, off = 0) { const b = this.buffer; if (b && b._song) { this._say(t, off); return; } if (b && b._b < 0) { b._b = ab++; H.wave(b._b, b._d[0]); } if (b) this._s(11, b._b); if (this.loop) this._s(12, 1); need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = off; }
+  constructor(c) { super(c, 5); this._to = []; this._r = null; this.buffer = null; this.loop = false; this.onended = null; this.playbackRate = new Param(this._n, 0, 1); }
+  start(t = 0, off = 0) { const b = this.buffer; if (b && b._song) { this._say(t, off); return; } if (b && b._snd) { H.want(b._snd); this._s(11, -b._snd); } else if (b) { if (b._b < 0) lay_(b); used[b._b] = ++uses; this._s(11, b._b); } if (b && !this.loop) ends.push([Math.max(t, clock) + (b.duration - off) / Math.max(0.01, this.playbackRate.value), this]); if (this.loop) this._s(12, 1); need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = off; }
   _say(t, off) { const s = this._r = new Song(this.context, false), at = Math.max(t, clock), [h, sec] = H.song(this.buffer._song, this.loop, off); for (const d of this._to) s.connect(d); s._play(h, true); need(); D[q++] = 7; D[q++] = s._n; D[q++] = at; D[q++] = 0; if (!this.loop) ends.push([at + sec - off, this]); }
   connect(d) { this._to.push(d); return super.connect(d); }
   disconnect() { super.disconnect(); if (this._r) this._r._s(8, 0); this._to.length = 0; }
   stop(t = 0) { this._s(8, Math.max(t, clock)); if (this._r) this._r._s(8, Math.max(t, clock)); for (const e of ends) if (e[1] === this) e[0] = Math.min(e[0], Math.max(t, clock)); }
 }
-const ends = [];      // recordings that will be over: [when, whom to tell]
+const ends = [];      // what will be over: [when, whom to tell]
+const lies = [], used = []; let uses = 0; const lay_ = (b) => { let i = lies.length; if (i === 64) { i = 0; for (let k = 1; k < 64; k++) if (used[k] < used[i]) i = k; lies[i]._b = -1; } lies[i] = b; b._b = i; H.wave(i, b._d[0], b.sampleRate); };      // synth.c keeps 64 of the game's own; the one that was not heard for longest makes room
 class Song extends Node {      // what plays a recording: one that starts once (a buffer unpacked from a file), or an <audio>, which stays
   constructor(c, el) { super(c, 8); this._el = el; }
   _play(i, on) { need(); D[q++] = 15; D[q++] = this._n; D[q++] = i; D[q++] = on ? 1 : 0; D[q++] = this._el ? 1 : 0; }
@@ -234,7 +236,7 @@ class Audio_ extends Element {      // where it stands: _at when it was last set
   pause() { this._at = this._where(); this._p = true; if (this._h && this._n) this._n._play(this._h, false); }
 }
 G.Audio = Audio_;
-const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } const [h, sec] = H.song(u, false, 0); H.unsong(h); const r = { _song: u, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
+const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } let [h, sec] = H.sound(u); const s = sec > 0 && sec <= 16 ? h : 0; if (!s) { [h, sec] = H.song(u, false, 0); H.unsong(h); } const r = { _song: s ? '' : u, _snd: s, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
 class Panner extends Node { constructor(c) { super(c, 6); this.pan = new Param(this._n, 0, 0); } }
 G.AudioContext = class {
   constructor() { this.sampleRate = H.rate; this.state = 'running'; this.onstatechange = null; this.destination = new Node(this, 7); clock = H.clock(); }

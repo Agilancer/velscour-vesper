@@ -29,11 +29,35 @@ static void *work(void *u) {
   (void)u; pthread_mutex_lock(&mu); while (atomic_load(&on)) { bool busy = false; for (int i = 0; i < MOST; i++) { Song *s = &songs[i]; int st = atomic_load(&s->state); if (st == 2) let_go(s); else if (st == 1 && feed(s)) busy = true; if (busy) { pthread_mutex_unlock(&mu); pthread_mutex_lock(&mu); } }
     if (!busy) { struct timespec t; clock_gettime(CLOCK_REALTIME, &t); t.tv_nsec += 200000000; if (t.tv_nsec >= 1000000000) { t.tv_nsec -= 1000000000; t.tv_sec++; } pthread_cond_timedwait(&hungry, &mu, &t); } } pthread_mutex_unlock(&mu); return NULL;
 }
+// ---- short recordings: unpacked whole when they are first heard, by a thread of its own, and let go of again where others want the room (ROOM bytes) ----
+enum { ROOM = 10 << 20 };
+typedef struct { char *path; int rate, ch, n; int16_t *d; atomic_int have; int state; double last; } Sound;      // state (under smu): 0 not here, 1 wanted, 2 here or on its way
+static Sound *sounds[1024]; static int nsounds; static size_t sheld; static pthread_mutex_t smu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t swant = PTHREAD_COND_INITIALIZER; static pthread_t sth;
+static size_t weight(const Sound *s) { return (size_t)s->n * (size_t)s->ch * sizeof *s->d; }
+static void unpack(Sound *s) {
+  pthread_mutex_lock(&smu); for (;;) { Sound *o = NULL; for (int i = 0; i < nsounds; i++) { Sound *k = sounds[i]; if (k != s && k->d && k->state == 2 && atomic_load(&k->have) == k->n && k->last + 4. * k->n / k->rate + 3 < s->last && (!o || k->last < o->last)) o = k; } if (!o || sheld + weight(s) <= ROOM) break; sheld -= weight(o); free(o->d); o->d = NULL; atomic_store(&o->have, 0); o->state = 0; }      // (never one that may still be sounding: it has had four times its length since it began)
+  int16_t *d = calloc((size_t)s->n + 1, (size_t)s->ch * sizeof *d); if (d) sheld += weight(s); s->d = d; pthread_mutex_unlock(&smu); if (!d) return;
+  int e = 0, at = 0; stb_vorbis *v = stb_vorbis_open_filename(s->path, &e, NULL); if (!v) vlog("a sound that cannot be played (%d): %s", e, s->path); else { while (at < s->n) { int k = stb_vorbis_get_samples_short_interleaved(v, s->ch, d + at * s->ch, (s->n - at < 2048 ? s->n - at : 2048) * s->ch); if (k <= 0) break; at += k; atomic_store_explicit(&s->have, at, memory_order_release); } stb_vorbis_close(v); }
+  atomic_store_explicit(&s->have, s->n, memory_order_release);
+}
+static void *unpacker(void *u) {
+  (void)u; pthread_mutex_lock(&smu); while (atomic_load(&on)) { Sound *s = NULL; for (int i = 0; i < nsounds; i++) if (sounds[i]->state == 1 && (!s || sounds[i]->last < s->last)) s = sounds[i]; if (!s) { pthread_cond_wait(&swant, &smu); continue; } s->state = 2; pthread_mutex_unlock(&smu); unpack(s); pthread_mutex_lock(&smu); } pthread_mutex_unlock(&smu); return NULL;
+}
+int mu_sound(const char *path, double *secs) {      // (what it is stands in its first page, and how long in its last)
+  for (int i = 0; i < nsounds; i++) if (!strcmp(sounds[i]->path, path)) { *secs = (double)sounds[i]->n / sounds[i]->rate; return i + 1; } if (nsounds == 1024) return 0;
+  FILE *f = fopen(path, "rb"); if (!f) return 0; uint8_t h[64] = {0}, *t = malloc(70000); size_t k = t ? fread(h, 1, sizeof h, f) : 0; Sound s = {0}; if (k == sizeof h && !memcmp(h, "OggS", 4) && !memcmp(h + 28, "\1vorbis", 7)) { s.ch = h[39]; s.rate = (int)(h[40] | h[41] << 8 | h[42] << 16); if (!fseek(f, 0, SEEK_END)) { long z = ftell(f), from = z > 70000 ? z - 70000 : 0; fseek(f, from, SEEK_SET); k = fread(t, 1, 70000, f); for (size_t i = k < 14 ? 0 : k - 13; i--;) if (!memcmp(t + i, "OggS", 4)) { s.n = (int)(t[i + 6] | t[i + 7] << 8 | t[i + 8] << 16 | (unsigned)t[i + 9] << 24); break; } } }
+  free(t); fclose(f); if (s.ch < 1 || s.ch > 2 || s.rate < 4000 || s.n < 1) return 0; Sound *p = malloc(sizeof *p); if (!p || !(s.path = strdup(path))) { free(p); return 0; } *p = s; pthread_mutex_lock(&smu); sounds[nsounds++] = p; pthread_mutex_unlock(&smu); *secs = (double)s.n / s.rate; return nsounds;
+}
+void mu_want(int id, double now) {
+  if (id < 1 || id > nsounds) return; Sound *s = sounds[id - 1]; pthread_mutex_lock(&smu); s->last = now; bool go = !s->state; if (go) s->state = threads_ ? 1 : 2; if (go && threads_) pthread_cond_signal(&swant); pthread_mutex_unlock(&smu); if (go && !threads_) unpack(s);
+}
+const int16_t *mu_dots(int id, int *have, int *n, int *ch, int *rate) { if (id < 1 || id > nsounds) return NULL; const Sound *s = sounds[id - 1]; *have = atomic_load_explicit(&s->have, memory_order_acquire); *n = s->n; *ch = s->ch; *rate = s->rate; return *have ? s->d : NULL; }
+
 bool mu_open(bool threads) {
   for (int s = 0; s <= STEPS; s++) { float sum = 0; for (int j = 0; j < TAPS; j++) { double x = j - (TAPS / 2 - 1) - (double)s / STEPS, w = .5 + .5 * cos(M_PI * x / (TAPS / 2.)); sinc[s][j] = (float)((fabs(x) < 1e-9 ? 1 : sin(M_PI * x) / (M_PI * x)) * (fabs(x) < TAPS / 2. ? w : 0)); sum += sinc[s][j]; } for (int j = 0; j < TAPS; j++) sinc[s][j] /= sum; }
-  threads_ = threads; if (!threads) return true; atomic_store(&on, true); return !pthread_create(&th, NULL, work, NULL);
+  threads_ = threads; if (!threads) return true; atomic_store(&on, true); return !pthread_create(&sth, NULL, unpacker, NULL) && !pthread_create(&th, NULL, work, NULL);
 }
-void mu_close(void) { if (atomic_exchange(&on, false)) { pthread_mutex_lock(&mu); pthread_cond_signal(&hungry); pthread_mutex_unlock(&mu); pthread_join(th, NULL); } }
+void mu_close(void) { if (atomic_exchange(&on, false)) { pthread_mutex_lock(&mu); pthread_cond_signal(&hungry); pthread_mutex_unlock(&mu); pthread_join(th, NULL); pthread_mutex_lock(&smu); pthread_cond_signal(&swant); pthread_mutex_unlock(&smu); pthread_join(sth, NULL); } }
 int mu_load(const char *path, bool loop, double from, double *secs) {
   int e = 0; stb_vorbis *v = stb_vorbis_open_filename(path, &e, NULL); if (!v) { vlog("music that cannot be played (%d): %s", e, path); return 0; } stb_vorbis_info f = stb_vorbis_get_info(v); if (secs) *secs = stb_vorbis_stream_length_in_seconds(v); if (from > 0) stb_vorbis_seek(v, (unsigned)(from * f.sample_rate));
   pthread_mutex_lock(&mu); for (int i = 0; i < MOST; i++) { Song *s = &songs[i]; if (!threads_ && atomic_load(&s->state) == 2) let_go(s); if (atomic_load(&s->state)) continue; s->v = v; s->loop = loop; s->dry = false; s->rate = (int)f.sample_rate; s->nin = TAPS / 2 - 1; memset(s->in, 0, sizeof s->in); s->at = 0; atomic_store(&s->wr, 0); atomic_store(&s->rd, 0); atomic_store(&s->over, false); s->ring = malloc(RING * 2 * sizeof(float)); if (!s->ring) break; feed(s); feed(s); atomic_store(&s->state, 1); pthread_cond_signal(&hungry); pthread_mutex_unlock(&mu); return i + 1; }

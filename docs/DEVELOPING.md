@@ -69,6 +69,9 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `node tests/jwj_sound.mjs build/jwj-src` | Jamie's sound against Chromium's | 1 min | no |
 | `python3 tests/vw_play.py [n] [lords or rooms]` | Vesperwrithe: every n-th room and every lord under a mashed pad: no fault, no still picture, no leak | 40 s for 12 | yes |
 | `node tests/vw_parity.mjs <the browser game>` | Vesperwrithe's pictures against Chromium's (`only=road,hall`) | 1 min a dozen rooms | no |
+| `python3 tests/velscour_heroes.py [hero ...]` | Velscour: every skill of every hero, cast at a foe: no fault, nothing the painter cannot do | 75 s a hero, three at once | no |
+| `python3 tests/velscour_soak.py` | Velscour: six places one after another: what it holds comes out level | 3 min | no |
+| `node tests/velscour_sound.mjs build/shelf/velscour` | Velscour's sound against Chromium's | 1 min | no |
 | `python3 tests/lists_test.py` | What `games/page/lists.c` makes of a script: the same results, nothing touched that is no pattern | seconds | yes |
 | `python3 tests/update_test.py`, and with `ui` | The console's own update against a made-up GitHub: found, cut off and gone on with, stopped, spoilt; with `ui`, said on home, asked for and shown on its way, on a desk (`SEEN=<folder>` keeps the pictures) | 45 s; 1 min | yes; no |
 | `python3 tests/renew_test.py`, and with `game` | The updater of a game against a made-up GitHub; with `game`, Vesperwrithe itself, broken versions too | seconds; 20 s | yes |

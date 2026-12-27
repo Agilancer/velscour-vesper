@@ -40,9 +40,9 @@ as they are and gives them a page. Vesperwrithe and Jamie need little of a page;
 | `games/velscour/layout.js`, `motion.js` | where everything stands: block, inline, flex, grid, tables, floats of a tooltip; keyframes stepped 24 times a second, fades | done; `tests/velscour_page.mjs` holds every box of ten kept pages against Chromium's |
 | `games/velscour/paint.js` | the page painted on a canvas over the game's, only where it changed; what is faded or filtered as one and does not change is kept | done; `tests/velscour_look.mjs` |
 | `games/page/chip.c` | the game's canvases and the page are not painted by the processor but written down as lists and drawn by the graphics chip (`G.__chip(canvas)` marks one). See below | done; `tests/velscour_chip.mjs` |
-| `games/velscour/entry.js` | what the console bundles in place of the game's own first file: the game, and what the pads need of it (`VV`) | done but for the pads |
-| `games/velscour/pad.js` | the controller: walking, skills that aim by themselves, windows gone through with the stick, a keyboard on the screen | |
-| the pack | the scripts in one file (esbuild), pictures made smaller, fonts, for the shelf (`own=1` in its `.game`: it stands on the left) | |
+| `games/velscour/entry.js` | what the console bundles in place of the game's own first file: the game, and what the pads need of it (`VV`) | done |
+| `games/velscour/pad.js` | the controller: walking, skills that aim by themselves, windows gone through with the stick, a keyboard on the screen | done; `shelf/velscour/play.py` plays by it |
+| the pack | the scripts in one file (esbuild), pictures made smaller, fonts, for the shelf (`own=1` in its `.game`: it stands on the left) | done: `games/velscour/pack.py`, `shelf/velscour/` |
 
 `page.js` has a line that begins `//@full`; the Makefile puts the fuller page's files there (`VSJS`). They stand *inside* its one closure, so they may use its block writer (`F`, `U`, `p`, `to`, `out`), its loader and its events.
 
@@ -72,8 +72,10 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
   so the whole never lies there. Seen beside the whole ones at 720 lines nobody can tell them apart; at 1080 (a Pi 4 with 2 GB or more) they are read whole.
 - `press()`: a level being made asks for a hundred sheets between two pictures. More than 28 MB unpacked, and those used longest ago are packed at once.
 - The chip's pages (`open_page` in `chip.c`): past five, the one with the least on it that is still drawn is cleared, and that little comes back onto a page with room. Before, twenty pages of 4 MB held 18 MB of what was drawn.
+- **What was large and is not asked for any more goes** (`rest()` in `chip.c`, once a picture): a texture of its own after two seconds, the last page after ten. The title's forty flames held 76 MB for as long as one played: every measurement that
+  began past the title had missed them. (A lower ceiling for the pages was tried, nine: small pieces went up again and again, 214 MB of packing in one fight. Do not.)
 - `held` says all of this, and how much has been read, packed and unpacked since it was last asked; `mallopt` in `page.c` sees to it that what is let go goes back to the system.
-- In the game's own scripts (`pack.py`): no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
+- In the game's own scripts (`pack.py`): the baked floor of a place that was left goes when the next is drawn (19 MB for each, and as much on the chip); no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
 
 | at 720 lines, the most it ever took, here | before | now |
 |---|---|---|
@@ -82,7 +84,21 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 | the dark forest | 596 | 419 to 451 |
 | the castle's keep | 668 | 427 to 440 |
 
+Those begin in the place itself. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 450 (`shelf/velscour/play.py`); and one place after another, for as long as one likes,
+must come out level: `python3 tests/velscour_soak.py` lets a hero go by himself through six places. The open country round a castle is the largest.
+What the console does about the rest: three quarters of its memory again as compressed memory (`zram`), into which goes whatever was not touched for long.
+
 **A hundred of those are not the game's**: with `VS_CHIP=1` this machine draws with Mesa's software in the chip's place. A page that does next to nothing takes 79 MB without it and 194 with it. On a Pi 3 that is 310 to 340 MB. (Seen here only: not yet on a real one.)
+
+## The sound (`games/page/music.c`, `synth.c`)
+
+The game plays 400 short recordings as a browser's `AudioBufferSourceNode`s: at any pitch (`playbackRate`), twenty at a time, through filters and two compressors. The player had one place for a song and a synthesiser.
+
+- `mu_sound`, `mu_want`: a recording is unpacked by a thread of its own when it is first wanted; 10 MB of them are kept, the one that was used longest ago goes first, never one that is still being heard. Their lengths are read from the Ogg pages, without unpacking, as the script asks at once.
+- `synth.c`: `BUF` nodes play such a recording, or one the script made itself, with a curve through four samples at any rate; peaking filters; a state for every compressor; detuning by events. At a rate of 1 and 48 kHz the old way is untouched, so Jamie sounds as before.
+- `page.js`: 64 of the script's own buffers lie at the painter's; more, and the one used longest ago makes room. Recordings over 16 seconds stay songs, read as they are played.
+
+`node tests/velscour_sound.mjs build/shelf/velscour` plays six scenes in Chromium and here and holds the waves against one another (1.000 for recordings, one or twenty; notes by bands, half a decibel apart at most).
 
 ## How to work on it
 
@@ -123,30 +139,38 @@ The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what 
 - A box laid freely takes a share of its host's width (`max-width: 96%`), not of the room that is left beside it.
 - What a page asks of the script's engine: `JSC_forceRAMSize` tells it how large the machine is; it lets rubbish lie by that.
 
-## State: in work
+## State: on the shelf from version 0.7.0 on
 
-**The owner paused it on 26 December 2026 and said on the 27th: "Keep working on Velscour port", "And then work on Vesperwrithe performance."** Nothing of it is on the console or on
-the shelf yet. All that is below was seen on the machine this was written on; nothing on a real Pi 3.
+The owner paused it on 26 December 2026 and said on the 27th: *"Keep working on Velscour port"*, then *"And then work on Vesperwrithe performance."* It is built, packed and put out like every game of the shelf ([SHELF.md](SHELF.md)); a console
+older than 0.7.0 is told that it needs that version. **All that is below was seen on the machine this was written on; nothing on a real Pi 3.**
 
 **What works** (all by a controller, in the packed game, with the pictures looked at): the title with its fire and song, the warning page, choosing a class, writing a name with the on-screen keys, the town, walking, talking,
 shops (buying, selling), the storage chest, bag, character, skill tree, talents, skill book and its choice of buttons, every page of the settings, the pause menu, Save & Quit, the way into the dungeon, fighting, potions, catching
-the gilded critters, dying and coming back.
+the gilded critters, dying and coming back; every skill of all nineteen heroes.
 
 | File | What it is |
 |---|---|
+| `shelf/velscour/` | the shelf's entry: `about`, `build.sh` (the game at its commit, a sparse checkout; `pack.py`; the player), `play.py`, three pictures out of the game |
 | `games/velscour/pack.py <checkout> <out> [scripts\|assets]` | makes the game's folder: scripts in one file, words about mice and keys changed to a pad's, sounds to Ogg, fonts, style. Every change is written down by the words it takes the place of, and it stops when one is not there any more |
 | `games/velscour/pad.js`, `pad.css` | the controller: play, a gold frame that goes from thing to thing in every window, the wheel (View), the keys for a name, the hints |
 | `games/velscour/entry.js` | what the pack starts from |
 | `games/page/page.c` | the player. `VS_LINES=720`: 720 lines whatever the screen, made larger by the chip; by itself on a machine with under 1.5 GB. `VS_LINES=0`: never. `OWN_DRIVE` speaks the words of `tests/shelf_games.py` |
 | `games/velscour/fonts/` | its fonts and their terms |
 
-**What is left out**, to be told to the owner when it comes out: the places that are drawn in three dimensions from end to end (the Serpentine Tower, the Pirate Seas, the Depths' Edge, the Snowy Summit, the Mountainside, the Ghost Train), all other
+**Its tests**
+
+```
+tools/shelf.sh build velscour                      # once: build/shelf/velscour, 440 MB. After a change to the scripts only: ESBUILD=$PWD/build/esbuild python3 games/velscour/pack.py <checkout> build/shelf/velscour scripts
+python3 tests/shelf_games.py velscour              # 40 s: from the warning to Save & Quit by a pad; no fault, its memory, its ending, what it keeps
+python3 tests/velscour_heroes.py [hero ...]        # every skill of every hero at a foe; 75 s a hero, three at once. SEEN=<folder> keeps a picture of each
+python3 tests/velscour_soak.py                     # 3 minutes: six places one after another; what is held must come out level
+node tests/velscour_sound.mjs build/shelf/velscour # the sound beside the browser's
+```
+
+**What is lower than in a browser**: 720 lines, the largest sheets at half their size, no shockwaves that bend the picture (each would have a Pi's chip put the whole picture down and take it up again: `flushDistort`).
+
+**What is left out**, to be told to the owner: the places that are drawn in three dimensions from end to end (the Serpentine Tower, the Pirate Seas, the Depths' Edge, the Snowy Summit, the Mountainside, the Ghost Train), all other
 three-dimensional figures (the game itself has flat ones for them), saving in the cloud, the view through the hero's eyes. The pack is about 440 MB, more than any other game on the shelf.
 
-**What is to be done, in this order**
-
-1. ~~Memory~~: done on 27 December 2026 (above).
-2. **The shelf's entry**, `shelf/velscour/`: `about` (`own=1`; `with=../games/velscour` and `with=../games/page`), `build.sh` (the game at its commit with `git fetch --depth 1 --filter=blob:none` and a sparse checkout of `src css index.html tools assets/{audio,fx,props,sprites,tiles,ui}`;
-   `make build/velscour-game`, `tools/esbuild.sh`, `pack.py`), `play.py`, its three pictures. `tools/shelf.sh needs` and `tools/setup.sh` have to gain `libwebp-dev`, `libjavascriptcoregtk-4.1-dev`, `mpg123`, `vorbis-tools`; `play.py` has to name the libraries that the console has beyond `HAS`.
-3. **Tests**: `velscour_page`, `velscour_look` and `velscour_chip` again (they were last run before the controller), and one that plays it by a pad.
-4. Every class's skills tried for faults; the Reliquary, the Jewel Box and the portals by a pad; `mask-image` in the ticker, the little arrow of `<details>`, typing into a field on a USB keyboard.
+**What is still to be done**: how it runs on a real Pi 3 (ask the owner; `VS_LOG=1` in its `exec` line tells more in the log); the Reliquary and the Jewel Box by a pad; `mask-image` in the ticker, the little arrow of `<details>`, typing into a field
+on a USB keyboard. A newer Velscour: put the commit in `shelf/velscour/build.sh`, and `pack.py` says which of its changes no longer fit.

@@ -42,13 +42,16 @@ uint8_t *ld_png(const uint8_t *file, size_t n, int *w, int *h, int channels);
 enum { SY_WORDS = 16384, SY_RATE = 48000 };
 bool sy_open(bool device); void sy_close(void);
 double sy_now(void);                                                  // the time a sound that is asked for now can still be on
-void sy_do(const double *w, int n); void sy_wave(int id, const float *d, int n);
+void sy_do(const double *w, int n); void sy_wave(int id, const float *d, int n, int rate);
 void sy_render(int16_t *lr, int frames);                              // (without a device, for the tests)
 // ---- music.c: an Ogg Vorbis file as a stream of samples at SY_RATE, left and right ----
 bool mu_open(bool threads); void mu_close(void);
 int mu_load(const char *path, bool loop, double from, double *seconds);      // 0: it cannot be played
 int mu_take(int song, float *l, float *r, int n);                     // the next n (the sound's thread): how many there were; -1: it is over
 void mu_drop(int song);
+int mu_sound(const char *path, double *seconds);                      // a short recording, to be heard as often and as many at once as one likes; 0: it is none
+void mu_want(int sound, double now);                                  // it is about to be heard: what is not unpacked is unpacked now
+const int16_t *mu_dots(int sound, int *have, int *n, int *ch, int *rate);      // (the sound's thread) as far as it is unpacked; NULL: not begun
 // ---- page.c, for a game of its own ----
 extern JSGlobalContextRef js; extern char dir_[300], over_[300]; extern bool drive_; extern int faults;      // where its files are; an update to them, looked in first ("": none); played by the tests
 char *file_(const char *rel, char *p, size_t n);                      // one of them, by its name there

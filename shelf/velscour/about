@@ -1,0 +1,13 @@
+title=Velscour
+by=Agilancer
+own=1
+about=Lord Velscour has had the world built down into the dark, floor under floor. Nineteen classes to go down with, each with skills of its own, a town that remembers, armour that shows on the hero, and always one more level below. By Agilancer, as Vesperwrithe is.
+players=1
+licence=Agilancer's own
+from=github.com/Agilancer/velscour
+order=0
+needs=0.7.0
+exec=export VS="$PWD"; exec ./velscour
+tint=7a1c10
+with=../games/velscour
+with=../games/page
