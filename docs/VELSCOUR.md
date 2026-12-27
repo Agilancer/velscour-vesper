@@ -62,8 +62,27 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 - **A canvas of the chip's is never read back.** `getImageData` on one gives nothing and says so once.
 - `VS_CHIP=1` in the tests opens a chip without a screen (`chip_alone`); `shot` then reads what it drew.
 
-**Memory.** What a chip draws it needs the dots of only once. So `tidy()` in `canvas.c` packs what has not been needed for sixty pictures (row by row: how many clear dots, how many others, and those; `cv_cut` takes a part out of it
-without unpacking the rest) and lets go of files that were not needed for longer, which can be read again. 330 MB of pictures became 138. `mallopt` in `page.c` sees to it that what is let go goes back to the system.
+**Memory.** What a chip draws it needs the dots of only once, so most of a picture's life it need not lie there whole (`canvas.c`, and only where the chip draws):
+
+- `tidy()`, every fourth picture: what has not been needed for sixty pictures is **packed** (row by row: how many clear dots, how many others, and those). `cv_cut` takes a part out of it without unpacking the rest; `scrap` does so when a canvas is drawn on with a small part of
+  one, `cv_read` when the script asks for a few dots. Files that were not needed for longer are let go of and read again when they are.
+- What the chip has only ever asked for at half its size (`least`) is **kept at half its size** (`low`: how many times the sides have been halved; `dn(side, low)` is what lies there). `any_()` gives the dots as they lie, `real()` as they were: read again from the file, or drawn larger.
+  Whoever adds an order that reads `px` uses `real()`, unless it knows about `low`.
+- **Large sheets are read at half their size from the start**: `pack.py` writes their names into `coarse` (more than two million dots, three where they are creatures; the town's houses are not among them), and `ld_coarse` minds it where the console draws 720 lines. libwebp makes them smaller while it unpacks,
+  so the whole never lies there. Seen beside the whole ones at 720 lines nobody can tell them apart; at 1080 (a Pi 4 with 2 GB or more) they are read whole.
+- `press()`: a level being made asks for a hundred sheets between two pictures. More than 28 MB unpacked, and those used longest ago are packed at once.
+- The chip's pages (`open_page` in `chip.c`): past five, the one with the least on it that is still drawn is cleared, and that little comes back onto a page with room. Before, twenty pages of 4 MB held 18 MB of what was drawn.
+- `held` says all of this, and how much has been read, packed and unpacked since it was last asked; `mallopt` in `page.c` sees to it that what is let go goes back to the system.
+- In the game's own scripts (`pack.py`): no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
+
+| at 720 lines, the most it ever took, here | before | now |
+|---|---|---|
+| the town | 657 to 691 MB | 427 to 435 |
+| the catacombs | 606 to 624 | 410 to 430 |
+| the dark forest | 596 | 419 to 451 |
+| the castle's keep | 668 | 427 to 440 |
+
+**A hundred of those are not the game's**: with `VS_CHIP=1` this machine draws with Mesa's software in the chip's place. A page that does next to nothing takes 79 MB without it and 194 with it. On a Pi 3 that is 310 to 340 MB. (Seen here only: not yet on a real one.)
 
 ## How to work on it
 
@@ -126,11 +145,7 @@ three-dimensional figures (the game itself has flat ones for them), saving in th
 
 **What is to be done, in this order**
 
-1. **Memory.** At 720 lines the town and the catacombs lie at about 510 MB here, 85 of them the software that stands in for the graphics chip, and loading a level goes up to 620 to 690. `tests/shelf_games.py` lets no game have more than 400 MB, and that
-   is not to be loosened: a Pi 3 has 1 GB for everything. What it is made of: the script's own heap 130 (after `JSC_forceRAMSize`, which took 110 off), pictures that lie idle, packed, 65 to 80, the chip's pages 70, the lists 25, code and the rest.
-   Ideas, best first: (a) `pack.py` cuts pictures of more than 4 million dots (the helmets' atlas is 2560 x 5280: 54 MB, and as much again while it is unpacked) into strips in one file, and the player unpacks only the strips a cut needs;
-   (b) what the chip has only ever asked for at half size (walls, 17 MB) is kept at half size; (c) sheets that were drawn once to be cut up (recoloured walls and the like, 25 MB) let go of by the game's own code in `pack.py`'s changes;
-   (d) the chip's pages in 16 bits.
+1. ~~Memory~~: done on 27 December 2026 (above).
 2. **The shelf's entry**, `shelf/velscour/`: `about` (`own=1`; `with=../games/velscour` and `with=../games/page`), `build.sh` (the game at its commit with `git fetch --depth 1 --filter=blob:none` and a sparse checkout of `src css index.html tools assets/{audio,fx,props,sprites,tiles,ui}`;
    `make build/velscour-game`, `tools/esbuild.sh`, `pack.py`), `play.py`, its three pictures. `tools/shelf.sh needs` and `tools/setup.sh` have to gain `libwebp-dev`, `libjavascriptcoregtk-4.1-dev`, `mpg123`, `vorbis-tools`; `play.py` has to name the libraries that the console has beyond `HAS`.
 3. **Tests**: `velscour_page`, `velscour_look` and `velscour_chip` again (they were last run before the controller), and one that plays it by a pad.

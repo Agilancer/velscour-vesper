@@ -23,7 +23,7 @@ const uint32_t *cv_look(int id, int *w, int *h);                      // (after 
 extern void (*cv_game)(int id, int job);      // a game's own drawing: the order 41 (page.js: `job`) calls it on the drawing thread, in its turn, with the canvas and the number that came along
 void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImageData
 bool cv_make(int id, int w, int h, const uint8_t *rgba);              // a picture that came as a file
-void cv_gift(int id, int w, int h, uint32_t *px, const char *path);   // from any thread: dots, ready made, that become canvas `id` when the script's order says so; they are canvas.c's from now on. Without any: a file, unpacked when it is first drawn, and let go when it has not been for a while
+void cv_gift(int id, int w, int h, uint32_t *px, const char *path, bool low);   // from any thread: dots, ready made, that become canvas `id` when the script's order says so; they are canvas.c's from now on. Without any: a file, unpacked when it is first drawn, and let go when it has not been for a while
 void cv_forget(int id);                                               // from any thread: the script has let go of it
 size_t cv_bytes(void); void cv_toll(int pictures); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
 // ---- chip.c: canvases drawn by the graphics chip (all of it on the thread that has the window) ----
@@ -31,7 +31,10 @@ extern bool chip_on; bool chip_open(void); void chip_play(void); unsigned chip_n
 // ---- load.c ----
 bool ld_open(void); void ld_close(void);
 void ld_ask(int id, const char *path, bool look);                     // a picture: it comes when it comes (cv_gift, then ld_come); look: only how large it is
-uint32_t *ld_file(const char *path, int *w, int *h);                  // one, here and now
+extern uint32_t *(*ld_low)(const uint8_t *f, size_t n, int *w, int *h);      // the same read at half its size, multiplied by its alpha: without the memory for all of it
+void ld_rough(const char *list); bool ld_coarse(const char *path);   // a list of pictures (a name a line, sorted, as they stand in the game's folder) that are read at half their size: for a machine with little memory
+void ld_half(uint32_t *o, const uint32_t *s, int w, int h);
+uint32_t *ld_file(const char *path, int *w, int *h, bool low);                  // one, here and now
 int ld_come(int32_t *out, int most);                                  // what has come since: [id, width (0: it cannot be read), height] each
 void ld_wait(void);                                                   // until nothing is on its way (the tests)
 uint8_t *ld_png(const uint8_t *file, size_t n, int *w, int *h, int channels);

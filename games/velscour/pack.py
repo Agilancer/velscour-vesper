@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """games/velscour/pack.py <the game's checkout> <out folder> [scripts | assets]: Velscour as the console has it (docs/VELSCOUR.md): its scripts in one file, with what is said of mice and keys said of a pad, the pictures and lists it asks for, its sounds
 as Ogg Vorbis (the player unpacks no MP3), its page, its styles and its fonts. ESBUILD=<program> (tools/esbuild.sh). Every change to the game stands in CHANGES, by the exact words it takes the place of: where the game has come to say it otherwise, this stops."""
-import os, re, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 G, O = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(); WHAT = sys.argv[3] if len(sys.argv) > 3 else 'scripts assets'; H = Path(__file__).resolve().parent
@@ -12,6 +12,15 @@ HELP = '''<div><b style="color:#ffe2a0">The controller</b></div><div>Left stick:
 ALL = [('Right-click or double-tap to', 'X to', 16), ('🔒 Lock', 'Lock', 4), ('🔓 Unlock', 'Unlock', 3), ("'🔒'", "'⚿'", 1), ('Drag onto gear to socket', 'Y picks it up: lay it on a piece to set it', 2)]      # in whatever file it stands
 CHANGES = {
     'src/game/render.js': [(r'\b(lightCanvas|glowCanvas|seeCanvas) = makeCanvas\(([a-zA-Z]*, [a-zA-Z]*)\)', r'\1 = __chip(makeCanvas(\2))', 3)],      # drawn by the graphics chip (games/page/chip.c)
+    'src/core/util.js': [("if (typeof createImageBitmap !== 'function') return Promise.resolve(img);", 'return Promise.resolve(img);', 1),      # a browser may forget what it unpacked of a picture; here an unpacked copy of every sheet was 70 MB for nothing
+        ('  // read the pixels on a throwaway CPU canvas:', '  return frozen(__recolor(c, src, sx, sy, sw, sh, params));\n  // read the pixels on a throwaway CPU canvas:', 1)],      # done in C, on the drawing thread, without the dots going through the script (three times 20 MB for a wall's)
+    'src/core/gearart.js': [("    loadImage(HELMET_DIR[set] + 'atlas.webp' + V),", '    null,', 1), ('if (img.width !== meta.frame[0] * meta.cols || img.height < meta.frame[1] * meta.designs.length) {', 'if (img) {', 1),      # (its helmets: a sheet a class)
+        ('helmetColumn(helmetHelms.img, hmeta, hmeta.classes.indexOf(cls))', "helmetColumn(await loadImage(HELMET_DIR[helmetDirOf(cls)] + 'atlas_' + cls + '.webp' + V), hmeta, 0)", 1), ("HELMET_DIR[helmetDirOf(cls)] + 'atlas_hd.webp'", "HELMET_DIR[helmetDirOf(cls)] + 'atlas_hd_' + cls + '.webp'", 1), ('function channel(img) {', 'function cells(img) { const c = makeCanvas(img.width, img.height), x = c.getContext(\'2d\', { willReadFrequently: true }); x.drawImage(img, 0, 0); return { width: img.width, height: img.height, at: (l, t, w, h) => x.getImageData(l, t, w, h).data }; }      // a sheet that is asked for one drawing at a time: the player keeps it packed\nfunction channel(img) {', 1),
+        ('armor: pixels(a), amask: channel(am),', 'armor: cells(a), amask: cells(am),', 1), ('return { atlas, boxes };', 'return { atlas: { at: (l, t, w, h) => x.getImageData(l, t, w, h).data }, boxes };', 1), ('let art = data.atlas.data, sy2 = sy;', 'let art = hdImg ? null : data.atlas.at(0, sy, cw, ch), sy2 = 0;', 1),
+        ('const sx = ((id - 1) % meta.cols) * fw, sy = Math.floor((id - 1) / meta.cols) * fh, aw = armor.width;', 'const cx = ((id - 1) % meta.cols) * fw, cy = Math.floor((id - 1) / meta.cols) * fh, sx = 0, sy = 0, aw = fw, Ad = armor.at(cx, cy, fw, fh), Md = amask.at(cx, cy, fw, fh);', 1), ('armor.data[', 'Ad[', 4), ('!amask[si]', '!Md[si * 4]', 1),
+        ('const m = (u, v) => amask[(oy + clamp(v, 0, fh - 1)) * armor.width + ox + clamp(u, 0, fw - 1)] / 255;', 'const Md = amask.at(ox, oy, fw, fh), m = (u, v) => Md[(clamp(v, 0, fh - 1) * fw + clamp(u, 0, fw - 1)) * 4] / 255;', 1),
+        ('t.drawImage(hdImg, sx, sy, cw, ch, 0, 0, cw, ch);', 't.drawImage(hdImg, 0, sy, cw, ch, 0, 0, cw, ch);', 1)],
+    'src/core/assets.js': [('  return Promise.all([\n    loadEnemyArt()', '  if (dungeon) for (const k of Object.keys(A.biomeSets)) if (!k.startsWith(biome.id + \'|\')) delete A.biomeSets[k];\n  return Promise.all([\n    loadEnemyArt()', 1), ('while (keys.length >= 2) delete', 'while (keys.length >= 1) delete', 1)],      # (what a level is made of it holds itself: this is only for coming back)
     'src/core/audio.js': [('.mp3`', '.ogg`', 5), ('audio/mpeg', 'audio/ogg', 1)],
     'src/ui/titlefx.js': [('const dpr = Math.min(LITE ? 1.5 : 2, window.devicePixelRatio || 1);', 'const dpr = 2 / Math.max(2, Math.round(Math.min(r.width, r.height) / 240));', 1)],      # its flames are squares of 4.5 dots: drawn as 2, and made larger by the chip (a fifth of the dots)
     'src/data/biomes.js': [("'amber', 'serpentine_tower']", "'amber']", 1), ("3: ['mountainside', 'snowy_summit', ", '3: [', 1)],
@@ -67,7 +76,7 @@ def change():
     return t
 def scripts():
     t = change(); shutil.copy(H / 'pad.js', t); O.mkdir(parents=True, exist_ok=True); shutil.copy(t / 'index.html', O); (O / 'css').mkdir(exist_ok=True); shutil.copy(G / 'css/style.css', O / 'css'); shutil.copy(H / 'pad.css', O / 'css'); shutil.copytree(H / 'fonts', O / 'fonts', dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.txt', '*.md'))
-    r = subprocess.run([os.environ.get('ESBUILD', str(H.parent.parent / 'build/esbuild')), '--bundle', '--format=iife', '--external:three', '--external:three/addons/*', '--minify-whitespace', '--minify-syntax', '--target=es2022', '--charset=utf8', '--log-override:duplicate-object-key=silent', '--log-level=error', f'--outfile={O}/game.js'], cwd=t, input=(H / 'entry.js').read_bytes()); shutil.rmtree(t); r.returncode and sys.exit(1); print(f'game.js: {(O / "game.js").stat().st_size >> 10} KB')
+    r = subprocess.run([os.environ.get('ESBUILD', str(H.parent.parent / 'build/esbuild')), '--bundle', '--format=iife', '--external:three', '--external:three/addons/*', '--minify-whitespace', '--minify-syntax', '--target=es2022', '--charset=ascii', '--log-override:duplicate-object-key=silent', '--log-level=error', f'--outfile={O}/game.js'], cwd=t, input=(H / 'entry.js').read_bytes()); shutil.rmtree(t); r.returncode and sys.exit(1); print(f'game.js: {(O / "game.js").stat().st_size >> 10} KB')
 def ogg(m):
     f, o = m; w = subprocess.run(['mpg123', '-q', '-s', '--no-control', '-w', '-', str(f)], stdin=subprocess.DEVNULL, capture_output=True); r = subprocess.run(['oggenc', '-Q', '-s', '1', '-q', '3' if '/sfx/' in str(f) else '4', '-o', str(o), '-'], input=w.stdout, capture_output=True)
     if r.returncode or not o.exists() or o.stat().st_size < 200: print(f'FAULT {f}: {w.stderr.decode()[-200:]}{r.stderr.decode()[-200:]}'); return 1
@@ -80,6 +89,16 @@ def assets():
         if f.suffix == '.mp3' and r.startswith('audio/'): o = o.with_suffix('.ogg'); o.parent.mkdir(parents=True, exist_ok=True); snd.append((f, o)); continue
         if SKIP.search(r) or r.split('/')[0] not in KEEP: continue
         o.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, o); n += 1; z += f.stat().st_size
+    from PIL import Image; Image.MAX_IMAGE_PIXELS = None
+    for d in ('helmets', 'helmets_martial'):      # a class's column of the helmets by itself: the game takes one out of the sheet, and the whole sheet is 54 MB
+        D = O / 'assets/sprites/gear' / d; m = json.loads((D / 'index.json').read_text()); w = m['frame'][0]
+        for f in ('atlas', 'atlas_hd'):
+            im = Image.open(D / f'{f}.webp').convert('RGBA'); [im.crop((i * w, 0, i * w + w, im.height)).save(D / f'{f}_{c}.webp', lossless=f == 'atlas', quality=100 if f == 'atlas' else 92, method=4) for i, c in enumerate(m['classes'])]; (D / f'{f}.webp').unlink()
+    big = []      # what a machine of 1 GB reads at half its size (games/page/load.c: ld_rough): the sheets of more than two million dots, three where they are creatures. The town's houses are drawn at nearly their size: not they
+    for f in (O / 'assets').rglob('*'):
+        if f.suffix in ('.webp', '.png') and '/tiles/town/' not in str(f):
+            with Image.open(f) as im: im.width * im.height > (2 if '/tiles/' in str(f) else 3) << 20 and big.append(str(f.relative_to(O)))
+    (O / 'coarse').write_text('\n'.join(sorted(big)) + '\n'); print(f'{len(big)} large sheets')
     with ThreadPoolExecutor(os.cpu_count()) as p: bad = sum(p.map(ogg, [m for m in snd if not m[1].exists()]))
     print(f'{n} files, {z >> 20} MB; {len(snd)} sounds, {sum(o.stat().st_size for _, o in snd if o.exists()) >> 20} MB'); bad and sys.exit(1)
 if 'scripts' in WHAT: scripts()
