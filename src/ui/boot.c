@@ -48,7 +48,7 @@ static void warm(int k) {                               // each kind of drawing 
 }
 static const char *stage; static float share_, shown_;    // what is being fetched, in words, and how much of it all is there
 static bool loaded(void) {   // everything home will show is fetched here, one picture at a time, while nothing moves
-  bool sc = scene_warm(), ok = sc; int n = ngames < 6 ? ngames : 6, got = 0; for (int i = 0; i < n; i++) { game_tex(&games[i]); game_face(&games[i]); got += (games[i].tried & 3) == 3; } ok &= got == n; extern bool home_warm(void); bool hm = home_warm(); share_ = (float)(sc + got + hm) / (float)(n + 2); stage = !sc ? "Painting the background" : got < n || !hm ? "Loading your games" : NULL; return ok & hm;
+  bool sc = scene_warm(), ok = sc; int n = nhome < 6 ? nhome : 6, got = 0; for (int i = 0; i < n; i++) { game_tex(home[i]); game_face(home[i]); got += (home[i]->tried & 3) == 3; } ok &= got == n; extern bool home_warm(void); bool hm = home_warm(); share_ = (float)(sc + got + hm) / (float)(n + 2); stage = !sc ? "Painting the background" : got < n || !hm ? "Loading your games" : NULL; return ok & hm;
 }
 static void leave_it(void) { going = true; back_keep(); iris_t = 0; go(&HOME); }
 void boot_draw(void) {

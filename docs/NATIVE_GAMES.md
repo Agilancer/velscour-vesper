@@ -84,7 +84,9 @@ whose `share/library/jwj.game` says `exec=exec env JWJ_STATS=1 "$VV_LIB/jwj"`, h
 - Nothing in the game is changed for the console. **Its owner goes on making it; the console takes what is on `main`.**
 
 What was measured: 56 rooms against Chromium, 330 pictures, at worst 0.11 % of the dots apart; 63 rooms and 32 lords under a mashed pad, no fault. A picture costs 0.8 to 2 ms on the machine this was written on; memory 270 to 400 MB.
-**On a real Pi 3 it has not run yet.** Rooms take the longest: half a second there, so perhaps several on a Pi 3.
+**On a real Pi 3** it runs, "pretty close" to smooth says the owner (0.6.0, 26 December 2026); how close in figures nobody has measured there yet. Entering a room takes the longest.
+**What it costs, room by room:** `python3 tests/vw_bench.py 20` (every twentieth room, 17 s; `only=<room>,...`, `bin=<another build>` to compare). A Pi 3 takes eight to twelve times what it says and has 16.7 ms for the longer of the two columns.
+**A door that swings** was the dearest thing in a picture: the script waited for the drawing to be done and then drew 2600 triangles itself. Now it says what is to be drawn and goes on (`h_slab`), and the drawing's thread does it in its turn (`slab`, order 41): 3.0 ms of script became 0.8, the same dots.
 
 **The updater** (`renew` and `back` in `src/web.c`):
 

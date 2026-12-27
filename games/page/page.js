@@ -3,13 +3,13 @@
 'use strict';
 (() => {
 const G = globalThis, H = G.__host; delete G.__host;
-const LIM = 1024, CAP = H.words;
+let LIM = 1024; const CAP = H.words;      // LIM: how full a block is handed over; more when many are waiting, so that the script need not
 
 // ---- orders for canvas.c: words in a block, a number or a colour each. Op numbers as in canvas.c ----
 const blocks = H.blocks.map((b) => [new Float32Array(b), new Uint32Array(b)]);
-let F = blocks[0][0], U = blocks[0][1], p = 0, on = 0, nid = 1;
-const out = () => { if (p) { const b = blocks[H.go(p)]; F = b[0]; U = b[1]; p = 0; } };
-const to = (i) => { if (p > LIM) out(); if (on !== i) { F[p++] = 1; F[p++] = on = i; } };
+let F = blocks[0][0], U = blocks[0][1], p = 0, on = 0, nid = 1, drawnTo = null;      // drawnTo: a Set that is told which canvases are drawn on (the fuller page)
+const out = () => { if (p) { const r = H.go(p), b = blocks[r % 100]; LIM = r >= 600 ? 12288 : 1024; F = b[0]; U = b[1]; p = 0; } };      // (r: the next block, and a hundred for each that waits)
+const to = (i) => { if (p > LIM) out(); if (on !== i) { F[p++] = 1; F[p++] = on = i; if (drawnTo) drawnTo.add(i); } };
 const NAMED = { transparent: 0, black: 0xff000000, white: 0xffffffff, red: 0xff0000ff };
 let seen = new Map();
 const colour = (s) => {      // -> 0xAABBGGRR, or undefined for what is none
@@ -176,7 +176,7 @@ G.navigator = { maxTouchPoints: 0, userAgent: 'VelscourVesper Chrome/130.0', lan
 const poll = () => { for (let i = 0; i < 4; i++) { const o = i * 22; if (!P[o]) continue; const q = pads[i]; q.timestamp = now; for (let k = 0; k < 4; k++) q.axes[k] = P[o + 1 + k]; for (let k = 0; k < 17; k++) { const b = q.buttons[k], v = P[o + 5 + k]; b.value = v; b.pressed = b.touched = v > 0.1; } } };
 
 // ---- Web Audio: orders for synth.c, numbers as there ----
-const D = new Float64Array(H.synth); let q = 0, an = 1, ab = 0, aw = 0, clock = 0;
+const D = new Float64Array(H.synth); let q = 0, an = 1, aw = 0, clock = 0;
 const send = () => { if (q) { H.play(q); q = 0; } };
 const need = () => { if (q > D.length - 16) send(); };
 class Param {
@@ -196,42 +196,47 @@ class Node {
   disconnect() { need(); D[q++] = 4; D[q++] = this._n; }
   _s(k, v) { need(); D[q++] = k; D[q++] = this._n; D[q++] = v; }
 }
-const BASIC = { sine: 0, square: 1, sawtooth: 2, triangle: 3 }, FILTER = { lowpass: 0, highpass: 1, bandpass: 2 };
+const BASIC = { sine: 0, square: 1, sawtooth: 2, triangle: 3 }, FILTER = { lowpass: 0, highpass: 1, bandpass: 2, peaking: 3 };
 class Gain extends Node { constructor(c) { super(c, 0); this.gain = new Param(this._n, 0, 1); } }
 class Osc extends Node {
-  constructor(c) { super(c, 1); this.frequency = new Param(this._n, 0, 440); this.detune = new Param(this._n, 1, 0); this._t = 'sine'; this.onended = null; }
+  constructor(c) { super(c, 1); this.frequency = new Param(this._n, 0, 440); this.detune = new Param(this._n, 1, 0); this._t = 'sine'; this._f = null; this._end = -1; }
+  get onended() { return this._f; } set onended(f) { if (f && !this._f && this._end >= 0) ends.push([this._end, this]); this._f = f; }
   get type() { return this._t; } set type(v) { if (BASIC[v] === undefined) { say('no such wave: ' + v); return; } this._t = v; this._s(9, BASIC[v]); }
   setPeriodicWave(w) { this._t = 'custom'; this._s(9, 4 + w._w); }
   start(t = 0) { need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = 0; }
-  stop(t = 0) { this._s(8, Math.max(t, clock)); }
+  stop(t = 0) { t = Math.max(t, clock); this._s(8, t); if (this._end < 0 && this._f) ends.push([t, this]); this._end = t; }
 }
-class Biquad extends Node { constructor(c) { super(c, 2); this.frequency = new Param(this._n, 0, 350); this.Q = new Param(this._n, 1, 1); this._t = 'lowpass'; } get type() { return this._t; } set type(v) { if (FILTER[v] === undefined) { say('no such filter: ' + v); return; } this._t = v; this._s(10, FILTER[v]); } }
+class Biquad extends Node { constructor(c) { super(c, 2); this.frequency = new Param(this._n, 0, 350); this.Q = new Param(this._n, 1, 1); this.gain = new Param(this._n, 2, 0); this._t = 'lowpass'; } get type() { return this._t; } set type(v) { if (FILTER[v] === undefined) { say('no such filter: ' + v); return; } this._t = v; this._s(10, FILTER[v]); } }
 class Delay extends Node { constructor(c) { super(c, 3); this.delayTime = new Param(this._n, 0, 0); } }
 class Compressor extends Node { constructor(c) { super(c, 4); ['threshold', 'knee', 'ratio', 'attack', 'release'].forEach((k, i) => { this[k] = new Param(this._n, i, [-24, 30, 12, 0.003, 0.25][i]); }); } }
 class Player extends Node {
-  constructor(c) { super(c, 5); this._to = []; this._r = null; this.buffer = null; this.loop = false; this.onended = null; this.playbackRate = { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }; }
-  start(t = 0, off = 0) { const b = this.buffer; if (b && b._song) { this._say(t, off); return; } if (b && b._b < 0) { b._b = ab++; H.wave(b._b, b._d[0]); } if (b) this._s(11, b._b); if (this.loop) this._s(12, 1); need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = off; }
+  constructor(c) { super(c, 5); this._to = []; this._r = null; this.buffer = null; this.loop = false; this.onended = null; this.playbackRate = new Param(this._n, 0, 1); }
+  start(t = 0, off = 0) { const b = this.buffer; if (b && b._song) { this._say(t, off); return; } if (b && b._snd) { H.want(b._snd); this._s(11, -b._snd); } else if (b) { if (b._b < 0) lay_(b); used[b._b] = ++uses; this._s(11, b._b); } if (b && !this.loop) ends.push([Math.max(t, clock) + (b.duration - off) / Math.max(0.01, this.playbackRate.value), this]); if (this.loop) this._s(12, 1); need(); D[q++] = 7; D[q++] = this._n; D[q++] = Math.max(t, 0); D[q++] = off; }
   _say(t, off) { const s = this._r = new Song(this.context, false), at = Math.max(t, clock), [h, sec] = H.song(this.buffer._song, this.loop, off); for (const d of this._to) s.connect(d); s._play(h, true); need(); D[q++] = 7; D[q++] = s._n; D[q++] = at; D[q++] = 0; if (!this.loop) ends.push([at + sec - off, this]); }
   connect(d) { this._to.push(d); return super.connect(d); }
   disconnect() { super.disconnect(); if (this._r) this._r._s(8, 0); this._to.length = 0; }
   stop(t = 0) { this._s(8, Math.max(t, clock)); if (this._r) this._r._s(8, Math.max(t, clock)); for (const e of ends) if (e[1] === this) e[0] = Math.min(e[0], Math.max(t, clock)); }
 }
-const ends = [];      // recordings that will be over: [when, whom to tell]
+const ends = [];      // what will be over: [when, whom to tell]
+const lies = [], used = []; let uses = 0; const lay_ = (b) => { let i = lies.length; if (i === 64) { i = 0; for (let k = 1; k < 64; k++) if (used[k] < used[i]) i = k; lies[i]._b = -1; } lies[i] = b; b._b = i; H.wave(i, b._d[0], b.sampleRate); };      // synth.c keeps 64 of the game's own; the one that was not heard for longest makes room
 class Song extends Node {      // what plays a recording: one that starts once (a buffer unpacked from a file), or an <audio>, which stays
   constructor(c, el) { super(c, 8); this._el = el; }
   _play(i, on) { need(); D[q++] = 15; D[q++] = this._n; D[q++] = i; D[q++] = on ? 1 : 0; D[q++] = this._el ? 1 : 0; }
   disconnect() { need(); D[q++] = 16; D[q++] = this._n; }
 }
-class Audio_ extends Element {
-  constructor(u) { super('audio'); this.loop = this.muted = false; this.volume = 1; this.preload = 'auto'; this.duration = NaN; this.paused = true; this.currentTime = 0; this.onended = this.onerror = null; this._u = u || ''; this._h = 0; this._n = null; }
-  get src() { return this._u; } set src(v) { this._u = String(v); this._shut(); }
-  removeAttribute(k) { if (k === 'src') { this._u = ''; this._shut(); } } load() {} canPlayType(t) { return /ogg/.test(t) ? 'probably' : ''; }
-  _shut() { if (this._h && this._n) this._n._play(0, false); this._h = 0; this.paused = true; this.duration = NaN; }
-  play() { if (!this._h) { if (!this._u || !this._n) return Promise.reject(new Error('nothing to play')); [this._h, this.duration] = H.song(this._u, !!this.loop, 0); if (!this._h) { const e = new Error('no such sound'); e.name = 'NotSupportedError'; return Promise.reject(e); } } this.paused = false; this._n._play(this._h, true); return Promise.resolve(); }
-  pause() { this.paused = true; if (this._h && this._n) this._n._play(this._h, false); }
+class Audio_ extends Element {      // where it stands: _at when it was last set going, and what the clock has gone since then
+  constructor(u) { super('audio'); this.loop = this.muted = false; this.volume = 1; this.preload = 'auto'; this.duration = NaN; this.onended = this.onerror = null; this._u = u || ''; this._h = 0; this._n = null; this._p = true; this._at = this._since = 0; }
+  get src() { return this._u; } set src(v) { this._u = String(v); this._shut(); this._at = 0; this._p = true; this.duration = NaN; }
+  get readyState() { return this._u ? 4 : 0; } get ended() { return !this.loop && this._where() >= this.duration - 0.02; } get paused() { return this._p || this.ended; }
+  _where() { const t = this._at + (this._p ? 0 : clock - this._since); return this.duration > 0 ? (this.loop ? t % this.duration : Math.min(t, this.duration)) : t; }
+  get currentTime() { return this._where(); } set currentTime(v) { const on = !this.paused; this._shut(); this._at = Math.max(0, +v || 0); this._p = true; if (on) this.play().catch(() => {}); }
+  removeAttribute(k) { if (k === 'src') this.src = ''; } load() {} canPlayType(t) { return /ogg/.test(t) ? 'probably' : ''; }
+  _shut() { if (this._h && this._n) this._n._play(0, false); this._h = 0; }
+  play() { if (this.ended) { this._shut(); this._at = 0; this._p = true; } if (!this._h) { if (!this._u || !this._n) return Promise.reject(new Error('nothing to play')); [this._h, this.duration] = H.song(this._u, !!this.loop, this._at); if (!this._h) { const e = new Error('no such sound'); e.name = 'NotSupportedError'; return Promise.reject(e); } } if (this._p) { this._p = false; this._since = clock; } this._n._play(this._h, true); return Promise.resolve(); }
+  pause() { this._at = this._where(); this._p = true; if (this._h && this._n) this._n._play(this._h, false); }
 }
 G.Audio = Audio_;
-const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } const [h, sec] = H.song(u, false, 0); H.unsong(h); const r = { _song: u, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
+const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } let [h, sec] = H.sound(u); const s = sec > 0 && sec <= 16 ? h : 0; if (!s) { [h, sec] = H.song(u, false, 0); H.unsong(h); } const r = { _song: s ? '' : u, _snd: s, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
 class Panner extends Node { constructor(c) { super(c, 6); this.pan = new Param(this._n, 0, 0); } }
 G.AudioContext = class {
   constructor() { this.sampleRate = H.rate; this.state = 'running'; this.onstatechange = null; this.destination = new Node(this, 7); clock = H.clock(); }
@@ -259,5 +264,6 @@ H.on.size = (w, h) => { G.innerWidth = G.screen.width = w; G.innerHeight = G.scr
 H.on.settle = () => { const n = coming.size; arrive(); out(); return n; };
 H.on.end = () => { tell('pagehide'); };
 H.on.flush = () => { out(); send(); };
-G.__page = { H, G, Canvas, Element, byId, page, out, send, tell, listen, now: () => now };
+//@full (a fuller page, where a game needs one: games/velscour/, put in here when it is built)
+G.__page = { H, G, Canvas, Element, byId, page, out, job: (c, n) => { to(c._i); F[p++] = 41; F[p++] = n; }, send, tell, listen, now: () => now };
 })();

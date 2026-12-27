@@ -1,0 +1,4 @@
+// Where a game's script spends its time: node tools/prof.mjs <file of the drive command `prof <file>`> [how many lines]
+import fs from 'node:fs'; const j = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), top = +(process.argv[3] || 45), own = new Map(), all = new Map(), T = j.traces || []; let n = 0;
+for (const t of T) { const f = t.frames || []; if (!f.length) continue; n++; const name = (x) => `${x.name || '(anonymous)'} ${(x.sourceURL || '').split('/').pop()}:${x.line ?? ''}:${x.column ?? ''}`; own.set(name(f[0]), (own.get(name(f[0])) || 0) + 1); for (const k of new Set(f.map(name))) all.set(k, (all.get(k) || 0) + 1); }
+const show = (m, h) => { console.log(h); for (const [k, v] of [...m].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`${(v * 100 / n).toFixed(1).padStart(6)}%  ${k}`); }; console.log(n + ' looks, every', j.interval ?? '?', 's'); show(own, 'in itself:'); show(all, 'with all it calls:');
