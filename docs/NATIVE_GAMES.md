@@ -53,6 +53,13 @@ One small program round JavaScriptCore, shared by Jamie and Vesperwrithe. Each g
 | `lists.c` | `[a, b]` taken apart by place before a game's scripts are run, around a fault in the script engine (its head tells which). Vesperwrithe only: `VW_LISTS=0` leaves it out |
 | `page.c` | JavaScriptCore, the window, the loop, controllers, saves (written by a thread, so no picture waits for the card), and the tests' way in |
 
+- **Large pictures are drawn in strips, by three cores** (`later`, `late_go` in `canvas.c`). What goes onto a canvas of 100 000 dots or more (Vesperwrithe's 640 x 360 and 480 x 270) is not drawn at once but written down, and then carried out
+  32 rows at a time by the drawing's thread and two helpers. Inside a strip the order is kept, and no strip has to do with another, so the picture is the same dot for dot. A strip fits into the 512 KB the Pi 3's cores share, a whole picture does not.
+  Whatever cannot be written down (letters, paths, patterns), reads the canvas, or changes a picture that is still to be drawn from has the strips carried out first: `writes[]` in `run` says which orders those are. **A new order that touches a canvas's dots must be entered there.**
+  `VS_HANDS=0` to `3`: how many helpers; `-1`: nothing is put off. After a change: `build/page-strips` (`tests/page_strips.c`), also under the thread and address sanitizers; its head tells how. Not used where the graphics chip draws (Velscour).
+- `cv_share(n, f, u)` does n pieces of work with all hands, for a game's own job on the drawing's thread (`cv_game`).
+- **How smoothly it ran stands in the log**, and so in the owner's report: a line `smooth: ...` every five minutes and at the end (`smooth` in `page.c`): pictures that came late, the script's and the drawing's middle, one in twenty and most, the processor's speed
+  and heat, whether the power supply was too weak, and in which place it was roughest (`Game.where`).
 - `page.js` writes drawing orders into blocks of words; `canvas.c` carries them out in order. Sound works the same way.
 - **Script and drawing overlap.** Drawing goes on beside the script on another core. If it is not done within 13 ms the next picture's script begins while it is being finished, and pictures are shown one later: a frame
   then takes as long as the longer of the two, not as long as both (`live` in `page.c`, `cv_show` in `canvas.c`).
@@ -81,12 +88,26 @@ whose `share/library/jwj.game` says `exec=exec env JWJ_STATS=1 "$VV_LIB/jwj"`, h
 
 - `tools/vw_pack.sh <the browser game> build/vesperwrithe` copies what the game's entry does not `skip`, writes `listing` (every file's git hash) and `version`, and puts the scripts together into `game.js` with esbuild
   (`system/bin/vesperwrithe-build`, `tools/esbuild.sh`: pinned, checked by its sum). `slab.js` stands in for three.js, which the game uses for one thing: doors that turn.
-- Nothing in the game is changed for the console. **Its owner goes on making it; the console takes what is on `main`.**
+- Nothing in the game's repository is changed for the console. **Its owner goes on making it; the console takes what is on `main`.**
+- **A few dear lines are done otherwise as the scripts are loaded** (`QUICK` in `own.js`: what is looked for, what stands in its place; `VW_QUICK=0` leaves them all out). They are in the player and not in the pack, so a console's own update brings them, and they work on
+  versions of the game it fetches later. What does not fit a newer version any more is left as the game has it, slower and right; the log then says `quick: <name> does not fit any more` and `tests/vw_play.py` fails. Mend the pattern then.
 
 What was measured: 56 rooms against Chromium, 330 pictures, at worst 0.11 % of the dots apart; 63 rooms and 32 lords under a mashed pad, no fault. A picture costs 0.8 to 2 ms on the machine this was written on; memory 270 to 400 MB.
-**On a real Pi 3** it runs, "pretty close" to smooth says the owner (0.6.0, 26 December 2026); how close in figures nobody has measured there yet. Entering a room takes the longest.
+**On a real Pi 3** it runs, "pretty close" to smooth says the owner (0.6.0, 26 December 2026); how close in figures the log's `smooth:` lines will tell from 0.7.0 on. Entering a room took the longest.
 **What it costs, room by room:** `python3 tests/vw_bench.py 20` (every twentieth room, 17 s; `only=<room>,...`, `bin=<another build>` to compare). A Pi 3 takes eight to twelve times what it says and has 16.7 ms for the longer of the two columns.
 **A door that swings** was the dearest thing in a picture: the script waited for the drawing to be done and then drew 2600 triangles itself. Now it says what is to be drawn and goes on (`h_slab`), and the drawing's thread does it in its turn (`slab`, order 41): 3.0 ms of script became 0.8, the same dots.
+**What was found on 27 December 2026** (`prof` in the drive, `tools/prof.mjs`). `vw_bench.py 40 jobs=1`, 0.6.0 against 0.7.0, 19 rooms, in ms, **on the machine this was written on and not on a Pi 3**: going into a room 16 to 5, its first pictures 19 to 12,
+the drawing's middle 0.74 to 0.53 and one in twenty 1.4 to 1.6 (the threads wake each other; on a Pi 3 the work itself weighs ten times as much and the waking does not), the script's middle 0.66 to 0.59 and one in twenty 1.7 to 1.3.
+The heaviest room that was found, 1400 pictures as fast as they come: 3.5 to 2.2 ms a picture.
+
+| It cost | Why | Now |
+| --- | --- | --- |
+| 16 % of the script (by the sampler) | every picture drawn was stamped with `performance.now()`, four hundred times a frame | the frame's own time (`stamps`) |
+| 13 % of it | the map in the corner was made of all thousand rooms, sixty times a second | made every eighth tick, or when he goes on (`mini`) |
+| 15 ms at a new area, 20 at some rooms (ten times that on a Pi 3) | pictures in other colours, dot by dot in the script, out of what it read back: an area's undead, the night about the moon, the flash of who is hit | the drawing's threads do it where the picture lies (`tones`, `frame`, `table`, `night`; `dye` in `vw.c`) |
+| most of the drawing | six to nine times the screen's dots a picture, layer after layer, on one core | strips, on three |
+
+All of it was laid beside the scripts as they are, some 4000 pictures of about twenty rooms and fights: not one dot differs. What still takes time: building a room, its songs, the first picture of each foe.
 
 **The updater** (`renew` and `back` in `src/web.c`):
 

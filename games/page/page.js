@@ -253,7 +253,7 @@ G.OfflineAudioContext = class { constructor(c, n, r) { this.sampleRate = r; this
 // a canvas that lies on the page: where its style puts it, unless `seen` says it is hidden
 const px = (v) => parseFloat(v) || 0, lay = (i, l) => { const c = l.canvas, s = c.style, o = i * 8; H.show[o] = c._i; H.show[o + 1] = px(s.left); H.show[o + 2] = px(s.top); H.show[o + 3] = px(s.width); H.show[o + 4] = px(s.height); H.show[o + 5] = !l.seen || l.seen() ? 1 : 0; };
 H.on.frame = (t) => {      // one picture
-  now = t; clock = H.clock(); poll(); arrive(); for (let i = ends.length - 1; i >= 0; i--) if (ends[i][0] <= clock) { const n = ends.splice(i, 1)[0][1]; if (n.onended) n.onended({ target: n }); }
+  now = t; clock = H.clock(); G.__then = H.now(); poll(); arrive(); for (let i = ends.length - 1; i >= 0; i--) if (ends[i][0] <= clock) { const n = ends.splice(i, 1)[0][1]; if (n.onended) n.onended({ target: n }); }
   for (const [i, x] of timers) if (x.at <= now) { if (x.every) { x.at += x.every; if (x.at < now) x.at = now + x.every; } else timers.delete(i); x.f(...x.a); }
   const l = raf; raf = []; for (let i = 0; i < l.length; i++) l[i](t);
   for (let i = 0; i < page.layers.length; i++) lay(i, page.layers[i]); out(); send();

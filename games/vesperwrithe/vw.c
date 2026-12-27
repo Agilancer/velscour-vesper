@@ -1,7 +1,7 @@
 // What Vesperwrithe has of its own in the player (games/page/): its scripts are one file (system/bin/vesperwrithe-build puts it together from the repository's), and its
 // doors are drawn here, as three.js would.
 #define _GNU_SOURCE
-#include "../page/page.h"
+#include "../page/canvas.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,9 +22,39 @@ static void slab(int id, int job) {
           float q = W[0] * Q[0] + W[1] * Q[1] + W[2] * Q[2]; size_t o = (size_t)y * (size_t)w + (size_t)x; if (q < near_[o]) continue; int u = (int)((W[0] * U[0] + W[1] * U[1] + W[2] * U[2]) / q), v = (int)((W[0] * V[0] + W[1] * V[1] + W[2] * V[2]) / q); u = u < 0 ? 0 : u >= tw ? tw - 1 : u; v = v < 0 ? 0 : v >= th ? th - 1 : v; uint32_t d = t[(size_t)v * (size_t)tw + (size_t)u]; if (d >> 24 < 128) continue; px[o] = d; near_[o] = q; } } }
   cv_make(id, w, h, (const uint8_t *)px); free(px); free(near_); out: __atomic_store_n(&slabs[job], NULL, __ATOMIC_RELEASE); free(s);
 }
-static void start(JSObjectRef on) { (void)on; cv_game = slab; }
-static const Hook hooks[] = {{"slab", h_slab}, {NULL, NULL}};
+// Pictures in other colours. The game makes them dot by dot out of what it reads back from a canvas (twoTone in its src/assets.js, tintedZombies in src/enemies.js, lift in src/moon.js): 1.5 million dots for a sheet of foes, a quarter
+// of a second on a Pi 3 the moment a room is entered or a foe is hit for the first time. Here the canvas holds the picture already, and the drawing's threads change its colours where it lies. Dot for dot what the scripts would make:
+// what has some alpha is taken apart and put together again just as getImageData and putImageData do (cv_read, put).
+typedef struct { int kind, n; double cut; uint32_t v[]; } Dye; enum { TONES = 1, TABLE, NIGHT, DYES = 1024 }; static Dye *dyes[DYES];      // TONES: light, dark; by `cut`. TABLE: from, to (0xbbggrr) each. NIGHT: rungs up, the colour below it, how many rows of that, paler ones
+static FN(h_dye) { UN;      // kind, cut, an Int32Array -> its number, from 64 on
+  size_t m = n < 3 ? 0 : JSObjectGetTypedArrayLength(c, JSValueToObject(c, a[2], NULL), NULL); const uint32_t *v = m && m < 4096 ? bytes(c, a[2], m * 4) : NULL; int k = 1; while (k < DYES && __atomic_load_n(&dyes[k], __ATOMIC_ACQUIRE)) k++; Dye *d = v && k < DYES ? malloc(sizeof *d + m * 4) : NULL; if (!d) { vlog("a picture that keeps its colours"); return num(0); }
+  *d = (Dye){.kind = (int)ARG(0), .n = (int)m, .cut = ARG(1)}; memcpy(d->v, v, m * 4); __atomic_store_n(&dyes[k], d, __ATOMIC_RELEASE); return num(k + 64);
+}
+static inline uint32_t apart(uint32_t p) { uint32_t a = p >> 24, r = a << 24; if (a == 255) return p; for (int k = 0; k < 24; k += 8) r |= ((p >> k & 255) * 255 + a / 2) / a << k; return r; }
+static inline uint32_t together(uint32_t v, uint32_t a) { return a == 255 ? v | 0xff000000 : (mulp(v | 0xff000000, a) & 0xffffff) | a << 24; }
+static double luma(uint32_t c) { return (c & 255) * .299 + (c >> 8 & 255) * .587 + (c >> 16 & 255) * .114; }
+typedef struct { uint32_t *px; int w, h; const Dye *d; uint32_t from[256], to[256]; int n; uint32_t key[1024], val[1024]; } Vat; enum { BY = 16 };      // (sixteen rows at a time)
+static void tones(int b, void *u) { const Vat *q = u; const Dye *d = q->d; uint32_t last = 0, lv = 0; for (size_t i = (size_t)b * BY * (size_t)q->w, e = (size_t)(b * BY + BY < q->h ? b * BY + BY : q->h) * (size_t)q->w; i < e; i++) { uint32_t p = q->px[i], a = p >> 24; if (!a) continue; if (p != last) { uint32_t v = apart(p); last = p; lv = together((v & 255) * .3 + (v >> 8 & 255) * .59 + (v >> 16 & 255) * .11 > d->cut ? d->v[0] : d->v[1], a); } q->px[i] = lv; } }
+static inline uint32_t slot(uint32_t c) { return (c * 2654435761u) >> 22; }
+static void table(int b, void *u) { const Vat *q = u; uint32_t last = 0, lv = 0; for (size_t i = (size_t)b * BY * (size_t)q->w, e = (size_t)(b * BY + BY < q->h ? b * BY + BY : q->h) * (size_t)q->w; i < e; i++) { uint32_t p = q->px[i], a = p >> 24; if (!a) continue; if (p != last) { uint32_t v = apart(p) & 0xffffff, k = slot(v); while (q->key[k] && q->key[k] != (v | 0x80000000)) k = (k + 1) & 1023; last = p; lv = together(q->key[k] ? q->val[k] : v, a); } q->px[i] = lv; } }
+static uint32_t rung(const Vat *q, uint32_t c, int up) { for (int i = 0; i < q->n; i++) if (q->from[i] == c) return q->from[i + up < q->n ? i + up : q->n - 1]; return c; }
+static void night(int b, void *u) { const Vat *q = u; uint32_t last = 0, lv = rung(q, 0, (int)q->d->v[0]); for (size_t i = (size_t)b * BY * (size_t)q->w, e = (size_t)(b * BY + BY < q->h ? b * BY + BY : q->h) * (size_t)q->w; i < e; i++) { uint32_t p = q->px[i]; if (p != last) { last = p; lv = rung(q, p, (int)q->d->v[0]); } q->px[i] = lv; } }
+static void ladder(Vat *q) {      // the night's band colours (each covers a four-hundredth of it), darkest first, and then the paler ones
+  size_t dots = (size_t)q->w * (size_t)q->h; static uint32_t c[4096]; static size_t many[4096]; int n = 0; for (size_t i = 0; i < dots;) { uint32_t p = q->px[i]; size_t j = i + 1; while (j < dots && q->px[j] == p) j++; int k = 0; while (k < n && c[k] != p) k++; if (k == n) { if (n == 4096) { i = j; continue; } c[n] = p; many[n++] = 0; } many[k] += j - i; i = j; }
+  q->n = 0; for (int k = 0; k < n && q->n < 200; k++) if ((double)many[k] > (double)dots / 400) { int j = q->n++; while (j && luma(q->from[j - 1]) > luma(c[k])) { q->from[j] = q->from[j - 1]; j--; } q->from[j] = c[k]; } for (int k = 3; q->n && k < q->d->n; k++) if (luma(q->d->v[k]) > luma(q->from[q->n - 1])) q->from[q->n++] = q->d->v[k];
+}
+static void work(Vat *q, void (*f)(int, void *)) { int n = (q->h + BY - 1) / BY; if (q->w * q->h > 24000) cv_share(n, f, q); else for (int i = 0; i < n; i++) f(i, q); }      // (for one frame of a foe nobody is woken)
+static void dye(int id, int job) {
+  Dye *d = job > 0 && job < DYES ? __atomic_load_n(&dyes[job], __ATOMIC_ACQUIRE) : NULL; if (!d) return; static Vat q; q.d = d; q.px = cv_dots(id, &q.w, &q.h); int all = q.h;
+  if (q.px && d->kind == TONES && d->n > 1) work(&q, tones); else if (q.px && d->kind == TABLE) { memset(q.key, 0, sizeof q.key); for (int i = 0; i + 1 < d->n && i < 1000; i += 2) { uint32_t v = d->v[i], k = slot(v); while (q.key[k] && q.key[k] != (v | 0x80000000)) k = (k + 1) & 1023; q.key[k] = v | 0x80000000; q.val[k] = d->v[i + 1]; } work(&q, table); }
+  else if (q.px && d->kind == NIGHT && d->n > 2 && (int)d->v[2] <= q.h) { q.h -= (int)d->v[2]; ladder(&q); work(&q, night); uint32_t v = rung(&q, d->v[1], (int)d->v[0]); for (size_t i = (size_t)q.h * (size_t)q.w; i < (size_t)all * (size_t)q.w; i++) q.px[i] = v; }
+  __atomic_store_n(&dyes[job], NULL, __ATOMIC_RELEASE); free(d);
+}
+static void own_job(int id, int job) { if (job < 64) slab(id, job); else dye(id, job - 64); }
+static void start(JSObjectRef on) { (void)on; cv_game = own_job; }
+static const Hook hooks[] = {{"slab", h_slab}, {"dye", h_dye}, {NULL, NULL}};
 static bool opt_off(const char *k) { char b[40]; const char *v = getenv(fmts(b, sizeof b, "VW_%s", k)); return v && *v == '0'; }
-static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int n; char *l = opt_off("LISTS") ? NULL : lists_plain(t, &n); eval(l ? l : t, "game.js"); free(l); free(t); return true; }
+static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int n; char *l = opt_off("LISTS") ? NULL : lists_plain(t, &n); JSObjectRef q = opt_off("QUICK") ? NULL : (JSObjectRef)(uintptr_t)get(JSContextGetGlobalObject(js), "__quick"); JSStringRef s = JSStringCreateWithUTF8CString(l ? l : t); free(l); free(t);
+  if (q) { JSValueRef v = JSValueMakeString(js, s), r = call(q, 1, &v); if (r && JSValueIsString(js, r)) { JSStringRelease(s); s = JSValueToStringCopy(js, r, NULL); } } evals(s, "game.js"); return true; }
 extern const char game_js[];
-const Game game = {.id = "vesperwrithe", .env = "VW", .title = "Vesperwrithe", .probe = "game.js", .query = "lean=1", .script = game_js, .hooks = hooks, .start = start, .load = load};
+const Game game = {.id = "vesperwrithe", .env = "VW", .title = "Vesperwrithe", .probe = "game.js", .query = "lean=1", .script = game_js, .where = "globalThis.__game && __game.G && __game.G.room ? __game.G.room.id : ''", .hooks = hooks, .start = start, .load = load};

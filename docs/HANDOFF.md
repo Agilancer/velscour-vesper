@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.6.0, 25 December 2026)
+## Where it stands (version 0.7.0, 27 December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -62,7 +62,7 @@ Everything the owner has asked for is built and on the card:
 | C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
 | All the other games that may be shipped, and "even more" | **62 on the shelf** ([SHELF.md](SHELF.md)); they need no new version of the console. On 25 December 2026 the owner said to stop adding others' games until they say so. What was weighed is in [MORE_GAMES.md](MORE_GAMES.md) |
 | The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
-| "A special directory off the Home Screen for 'Ports'", with an option to turn it off | Done for 0.7.0 (`ports.c`, `ports_folder`) |
+| "A special directory off the Home Screen for 'Ports'", with an option to turn it off | Done in 0.7.0 (`ports.c`, `ports_folder`) |
 | A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
 | **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | On the shelf from 0.7.0 on: the 63rd there, and the largest. [VELSCOUR.md](VELSCOUR.md) says how it is made, what is left out and what is still to be done; not tried on a real Pi 3 |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
@@ -84,7 +84,7 @@ Everything the owner has asked for is built and on the card:
 | The twelve skies and the shine of 0.6.0 | **not tried** | no | drawn by Mesa's software driver; steps counted with the Pi's own compiler (`tools/sky_cost.sh`) |
 | Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
-| Vesperwrithe's speed | **not confirmed** | runs | 63 rooms and 32 lords played |
+| Vesperwrithe's speed | "pretty close" to smooth (0.6.0); **0.7.0's gains not confirmed**: the log's `smooth:` line tells | runs | 63 rooms and 32 lords played |
 | The consoles of old | **not tried**; the Saturn will be slow | a stick is put in and two games are played from it | all eight, with games made for the tests, on x86 and on GitHub's ARM machines |
 | The console's own updater | **not confirmed yet** | no | a card of 0.1.0 in a container; its screens on a desk |
 | Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
@@ -114,9 +114,9 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
    seconds of kernel tracing and the 6.4 second stall while `/data` was mounted should both be gone. The first was seen to
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
-4. **Give Vesperwrithe a look on the Pi 3**: how smooth is it, how long do its rooms take to open? `VW_STATS=1` in its `exec` line writes the numbers into the log.
+4. **Read the `smooth:` lines in a report's log** (Vesperwrithe, Jamie, Velscour): late pictures, what the script and the drawing take, the processor's speed, and whether the supply was too weak. A Pi 3 whose supply is too weak slows its processor down (from 1200 to 600 MHz): then a proper 5 V, 2.5 A one is worth more than any code.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
-6. **Vesperwrithe's speed on the Pi 3**, straight after Velscour, says the owner (27 December 2026): "It's pretty close!" Rooms take a moment to open, and one picture in some hundred is late (`python3 tests/vw_bench.py`).
+6. **Vesperwrithe's speed on the Pi 3**: "It's pretty close!" (0.6.0). For 0.7.0 the drawing went to three cores and the dearest scripts to C ([NATIVE_GAMES.md](NATIVE_GAMES.md#vesperwrithe)). Go on from what the `smooth:` lines say, not from guesses: which of the two is late, and where.
 7. **Other open source games** only when the owner says so again: [MORE_GAMES.md](MORE_GAMES.md) has what was found, with licences read at their source.
 
 Weighed and left out: the Xbox wireless USB adapter. It needs firmware that may not be handed out; Bluetooth or a cable does the same.

@@ -1,31 +1,32 @@
-**Your own games always on the left, twelve new living backgrounds, and a far fancier interface.**
+**Velscour is here, Vesperwrithe runs faster, and the ports have a folder of their own.**
 
 **If you have an older version:** when the notice stands at the upper right of Home, press X. Or *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 45 MB.
 
-**New**
+**Velscour**
 
-- **Your own games stand on the left of Home, always**, whatever was played last: Vesperwrithe, Jump World Jamie, Aces of the Hollow, and Velscour when it comes. They bear a small V. *Settings, Screen* turns it off
-- **The Blood Moon:** it rises over black water that mirrors it, clouds and ravens before it
-- **The Watcher:** an eye that blinks, looks about, and looks at the game you go to
-- **The Rift:** a crack in the rock with a violet storm behind it
-- **The Rose Window:** stained glass that turns, ring against ring, and its light on the dust
-- **The Silk of Night:** sheets of light in the colour of the game in hand
-- **Black Sun Drive:** an endless road between towers, toward a sun that never sets
-- **The Forge Below:** lava under a crust that breaks and closes
-- **The Long Fall:** down a shaft of stone, past ring after ring of torches
-- **The Great Clock:** wheels, a pendulum, and hands that tell the real time
-- **The Drowned Nave:** a church under the sea, with jellyfish
-- **The Star Chart:** rings, wandering stars, and constellations that draw themselves
-- **The Storm Wyrm:** a dragon crosses the moon, near and far, in rain and lightning
-- **The interface shines:** light runs round what you have in hand, tiles lean and throw sparks as you move, names arrive letter by letter, a band of light passes from page to page, and a thread under the row shows where you are
-- **Effects: Calm** in *Settings, Screen* puts all of that out
-- If a background is too much for the console, it draws it a little coarser by itself, so that everything stays smooth
+- **It plays on the console itself**, without a browser. Fetch it under *More games*: 440 MB, the largest there
+- **The whole game by controller**: walking, aiming, every skill, every window. View shows all windows, the left stick held in lets the hero go by themselves
+- All nineteen heroes and all the ways down. Left out for a Raspberry Pi 3: the few places drawn all in 3D, saves in the cloud, the first-person view
 
-**On the shelf since 0.5.2**
+**Vesperwrithe**
 
-- **62 games** to fetch under *More games*, the newest of them Frozen Bubble, Violetland, LBreakoutHD and Tux Football. They need no update
+- **Drawn by three of the four cores**, where it was one: a busy room takes about two thirds of the time
+- **Rooms open in about half the time**, above all the first room of a new area
+- That was measured on the machine it is built on, not on a Raspberry Pi 3 yet: tell us how it feels on yours
+- **Doors swing without a hitch**, and foes who are hit for the first time no longer hold the picture up
+- Lamps no longer light the inside of their own pots
+- Not a dot of its look has changed, and your journey goes on where it was
 
-**A new card instead:** download `vesper-0.6.0.img.xz`, do not unzip it, and write it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Choose OS*, *Use custom*; no customisation). Needs 8 GB or more, and works in a Raspberry Pi 3 and every
+**Home**
+
+- **A Ports folder**: the games made by others stand in a folder of their own, so Home stays yours. *Settings, Screen* turns it off
+- The console's log now says how smoothly the games run. *Settings, System, Write a report to the card* takes it along
+
+**Good to know**
+
+- If a sign warned of too little power, the console slows itself down while that lasts. A power supply of 5 V and 2.5 A, made for the Raspberry Pi 3, is then the greatest speed-up there is
+
+**A new card instead:** download `vesper-0.7.0.img.xz`, do not unzip it, and write it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Choose OS*, *Use custom*; no customisation). Needs 8 GB or more, and works in a Raspberry Pi 3 and every
 later 64-bit model.
 
 `vesper-system-arm64.tar.xz` is what the console fetches by itself; you do not need it. The `.sha256` files are checksums.

@@ -100,6 +100,10 @@ Those begin in the place itself, and count the libraries. **A whole session hold
 | before | 468 | 462 | 440 | 560 | 530 | | and on, 60 to 70 more a round | | |
 | now | 481 | 507 | 478 | 551 | 549 | 506 | 567 | 540 | 532 |
 
+**How high it goes is a matter of luck**, by some 60 MB: how many large pictures (a window's, a skill's) come within two seconds of one another, before the first of them is let go (`LARGE`, `rest` in `chip.c`). On 27 December 2026 the play test on GitHub
+held 518 MB one time and 545 the next, over its own limit of 540, and the pack was not put out. Large ones may now lie idle up to 40 MB, not 72: three runs each here, 485 to 517 before and 454 to 482 after, and no place sends its chip more for it. When the
+test says it again, find what grew (`held 0` in the drive says what lies where); do not raise the limit.
+
 The first round fills what the game keeps on purpose (the hero's looks, its windows, the sheets of one castle). For a moment, while a castle is built, it is some 150 more. The open country round a castle is the largest place there is.
 What the console does about the rest: three quarters of its memory again as compressed memory (`zram`), into which goes whatever was not touched for long.
 

@@ -17,8 +17,9 @@ typedef struct { Patch patch; float at[CV_LAYERS][8]; int w[CV_LAYERS], h[CV_LAY
 void cv_show(const float *layers); bool cv_shown(double ms);           // as it is after all that has been ordered so far, it is to be shown; is it ready? (wait so long, below nought: for ever)
 const Shown *cv_newest(void);                                         // the last one that is; it stays as it is until this is asked again
 bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);
-int cv_waits(void); void cv_list(int most); int cv_go(int words);                                                 // the block being written is handed over; which one to write next
+int cv_waits(void); double cv_worked(void); void cv_list(int most); int cv_go(int words);                                                 // the block being written is handed over; which one to write next
 void cv_wait(void);                                                   // until all of them are carried out
+uint32_t *cv_dots(int id, int *w, int *h); void cv_share(int n, void (*f)(int i, void *u), void *u);      // for cv_game, on the drawing's thread: a canvas's dots, to be written on; and n pieces of work, done by all the hands there are
 const uint32_t *cv_look(int id, int *w, int *h);                      // (after cv_wait) a canvas's dots, red first, multiplied by their alpha
 extern void (*cv_game)(int id, int job);      // a game's own drawing: the order 41 (page.js: `job`) calls it on the drawing thread, in its turn, with the canvas and the number that came along
 void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImageData
@@ -57,13 +58,13 @@ const int16_t *mu_dots(int sound, int *have, int *n, int *ch, int *rate);      /
 extern JSGlobalContextRef js; extern char dir_[300], over_[300]; extern bool drive_; extern int faults;      // where its files are; an update to them, looked in first ("": none); played by the tests
 char *file_(const char *rel, char *p, size_t n);                      // one of them, by its name there
 char *lists_plain(const char *script, int *how_many);      // lists.c: the script with its `[a, b] =` patterns taken by place; free() it. NULL: use the one you have
-JSValueRef num(double v), none(void), get(JSObjectRef o, const char *k), eval(const char *code, const char *name), call(JSObjectRef f, int n, const JSValueRef *a);
+JSValueRef num(double v), none(void), get(JSObjectRef o, const char *k), eval(const char *code, const char *name), evals(JSStringRef code, const char *name), call(JSObjectRef f, int n, const JSValueRef *a);
 void set(JSObjectRef o, const char *k, JSValueRef v), set_text(JSObjectRef o, const char *k, const char *t); char *chars(JSValueRef v); JSObjectRef buffer(void *b, size_t n), hook(JSObjectRef on, const char *k);
 void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed array's, if there are so many
 #define FN(name) JSValueRef name(JSContextRef c, JSObjectRef f, JSObjectRef me, size_t n, const JSValueRef a[], JSValueRef *ex)
 #define UN (void)c, (void)f, (void)me, (void)n, (void)a, (void)ex
 #define ARG(i) JSValueToNumber(c, a[i], NULL)
 typedef struct { const char *n; JSObjectCallAsFunctionCallback f; } Hook;
-typedef struct { const char *id, *env, *title, *probe, *query, *script, *end; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; int lines; } Game;      // lines: on a machine of 1 GB its pictures have no more of them, and the graphics chip makes them as large as the television
-extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped; chip: it has canvases for the graphics chip
+typedef struct { const char *id, *env, *title, *probe, *query, *script, *end, *where; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; int lines; } Game;      // lines: on a machine of 1 GB its pictures have no more of them, and the graphics chip makes them as large as the television
+extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped; where: how it is asked which place it is in (for the log); chip: it has canvases for the graphics chip
 #endif
