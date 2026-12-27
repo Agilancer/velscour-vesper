@@ -3,7 +3,7 @@ import json, math
 LIBS = {'libjavascriptcoregtk-4.1.so.0', 'libwayland-egl.so.1', 'libwayland-client.so.0', 'libEGL.so.1', 'libGLESv2.so.2', 'libasound.so.2'}      # what the page player runs on, as for the card's own games (games/page)
 ENV = {'VS_CHIP': '1', 'VS_LINES': '720'}; SIZE = '1280x720'; CHIP = True; KEEPS = ['.local/share/velscour/save.json']      # as a Pi 3 has it: 720 lines, drawn by the graphics chip (here: Mesa's software in its place)
 LONG = 200      # GitHub's ARM machine draws every picture by its processor: 70 to 100 s
-MOST = 540      # (475 to 500 by turns: how it falls depends on how busy the machine is) it is by far the largest game here (6 MB of scripts, and every hero, floor and foe a painted sheet): 450 MB after a town and a cellar, up to 590 in the open country round a castle, and from there level (tests/velscour_soak.py). What it has not touched for long, a console keeps compressed (zram)
+MOST = 540      # (450 to 480 here by turns, some 30 more on GitHub: how it falls depends on how busy the machine is) it is by far the largest game here (6 MB of scripts, and every hero, floor and foe a painted sheet): 450 MB after a town and a cellar, up to 590 in the open country round a castle, and from there level (tests/velscour_soak.py). What it has not touched for long, a console keeps compressed (zram)
 LUCK = "(()=>{let a=11;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};return 1})()"
 def play(g, ok):
     def ask(js): g.say("eval '*'+JSON.stringify((" + js + ')??null)'); return json.loads(json.loads(g.hear('"*'))[1:])

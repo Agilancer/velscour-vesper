@@ -44,7 +44,7 @@ static int open_page(void) {      // a page with nothing on it: a new one, or th
 static Own *own_page(int w, int h, int *x, int *y) { for (int i = L->nown ? L->nown - 1 : 0; i < OWN; i++) { Own *o = &L->own[i]; if (i == L->nown) { if (!o->px && !(o->px = malloc(SIDE * SIDE * 4))) return NULL; o->x = 4; o->y = 0; o->tall = 4; white(o->px, SIDE); L->nown++; } if (shelf(&o->x, &o->y, &o->tall, w, h, x, y)) return o; } return NULL; }
 // Which of the large ones a picture may have. A canvas that is drawn anew sixty times a second would fill them all (160 of 8 MB: 1.3 GB): so one of its size that nobody has asked for in the last three pictures goes first; past
 // LARGE bytes the one that has rested for longest, unless all are in use; then a new one
-#define LARGE (72u << 20)
+#define LARGE (40u << 20)
 static int alone(int W, int H) {
   int k = -1, rest = -1; size_t sum = (size_t)W * (size_t)H * 4; for (int i = 0; i < SOLOS; i++) if (solo[i].there) { int t = T_SOLO + i; sum += (size_t)tsw[t] * (size_t)tsh[t] * 4; if (solo[i].used + 2 >= now_) continue; if (tsw[t] == W && tsh[t] == H && (k < 0 || solo[i].used < solo[k].used)) k = i; if (rest < 0 || solo[i].used < solo[rest].used) rest = i; }
   if (k < 0 && sum > LARGE) k = rest; for (int i = 0; k < 0 && i < SOLOS; i++) if (!solo[i].there) k = i; if (k < 0) k = rest; if (k < 0) return -1; if (solo[k].there) sweep(T_SOLO + k); solo[k].there = true; solo[k].used = now_; tsw[T_SOLO + k] = W; tsh[T_SOLO + k] = H; return k;
