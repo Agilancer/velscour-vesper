@@ -20,6 +20,7 @@ bool cv_open(void); void cv_close(void); uint32_t *cv_block(int i);
 int cv_waits(void); void cv_list(int most); int cv_go(int words);                                                 // the block being written is handed over; which one to write next
 void cv_wait(void);                                                   // until all of them are carried out
 const uint32_t *cv_look(int id, int *w, int *h);                      // (after cv_wait) a canvas's dots, red first, multiplied by their alpha
+extern void (*cv_game)(int id, int job);      // a game's own drawing: the order 41 (page.js: `job`) calls it on the drawing thread, in its turn, with the canvas and the number that came along
 void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImageData
 bool cv_make(int id, int w, int h, const uint8_t *rgba);              // a picture that came as a file
 void cv_gift(int id, int w, int h, uint32_t *px, const char *path);   // from any thread: dots, ready made, that become canvas `id` when the script's order says so; they are canvas.c's from now on. Without any: a file, unpacked when it is first drawn, and let go when it has not been for a while

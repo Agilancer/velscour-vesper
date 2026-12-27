@@ -242,7 +242,7 @@ static void put(Cv *c, const uint32_t *p, int w, int h, int x, int y) {      // 
 
 // ---- carrying out ----
 // what each kind of order costs, and on which canvas (the drive command `toll`: once to begin, once more to be told)
-static void run(const uint32_t *u, int n);
+void (*cv_game)(int id, int job); static void run(const uint32_t *u, int n);
 static bool tolls; static struct { int id, w, h; long n[O_LAST], ns[O_LAST]; } toll_[256]; static int ntoll; static long toll_at; static int toll_c = -1, toll_op;
 static long ns_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000000000l + t.tv_nsec; }
 static void toll(int op, const Cv *c) { long t = ns_(); if (toll_c >= 0) toll_[toll_c].ns[toll_op] += t - toll_at; int id = c ? c->id : 0, i = 0; while (i < ntoll && toll_[i].id != id) i++; if (i == ntoll) { if (ntoll == 256) i = 255; else { ntoll++; memset(&toll_[i], 0, sizeof toll_[i]); toll_[i].id = id; } } if (c) { toll_[i].w = c->w; toll_[i].h = c->h; } toll_[i].n[op]++; toll_c = i; toll_op = op; toll_at = t; }
@@ -253,7 +253,7 @@ void cv_toll(int pictures) {
 static void run(const uint32_t *u, int n) {
 #define f(i) (((const float *)(const void *)p)[i])
   Cv *c = on_; for (const uint32_t *p = u, *end = u + n; p < end;) { int op = (int)*(const float *)(const void *)p++; if (tolls && op > 0 && op < O_LAST) toll(op, c); if (op == O_ON) { c = on_ = cv((int)f(0)); p++; continue; } if (op == O_SIZE) { size((int)f(0), (int)f(1), (int)f(2)); c = on_ = cv((int)f(0)); p += 3; continue; } if (op == O_GIFT) { unwrap((int)f(0)); c = on_; p++; continue; }      // (what was being drawn on stays so)
-    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1, 4, 6, 8, 9, 8, 8, 11, 11, 4, 1, 13, 14}; if (op < 1 || op >= O_LAST) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); else if (op == O_GRAD) next += (size_t)f(8) * 2; else if (op == O_STROKE) next += (size_t)f(7); else if (op == O_TEXT) next += (size_t)f(10); if (!c) { p = next; continue; } static const bool alters[O_LAST] = {[O_FILLRECT] = 1, [O_CLEAR] = 1, [O_FILL] = 1, [O_DRAW] = 1, [O_PUT] = 1, [O_SOLID] = 1, [O_STROKE] = 1, [O_TEXT] = 1, [O_SHADE] = 1, [O_FX] = 1, [O_RECOLOR] = 1}; if (op == O_CHIP) { if (f(0) != 0) chip_take(c); p = next; continue; } if (c->chip) { if (chip_do(c, op, p, next)) { p = next; continue; } } else if (alters[op] && chip_on) { c->made = ++cv_made; c->moved = chip_now(); c->nozip = false; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
+    static const uint8_t len[] = {0, 1, 3, 4, 4, 1, 1, 1, 0, 0, 2, 2, 1, 6, 0, 2, 2, 0, 4, 7, 1, 1, 6, 9, 4, 1, 1, 1, 1, 4, 6, 8, 9, 8, 8, 11, 11, 4, 1, 13, 14, 1}; if (op < 1 || op >= O_LAST) { vlog("an order that is none (%d)", op); return; } const uint32_t *next = p + len[op]; if (op == O_PUT) next += (size_t)f(0) * (size_t)f(1); else if (op == O_GRAD) next += (size_t)f(8) * 2; else if (op == O_STROKE) next += (size_t)f(7); else if (op == O_TEXT) next += (size_t)f(10); if (!c) { p = next; continue; } static const bool alters[O_LAST] = {[O_FILLRECT] = 1, [O_CLEAR] = 1, [O_FILL] = 1, [O_DRAW] = 1, [O_PUT] = 1, [O_SOLID] = 1, [O_STROKE] = 1, [O_TEXT] = 1, [O_SHADE] = 1, [O_FX] = 1, [O_RECOLOR] = 1, [O_GAME] = 1}; if (op == O_CHIP) { if (f(0) != 0) chip_take(c); p = next; continue; } if (c->chip) { if (chip_do(c, op, p, next)) { p = next; continue; } } else if (alters[op] && chip_on) { c->made = ++cv_made; c->moved = chip_now(); c->nozip = false; } St *s = &c->s; float *m = s->m; float X, Y, X1, Y1;
     switch (op) {
       case O_FILLRECT: case O_RECT: { float x = f(0), y = f(1), w = f(2), h = f(3); if (!isfinite(x + y + w + h)) break; at(m, x, y, &X, &Y); at(m, x + w, y + h, &X1, &Y1); bool sq = square(m); if (op == O_FILLRECT && sq) { if (w != 0 && h != 0 && real(c)) rect(c, X, Y, X1, Y1); break; }
         int keep = npath, kr = nrects; bool ko = only_rects; if (op == O_FILLRECT) npath = 0; if (op == O_RECT && sq && only_rects && nrects < 64) { rects[nrects].x0 = X; rects[nrects].y0 = Y; rects[nrects].x1 = X1; rects[nrects++].y1 = Y1; } else only_rects = false;
@@ -277,7 +277,7 @@ static void run(const uint32_t *u, int n) {
       case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); { Cv *q = cv(s->pat); if (q) real(q); } break;
       case O_TEXT: if (real(c)) letters(c, &f(0), p[9], f(8) != 0, p + 11, (int)f(10)); break;
       case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: if (real(c)) { if (patch.id != c->id) { patch.id = c->id; patch.n += 100; } int *r = patch.r[patch.n++ % CV_SPOTS]; r[0] = lo(f(0), 0); r[1] = lo(f(1), 0); r[2] = hi(f(0) + f(2), c->w); r[3] = hi(f(1) + f(3), c->h); } break;
-      case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (real(c)) sh_recolor(c, &f(0)); break;
+      case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (real(c)) sh_recolor(c, &f(0)); break; case O_GAME: if (cv_game) cv_game(c->id, (int)f(0)); break;
       case O_PUT: if (real(c)) put(c, p + 4, (int)f(0), (int)f(1), (int)f(2), (int)f(3)); break; }
     p = next; }
 #undef f

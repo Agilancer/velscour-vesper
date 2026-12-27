@@ -4,6 +4,7 @@ screen=auto
 sound_out=auto
 ui_sounds=on
 own_first=on
+ports_folder=on
 effects=full
 low_memory=auto
 rest=5

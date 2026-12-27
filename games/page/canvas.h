@@ -3,7 +3,7 @@
 #define CANVAS_H
 #include "page.h"
 enum { O_ON = 1, O_SIZE, O_FILLRECT, O_CLEAR, O_COLOR, O_ALPHA, O_COMP, O_SAVE, O_RESTORE, O_MOVE, O_SCALE, O_TURN, O_SET, O_BEGIN, O_TO, O_LINE, O_CLOSE, O_RECT, O_ELLIPSE, O_FILL, O_CLIP, O_FRAME, O_DRAW, O_PUT, O_PATTERN, O_SMOOTH, O_GIFT, O_SOLID,
-  O_QUAD, O_CUBIC, O_ROUND, O_GRAD, O_STROKE, O_TILE, O_TEXT, O_SHADE, O_DIRTY, O_CHIP, O_FX, O_RECOLOR, O_LAST };      // (from O_QUAD on: only the fuller page of games/velscour asks for them)
+  O_QUAD, O_CUBIC, O_ROUND, O_GRAD, O_STROKE, O_TILE, O_TEXT, O_SHADE, O_DIRTY, O_CHIP, O_FX, O_RECOLOR, O_GAME, O_LAST };      // (from O_QUAD on: only the fuller page of games/velscour asks for them)
 enum { OVER, ADD, IN, ATOP, DEST_IN, MUL, DEST_OUT, DEST_OVER, COPY, SATURATE, SCREEN, TINT };       // (the order of COMP in page.js; TINT is 'color')
 typedef struct { int uses; uint8_t a[]; } Mask;
 typedef struct { int uses, n; float x[96], y[96]; } Poly;      // a clip of the chip's canvases: a convex shape, its corners in order

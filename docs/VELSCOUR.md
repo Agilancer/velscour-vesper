@@ -104,10 +104,10 @@ The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what 
 - A box laid freely takes a share of its host's width (`max-width: 96%`), not of the room that is left beside it.
 - What a page asks of the script's engine: `JSC_forceRAMSize` tells it how large the machine is; it lets rubbish lie by that.
 
-## State: PAUSED
+## State: in work
 
-**The owner, 26 December 2026: "Put the development of Velscour on pause, and work on the other stuff. I'll tell you when to return to it."** Do not go on with it before they say so. Nothing of it is on the console or on
-the shelf. All that is below was seen on the machine this was written on; nothing on a real Pi 3.
+**The owner paused it on 26 December 2026 and said on the 27th: "Keep working on Velscour port", "And then work on Vesperwrithe performance."** Nothing of it is on the console or on
+the shelf yet. All that is below was seen on the machine this was written on; nothing on a real Pi 3.
 
 **What works** (all by a controller, in the packed game, with the pictures looked at): the title with its fire and song, the warning page, choosing a class, writing a name with the on-screen keys, the town, walking, talking,
 shops (buying, selling), the storage chest, bag, character, skill tree, talents, skill book and its choice of buttons, every page of the settings, the pause menu, Save & Quit, the way into the dungeon, fighting, potions, catching
