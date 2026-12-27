@@ -2,7 +2,7 @@
 // gcc -O2 tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -lm -lpthread
 #include "../games/page/canvas.c"
 #include <stdio.h>
-uint32_t *ld_file(const char *path, int *w, int *h) { (void)path; (void)w; (void)h; return NULL; }      // (load.c's: no picture here comes out of a file)
+uint32_t *ld_file(const char *path, int *w, int *h, bool low) { (void)path; (void)w; (void)h; (void)low; return NULL; } bool ld_coarse(const char *path) { (void)path; return false; } void ld_half(uint32_t *o, const uint32_t *s, int w, int h) { (void)o; (void)s; (void)w; (void)h; }      // (load.c's: no picture here comes out of a file)
 bool chip_on; bool chip_take(Cv *c) { (void)c; return false; } bool chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next) { (void)c; (void)op; (void)p; (void)next; return false; } void chip_gone(int id) { (void)id; } void chip_size(Cv *c) { (void)c; } unsigned chip_now(void) { return 0; } int chip_end(int id, int *w, int *h) { (void)id; (void)w; (void)h; return 0; } void chip_done(void) {} void chip_held(void) {} void chip_say(double n) { (void)n; }      // (chip.c's: there is none)
 static uint32_t rnd(void) { static uint32_t a = 9; a ^= a << 13; a ^= a >> 17; a ^= a << 5; return a; }
 static uint32_t dot(void) { uint32_t r = rnd(), k = r & 7, a = k < 3 ? 255 : k < 5 ? 0 : rnd() & 255; return a << 24 | m255(rnd() & 255, a) << 16 | m255(rnd() & 255, a) << 8 | m255(rnd() & 255, a); }
