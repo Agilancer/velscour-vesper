@@ -70,12 +70,17 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
   Whoever adds an order that reads `px` uses `real()`, unless it knows about `low`.
 - **Large sheets are read at half their size from the start**: `pack.py` writes their names into `coarse` (more than two million dots, three where they are creatures; the town's houses are not among them), and `ld_coarse` minds it where the console draws 720 lines. libwebp makes them smaller while it unpacks,
   so the whole never lies there. Seen beside the whole ones at 720 lines nobody can tell them apart; at 1080 (a Pi 4 with 2 GB or more) they are read whole.
-- `press()`: a level being made asks for a hundred sheets between two pictures. More than 28 MB unpacked, and those used longest ago are packed at once.
+- `press()`: a level being made asks for a hundred sheets between two pictures. More than 28 MB unpacked, and those used longest ago are packed at once. **What cannot be packed is not counted against the rest**: floors have no clear dots, a forest has 26 MB of them,
+  and with them counted the 28 were always passed: what a fight draws was packed and unpacked again for every picture (970 MB in one keep; 54 now).
+- `files()`: more than 24 MB of *files* in their packed form, and those used longest ago go altogether; they can be read again. Never one that was drawn within the last two hundred pictures: a castle that is being made needs more than 24 MB of them at once, and read each a dozen times.
 - The chip's pages (`open_page` in `chip.c`): past five, the one with the least on it that is still drawn is cleared, and that little comes back onto a page with room. Before, twenty pages of 4 MB held 18 MB of what was drawn.
 - **What was large and is not asked for any more goes** (`rest()` in `chip.c`, once a picture): a texture of its own after two seconds, the last page after ten. The title's forty flames held 76 MB for as long as one played: every measurement that
   began past the title had missed them. (A lower ceiling for the pages was tried, nine: small pieces went up again and again, 214 MB of packing in one fight. Do not.)
+- **A box filled with tiles** (`tiles()` in `chip.c`) is so many pictures of the tile, cut to the box. The abyss under the sheer drops (ten places) is four layers of tiles over the whole screen, and they drift: before, the processor painted each of them anew for every picture (15 MB sent up a picture, 100 KB now), and because
+  each had held still a moment before, the chip kept them all: 64 pages, 256 MB. It looked right and passed every test but the one for memory, by luck, in one run of three. **So look at what is sent up in every place**, not in a few: `toll` says it ("sent up").
 - `held` says all of this, and how much has been read, packed and unpacked since it was last asked; `mallopt` in `page.c` sees to it that what is let go goes back to the system.
-- In the game's own scripts (`pack.py`): the baked floor of a place that was left goes when the next is drawn (19 MB for each, and as much on the chip); no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
+- **`__sweep()`** (`H.sweep`, `page.c`): the game says that now is a good moment to clear up. `pack.py` has it say so behind the loading screen, before a level is built and when it is ready: the engine collects what nobody refers to (it takes no notice by itself of the pictures that hang on its small objects: 24 MB lay there), and the chip lets go of every texture that rested for half a second.
+- In the game's own scripts (`pack.py`): what was cut out of a castle's sheets (`cutCache`, `flipCache`, `scaledCache`, `tentCache`) goes with the sheets when the castle is left: it held on to one recoloured set, 11 MB packed, for each colour a castle comes in; the baked floor of a place that was left goes when the next is drawn (19 MB for each, and as much on the chip); no unpacked copies of sheets (`decoded`), the recolouring done in C (`__recolor`), one other place's tiles kept and not two, the town's let go of in a dungeon, a sheet of helmets a class, the armour's sheets asked for one drawing at a time.
 
 | at 720 lines, the most it ever took, here | before | now |
 |---|---|---|
@@ -84,8 +89,16 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 | the dark forest | 596 | 419 to 451 |
 | the castle's keep | 668 | 427 to 440 |
 
-Those begin in the place itself. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 450 (`shelf/velscour/play.py`); and one place after another, for as long as one likes,
-must come out level: `python3 tests/velscour_soak.py` lets a hero go by himself through six places. The open country round a castle is the largest.
+Those begin in the place itself, and count the libraries. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 485 to 500 (`shelf/velscour/play.py`, whose limit is 500 for this one game).
+
+**One place after another**, for as long as one likes, must come out level: `python3 tests/velscour_soak.py` lets a hero go by himself three times through a castle, the dark forest and a castle's keep. What the program holds of its own after each, in MB (libraries not counted; 100 more of those here, most of them the picture driver of a machine without a chip):
+
+| | castle | forest | keep | castle | forest | keep | castle | forest | keep |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 468 | 462 | 440 | 560 | 530 | | and on, 60 to 70 more a round | | |
+| now | 481 | 507 | 478 | 551 | 549 | 506 | 567 | 540 | 532 |
+
+The first round fills what the game keeps on purpose (the hero's looks, its windows, the sheets of one castle). For a moment, while a castle is built, it is some 150 more. The open country round a castle is the largest place there is.
 What the console does about the rest: three quarters of its memory again as compressed memory (`zram`), into which goes whatever was not touched for long.
 
 **A hundred of those are not the game's**: with `VS_CHIP=1` this machine draws with Mesa's software in the chip's place. A page that does next to nothing takes 79 MB without it and 194 with it. On a Pi 3 that is 310 to 340 MB. (Seen here only: not yet on a real one.)
@@ -163,7 +176,7 @@ the gilded critters, dying and coming back; every skill of all nineteen heroes.
 tools/shelf.sh build velscour                      # once: build/shelf/velscour, 440 MB. After a change to the scripts only: ESBUILD=$PWD/build/esbuild python3 games/velscour/pack.py <checkout> build/shelf/velscour scripts
 python3 tests/shelf_games.py velscour              # 40 s: from the warning to Save & Quit by a pad; no fault, its memory, its ending, what it keeps
 python3 tests/velscour_heroes.py [hero ...]        # every skill of every hero at a foe; 75 s a hero, three at once. SEEN=<folder> keeps a picture of each
-python3 tests/velscour_soak.py                     # 3 minutes: six places one after another; what is held must come out level
+python3 tests/velscour_soak.py                     # 5 minutes: nine places one after another; what is held must come out level
 node tests/velscour_sound.mjs build/shelf/velscour # the sound beside the browser's
 ```
 

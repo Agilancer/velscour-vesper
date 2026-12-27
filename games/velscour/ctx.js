@@ -176,5 +176,5 @@ class Off {
 }
 // the game's own `recolor`, done over there: its table of colours is worked out in C
 const recolour = (c, src, sx, sy, sw, sh, q) => { const x = c.getContext('2d'); x.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh); to(c._i); const t = q.tint || [0, 0, 0, 0], k = q.colorize || [0, 0], l = q.livery || [0, 0, 0]; F[p] = 40; const v = [q.hue || 0, q.sat ?? 1, q.light || 0, q.contrast ?? 1, t[0], t[1], t[2], t[3], (q.tint ? 1 : 0) + (q.colorize ? 2 : 0) + (q.livery ? 4 : 0), k[0], k[1], l[0], l[1], l[2] ? 1 : 0]; for (let i = 0; i < 14; i++) F[p + 1 + i] = v[i]; p += 15; return c; };
-G.__recolor = recolour;
+G.__recolor = recolour; G.__sweep = () => H.sweep();
 Canvas.prototype.getContext = Off.prototype.getContext;

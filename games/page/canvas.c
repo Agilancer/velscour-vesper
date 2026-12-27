@@ -87,18 +87,29 @@ static bool higher(Cv *c) {
   take(c, o, 0); return true;
 }
 void cv_sharp(Cv *c) { if (c->px) let_go(c); unzip_(c); c->low = 0; }      // a file whose dots are wanted as they are, after all: it is read again
+static void files(void);
 static void tidy(void) {      // now and then. A file that has not been drawn for long can be read again; where the chip draws (it needs the dots but once), the largest that has not been needed for a second or two is packed as well
   Cv *best[4] = {0}, *z = NULL; for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) { unsigned idle = age - c->seen; if (chip_on && !z && c->zip && c->least > c->low + 1) z = c; if (c->path && idle > (!chip_on ? 600 : c->least ? 900 : (size_t)c->w * (size_t)c->h > 1u << 20 ? 120 : 300)) { if (c->px) let_go(c); if (c->zip && (idle > (cv_small() ? 1200 : 3600) || !c->least)) unzip_(c); continue; }
     if (chip_on && c->px && !c->chip && !c->nozip && (!c->path || c->least) && idle > 60 && (size_t)c->w * (size_t)c->h > 4096) { Cv *in = c; for (int k = 0; k < 4 && in; k++) if (!best[k] || (size_t)in->w * (size_t)in->h > (size_t)best[k]->w * (size_t)best[k]->h) { Cv *out_ = best[k]; best[k] = in; in = out_; } } }
   if (z) { unsigned was = z->seen; if (any_(z)) { lower(z, z->least - 1); if (pack(z)) let_go(z); } z->seen = was; }      // (packed before the chip had said how small it draws it)
   size_t n = 0; for (int k = 0; k < 4 && best[k] && n < 1u << 20; k++) { n += dots(best[k]); if (best[k]->least > best[k]->low + 1) lower(best[k], best[k]->least - 1); if (pack(best[k])) let_go(best[k]); }
+  if (cv_small() && zipped > 24u << 20) files();
 }
 // A level being made asks for a hundred large pictures between two pictures of the game's: more than so many bytes of them, and those that were used longest ago are packed at once
 bool cv_small(void) { static int is = -1; if (is < 0) { long mb = sysconf(_SC_PHYS_PAGES) / 256 * (sysconf(_SC_PAGESIZE) / 1024) / 4; is = mb <= 1500 || getenv("VS_LINES"); } return is; }      // a machine with 1 GB for everything
 static size_t press_at(void) { return (size_t)(cv_small() ? 28 : 256) << 20; }
+// What comes out of a file can be read again: past 24 MB of such in their packed form, what was used longest ago goes (the sheets of a castle that was left, 39 MB; a game's own caches never ask for them again, and hold on to them).
+// Never what was drawn within the last two hundred pictures: a castle that is being made needs more than 24 MB of them at once, and would read each a dozen times
+static void files(void) {
+  static Cv *l[1024]; int n = 0; size_t sum = 0; for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->path && c->zip && !c->px) { sum += c->nzip * 4; if (age - c->seen < 200 || n == 1024) continue; int j = n++; while (j && l[j - 1]->last > c->last) { l[j] = l[j - 1]; j--; } l[j] = c; }
+  for (int i = 0; i < n && sum > 24u << 20; i++) { sum -= l[i]->nzip * 4; unzip_(l[i]); }
+}
 static void press(const Cv *keep_) {
-  static unsigned was; if (was == uses_) return; was = uses_; static Cv *l[4096]; int n = 0; for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->px && !c->chip && c != keep_ && c->id != patch.id && dots(c) > 16384 && (!c->nozip || c->path) && n < 4096) { int j = n++; while (j && l[j - 1]->last > c->last) { l[j] = l[j - 1]; j--; } l[j] = c; }
-  for (int i = 0; i < n && held_ - zipped > press_at() * 3 / 4; i++) if (l[i]->nozip || pack(l[i]) || l[i]->path) let_go(l[i]);
+  static unsigned was; static size_t left; size_t now = held_ - zipped, stuck = 0; if (now < left) left = now; if (was == uses_ || (left > press_at() * 3 / 4 && now < left + (8u << 20))) return;      // (where all that is left is in use, it is not looked through again for every order: only once 8 MB more have come)
+  was = uses_; static Cv *l[4096]; int n = 0; for (int i = 0; i < 4096; i++) for (Cv *c = tab[i]; c; c = c->next) if (c->px && !c->chip && c != keep_ && c->id != patch.id && dots(c) > 16384) { if (c->nozip && !c->path) { stuck += dots(c) * 4; continue; } if (n == 4096) continue; int j = n++; while (j && l[j - 1]->last > c->last) { l[j] = l[j - 1]; j--; } l[j] = c; }
+  size_t to = press_at() * 3 / 4; if (to < stuck + press_at() / 2) to = stuck + press_at() / 2;      // (floors have no clear dots, so they cannot be packed. 35 MB of them, and what a fight draws was packed and unpacked again for every picture)
+  for (int i = 0; i < n && held_ - zipped > to; i++) if (l[i]->nozip || pack(l[i]) || l[i]->path) let_go(l[i]);
+  left = held_ - zipped; if (cv_small() && zipped > 24u << 20) files();
 }
 static Cv *size(int id, int w, int h) { if (id == patch.id) patch.n += 100;
   Cv *c = cv(id); if (!c) { c = calloc(1, sizeof *c); if (!c) abort(); c->id = id; c->next = tab[id & 4095]; tab[id & 4095] = c; } if (w < 0) w = 0; if (h < 0) h = 0; if (w > 16384) w = 16384; if (h > 16384) h = 16384; c->made = 0;
@@ -130,7 +141,7 @@ static void span(Cv *c, int y, int x0, int x1, uint32_t col, const Cv *pat) {
 static bool fancy(const St *s) { return s->grad || s->tiled; }      // its colour is not the same all over
 static uint32_t *inks; static int cinks; static const uint32_t *dye(Cv *c, int y, int x0, int x1) {      // the colours of dots x0 to x1 of row y, from x0 on; the picture's alpha is in them
   const St *s = &c->s; if (x1 - x0 > cinks) { cinks = x1 - x0 + 256; free(inks); inks = malloc((size_t)cinks * 4); if (!inks) abort(); } int n = x1 - x0; if (s->grad) sh_ink(s->grad, s->m, y, x0, x1, inks);
-  else { const Cv *p = cv(s->pat); const float *m = s->m, *e = s->pm, q[6] = {m[0] * e[0] + m[2] * e[1], m[1] * e[0] + m[3] * e[1], m[0] * e[2] + m[2] * e[3], m[1] * e[2] + m[3] * e[3], m[0] * e[4] + m[2] * e[5] + m[4], m[1] * e[4] + m[3] * e[5] + m[5]}; float k = q[0] * q[3] - q[1] * q[2]; if (!p || !p->px || !p->w || !p->h || fabsf(k) < 1e-9f) memset(inks, 0, (size_t)n * 4); else { float u = (q[3] * ((float)x0 + .5f - q[4]) - q[2] * ((float)y + .5f - q[5])) / k, v = (q[0] * ((float)y + .5f - q[5]) - q[1] * ((float)x0 + .5f - q[4])) / k, du = q[3] / k, dv = -q[1] / k; bool soft = s->smooth && (fabsf(du - 1) > 1e-3f || fabsf(dv) > 1e-3f);
+  else { Cv *p = cv(s->pat); if (p && (!p->px || p->low)) real(p); const float *m = s->m, *e = s->pm, q[6] = {m[0] * e[0] + m[2] * e[1], m[1] * e[0] + m[3] * e[1], m[0] * e[2] + m[2] * e[3], m[1] * e[2] + m[3] * e[3], m[0] * e[4] + m[2] * e[5] + m[4], m[1] * e[4] + m[3] * e[5] + m[5]}; float k = q[0] * q[3] - q[1] * q[2]; if (!p || !p->px || !p->w || !p->h || fabsf(k) < 1e-9f) memset(inks, 0, (size_t)n * 4); else { float u = (q[3] * ((float)x0 + .5f - q[4]) - q[2] * ((float)y + .5f - q[5])) / k, v = (q[0] * ((float)y + .5f - q[5]) - q[1] * ((float)x0 + .5f - q[4])) / k, du = q[3] / k, dv = -q[1] / k; bool soft = s->smooth && (fabsf(du - 1) > 1e-3f || fabsf(dv) > 1e-3f);
       if (soft) { u -= .5f; v -= .5f; } for (int i = 0; i < n; i++, u += du, v += dv) { float fu = floorf(u), fv = floorf(v); int a = (int)fu % p->w, b = (int)fv % p->h; if (a < 0) a += p->w; if (b < 0) b += p->h; const uint32_t *r = p->px + (size_t)b * (size_t)p->w; if (!soft) { inks[i] = r[a]; continue; }
         int a1 = a + 1 < p->w ? a + 1 : 0; const uint32_t *r1 = p->px + (size_t)(b + 1 < p->h ? b + 1 : 0) * (size_t)p->w; uint32_t kx = (uint32_t)((u - fu) * 255), ky = (uint32_t)((v - fv) * 255); inks[i] = addp(mulp(addp(mulp(r[a], 255 - kx), mulp(r[a1], kx)), 255 - ky), mulp(addp(mulp(r1[a], 255 - kx), mulp(r1[a1], kx)), ky)); } } }
   uint32_t a = (uint32_t)(s->alpha * 255 + .5f); if (a < 255) for (int i = 0; i < n; i++) inks[i] = mulp(inks[i], a); return inks;
@@ -312,7 +323,7 @@ static void run(const uint32_t *u, int n) {
       case O_QUAD: only_rects = false; sh_quad(m, f(0), f(1), f(2), f(3)); break; case O_CUBIC: only_rects = false; sh_cubic(m, f(0), f(1), f(2), f(3), f(4), f(5)); break; case O_ROUND: only_rects = false; sh_round(m, f(0), f(1), f(2), f(3), &f(4)); break;
       case O_GRAD: { bool line = (int)f(0) & 1; Grad **g = line ? &s->line : &s->grad; let(*g); *g = f(8) > 0 ? sh_grad((int)f(1), &f(2), (int)f(8), p + 9, (int)f(0) & 2) : NULL; if (!line) { s->tiled = false; s->pat = 0; } break; }      // which (1: for lines, 2: multiplied by alpha), kind, six numbers, how many colours, [where, colour] each
       case O_STROKE: if (real(c)) stroke(c, &f(0), p[5], &f(8), (int)f(7)); break;      // width cap join miter offset colour - how many dashes, dashes
-      case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); { Cv *q = cv(s->pat); if (q) real(q); } break;
+      case O_TILE: s->pat = (int)f(0); s->tiled = true; if (s->grad) { let(s->grad); s->grad = NULL; } if (f(1) != 0) for (int i = 0; i < 6; i++) s->pm[i] = f(i + 2); break;      // (its dots are asked for when it is painted with: the chip has no need of them)
       case O_TEXT: if (real(c)) letters(c, &f(0), p[9], f(8) != 0, p + 11, (int)f(10)); break;
       case O_SHADE: if (real(c)) sh_shade(c, &f(0), p[10]); break; case O_DIRTY: if (real(c)) { if (patch.id != c->id) { patch.id = c->id; patch.n += 100; } int *r = patch.r[patch.n++ % CV_SPOTS]; r[0] = lo(f(0), 0); r[1] = lo(f(1), 0); r[2] = hi(f(0) + f(2), c->w); r[3] = hi(f(1) + f(3), c->h); } break;
       case O_FX: if (real(c)) sh_fx(c, &f(0), f(12)); break; case O_RECOLOR: if (any_(c)) sh_recolor(c, &f(0)); break; case O_GAME: if (cv_game) cv_game(c->id, (int)f(0)); break;
