@@ -91,7 +91,7 @@ and the main thread plays the list with OpenGL (`chip_play`) when it shows the n
 | the dark forest | 596 | 419 to 451 |
 | the castle's keep | 668 | 427 to 440 |
 
-Those begin in the place itself, and count the libraries. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, now 475 to 500, by how busy the machine is (`shelf/velscour/play.py`, whose limit is 540 for this one game; the soak below is the stricter test).
+Those begin in the place itself, and count the libraries. **A whole session holds more**: the title, a hero chosen, the town, the portal, a cellar, a fight, the menu came to 575 MB, then 475 to 500, now 431 to 445 (`shelf/velscour/play.py`; and with a castle after it, see below).
 
 **One place after another**, for as long as one likes, must come out level: `python3 tests/velscour_soak.py` lets a hero go by himself three times through a castle, the dark forest and a castle's keep. What the program holds of its own after each, in MB (libraries not counted; 100 more of those here, most of them the picture driver of a machine without a chip):
 
@@ -100,9 +100,16 @@ Those begin in the place itself, and count the libraries. **A whole session hold
 | before | 468 | 462 | 440 | 560 | 530 | | and on, 60 to 70 more a round | | |
 | now | 481 | 507 | 478 | 551 | 549 | 506 | 567 | 540 | 532 |
 
-**How high it goes is a matter of luck**, by some 60 MB: how many large pictures (a window's, a skill's) come within two seconds of one another, before the first of them is let go (`LARGE`, `rest` in `chip.c`). On 27 December 2026 the play test on GitHub
-held 518 MB one time and 545 the next, over its own limit of 540, and the pack was not put out. Large ones may now lie idle up to 40 MB, not 72: three runs each here, 485 to 517 before and 454 to 482 after, and no place sends its chip more for it. When the
-test says it again, find what grew (`held 0` in the drive says what lies where); do not raise the limit.
+**What its scripts' compilers take** (27 December 2026). The play test held 446 MB one time and 590 the next, and the pack was not put out. It looked like luck, or like pictures; it was neither:
+
+- The script engine compiles what runs often twice more, ever better, on threads of its own. `generateCastle` is one function of seven hundred lines, called once for a castle: its loops made the engine compile all of it, and for that moment it took 100 to 160 MB. The script's own heap
+  stayed at 45 MB, the painter, the chip and the picture loader did not stir. Now what is longer than 8000 steps is left to the first compiler, and the later two have one thread each (`JSC_...` in `main`, `page.c`; only on a machine with 1 GB). A castle: 538 MB before, 430 to 448 now, and there in 2.5 s and
+  not 3.3; the script's time for a picture is the same.
+- Large pictures that lie idle on the chip hold 40 MB at most, not 72 (`LARGE` in `chip.c`): some 35 MB more when windows and skills follow one another. No place sends its chip more for it.
+- **The test went wherever the portal led**, a cellar one time and a castle the next. It is on fixed ground now: town, catacombs (431 to 445 MB, limit 540), and then the largest castle of the ten, Goldspire, which it never saw on purpose before (557 to 579, limit 600). The three figures stand in its last line.
+
+*How it was found*: a thread in the player that writes down, each time the program is larger than ever, what the painter, the chip, the loader and `malloc` hold; then the engine's own count (`held` in the drive) between the lines of `generateCastle`. What grew was in none of them. Packing idle pictures once more, by deflate, was
+tried and thrown out: they are paintings, 6 MB became 2.5.
 
 The first round fills what the game keeps on purpose (the hero's looks, its windows, the sheets of one castle). For a moment, while a castle is built, it is some 150 more. The open country round a castle is the largest place there is.
 What the console does about the rest: three quarters of its memory again as compressed memory (`zram`), into which goes whatever was not touched for long.

@@ -51,6 +51,8 @@ The first report of a start that worked: kernel 4.1 s, the rest 17.2 s. The long
 - A compound literal given to an effect in Aces dies when the call returns; the sanitizers found it.
 - **Two old mistakes in the page player's canvas** wrote and read past a picture's end for weeks without a fault to be seen: a box beyond the clip (`bare`), and a picture asked for a part that lies beside it (`draw`). `tests/page_strips.c` found both within
   seconds, by orders by luck under the address sanitizer. Games ask for reasonable things; a test by luck does not.
+- **A figure that swings by 150 MB is not luck.** Velscour's memory was put down to "how busy the machine is" and one real, small saving was made; the next run was worse than any before. The test had been in a different place each time, and most of it was the script engine's compilers at work on one
+  enormous function ([VELSCOUR.md](VELSCOUR.md), "What its scripts' compilers take"). Put a test on fixed ground first, then measure, then explain.
 - The thread sanitizer hangs with JavaScriptCore in the program (it stops its threads by signals). Test `canvas.c` alone with it, as `page_strips.c` does.
 - What the canvas's timing says of the **last order in a block** includes waiting for the script. A dear `GIFT` or `CLEAR` there is not dear.
 - **On a Pi 3's graphics chip**: writing over a buffer that is still being drawn from makes the chip finish everything first, so each batch gets a new one. A full-screen effect may cost about 100 instructions a dot at 1280 x 720 before it eats half a frame. Count with Mesa's own compiler (`VC4_DEBUG=qpu` on its `drm-shim`).
