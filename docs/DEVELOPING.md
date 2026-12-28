@@ -59,6 +59,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `sudo tests/system_test.sh` | The scripts: updating and going back, choosing the sound card, starting, reporting | seconds | yes |
 | `tests/home_test.sh` | The whole console by its buttons: start, hold, resume, end, last played first, the screensaver called and sent away | 1 min | yes |
 | `python3 tests/show_test.py [build/show/cast.txt]` | The screensaver's script: every name, move and speck is there, and nobody is cut off on their way | seconds | yes |
+| `python3 tests/resident_test.py` | What the residents of Home do: every movement, thing, speck and condition is there, and each has more than two hundred | seconds | yes |
+| `tests/resident_play.sh` | The same played through, all of it, by all five, very fast and under the sanitizers | 2 min | no |
 | `tests/show_play.sh [act ...]` | The acts themselves, a minute of each, under the sanitizers | 90 s | no |
 | `python3 tests/sounds_test.py` | Chosen sounds are listened to: own files of every kind, a game's, none, one that is gone; and the page where they are chosen. Needs the desk | 15 s | yes |
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
@@ -99,6 +101,11 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 
 Which to run: anything in `src/web.c`, the first. Scripts in `system/bin`, the second and shellcheck. Anything else in `src/`, `home_test` and your own
 eyes. `games/aces`: parity and play. `games/jwj`: rows, play, parity, sound. `image/`: push and wait. Always build with `make CFLAGS="-O2 -Werror"`: GitHub does.
+
+### Something new for a resident to do
+
+A line in `share/resident/doings.txt`; its head explains the language. `python3 tests/resident_test.py`, then look at it: with the desk running, `VV_DOING=<its name>` in the screens' environment plays it over and over (`VV_HOUR=23` makes it night).
+A new thing to hold is a line in `PROPS` of `tools/make_residents.py`, a new movement one in `CLIPS` there; run that, and commit what it writes to `share/resident/`.
 
 ### The emulated Pi
 

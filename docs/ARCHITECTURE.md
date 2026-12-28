@@ -203,6 +203,7 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
 | `skies.c`, `skies.h` | The backgrounds with no pictures: twelve programs for the graphics chip and what is drawn over them |
 | `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages |
+| `resident.c` | Who lives on Home: the reader of `share/resident/doings.txt`, the five and their things, the page where one is chosen |
 | `boot.c` | The start-up film |
 | `show.c` | The screensaver: the stage, its people, its specks, and the reader of `share/show/skits.txt` |
 | `gfx.c`, `gfx.h` | Drawing: a batch of quads, rounded boxes, glows, pictures, letters (`stb_truetype`), the background's canvas and its effects. The native games draw with it too |
@@ -218,6 +219,8 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 - **The screensaver** (the Vesper Theatre) begins after `rest` minutes on any page but the loading screen and a game's menu. Everybody on its stage, the curtain and every speck is a piece of one picture (`show/cast.png`, 2048 wide), so a frame is a few
   batches. That picture is loaded when the lights have gone down, and given back when a button wakes the console; the button does nothing else. Where pictures come slower than 24 a second it halves its specks, up to three times, and leaves out the reflections. After an hour, or
   with `saver=mark`, or where the cast was never baked, the mark alone wanders in the dark.
+- **The Resident** asks for no picture of its own: it never sets `moving`, so it moves in the thirty pictures a second that Home draws for its background anyway (ten with *Moving backgrounds* off), and costs a dozen or two of quads in each. Home tells it where it can
+  stand (`Ledge`: the tiles' tops, the cards' tops) and how far to the right the line over the tiles goes, which it keeps clear of. Its two pictures are read a second after Home is up. What has been seen of it is written to `<data>/residents` when the screens leave, at most every ten minutes besides.
 - A new picture for the screens comes from `tools/make_art.py`, a new background from `tools/make_backgrounds.py`. Never by hand.
 
 ## Sound
@@ -282,6 +285,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `ports_folder` | `on` `off` | The ports (every `native` game that is not the owner's own) lie in one tile of home, right after the owner's games, and on a page of their own behind it (`ports.c`). `off`: each has its tile on home |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |
 | `low_memory` | `auto` `on` `off` | Adds a web game's `query_low`; `auto`: under 1.5 GB |
+| `resident` | `wick` `grimble` `nyx` `tumble` `pym` `none` | Who lives on Home (`resident.c`); `wick` unless chosen |
 | `rest` | minutes, 0 never | When the screensaver begins |
 | `saver` | `show` `mark` | The Vesper Theatre, or the mark in the dark |
 | `sound_move` and seven more | empty, `none`, a name, `mine/<file>` | See *Sound* |

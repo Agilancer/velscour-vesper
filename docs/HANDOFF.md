@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.7.0, 27 December 2026)
+## Where it stands (version 0.8.0, 27 December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -66,6 +66,7 @@ Everything the owner has asked for is built and on the card:
 | A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
 | **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | On the shelf from 0.7.0 on: the 63rd there, and the largest. [VELSCOUR.md](VELSCOUR.md) says how it is made, what is left out and what is still to be done; not tried on a real Pi 3 |
 | **Orphaxon** ported, "keep in mind I'm using a Raspberry Pi 3", and to be had online | On the shelf since 27 December 2026, the 64th there, for every console from 0.5.0 on ([NATIVE_GAMES.md](NATIVE_GAMES.md), "Orphaxon"). Not tried on a real Pi 3: its `smooth:` line is the first thing to read |
+| "Add the resident. Make 5 different ones you can choose from in the settings. Make them do all kinds of things, hundreds of things" | Done in 0.8.0 (`resident.c`, `share/resident/`): 471 things, 243 to 246 for each. Not seen on a real Pi 3 |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
 | Words on the screen that say what is happening while it starts or loads | Done |
