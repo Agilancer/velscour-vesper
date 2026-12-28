@@ -62,11 +62,11 @@ Somebody lives on Home: a small figure who walks along the tiles and does as the
 
 ## The Vesper Theatre
 
-Leave the console alone for five minutes and a curtain comes down. When it opens, the people of the games on the card come out: eighteen little plays, in a new order each
-time. They duel, they dance, they go bowling, and there is a goose. Any button ends it. *Settings, Screen* says when it begins, has it show the quiet mark in the dark
+Leave the console alone for five minutes and a curtain comes down. When it opens, the people of the games come out: 318 little plays, in a new order each
+time. They duel, they dance, they go bowling, and there is a goose. Three hundred of them belong to the people and monsters of *Secret Handshake Z* and *Velscour*, whether you have those games or not. Any button ends it. *Settings, Screen* says when it begins, has it show the quiet mark in the dark
 instead, and has *See it now*.
 
-![The Duel, Swan Lake, a house of cards and everybody at once](docs/theatre.jpg)
+![The Duel, Swan Lake, a house of cards and everybody at once; below, guests from Secret Handshake Z and Velscour](docs/theatre.jpg)
 
 ## Sounds
 

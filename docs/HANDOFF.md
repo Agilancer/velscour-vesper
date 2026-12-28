@@ -58,7 +58,8 @@ Everything the owner has asked for is built and on the card:
 | Consoles that are out there take each version through their own updater | Done, tried on a card of 0.1.0 in a container |
 | No mouse arrow; no "Find games" on home; "Restart" | Done |
 | A modern interface in the manner of the Xbox Series X with Vesperwrithe's air; living backgrounds to choose from; smooth transitions | Done |
-| A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 18 acts |
+| A screensaver with particles and the games' own people in little plays | Done: the Vesper Theatre, 318 acts |
+| 300 more acts with the people and monsters of Secret Handshake Z and Velscour, judged by critics on theme (28 December 2026) | Done in 0.9.0: 153 guests (`tools/show_guests.py`), six fifties in `share/show/skits.txt` (`ht` the town, `hd` the dead, `hh` heroes and the company, `vp` Velscour's people, `vm` its monsters and slimes, `xo` both games together). Played with the sanitizers and looked at on film; not yet seen on a real Pi |
 | C-Dogs SDL and Mr. Boom on the card, and eight free games for the consoles of old | Done; not tried on a real Pi 3 |
 | All the other games that may be shipped, and "even more" | **62 on the shelf** ([SHELF.md](SHELF.md)); they need no new version of the console. On 25 December 2026 the owner said to stop adding others' games until they say so. What was weighed is in [MORE_GAMES.md](MORE_GAMES.md) |
 | The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
@@ -69,7 +70,7 @@ Everything the owner has asked for is built and on the card:
 | "Make sure all types of game controllers, like Xbox, PS5 and all that, work with Orphaxon" | Done in 0.8.1, and for every other game with it ([ARCHITECTURE.md](ARCHITECTURE.md#controllers)): makes without a driver of their own are looked up in a list, a single Joy-Con plays, and Orphaxon calls the buttons what is printed on the one in hand and lets any controller play. Tested with made-up ones; of real ones only an Xbox Series pad by cable has been seen |
 | **Secret Handshake Z** ported, couch co-op only, four controllers told apart, "2 players on the Pi 3, and 4 players on the Pi 5" | On the shelf since 28 December 2026, the 65th there, for every console from 0.5.0 on ([NATIVE_GAMES.md](NATIVE_GAMES.md), "Secret Handshake Z"). A Pi 4 has four seats as well. Not tried on a real Pi |
 | **Velscour Defense**, "a special version of this game for the VV with full controller support", every screen fitted to the television, "nice and shiny" | On the shelf since 28 December 2026, the 66th there, for every console from 0.7.0 on ([DEFENSE.md](DEFENSE.md)). Not tried on a real Pi |
-| Velscour faster on a Pi 3 ("a slow slow slide show"), and 300 new acts for the screensaver with the people of both games | Set aside by the owner on 27 December 2026 ("don't worry about the other stuff"). Their Pi 3 has warned of a weak supply: that alone halves its speed |
+| Velscour faster on a Pi 3 ("a slow slow slide show") | Set aside by the owner on 27 December 2026 ("don't worry about the other stuff"). Their Pi 3 has warned of a weak supply: that alone halves its speed |
 | "Add the resident. Make 5 different ones you can choose from in the settings. Make them do all kinds of things, hundreds of things" | Done in 0.8.0 (`resident.c`, `share/resident/`): 471 things, 243 to 246 for each. Not seen on a real Pi 3 |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
@@ -121,7 +122,7 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
 4. **Read the `smooth:` lines in a report's log** (Vesperwrithe, Jamie, Velscour, Orphaxon, Secret Handshake Z, Velscour Defense): late pictures, what the script and the drawing take, the processor's speed, and whether the supply was too weak. A Pi 3 whose supply is too weak slows its processor down (from 1200 to 600 MHz): then a proper 5 V, 2.5 A one is worth more than any code.
-5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
+5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on. Since 0.9.0 it also reads two more pictures of 2048 x 2048 behind the closed curtain: does the mark stand still for a moment there?
 6. **Vesperwrithe's speed on the Pi 3**: "It's pretty close!" (0.6.0). For 0.7.0 the drawing went to three cores and the dearest scripts to C ([NATIVE_GAMES.md](NATIVE_GAMES.md#vesperwrithe)). Go on from what the `smooth:` lines say, not from guesses: which of the two is late, and where.
 7. **Other open source games** only when the owner says so again: [MORE_GAMES.md](MORE_GAMES.md) has what was found, with licences read at their source.
 

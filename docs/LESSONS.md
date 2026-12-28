@@ -56,6 +56,7 @@ The first report of a start that worked: kernel 4.1 s, the rest 17.2 s. The long
 - The thread sanitizer hangs with JavaScriptCore in the program (it stops its threads by signals). Test `canvas.c` alone with it, as `page_strips.c` does.
 - What the canvas's timing says of the **last order in a block** includes waiting for the script. A dear `GIFT` or `CLEAR` there is not dear.
 - **On a Pi 3's graphics chip**: writing over a buffer that is still being drawn from makes the chip finish everything first, so each batch gets a new one. A full-screen effect may cost about 100 instructions a dot at 1280 x 720 before it eats half a frame. Count with Mesa's own compiler (`VC4_DEBUG=qpu` on its `drm-shim`).
+- **A film or test at fewer than 20 pictures a second plays in slow motion**: `DT` in `main.c` never counts a picture for more than a twentieth of a second. `tests/show_play.sh` filmed at 4 and saw the first twelve seconds of a minute. And several windows on one virtual screen starve each other: whoever is behind another is asked for no pictures. A compositor each (`cage` with `WLR_BACKENDS=headless`).
 
 ## In the workflow
 

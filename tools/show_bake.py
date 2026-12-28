@@ -4,6 +4,7 @@ Straker and Jamie are caught while their own games are played, unseen, in the co
 Everybody else stands in Vesperwrithe's atlases already. The heroes of Aces are cut out like paper.
 All go onto one picture, cast.png, and cast.txt says where: `who <name> <how large a dot is>`, `clip <name> <loops>`, then x y w h, where the feet are, and how many sixtieths, a line for each."""
 import json, os, re, shutil, subprocess, sys, tempfile
+import show_pack
 from PIL import Image, ImageChops
 VW, JW, OUT = sys.argv[1:4]; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = tempfile.mkdtemp(); B = ROOT + '/build/'
 def pic(line):                                             # w h ox oy <dots>
@@ -76,6 +77,7 @@ def atlas():
         for c in cl: src, _, as_ = c.partition('>'); k = K[src]; f = k['frames']; d = k.get('dur') or 6; n = 2 if (who, src) == ('warden', 'walkBare') else 1; f = f[::n]; d = [x * n for x in d[::n]] if isinstance(d, list) else d * n; out[who][as_ or src] = ([d] * len(f) if isinstance(d, (int, float)) else d, [cut(a, x) for x in f], bool(k.get('loop')))
     P = A['sceneprops']
     for n, fs in PROPS.items(): who, _, c = n.partition('.'); names = [x for f in fs for x in P['frames'] if x == f or re.fullmatch(re.escape(f) + r'_\d+', x)]; out.setdefault(who, {})[c or 'idle'] = ([8] * len(names), [cut('sceneprops', x) for x in names], True)
+    h = out['hat']['idle'][1][0][0]; half = h.crop((0, 0, 10, 11)); whole = Image.new('RGBA', (20, 11)); whole.paste(half, (0, 0)); whole.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (10, 0)); whole.alpha_composite(h.crop((14, 0, 18, 3)), (13, 1)); out['hat'] = {'idle': ([8], [(whole, 10, 11)], True)}      # (over there it has been cut in two by a sword: mended out of its own good half)
     return out
 def aces():                                                # painted, not dotted: cut out like paper, at half their size
     out = {}; A = sys.argv[4]
@@ -95,32 +97,6 @@ def main():
     cast = {}; s = straker(); LOOP = {'idle', 'run', 'walk', 'crouch', 'dance', 'lookup', 'win', 'sad', 'hold', 'climb', 'surf', 'coin', 'gem'}
     cast['straker'] = {k: ([e] * len(v), v, k in LOOP) for k, (e, v) in s.items()}
     for k, (e, v) in jamie().items(): who, _, c = k.partition('.') if k.split('.')[0] in ('penguin', 'crab', 'ducky', 'spring', 'coin', 'gem', 'pheart') else ('jamie', '', k); cast.setdefault(who, {})[c or 'idle'] = ([e] * len(v), v, k in LOOP or who in ('penguin', 'crab', 'ducky'))
-    cast.update(atlas()); cast.update(aces()); cast['px'] = specks(); seen = {}; todo = []
-    for who, cl in cast.items():
-        for c, (d, f, lp) in cl.items():
-            for i, (p, ox, oy) in enumerate(f):
-                key = (p.size, p.tobytes()); bb = p.getbbox() or (0, 0, 1, 1)
-                if key not in seen: seen[key] = [p.crop(bb), bb, None]; todo.append(key)
-                f[i] = (key, ox - bb[0], oy - bb[1])
-    todo.sort(key=lambda k: -seen[k][0].height); WID = 2048; sky = [(0, 0, WID)]                             # the outline of what lies there already: (x, y, how wide)
-    for k in todo:
-        w, h = seen[k][0].width + 1, seen[k][0].height + 1; best = None
-        for i, (x, _, _) in enumerate(sky):
-            if x + w > WID: break
-            y = max(b for a, b, c in sky if a < x + w and a + c > x)
-            if best is None or y < best[0]: best = (y, x)
-        y, x = best; seen[k][2] = (x, y); new = []
-        for a, b, c in sky:
-            if a < x: new.append((a, b, min(c, x - a)))
-            if a + c > x + w: new.append((max(a, x + w), b, a + c - max(a, x + w)))
-        sky = sorted(new + [(x, y + h, w)])
-    H = max(b for _, b, _ in sky); o = Image.new('RGBA', (WID, H)); [o.paste(v[0], v[2]) for v in seen.values()]; os.makedirs(OUT, exist_ok=True)
-    if os.environ.get('WEIGH'):
-        for who, cl in cast.items(): print(who, sum(seen[k][0].width * seen[k][0].height for _, f, _ in cl.values() for k, _, _ in f) // 1000, ' '.join(f'{c}:{sum(seen[k][0].width * seen[k][0].height for k, _, _ in f) // 1000}' for c, (_, f, _) in cl.items()))
-    if H > 2048: sys.exit(f'{H} rows: more than an old Pi can take in one picture')
-    o.save(OUT + '/cast.png', optimize=True); L = [f'{WID} {H}']
-    for who, cl in cast.items():
-        L.append(f'who {who} {6 if who in ("jamie", "penguin", "crab", "ducky", "spring", "coin", "gem", "pheart") else 1 if "idle" in cl and who in ("templar", "reaver", "shade", "warlock", "monk", "ranger", "joker", "card") else 4}')
-        for c, (d, f, lp) in cl.items(): L.append(f'clip {c} {int(lp)}'); L += [f'{seen[k][2][0]} {seen[k][2][1]} {seen[k][0].width} {seen[k][0].height} {ox} {oy} {d[i % len(d)]}' for i, (k, ox, oy) in enumerate(f)]
-    open(OUT + '/cast.txt', 'w').write('\n'.join(L) + '\n'); shutil.rmtree(W); print(f'the screensaver: {len(cast)} of a cast, {sum(len(c) for c in cast.values())} things they do, {len(todo)} pictures on {WID} x {H}, {os.path.getsize(OUT + "/cast.png") // 1024} KB')
+    cast.update(atlas()); cast.update(aces()); cast['px'] = specks()
+    show_pack.lay(cast, lambda who, cl: 6 if who in ("jamie", "penguin", "crab", "ducky", "spring", "coin", "gem", "pheart") else 1 if "idle" in cl and who in ("templar", "reaver", "shade", "warlock", "monk", "ranger", "joker", "card") else 4, OUT, 'cast'); shutil.rmtree(W)
 main()

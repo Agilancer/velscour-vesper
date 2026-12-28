@@ -25,7 +25,7 @@ if [ "${1:-}" = games ]; then
   tools/cdogs.sh build/cdogs-src build/cdogs & d=$!; tools/homebrew.sh build/homebrew-src build/homebrew & h=$!
   for g in aces jwj vesperwrithe; do rm -rf "build/$g-src"; tools/game_fetch.sh $g "build/$g-src"; done
   python3 tools/aces_pack.py "$PWD/build/aces-src" build/aces | tail -1 & a=$!; python3 tools/jwj_pack.py build/jwj-src build/jwj && python3 tools/jwj_bake.py build/jwj; tools/vw_pack.sh build/vesperwrithe-src build/vesperwrithe; wait $a
-  python3 tools/show_bake.py build/vesperwrithe build/jwj build/show build/aces | tail -1 & a=$!; python3 tools/sound_bake.py build/vesperwrithe build/jwj build/aces build/sounds | tail -1; wait $a      # (the screensaver's cast, and the sounds to choose from)
+  (python3 tools/show_bake.py build/vesperwrithe build/jwj build/show build/aces | tail -1; python3 tools/show_guests.py build/guests-src build/show) & a=$!; python3 tools/sound_bake.py build/vesperwrithe build/jwj build/aces build/sounds | tail -1; wait $a      # (the screensaver's cast, and the sounds to choose from)
   wait $c; wait $d; wait $h
 fi
 echo "ready. Try: tools/desk.sh start 1280x720; tools/press.sh =14 +build/home.png; tools/desk.sh stop"
