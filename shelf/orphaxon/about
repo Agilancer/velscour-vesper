@@ -1,0 +1,13 @@
+title=Orphaxon
+by=Agilancer
+own=1
+about=A pilot goes back down a dead mine for the people he promised to come back for. Run, slide and shoot through twelve buried places and a hundred and forty rooms, catch a blow and throw it back, find what opens the way further down, and face the twelve that wait there. By Agilancer, as Vesperwrithe is.
+players=1
+licence=Agilancer's own
+from=github.com/Agilancer/Orphaxon
+order=1
+needs=0.5.0
+exec=export OX="$PWD"; exec ./orphaxon
+tint=5a2a9a
+with=../games/orphaxon
+with=../games/page
