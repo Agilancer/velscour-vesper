@@ -32,5 +32,14 @@ A.createConvolver = function () {
   let head = gain(1, ...halves()); for (const t of SMEAR) { const d = delay(t), out = gain(1, head), into = gain(1, d, gain(-0.6, out)); d.connect(gain(0.6, into)); d.connect(out); head = into; }      // (what comes in goes on at once, turned over, and again and again after it)
   head.connect = (d) => end.connect(d); return head;
 };
+// ---- the controllers: one plays, whichever of them it is, and the buttons are called what is printed on that one (vesperd says whose it is) ----
+const PADS = G.navigator.getGamepads.bind(G.navigator), CALL = {      // A B X Y LB RB LT RT View; and where the names stand for a place, not a letter
+  x: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View'], s: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Share'], p: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create'], n: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'Minus'], j: ['the lower button', 'the right button', 'the left button', 'the upper button', 'SL', 'SR', 'the trigger', 'SR', 'the shoulder button'] };
+let hand = 0, made = 'x', asked = -1e9; const one = { id: '', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), get vibrationActuator() { return PADS()[hand]?.vibrationActuator; } };
+G.navigator.getGamepads = () => {
+  const l = PADS(), busy = (p) => p && (p.buttons.some((b) => b.pressed) || p.axes.some((v) => Math.abs(v) > 0.5)); let h = busy(l[hand]) ? hand : l.findIndex(busy); if (h < 0) h = l[hand] ? hand : l.findIndex(Boolean); if (h < 0) return [null, null, null, null];
+  const p = l[h], t = G.performance.now(); if (h !== hand || t - asked > 1000) { asked = t; const m = H.makes(); if (m) made = String.fromCharCode((m / 2 ** (8 * h)) & 255); hand = h; } one.id = p.id; one.timestamp = p.timestamp; for (let i = 0; i < 4; i++) one.axes[i] = p.axes[i]; for (let i = 0; i < 17; i++) one.buttons[i] = p.buttons[i]; return [one, null, null, null];
+};
+G.__btn = (s) => { const c = CALL[made] || CALL.x; return s.replace(/\b(A|B|X|Y|LB|RB|LT|RT|View)\b/g, (w) => c[CALL.x.indexOf(w)]); };
 const ready = H.on.ready; H.on.ready = () => { ready(); tell('keydown', { code: '', repeat: true }); };      // (a browser wants a key pressed before it makes a sound; a console does not)
 })();

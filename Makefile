@@ -100,7 +100,7 @@ install: all
 	rm -rf $(S)/roms; if [ -f build/homebrew/.at ]; then cp -R build/homebrew $(S)/roms; rm -f $(S)/roms/.at; fi      # (the free games of the consoles of old: tools/homebrew.sh)
 	[ -f $(L)/cores/mrboom.so ] || rm -f $(S)/library/mrboom*      # (and so with Mr. Boom: a core of tools/cores.sh)
 	[ -x $(L)/cdogs ] || rm -f $(S)/library/cdogs*      # (where C-Dogs has not been built it has no tile either)
-	install -m644 share/boot.html share/drop.html share/settings.default share/os $(S)/
+	install -m644 share/boot.html share/drop.html share/settings.default share/os share/pads.txt $(S)/
 	install -m644 games/vesperwrithe/slab.js $(S)/vesperwrithe-slab.js
 	sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h > $(S)/version
 clean:

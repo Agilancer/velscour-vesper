@@ -71,7 +71,10 @@ static FN(h_glow) { UN;      // a light's own picture: where to, half its width,
   int r = (int)ARG(1); size_t z = (size_t)r * (size_t)r * 4; uint8_t *o = r > 0 && r < 2048 ? bytes(c, a[0], z * 4) : NULL, *t = o ? malloc(z) : NULL; if (!t) return none(); ring(t, r, ARG(5)); uint8_t R = (uint8_t)ARG(2), G = (uint8_t)ARG(3), B = (uint8_t)ARG(4); for (size_t i = 0; i < z; i++) { o[i * 4] = R; o[i * 4 + 1] = G; o[i * 4 + 2] = B; o[i * 4 + 3] = t[i]; } free(t); return none();
 }
 static void start(JSObjectRef on) { (void)on; cv_game = dark; }
-static const Hook hooks[] = {{"rock", h_rock}, {"dark", h_dark}, {"glow", h_glow}, {NULL, NULL}};
+static FN(h_makes) { UN;      // -> whose names the buttons of each player's pad bear (src/pads.h: x, s, p, n, j or -), as a number of four bytes; 0 where nobody says
+  char p[300]; size_t l = 0; unsigned char *b = (unsigned char *)read_all(fmts(p, sizeof p, "%s/pads", dir_run()), &l); double v = b && l == 4 ? b[0] + b[1] * 256. + b[2] * 65536. + b[3] * 16777216. : 0; free(b); return num(v);
+}
+static const Hook hooks[] = {{"rock", h_rock}, {"dark", h_dark}, {"glow", h_glow}, {"makes", h_makes}, {NULL, NULL}};
 static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int n, was = faults; char *l = lists_plain(t, &n); eval(l ? l : t, "game.js"); free(l); free(t); return faults == was; }
 extern const char game_js[];
 const Game game = {.id = "orphaxon", .env = "OX", .title = "Orphaxon", .probe = "game.js", .script = game_js, .where = "globalThis.__O && __O.W.room || ''", .hooks = hooks, .start = start, .load = load};

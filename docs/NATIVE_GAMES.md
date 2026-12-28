@@ -138,6 +138,8 @@ then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 - **What is left:** the first door into a new place reads that place's sheet dot by dot (`prepare` in its `src/big.js`): 30 to 80 ms here, so perhaps half a second on a Pi 3, while the screen is black. If a real one shows it, that belongs into `orphaxon.c` next.
 - Its menus and hints name a pad's buttons from the first word on. Settings begin with `OX`.
 
+**Controllers.** `own.js` hands the game one pad: whichever of the four is in use. Its words name the buttons as they are printed on that one (`__btn`; whose it is stands in `<run>/pads`, which `vesperd` writes from 0.8.1 on; on an older console they are Xbox names).
+
 ## Secret Handshake Z
 
 `Agilancer/shz`: heroes on one couch hold a stockpile against the dead, with blocks, towers and guns. On [the shelf](SHELF.md) (`shelf/shz/`, a pack of 34 MB, 30 of it sound), in the player above; `games/page/` was not touched for it. 960 x 540 dots, twice over a television.

@@ -18,13 +18,12 @@ const char *const KEYS[K_N] = {"a", "b", "x", "y", "lb", "rb", "back", "start", 
 int key_named(const char *s) { for (int i = 0; i < K_N; i++) if (!strcmp(s, KEYS[i])) return i; return -1; }
 
 #define MAXDEV 24
-#define SLOTS 4
 #define HAS(b, n) ((b)[(n) / 8] >> ((n) % 8) & 1)
 enum { NONE, PAD, KEYBOARD };
 enum { AX_LX, AX_LY, AX_RX, AX_RY, AX_LT, AX_RT, AX_N };                      // the virtual pad's axes
 typedef struct { short code; signed char dir; } Src;                          // dir 0: a button; else an axis, toward -1 or +1
 typedef struct {
-  int fd, kind, slot; char node[24], name[80], uniq[40]; unsigned vendor, product; bool generic;
+  int fd, kind, slot; char node[24], name[80], uniq[40], drv[40], make; unsigned vendor, product, bus, version; bool generic, inv[AX_N];                // make: whose names its buttons bear (pads.h); inv[]: that axis runs the other way
   Src key[K_N]; short axis[AX_N]; struct input_absinfo abs[ABS_CNT];         // key[]: what raises each named key; axis[]: which real axis feeds each virtual one (-1 none)
   bool down[K_N], shift; int64_t chord; bool chorded; int ff[16];            // chord: since when BACK and START have both been held
 } Dev;
@@ -67,32 +66,62 @@ static void slot_rumble(Slot *s) {                                            //
 }
 
 // ---- what each make of pad calls its buttons ----
-static void drv_of(const char *node, char *out, size_t n) { char p[128], l[256]; ssize_t r = readlink(fmts(p, sizeof p, "/sys/class/input/%s/device/device/driver", node), l, sizeof l - 1); if (r <= 0) { *out = 0; return; } l[r] = 0; char *b = strrchr(l, '/'); snprintf(out, n, "%s", b ? b + 1 : l); }
+static void drv_of(const char *node, char *out, size_t n) { char p[128], l[256]; ssize_t r = readlink(fmts(p, sizeof p, "/sys/class/input/%s/device/device/driver", node), l, sizeof l - 1); if (r <= 0) { *out = 0; return; } l[r] = 0; char *b = strrchr(l, '/'); snprintf(out, n, "%.*s", (int)n - 1, b ? b + 1 : l); }
 static char *map_path(char *o, size_t n, const Dev *d) { return fmts(o, n, "%s/pads/%04x-%04x.map", dir_data(), d->vendor, d->product); }
 static bool parse_src(const char *v, Src *s) { if (*v == 'b') { *s = (Src){(short)atoi(v + 1), 0}; return s->code > 0 && s->code < KEY_CNT; } if (*v == 'a') { char *e; long c = strtol(v + 1, &e, 10); if (c < 0 || c >= ABS_CNT || (*e != '-' && *e != '+')) return false; *s = (Src){(short)c, *e == '-' ? -1 : 1}; return true; } return false; }
-static void map_pad(Dev *d, const unsigned char *kb, const unsigned char *ab) {
-  char drv[40]; drv_of(d->node, drv, sizeof drv); for (int i = 0; i < K_N; i++) d->key[i] = (Src){-1, 0}; for (int i = 0; i < AX_N; i++) d->axis[i] = -1;
-#define B(k, c) if (HAS(kb, c)) d->key[k] = (Src){c, 0}
-  d->generic = !HAS(kb, BTN_SOUTH);
-  if (!d->generic) {                                                           // the kernel's own names for a gamepad's buttons
-    // X and Y: Xbox pads and their kin report them by letter (X 0x133, Y 0x134), Sony's and Nintendo's drivers by place (0x133 the top one)
-    bool byplace = strstr(drv, "playstation") || strstr(drv, "sony") || strstr(drv, "nintendo");
-    B(K_A, BTN_SOUTH); B(K_B, BTN_EAST); B(byplace ? K_Y : K_X, BTN_NORTH); B(byplace ? K_X : K_Y, BTN_WEST);
-    B(K_LB, BTN_TL); B(K_RB, BTN_TR); B(K_BACK, BTN_SELECT); B(K_START, BTN_START); B(K_GUIDE, BTN_MODE); B(K_L3, BTN_THUMBL); B(K_R3, BTN_THUMBR); B(K_LT, BTN_TL2); B(K_RT, BTN_TR2);
-    B(K_UP, BTN_DPAD_UP); B(K_DOWN, BTN_DPAD_DOWN); B(K_LEFT, BTN_DPAD_LEFT); B(K_RIGHT, BTN_DPAD_RIGHT);
-    if (!HAS(kb, BTN_SELECT)) B(K_BACK, KEY_BACK);                             // (an early Bluetooth Xbox pad's View)
-    if (!HAS(kb, BTN_MODE)) B(K_GUIDE, KEY_HOMEPAGE);
-  } else {                                                                     // an unnamed joystick: twelve buttons in the old order, till it is taught
-    static const signed char old[13] = {K_Y, K_B, K_A, K_X, K_LB, K_RB, K_LT, K_RT, K_BACK, K_START, K_L3, K_R3, K_GUIDE}; for (int i = 0; i < 13; i++) B(old[i], BTN_TRIGGER + i);
+static int nth(const unsigned char *b, bool axes, int n) {                     // the n-th button or axis a pad has, in the order SDL counts them
+  if (axes) { for (int i = 0; i < ABS_MAX; i++) if (HAS(b, i) && (i < ABS_HAT0X || i > ABS_HAT3Y) && !n--) return i; return -1; }
+  for (int i = BTN_JOYSTICK; i < KEY_MAX; i++) if (HAS(b, i) && !n--) return i; for (int i = 0; i < BTN_JOYSTICK; i++) if (HAS(b, i) && !n--) return i; return -1;
+}
+static bool listed(Dev *d, const unsigned char *kb, const unsigned char *ab) { // is it in share/pads.txt? This very version of it, or else another one
+  char p[400], *all = read_all(fmts(p, sizeof p, "%s/pads.txt", dir_share()), NULL), *m = all, *l, *hit = NULL; if (!all) return false;
+  while ((l = strsep(&m, "\n"))) { unsigned b, v, q, r; if (*l == '#' || sscanf(l, "%x %x %x %x", &b, &v, &q, &r) != 4 || v != d->vendor || q != d->product || (b != d->bus && hit)) continue; if (b == d->bus && r == d->version) { hit = l; break; } if (v != 0x045e) hit = l; }      // (two versions of one of Microsoft's may number their buttons differently; the newer give them their right names)
+  if (hit) {
+    char *t = strstr(hit, " # "); if (t) *t = 0; d->make = hit[20]; static const char *const AXN[AX_N] = {"lx", "ly", "rx", "ry", "lt", "rt"};
+    for (char *w = strtok_r(hit + 21, " ", &m); w; w = strtok_r(NULL, " ", &m)) {
+      char *v = strchr(w, '='); if (!v) continue; *v++ = 0; int k = key_named(w), a = -1; for (int i = 0; i < AX_N; i++) if (!strcmp(w, AXN[i])) a = i;
+      if (*v == 'b') { int c = nth(kb, false, atoi(v + 1)); if (k >= 0 && c >= 0) d->key[k] = (Src){(short)c, 0}; }
+      else if (*v == 'h') { int h = atoi(v + 1), w4 = atoi(v + 3), c = ABS_HAT0X + 2 * (h & 3) + (w4 == 1 || w4 == 4); if (k >= 0 && HAS(ab, c)) d->key[k] = (Src){(short)c, w4 == 1 || w4 == 8 ? -1 : 1}; }
+      else { int half = *v == '+' ? 1 : *v == '-' ? -1 : 0, c = nth(ab, true, atoi(v + (half ? 2 : 1))); if (c < 0) continue; if (a >= 0 && !half) { d->axis[a] = (short)c; d->inv[a] = strchr(v, '~'); } else if (k >= 0 && (half || k < K_UP || k > K_RIGHT)) d->key[k] = (Src){(short)c, half ? (signed char)half : 1}; }
+    }
+    if (d->axis[AX_LX] < 0 && d->key[K_UP].code < 0 && HAS(ab, ABS_X) && HAS(ab, ABS_Y)) { d->axis[AX_LX] = ABS_X; d->axis[AX_LY] = ABS_Y; }
   }
-  if (HAS(ab, ABS_HAT0X)) { d->key[K_LEFT] = (Src){ABS_HAT0X, -1}; d->key[K_RIGHT] = (Src){ABS_HAT0X, 1}; } if (HAS(ab, ABS_HAT0Y)) { d->key[K_UP] = (Src){ABS_HAT0Y, -1}; d->key[K_DOWN] = (Src){ABS_HAT0Y, 1}; }
-  if (HAS(ab, ABS_X) && HAS(ab, ABS_Y)) { d->axis[AX_LX] = ABS_X; d->axis[AX_LY] = ABS_Y; }
-  bool r = HAS(ab, ABS_RX) && HAS(ab, ABS_RY), z = HAS(ab, ABS_Z) && HAS(ab, ABS_RZ), g = HAS(ab, ABS_GAS) && HAS(ab, ABS_BRAKE);
-  if (r) { d->axis[AX_RX] = ABS_RX; d->axis[AX_RY] = ABS_RY; } else if (z) { d->axis[AX_RX] = ABS_Z; d->axis[AX_RY] = ABS_RZ; }
-  if (g) { d->axis[AX_LT] = ABS_BRAKE; d->axis[AX_RT] = ABS_GAS; } else if (r && z) { d->axis[AX_LT] = ABS_Z; d->axis[AX_RT] = ABS_RZ; }
+  free(all); return hit;
+}
+static void map_pad(Dev *d, const unsigned char *kb, const unsigned char *ab) {
+  const char *drv = d->drv; for (int i = 0; i < K_N; i++) d->key[i] = (Src){-1, 0}; for (int i = 0; i < AX_N; i++) { d->axis[i] = -1; d->inv[i] = false; } d->make = 'x'; d->generic = false;
+#define B(k, c) if (HAS(kb, c)) d->key[k] = (Src){c, 0}
+  bool sony = strstr(drv, "playstation") || strstr(drv, "sony"), nin = strstr(drv, "nintendo"), own = sony || nin || strstr(drv, "xpad") || strstr(drv, "steam");      // (own: a driver that gives every button its right name)
+  if (nin && (d->product == 0x2006 || d->product == 0x2007)) {                 // one Joy-Con by itself is held on its side, SL and SR up
+    bool l = d->product == 0x2006; d->make = 'j';
+    if (l) { B(K_A, BTN_DPAD_LEFT); B(K_B, BTN_DPAD_DOWN); B(K_X, BTN_DPAD_UP); B(K_Y, BTN_DPAD_RIGHT); B(K_LB, BTN_TR); B(K_RB, BTN_TR2); B(K_BACK, BTN_TL); B(K_LT, BTN_TL2); B(K_START, BTN_SELECT); B(K_GUIDE, BTN_Z); B(K_L3, BTN_THUMBL); }
+    else { B(K_A, BTN_EAST); B(K_B, BTN_NORTH); B(K_X, BTN_SOUTH); B(K_Y, BTN_WEST); B(K_LB, BTN_TL); B(K_RB, BTN_TL2); B(K_BACK, BTN_TR); B(K_LT, BTN_TR2); B(K_START, BTN_START); B(K_GUIDE, BTN_MODE); B(K_L3, BTN_THUMBR); }
+    bool r = HAS(ab, ABS_RX); d->axis[AX_LX] = r ? ABS_RY : ABS_Y; d->axis[AX_LY] = r ? ABS_RX : ABS_X; d->inv[l ? AX_LY : AX_LX] = true;
+  } else if (own || (d->vendor == 0x045e && !HAS(kb, BTN_C)) || !listed(d, kb, ab)) {      // (over Bluetooth Microsoft's own pads number their buttons, two different ways)
+    d->generic = !HAS(kb, BTN_SOUTH); d->make = sony ? (d->product == 0x0ce6 || d->product == 0x0df2 ? 'p' : 's') : nin ? 'n' : 'x';
+    if (!d->generic) {                                                         // the kernel's own names for a gamepad's buttons
+      // X and Y: Xbox pads and their kin report them by letter (X 0x133, Y 0x134), Sony's and Nintendo's drivers by place (0x133 the top one)
+      bool byplace = sony || nin;
+      B(K_A, BTN_SOUTH); B(K_B, BTN_EAST); B(byplace ? K_Y : K_X, BTN_NORTH); B(byplace ? K_X : K_Y, BTN_WEST);
+      B(K_LB, BTN_TL); B(K_RB, BTN_TR); B(K_BACK, BTN_SELECT); B(K_START, BTN_START); B(K_GUIDE, BTN_MODE); B(K_L3, BTN_THUMBL); B(K_R3, BTN_THUMBR); B(K_LT, BTN_TL2); B(K_RT, BTN_TR2);
+      if (!HAS(kb, BTN_SELECT)) B(K_BACK, KEY_BACK);                           // (an early Bluetooth Xbox pad's View)
+      if (!HAS(kb, BTN_MODE)) B(K_GUIDE, KEY_HOMEPAGE);
+    } else {                                                                   // an unnamed joystick: twelve buttons in the old order, till it is taught
+      static const signed char old[13] = {K_Y, K_B, K_A, K_X, K_LB, K_RB, K_LT, K_RT, K_BACK, K_START, K_L3, K_R3, K_GUIDE}; for (int i = 0; i < 13; i++) B(old[i], BTN_TRIGGER + i);
+    }
+    bool cross = HAS(kb, BTN_DPAD_UP), hat = HAS(ab, ABS_HAT0X) && HAS(ab, ABS_HAT0Y) && (!cross || d->abs[ABS_HAT0X].maximum < 3);      // (a Steam Controller's "hat" is its left touch pad, and it has a cross besides)
+    if (hat) { d->key[K_LEFT] = (Src){ABS_HAT0X, -1}; d->key[K_RIGHT] = (Src){ABS_HAT0X, 1}; d->key[K_UP] = (Src){ABS_HAT0Y, -1}; d->key[K_DOWN] = (Src){ABS_HAT0Y, 1}; }
+    else if (cross) { B(K_UP, BTN_DPAD_UP); B(K_DOWN, BTN_DPAD_DOWN); B(K_LEFT, BTN_DPAD_LEFT); B(K_RIGHT, BTN_DPAD_RIGHT); }
+    else { B(K_LEFT, BTN_TRIGGER_HAPPY1); B(K_RIGHT, BTN_TRIGGER_HAPPY2); B(K_UP, BTN_TRIGGER_HAPPY3); B(K_DOWN, BTN_TRIGGER_HAPPY4); }      // (xpad's name for the cross of some)
+    if (HAS(ab, ABS_X) && HAS(ab, ABS_Y)) { d->axis[AX_LX] = ABS_X; d->axis[AX_LY] = ABS_Y; }
+    bool r = HAS(ab, ABS_RX) && HAS(ab, ABS_RY), z = HAS(ab, ABS_Z) && HAS(ab, ABS_RZ), g = HAS(ab, ABS_GAS) && HAS(ab, ABS_BRAKE);
+    if (r) { d->axis[AX_RX] = ABS_RX; d->axis[AX_RY] = ABS_RY; } else if (z) { d->axis[AX_RX] = ABS_Z; d->axis[AX_RY] = ABS_RZ; }
+    if (g) { d->axis[AX_LT] = ABS_BRAKE; d->axis[AX_RT] = ABS_GAS; } else if (r && z) { d->axis[AX_LT] = ABS_Z; d->axis[AX_RT] = ABS_RZ; }
+  }
 #undef B
+  for (int i = 0; i < 2; i++) if (d->axis[AX_LT + i] >= 0) d->key[K_LT + i] = (Src){-1, 0};      // a trigger that says how far it is pulled need not say as well that it is
   Kv m = {0}; char p[300]; if (kv_load(&m, map_path(p, sizeof p, d))) {         // what the player taught it goes over all of that
-    for (int i = 0; i < K_N; i++) { const char *v = kv_get(&m, KEYS[i], NULL); Src s; if (v && parse_src(v, &s)) d->key[i] = s; else if (v && !strcmp(v, "none")) d->key[i] = (Src){-1, 0}; }
+    for (int i = 0; i < K_N; i++) { const char *v = kv_get(&m, KEYS[i], NULL); Src s = {-1, 0}; if (!v || (!parse_src(v, &s) && strcmp(v, "none"))) continue; d->key[i] = s; if (i >= K_LT) { if (s.dir > 0 && s.code == d->axis[AX_LT + i - K_LT]) d->key[i] = (Src){-1, 0}; else d->axis[AX_LT + i - K_LT] = -1; } }
     d->generic = false;
   }
   kv_free(&m); vlog("pad %s: %s (%04x:%04x, %s)%s", d->node, d->name, d->vendor, d->product, *drv ? drv : "no driver", d->generic ? ", layout guessed" : "");
@@ -110,9 +139,9 @@ static void dev_open(const char *node) {
   char p[64]; int fd = open(fmts(p, sizeof p, "/dev/input/%.20s", node), O_RDWR | O_NONBLOCK | O_CLOEXEC); if (fd < 0) return;
   unsigned char kb[KEY_CNT / 8 + 1] = {0}, ab[ABS_CNT / 8 + 1] = {0}; Dev d = {.fd = fd, .slot = -1}; struct input_id id = {0}; snprintf(d.node, sizeof d.node, "%.20s", node);
   ioctl(fd, EVIOCGNAME(sizeof d.name - 1), d.name); ioctl(fd, EVIOCGUNIQ(sizeof d.uniq - 1), d.uniq); ioctl(fd, EVIOCGID, &id); ioctl(fd, EVIOCGBIT(EV_KEY, sizeof kb), kb); ioctl(fd, EVIOCGBIT(EV_ABS, sizeof ab), ab);
-  d.vendor = id.vendor; d.product = id.product; for (char *c = d.name; *c; c++) if (*c == '|' || *c == '\n') *c = ' ';
-  bool pad = HAS(kb, BTN_SOUTH) || (HAS(kb, BTN_TRIGGER) && HAS(ab, ABS_X)), keys = HAS(kb, KEY_ENTER) && (HAS(kb, KEY_A) || HAS(kb, KEY_UP));
-  if (!strncmp(d.name, "Velscour Vesper Pad", 19) || HAS(kb, BTN_TOOL_FINGER) || HAS(kb, BTN_LEFT) || (!pad && !keys && !HAS(kb, KEY_POWER))) { close(fd); return; }   // our own; a pad's touch surface; a mouse; its motion sensors
+  d.vendor = id.vendor; d.product = id.product; d.bus = id.bustype; d.version = id.version; drv_of(d.node, d.drv, sizeof d.drv); for (char *c = d.name; *c; c++) if (*c == '|' || *c == '\n') *c = ' ';
+  bool pad = HAS(kb, BTN_SOUTH) || (HAS(kb, BTN_TRIGGER) && HAS(ab, ABS_X)) || (HAS(kb, BTN_DPAD_UP) && HAS(ab, ABS_X)), keys = HAS(kb, KEY_ENTER) && (HAS(kb, KEY_A) || HAS(kb, KEY_UP));
+  if (!strncmp(d.name, "Velscour Vesper Pad", 19) || (!HAS(kb, BTN_SOUTH) && (HAS(kb, BTN_TOOL_FINGER) || HAS(kb, BTN_LEFT))) || (!pad && !keys && !HAS(kb, KEY_POWER))) { close(fd); return; }   // our own; a pad's touch surface; a mouse; its motion sensors (some pads are a mouse as well, all in one: they are pads)
   int i = 0; while (i < MAXDEV && D[i].kind) i++; if (i == MAXDEV) { close(fd); return; }
   d.kind = pad ? PAD : KEYBOARD; for (int k = 0; k < 16; k++) d.ff[k] = -1;
   if (pad) { for (int a = 0; a < ABS_CNT; a++) if (HAS(ab, a)) ioctl(fd, EVIOCGABS(a), &d.abs[a]); map_pad(&d, kb, ab); }
@@ -135,10 +164,10 @@ static double unit(const Dev *d, int code, int v) { const struct input_absinfo *
 static void axis(int di, int code, int v) {
   Dev *d = &D[di]; double u = unit(d, code, v), c = u * 2 - 1; Slot *s = d->slot >= 0 ? &S[d->slot] : NULL;
   for (int k = 0; k < K_N; k++) if (d->key[k].code == code && d->key[k].dir) { double t = c * d->key[k].dir; press(di, k, t > (d->down[k] ? .35 : .55)); }
-  if (code == d->axis[AX_LT] || code == d->axis[AX_RT]) { int k = code == d->axis[AX_LT] ? K_LT : K_RT; press(di, k, u > (d->down[k] ? .3 : .5)); }
+  if (code == d->axis[AX_LT] || code == d->axis[AX_RT]) { int k = code == d->axis[AX_LT] ? K_LT : K_RT; if (d->inv[AX_LT + k - K_LT]) u = 1 - u; press(di, k, u > (d->down[k] ? .3 : .5)); }
   if (!ingame && (code == d->axis[AX_LX] || code == d->axis[AX_LY])) {         // the left stick walks the screens like the d-pad
-    int lo = code == d->axis[AX_LX] ? K_LEFT : K_UP, hi = code == d->axis[AX_LX] ? K_RIGHT : K_DOWN; press(di, lo, -c > (d->down[lo] ? .4 : .62)); press(di, hi, c > (d->down[hi] ? .4 : .62)); }
-  if (ingame && s && !learning) for (int a = 0; a < AX_N; a++) if (d->axis[a] == code) { int o = a >= AX_LT ? (int)(u * 255 + .5) : (int)(c * 32767); if (o != s->ax[a]) { s->ax[a] = o; emit(s->fd, EV_ABS, VAX[a], o); } }
+    if (d->inv[code == d->axis[AX_LX] ? AX_LX : AX_LY]) c = -c; int lo = code == d->axis[AX_LX] ? K_LEFT : K_UP, hi = code == d->axis[AX_LX] ? K_RIGHT : K_DOWN; press(di, lo, -c > (d->down[lo] ? .4 : .62)); press(di, hi, c > (d->down[hi] ? .4 : .62)); }
+  if (ingame && s && !learning) for (int a = 0; a < AX_N; a++) if (d->axis[a] == code) { int o = a >= AX_LT ? (int)(u * 255 + .5) : (int)((d->inv[a] ? -c : c) * 32767); if (o != s->ax[a]) { s->ax[a] = o; emit(s->fd, EV_ABS, VAX[a], o); } }
 }
 static void hats(int di) {                                                     // the d-pad as the virtual pad's hat; a trigger that is a button as a pull all the way
   Dev *d = &D[di]; if (!ingame || learning || d->slot < 0) return; Slot *s = &S[d->slot]; int h[2] = {d->down[K_RIGHT] - d->down[K_LEFT], d->down[K_DOWN] - d->down[K_UP]};
@@ -161,7 +190,7 @@ static void dev_read(int di) {
     if (e->type == EV_KEY) { for (int k = 0; k < K_N; k++) if (d->key[k].code == e->code && !d->key[k].dir) press(di, k, e->value); }
     else if (e->type == EV_ABS) axis(di, e->code, e->value);
     else if (e->type == EV_SYN && e->code == SYN_REPORT) { hats(di); if (ingame && d->slot >= 0 && !learning) emit(S[d->slot].fd, EV_SYN, SYN_REPORT, 0); }
-    else if (e->type == EV_SYN && e->code == SYN_DROPPED) for (int a = 0; a < ABS_CNT; a++) { struct input_absinfo q; if (d->abs[a].maximum > d->abs[a].minimum && !ioctl(d->fd, EVIOCGABS(a), &q)) axis(di, a, q.value); }
+    else if (e->type == EV_SYN && e->code == SYN_DROPPED) { unsigned char kb[KEY_CNT / 8 + 1] = {0}; if (ioctl(d->fd, EVIOCGKEY(sizeof kb), kb) >= 0) for (int k = 0; k < K_N; k++) if (d->key[k].code >= 0 && !d->key[k].dir) press(di, k, HAS(kb, d->key[k].code)); for (int a = 0; a < ABS_CNT; a++) { struct input_absinfo q; if (d->abs[a].maximum > d->abs[a].minimum && !ioctl(d->fd, EVIOCGABS(a), &q)) axis(di, a, q.value); } }      // (more than its queue holds: what is it now?)
   }
   if (r == 0 || (r < 0 && errno == ENODEV)) dev_close(d);
 }
@@ -199,6 +228,7 @@ char *pads_list(char *out, size_t n) {
   }
   return out;
 }
+char *pads_makes(char out[SLOTS + 1]) { for (int i = 0; i < SLOTS; i++) out[i] = S[i].dev >= 0 ? D[S[i].dev].make : '-'; out[SLOTS] = 0; return out; }
 void pads_learn(bool on) { learning = on; for (int i = 0; i < MAXDEV; i++) memset(D[i].down, 0, sizeof D[i].down); }
 bool pads_teach(int di, const char *map) {
   if (di < 0 || di >= MAXDEV || D[di].kind != PAD) return false; Kv m = {0}; char *t = strdup(map), *sv = NULL, p[300]; Src s;

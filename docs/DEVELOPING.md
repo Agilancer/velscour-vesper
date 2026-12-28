@@ -93,6 +93,7 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/homebrew_play.py` | The free games of the consoles of old: each opens, is heard, answers the pad for four minutes of its time, comes back to a kept moment, says whose it is. Needs `tools/homebrew.sh build/homebrew-src build/homebrew` | 20 s | yes |
 | `python3 tests/systems_test.py` | The same by the console's own buttons: tiles, pages, sticks, games sent from a browser and what is turned away, discs, the pause menu | 90 s | yes |
 | `python3 tests/no_cursor.py` | A made-up mouse is moved about: no arrow is ever seen | 30 s | yes |
+| `gcc -O2 -w tests/pads_test.c src/common.c -o build/pads-test && VV_SHARE=share build/pads-test` | Every make of controller, from its driver's names to what a game sees: 34 written down by hand, 288 of `share/pads.txt` | seconds | yes |
 | `python3 tests/comments.py` | No code behind a `//` in the middle of a line | seconds | yes |
 | `shellcheck` on `system/bin/*` | As in `.github/workflows/console.yml` | seconds | yes |
 | `tests/card_test.py` | The finished card read the way a Pi 3's firmware reads it | seconds | yes |
