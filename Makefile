@@ -60,6 +60,16 @@ $(B)/velscour-page.js.c: games/page/page.js $(VSJS) | $(B)
 $(B)/velscour-game: LDFLAGS += -l:libwebpdecoder.a      # (its pictures: inside, like libdeflate)
 $(B)/velscour-game: games/velscour/velscour.c $(B)/velscour-page.js.c $(filter-out $(B)/page.js.c,$(PLAYER)) games/page/page.h games/page/canvas.h
 	$(PLAY)
+# Velscour Defense (on the shelf: shelf/velscourdefense) has Velscour's page and hooks, with what games/defense/page.patch adds to them: pictures for borders, animations told by half
+$(B)/defense/velscour.c: games/velscour/velscour.c $(VSJS) games/defense/page.patch | $(B)
+	rm -rf $(@D) && mkdir -p $(@D) && cp $(VSJS) $< $(@D)/ && patch -s -F0 -p3 -d $(@D) < games/defense/page.patch || { rm -f $@; exit 1; }
+$(B)/defense/page.js.c: games/page/page.js $(B)/defense/velscour.c
+	{ sed '/^\/\/@full/,$$d' $<; cat $(VSJS:games/velscour/%=$(@D)/%); sed '1,/^\/\/@full/d' $<; } > $(@D)/page.js
+	$(call TEXT,page_js,$(@D)/page.js) > $@
+$(B)/defense-game: override CFLAGS += -I$(B)/defense -Igames/velscour
+$(B)/defense-game: LDFLAGS += -l:libwebpdecoder.a
+$(B)/defense-game: games/defense/defense.c $(B)/defense/page.js.c $(filter-out $(B)/page.js.c,$(PLAYER)) games/page/page.h games/page/canvas.h
+	$(PLAY)
 # The consoles of old: a player for libretro cores (the cores themselves: tools/cores.sh, laid into /usr/lib/vesper/cores)
 $(B)/systems.o: src/systems.c src/systems.h src/common.h | $(B)
 	$(CC) $(CFLAGS) $(W) -c $< -o $@

@@ -11,6 +11,7 @@ Each game's `shelf/<game>/about` says whose it is, on what terms, and where its 
 | --- | --- | --- |
 | **Orphaxon**, the owner's own (`own=1`: on the left of Home) | 1 | in the player of browser games, its slowest parts in C: [NATIVE_GAMES.md](NATIVE_GAMES.md), "Orphaxon". Velscour, their other one here: [VELSCOUR.md](VELSCOUR.md) |
 | **Secret Handshake Z**, the owner's own too (`own=1`) | 1 to 4; 2 on a Pi 3 | in the player of browser games, drawn by the graphics chip, the city below its rooftops in C; no network, a controller for everybody: [NATIVE_GAMES.md](NATIVE_GAMES.md), "Secret Handshake Z" |
+| **Velscour Defense**, the owner's own too (`own=1`) | 1 | in Velscour's player, drawn by the graphics chip; a controller for every screen, packs without three.js, cards painted as they come into view: [DEFENSE.md](DEFENSE.md) |
 | Jump 'n Bump | 1 to 4 | pads press its keys |
 | Blobby Volley 2 | 1 or 2 | pads press its keys; one pad: the other blob is the machine's; no arrow; its games over a network are not offered |
 | OpenLiero | 1 or 2 | pads press its keys; one pad: the other worm is the machine's; one button digs both ways; it ends when told to |
