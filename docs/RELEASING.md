@@ -19,7 +19,7 @@ A merge that only touches `.md` files starts no run. To start one by hand: Actio
 | File | For |
 | --- | --- |
 | `vesper-<version>.img.xz` (about 750 MB) | Writing a card with Raspberry Pi Imager |
-| `vesper-system-arm64.tar.xz` (about 45 MB) | The console's updater. **The name must not change** |
+| `vesper-system-arm64.tar.xz` (about 47 MB; `tests/old_card.py` refuses 48, since old updaters give up after five minutes) | The console's updater. **The name must not change** |
 | the same names with `.sha256` | Checksums; the updater needs its own |
 
 The card cannot lie in the repository itself: GitHub refuses files over 100 MB. A run's artifacts are thrown away after 30 days; releases stay.

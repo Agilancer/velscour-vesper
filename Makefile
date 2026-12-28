@@ -94,7 +94,7 @@ install: all
 	install -m644 share/fonts/* $(S)/fonts/
 	rm -rf $(S)/cursors; cp -R share/cursors $(S)/cursors
 	if [ -f build/sounds/list.txt ]; then rm -rf $(S)/sounds/more; cp -R build/sounds $(S)/sounds/more; fi      # (what there is to choose from: tools/sound_bake.py)
-	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast.png build/show/cast.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
+	mkdir -p $(S)/show; cp share/show/skits.txt $(S)/show/; if [ -f build/show/cast.png ]; then cp build/show/cast*.png build/show/cast*.txt $(S)/show/; fi      # (the screensaver, and its cast if it has been baked: tools/show_bake.py)
 	mkdir -p $(S)/resident; install -m644 share/resident/* $(S)/resident/      # (who lives on Home: tools/make_residents.py)
 	install -m644 share/library/* $(S)/library/
 	rm -rf $(S)/roms; if [ -f build/homebrew/.at ]; then cp -R build/homebrew $(S)/roms; rm -f $(S)/roms/.at; fi      # (the free games of the consoles of old: tools/homebrew.sh)

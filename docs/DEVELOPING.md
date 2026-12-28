@@ -58,10 +58,10 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/web_test.py` | The Web Player against a made-up GitHub: add, play, update, keep, offline, hash checks | seconds | yes |
 | `sudo tests/system_test.sh` | The scripts: updating and going back, choosing the sound card, starting, reporting | seconds | yes |
 | `tests/home_test.sh` | The whole console by its buttons: start, hold, resume, end, last played first, the screensaver called and sent away | 1 min | yes |
-| `python3 tests/show_test.py [build/show/cast.txt]` | The screensaver's script: every name, move and speck is there, and nobody is cut off on their way | seconds | yes |
+| `python3 tests/show_test.py [build/show/cast.txt]` | The screensaver's script: every name, move and speck is there, and nobody is cut off on their way or on the stage before they came to it | seconds | yes |
 | `python3 tests/resident_test.py` | What the residents of Home do: every movement, thing, speck and condition is there, and each has more than two hundred | seconds | yes |
 | `tests/resident_play.sh` | The same played through, all of it, by all five, very fast and under the sanitizers | 2 min | no |
-| `tests/show_play.sh [act ...]` | The acts themselves, a minute of each, under the sanitizers | 90 s | no |
+| `tests/show_play.sh [act ... \| 3/8]` | The acts themselves, a minute of each, under the sanitizers (3/8: the third of eight parts of all 318) | 5 min a part | no |
 | `python3 tests/sounds_test.py` | Chosen sounds are listened to: own files of every kind, a game's, none, one that is gone; and the page where they are chosen. Needs the desk | 15 s | yes |
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
 | `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
@@ -127,6 +127,7 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 | `ci.sh [commit]` | Waits for GitHub's run of a commit and says how it went; logs in `build/ci/`. `JOBS_ONLY=1` does not wait |
 | `beats.py <wav>` | A sound as numbers, to cut a film to it |
 | `game_fetch.sh`, `aces_*`, `jwj_*`, `vw_pack.sh`, `esbuild.sh` | The native games: [NATIVE_GAMES.md](NATIVE_GAMES.md) |
+| `show_guests.py <kept> build/show` | The screensaver's guests out of Secret Handshake Z and Velscour: fetches only the sheets it needs, at the commits `shelf/shz/build.sh` and `shelf/velscour/build.sh` name. `WEIGH=1` says what each of them takes; a picture may have 2048 rows, and Velscour's has 2004 |
 | `show_bake.py`, `sound_bake.py` | The screensaver's cast and the sounds to choose from, out of the three packed games (`setup.sh games` and `image/build.sh` run them) |
 | `show_film.sh <act> <seconds> <out.png or .mp4>` | One act as a sheet of pictures or a film |
 | `cores.sh <work> <out> [name ...]` | Builds the emulators from their sources ([OLD_CONSOLES.md](OLD_CONSOLES.md)) |
@@ -150,7 +151,7 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
   A console that cannot keep up draws the skies in fewer rows by itself (`fine` in `scene_draw`; it says so in the log).
 - **Shine** (the light that runs round what is in hand, sparks, names that arrive letter by letter, the band between two pages): `src/ui/shine.c`. All of it must ask `calm()` first, which is *Effects: calm* in Settings or *Moving backgrounds: off*.
 - **A sound**: replace the file in `share/sounds` (48 kHz, stereo, 16 bit). The owner makes these; what each is for is in [sounds.json](sounds.json), as they described it. If the start-up track changes, change `start-up.cues` with it and film the start.
-- **An act for the theatre**: write it in `share/show/skits.txt` (its head explains the language; `build/show/cast.txt` lists everybody and what they can do), then `tests/show_test.py`, and look at it with `tools/show_film.sh`. Somebody new, or a new move: `tools/show_bake.py`.
+- **An act for the theatre**: write it in `share/show/skits.txt` (its head explains the language; `build/show/cast*.txt` list everybody and what they can do), then `tests/show_test.py`, and look at it with `tools/show_film.sh`. Somebody new, or a new move: `tools/show_bake.py`, `tools/show_guests.py`. All 318 with the sanitizers: `tests/show_play.sh 1/8` to `8/8`. Whoever was painted standing and has no steps hops along by themselves, and lies down when thrown (`hops`, `lain`).
 - **A page**: a `Page` in `pages.c`: `open`, `draw`, `key`, `tick`. Draw in 1080 units, set `moving` while something is on its way, put its buttons in `hints`.
 - **A web game that ships**: `share/library/<id>.game` with its pictures beside it ([GAMES.md](GAMES.md)).
 - **A native game**: [NATIVE_GAMES.md](NATIVE_GAMES.md#another-native-game).
