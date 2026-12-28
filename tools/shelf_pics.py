@@ -24,6 +24,7 @@ def shz():      # (logo and suburb3: its title without the play behind it, and i
     def name(im, box, x, y, k, m=m): n = l.convert('RGBA'); n.putalpha(m.filter(ImageFilter.MaxFilter(7))); n = n.crop(box); n = n.resize((int(n.width * k), int(n.height * k)), Image.LANCZOS); im.paste(n, (x - n.width // 2, y - n.height // 2), n); return im
     z = m.copy(); z.paste(0, (0, 130, 502, 290)); r = Image.new('RGB', (512, 512)); d = ImageDraw.Draw(r); [d.ellipse((256 - i, 256 - i, 256 + i, 256 + i), fill=(24 + (380 - i) * 90 // 380, 12 + (380 - i) * 36 // 380, 44 + (380 - i) * 130 // 380)) for i in range(380, 0, -4)]
     return name(dim(cut(f, 470, 330, 900).resize((1280, 720), Image.LANCZOS), .62), (0, 0, 750, 290), 640, 350, 1.55), w, name(r, (462, 18, 735, 275), 250, 256, 1.6, z)
+def velscourdefense(): t = shot('bare'); return t, cut(shot('field'), 120, 50, 1060), cut(t, 884, 236, 236, 236)      # (its title without the frame and the words at its foot, and a battle of its first act without the panels round it, both asked of the game and not of the test)
 def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'), 240, 0, 1440), cut(t, 860, 60, 620, 620)
 def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def gish(): t = shot('title'); return cut(t, 300, 90, 1320), cut(shot('roll'), 500, 300, 1066), cut(t, 850, 370, 290, 290)

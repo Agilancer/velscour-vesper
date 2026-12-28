@@ -1,0 +1,14 @@
+title=Velscour Defense
+by=Agilancer
+own=1
+about=Hold the line for the Bastion Heart. A tower defense whose towers are heroes: 117 of them in nineteen classes, on cards that come out of shining packs, against all of Velscour's horde and the city of Phobos, through 360 stages in six acts. Nothing in it is for sale. By Agilancer, as Velscour is.
+players=1
+licence=Agilancer's own
+from=github.com/Agilancer/velscourdefense
+order=2
+needs=0.7.0
+exec=export VD="$PWD"; exec ./velscourdefense
+tint=2b4fb8
+with=../games/defense
+with=../games/velscour
+with=../games/page

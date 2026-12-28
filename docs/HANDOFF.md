@@ -67,6 +67,8 @@ Everything the owner has asked for is built and on the card:
 | **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | On the shelf from 0.7.0 on: the 63rd there, and the largest. [VELSCOUR.md](VELSCOUR.md) says how it is made, what is left out and what is still to be done; not tried on a real Pi 3 |
 | **Orphaxon** ported, "keep in mind I'm using a Raspberry Pi 3", and to be had online | On the shelf since 27 December 2026, the 64th there, for every console from 0.5.0 on ([NATIVE_GAMES.md](NATIVE_GAMES.md), "Orphaxon"). Not tried on a real Pi 3: its `smooth:` line is the first thing to read |
 | **Secret Handshake Z** ported, couch co-op only, four controllers told apart, "2 players on the Pi 3, and 4 players on the Pi 5" | On the shelf since 28 December 2026, the 65th there, for every console from 0.5.0 on ([NATIVE_GAMES.md](NATIVE_GAMES.md), "Secret Handshake Z"). A Pi 4 has four seats as well. Not tried on a real Pi |
+| **Velscour Defense**, "a special version of this game for the VV with full controller support", every screen fitted to the television, "nice and shiny" | On the shelf since 28 December 2026, the 66th there, for every console from 0.7.0 on ([DEFENSE.md](DEFENSE.md)). Not tried on a real Pi |
+| Velscour faster on a Pi 3 ("a slow slow slide show"), and 300 new acts for the screensaver with the people of both games | Set aside by the owner on 27 December 2026 ("don't worry about the other stuff"). Their Pi 3 has warned of a weak supply: that alone halves its speed |
 | "Add the resident. Make 5 different ones you can choose from in the settings. Make them do all kinds of things, hundreds of things" | Done in 0.8.0 (`resident.c`, `share/resident/`): 471 things, 243 to 246 for each. Not seen on a real Pi 3 |
 | A sound of one's choice for each thing in the interface | Done: the console's own, about seventy out of the games, own files, or none |
 | A start-up film cut to the owner's own soundtrack, and the owner's own interface sounds | Done |
@@ -117,7 +119,7 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
    seconds of kernel tracing and the 6.4 second stall while `/data` was mounted should both be gone. The first was seen to
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
 3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
-4. **Read the `smooth:` lines in a report's log** (Vesperwrithe, Jamie, Velscour, Orphaxon, Secret Handshake Z): late pictures, what the script and the drawing take, the processor's speed, and whether the supply was too weak. A Pi 3 whose supply is too weak slows its processor down (from 1200 to 600 MHz): then a proper 5 V, 2.5 A one is worth more than any code.
+4. **Read the `smooth:` lines in a report's log** (Vesperwrithe, Jamie, Velscour, Orphaxon, Secret Handshake Z, Velscour Defense): late pictures, what the script and the drawing take, the processor's speed, and whether the supply was too weak. A Pi 3 whose supply is too weak slows its processor down (from 1200 to 600 MHz): then a proper 5 V, 2.5 A one is worth more than any code.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on.
 6. **Vesperwrithe's speed on the Pi 3**: "It's pretty close!" (0.6.0). For 0.7.0 the drawing went to three cores and the dearest scripts to C ([NATIVE_GAMES.md](NATIVE_GAMES.md#vesperwrithe)). Go on from what the `smooth:` lines say, not from guesses: which of the two is late, and where.
 7. **Other open source games** only when the owner says so again: [MORE_GAMES.md](MORE_GAMES.md) has what was found, with licences read at their source.
@@ -137,13 +139,13 @@ Kept from what they have said while this was made; they outrank anybody's own id
 - **Performance** matters everywhere: the machine is small, and games come first.
 - They test on real hardware, are quick to try things, and like to be told plainly what to do: short steps, the download
   link, what to delete first, what to look out for.
-- Of their own games port those they name. So far: Aces of the Hollow, Jump World Jamie, Vesperwrithe, Velscour, Orphaxon, Secret Handshake Z. They stand on the left of Home, always.
+- Of their own games port those they name. So far: Aces of the Hollow, Jump World Jamie, Vesperwrithe, Velscour, Orphaxon, Secret Handshake Z, Velscour Defense. They stand on the left of Home, always.
 - **Document as you go**: they want any other Claude account to be able to pick this up from the repository alone. Commit and push often, and keep this page true.
 
 ## The rules of the house
 
 - Work on a branch, open a pull request into `main` when the owner asks for it, merge when GitHub's tests are green.
-- `Agilancer/aces`, `Agilancer/jwj`, `Agilancer/vesperwrithe`, `Agilancer/velscour`, `Agilancer/Orphaxon` and `Agilancer/shz` are sources here, read at a fixed commit. Never change them from this project.
+- `Agilancer/aces`, `Agilancer/jwj`, `Agilancer/vesperwrithe`, `Agilancer/velscour`, `Agilancer/Orphaxon`, `Agilancer/shz` and `Agilancer/velscourdefense` are sources here, read at a fixed commit. Never change them from this project.
 - Nothing personal in the repository, in a report, or in a request to the outside: no names, addresses, network names or passwords.
 - No game's art or scripts are committed here. They are fetched at a pinned commit when the card is built (`games/*/SOURCE`).
 - Say what has not been tested. Never skip or weaken a test to get a green run.

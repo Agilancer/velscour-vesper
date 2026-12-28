@@ -75,6 +75,7 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/velscour_heroes.py [hero ...]` | Velscour: every skill of every hero, cast at a foe: no fault, nothing the painter cannot do | 75 s a hero, three at once | no |
 | `python3 tests/orphaxon_test.py [k/n]` | Orphaxon: every room (or each n-th) under a mashed pad, its rock against its script's own dot for dot, what a picture takes, and its echo | 2 min | no |
 | `python3 tests/shz_soak.py` | Secret Handshake Z: four heroes, four times through its four places, by the chip and by the processor: what it holds comes out level | 4 min | no |
+| `python3 tests/defense_soak.py` | Velscour Defense: every page, the whole album, ten cards at once and a battle, five times over: what it holds comes out level | 4 min | no |
 | `python3 tests/velscour_soak.py` | Velscour: nine places one after another: what it holds comes out level | 5 min | no |
 | `python3 tests/velscour_places.py` | Velscour: all 52 places: what a Pi's chip is sent and its processor paints for each picture | 5 min | no |
 | `node tests/velscour_sound.mjs build/shelf/velscour` | Velscour's sound against Chromium's | 1 min | no |
