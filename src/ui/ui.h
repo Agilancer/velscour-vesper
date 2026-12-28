@@ -54,7 +54,7 @@ void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void dra
 pid_t run_web(const char *verb, const char *arg); bool kept_child(pid_t p, int code); void fetch_first(Game *g); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); int deep; float blur, head, foot, from; bool bar, own; } Page;   // deep: how far from home, so that what comes slides in from the right side; then how the background lies under it (gfx.h, back_lay); bar: with the clock over it; own: it sees to its own coming
-extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, PORTS, SHOP, UPDATE, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
+extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, RESIDENTS, PORTS, SHOP, UPDATE, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
 void go(const Page *p); void start(Game *g);
 
 typedef struct { float v, d; } Spr; float spr(Spr *s, float to, float k, float z);      // a spring: k how stiff, z how much it is held back (1: it never passes its mark)
@@ -84,6 +84,11 @@ void scene_draw(float blur, float head, float foot, float from); Col scene_tone(
 Col tint_col(const float t[3], float a);
 bool show_begin(void); bool show_ready(void); void show_end(void); void show_draw(float light);      // show.c: the screensaver
 void boot_over(void);                                  // the last of the start-up, over the home it opens on
+
+// ---- resident.c: the one who lives on Home ----
+typedef struct { float x, w, y; } Ledge;               // what can be stood on: from where, how wide, how high its top is
+void resident_home(const Ledge *tiles, int nt, const Ledge *cards, int nc, float words, float title, int chosen, const Game *g);      // words, title: how far to the right the line over the tiles goes, and the name over that
+void resident_event(const char *what); int resident_shook(void); const char *resident_name(void), *resident_say(void); void resident_save(void);      // what has happened (doings.txt, `on=`); the tile it has jumped on, or -1; who is here, NULL if nobody is; who was chosen; what was seen, kept
 
 // ---- shine.c: light that runs, sparks that fly ----
 bool calm(void); void comet(float x, float y, float w, float h, float r, int n, float len, float k); void sparks_draw(void);

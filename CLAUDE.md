@@ -53,6 +53,8 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - **The Vesper Theatre** (the screensaver; the owner's: impressive, full of particles, the games' own people fooling about and fighting): the acts are written in `share/show/skits.txt` (its head explains the language), played by `src/ui/show.c`,
   with a cast baked out of the three games by `tools/show_bake.py` (never committed). After a change: `python3 tests/show_test.py build/show/cast.txt`, `tests/show_play.sh <act>`, and **look at it**: `tools/show_film.sh <act> 60 out.png`.
   Vesperwrithe's own rules hold on this stage too: nobody says that Velscour is small, and nothing of Tessariel's stands beside him.
+- **The Resident** (the owner's wish of 27 December 2026): five of our own figures, one of them on Home, `src/ui/resident.c`. What they do is `share/resident/doings.txt`, a line each; they and their things are drawn by `tools/make_residents.py`, never by hand. It must not set `moving`. After a change
+  `python3 tests/resident_test.py`, `tests/resident_play.sh`, and look at it.
 - **While it starts** (`src/ember.c`, on the kernel's own picture) and while anything loads, the screen says in words what is being done: `note "..."` in a script,
   `note()` in vesperd, `stage` in `boot.c`, `step()` in `web.c`. A start that shows no picture is counted however long it took; four, or 75 seconds of nothing, leave a report.
 - **What a Pi 3 can draw**: a batch gets a new buffer (`flush`; writing over one makes the chip finish all it has first), a program is made when first used, and a full-screen effect
@@ -68,7 +70,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 
 ## Trying it
 - The consoles of old: `tools/cores.sh build/cores-src build/cores` once, then `python3 tests/retro_play.py` and `python3 tests/systems_test.py` must report 0 faults.
-- `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && python3 tests/show_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
+- `make CFLAGS="-O2 -Werror" && python3 tests/comments.py && python3 tests/web_test.py && python3 tests/renew_test.py && python3 tests/show_test.py && python3 tests/resident_test.py && sudo tests/system_test.sh && tests/home_test.sh` must report 0 faults.
 - **A `//` comment goes at the END of its line**: in the middle it takes the code after it along (home forgot what was last played that way, from the first commit on).
 - Aces: `tools/game_fetch.sh aces build/aces-src && python3 tools/aces_pack.py build/aces-src build/aces` once, then `node tests/aces_parity.mjs build/aces-src 6`
   (its rules against the browser's) and `tests/aces_play.sh 25` (it plays itself, forty times as fast; `SANE=1` with the sanitizers) must report 0 faults. Look with

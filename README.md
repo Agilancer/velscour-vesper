@@ -53,6 +53,13 @@ game, and the menu changes them. The Saturn is too much for a Raspberry Pi 3: it
 Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
 the cloister, the northern lights, a black sun, and one that shows whichever game is in hand.
 
+## The Resident
+
+Somebody lives on Home: a small figure who walks along the tiles and does as they please. There are five to choose from under *Settings, Screen, Who lives on Home*: **Wick** (a stub of candle), **Grimble** (a gargoyle's pup), **Nyx** (a cat in boots),
+**Sir Tumble** (a small knight in large armour) and **Pym** (a ghost of good family), or nobody. Between them they know 471 things to do, some only at night, at Christmas, or when a certain game is in hand. RB calls them.
+
+![The five residents, and one of them at home](docs/resident.jpg)
+
 ## The Vesper Theatre
 
 Leave the console alone for five minutes and a curtain comes down. When it opens, the people of the games on the card come out: eighteen little plays, in a new order each

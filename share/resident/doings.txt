@@ -1,0 +1,497 @@
+/ What the residents of Home do (src/ui/resident.c plays it, tests/resident_test.py reads it). One line each: <who, or * for all> <its name> <when, or -> : <step>; <step>; ...
+/ When (all of them must hold): night late morning noon evening / mon fri weekend / spring summer autumn winter / xmas newyear halloween valentine fool / nopad nonet lowbat update two (controllers) / idle (nobody presses) / game=<id> own sys port web (what is chosen) / rare
+/      on=<what happened>: never by chance, only then: new hello back call bump far hurry pad nopad bye
+/ Steps: <clip> [seconds]    go|run|sneak|tiptoe|moonwalk|swim left|right|mid|far|near|tile|+dots|-dots    jump [times]    flip [times]    swap (tiles to cards, or back)    face left|right|turn|tile    wait [seconds]
+/        with <thing> hand|head|above|back|under|front|here|sky [still bob spin bounce juggle orbit fall rise roll fly swing shake toss wander flutter grow away]    send <thing> <the same>    off <thing>    clear
+/        say <words>    fx <speck> [how many]    thump (the tile shakes)    size <times>    vanish    appear
+/ Specks: note heart star spark dust smoke snow leaf petal confetti drop zzz magic soul bubble ember
+
+/ ==== all of them: at home ====
+* sweep - : with broom hand swing; go near; sweep 3; fx dust 6; go near; sweep 3; fx dust 6; clear; nod 1
+* mop - : with bucket front; with mop hand swing; sweep 4; fx bubble 6; go +14; sweep 3; fall 1; fx drop 10; land 1; dizzy 2; clear
+* read - : with book hand; sit 1; read 6; laugh 2; read 5; clear; think 2
+* readon - : with book hand; read 3; go far; read 2; scared 2; say The butler did it!; read 3; clear
+* tea - : with table front; with teapot above toss; wait 1; off teapot; with cup hand; drink 4; say Ahh.; drink 3; clear
+* nap - : yawn 2; with pillow here; lie 9; fx zzz 4; lie 5; clear; stretch 2
+* bed night : yawn 2; with bed here; with nightcap head; lie 12; fx zzz 5; lie 8; clear; stretch 2
+* blanket night : with blanket here; sit 2; nod 8; fx zzz 4; wait 1; say I was not asleep.; clear
+* cook - : with cauldron front; with chef head; stir 5; fx smoke 6; drink 2; think 2; stir 3; say More salt.; clear
+* bake - : with chef head; with pie hand; go near; eat 4; say Hot! Hot!; run near; clear
+* cake - : with cake front; think 2; eat 3; look 2; eat 3; send cake grow; off cake; say What cake?; clear
+* cookie - : with cookie hand; eat 5; fx dust 4; clear; scratch 1
+* apple - : with apple sky fall; wait 1; jump; off apple; with apple hand; eat 4; clear
+* sandwich noon : with sandwich hand; sit 1; eat 7; clear; stretch 2
+* icecream summer : with icecream hand; eat 4; look 2; send icecream roll; cry 3; clear
+* water - : with pot front; with can hand; hold 3; fx drop 8; wait 1; with sprout front grow; cheer 2; clear
+* garden spring : with pot front; dig 3; with can hand; fx drop 8; hold 2; off can; with sunflower front grow; gaze 4; clear
+* mirror - : with mirror front; pose 2; flex 2; think 2; wave 1; bow 2; clear
+* bath - : with tub here; with foam above bob; wash 5; fx bubble 14; sing 4; fx bubble 8; clear; scratch 1
+* teeth morning : with cup front; with comb hand shake; wash 5; fx bubble 8; clear; pose 2
+* stretch morning : yawn 2; stretch 2; jacks 3; stretch 2
+* coffee morning : yawn 2; with cup hand; nod 2; drink 3; scared 2; jacks 3; clear
+* clockwatch - : with clock front shake; peer 2; think 2; hammer 2; send clock bounce; scared 2; clear
+* paint - : with easel front; with brush hand; paint 5; think 2; paint 4; go -10; gaze 3; clap 2; clear
+* paintyou - : with easel front; with brush hand; face you; peer 2; paint 4; peer 2; paint 4; say Hold still.; paint 3; clear; bow 1
+* knit - : with needles hand shake; with yarn front; sit 1; write 6; send yarn roll; run +24; clear
+* sock - : with sock hand; look 3; say Where is the other one?; peer 3; go far; peer 2; clear; shrug 1
+* carpenter - : with plank front; with hammer hand; hammer 4; fx spark 4; hammer 2; say Ow.; dizzy 2; clear
+* saw - : with plank here; with saw hand swing; sweep 4; fx dust 8; send plank roll; fall 1; clear
+* letter - : with letter hand; read 4; gaze 2; fx heart 4; clear
+* write - : with table front; with quill hand; write 6; think 3; write 4; clear; nod 1
+* post - : with letter hand; run far; knock 2; send letter fly; wave 2; clear
+* radio - : with radio front shake; fx note 5; jig 4; fx note 5; dance 4; clear
+* tv - : with tv front; sit 2; laugh 2; sit 3; scared 2; sit 2; cry 2; clear
+* tvfix - : with tv front shake; think 2; kick 1; send tv still; cheer 2; sit 4; clear
+* clean - : with bucket hand; go tile; wash 5; fx bubble 10; go near; gaze 2; clear
+* dusting - : with feather hand; go far; swing 3; sneeze 1; fx dust 12; dizzy 1; clear
+* plunger - : with bucketh head; go near; go near; say Who turned off the light?; run near; dizzy 2; clear
+* key - : with key hand; peer 3; go near; peer 3; say It fits nothing here.; clear
+* chest - : with chest front; look 2; pull 3; fx star 12; cheer 2; clear
+* coin - : with coin hand toss; hold 4; look 1; clear; pocket 2
+* gem - : with gem front grow; peer 2; gaze 2; run +12; clear; tiptoe far; pocket 2
+/ ---- games and sport ----
+* ball - : with ball front bounce; look 2; kick 1; send ball roll; run +30; clear; cheer 1
+* juggle - : with ball above juggle; lift 6; say Ta-da!; clear; bow 1
+* juggle5 - : with egg above juggle; lift 4; clear; with egg head; fx dust 5; facepalm 2; clear
+* yoyo - : with yoyo hand toss; hold 6; clear; pose 1
+* skate - : with board under; run far; jump 1; run far; flip 1; pose 1; clear
+* skatefall - : with board under; run far; send board roll; fall 1; land 1; dizzy 2; clear
+* unicycle - : with unicycle under; balance 3; go far; balance 2; go far; clear; bow 1
+* unijug rare : with unicycle under; with ball above juggle; balance 3; go far; go far; clear; bow 1; fx confetti 20
+* kite - : with kite above flutter; hold 3; run far; gaze 3; run far; clear
+* balloon - : with balloon hand bob; go near; gaze 3; send balloon rise; wait 1; sad 3; clear
+* balloonride - : with balloon hand; size 1.1; jump 3; size 1; send balloon rise; fall 1; land 1; clear
+* barbell - : heave 1; with barbell above; heave 2; lift 3; fall 1; thump; clear; flex 2
+* pushups - : press 6; fx drop 3; stretch 1; flex 2
+* jacks - : jacks 6; fx drop 3; yawn 2
+* laps - : run left; run right; run left; run right; nod 2; fx drop 5
+* hoop - : with hoop here spin; dance 6; fx star 4; clear
+* hoopjump - : with hoop front bob; go -12; run +34; flip 1; cheer 1; clear
+* cartwheel - : flip 1; go +6; flip 1; go +6; flip 1; dizzy 2
+* handstand - : flip 2; balance 3; land 1; bow 1
+* hopscotch - : jump 1; go +5; jump 1; go +5; jump 1; go +5; jump 1; cheer 1
+* dice - : with dice hand shake; hold 2; send dice roll; peer 2; cheer 1; fx star 6; clear
+* cards - : with table front; with card hand; think 3; read 3; say Nine. Of course.; clear
+* chase - : with butterfly above flutter; gaze 2; run near; jump 1; run near; jump 1; send butterfly rise; wave 2; clear
+* net - : with net hand; with butterfly above flutter; run near; swing 2; swing 1; look 1; send butterfly orbit; dizzy 2; clear
+* bowling - : with ball hand; throw 1; send ball roll; wait 1; thump; cheer 2; clear
+* goalie - : guard 1; with ball front bounce; jump 2; send ball fly; sad 2; clear
+* fishing - : with rod hand; fish 7; pull 2; off rod; with fishy above toss; cheer 2; clear
+* fishboot - : with rod hand; fish 6; pull 2; off rod; with boot hand; look 1; facepalm 2; clear
+* fishbig rare : with rod hand; fish 5; pull 3; run +20; fall 1; clear; say It was THIS big.; stretch 2
+* beach summer : with beach above toss; lift 3; jump 2; cheer 1; clear
+* snowball winter : with snowball hand; throw 1; send snowball fly; laugh 2; clear
+* fence - : with sword hand; fence 4; guard 1; fence 3; clear; bow 1
+* limbo - : with plank above; crouch 1; sneak +24; clear; cheer 1
+/ ---- music ----
+* lute - : with lute hand; strum 5; fx note 5; strum 4; fx note 4; clear; bow 1
+* violin - : with violin hand; bowing 5; fx note 4; bowing 4; fx heart 3; clear
+* violinbad - : with violin hand; bowing 3; fx spark 5; scared 2; look 2; clear; shrug 1
+* flute - : with flute hand; blow 4; fx note 4; go near; blow 4; fx note 4; clear
+* trumpet - : with trumpet hand; puff 1; blow 2; fx note 7; blow 3; fx note 7; clear
+* drum - : with drum front; drum 5; fx note 5; drum 4; thump; clear
+* conduct - : with wand hand; bow 1; conduct 7; fx note 9; conduct 3; bow 1; clear
+* sing - : with microphone front; sing 5; fx note 5; sing 4; fx heart 4; bow 1; clear
+* dj - : with record front spin; disco 6; fx note 7; disco 4; clear
+* bell - : with bell above swing; pull 3; fx note 4; wait 1; send bell fall; thump; dizzy 2; clear
+/ ---- dancing ----
+* dance - : dance 6; fx note 4; twirl 1; pose 1
+* jig - : jig 6; fx dust 4; bow 1
+* robot - : robot 6; wait 1; robot 3; pose 1
+* moonwalk - : look 1; moonwalk far; twirl 1; pose 2; fx star 5
+* disco - : disco 6; twirl 1; disco 3; fx confetti 10
+* waltz - : with broom hand; twirl 1; go near; twirl 1; go near; bow 1; clear
+* conga two : go left; dance 2; go +20; dance 2; go +20; dance 2; cheer 1
+/ ---- small wonders and mishaps ----
+* rabbit - : with tophat hand; with wand above bob; swing 2; fx magic 12; with mouse front wander; look 2; shrug 1; clear
+* saw2 rare : with box here; vanish; wait 1; fx magic 12; appear; bow 2; fx confetti 16; clear
+* vanish - : with cape here; vanish; fx smoke 9; wait 1; go far; appear; cheer 1; clear
+* grow - : with potion hand; drink 2; clear; size 1.7; scared 2; thump; stomp 1; size 1; dizzy 2
+* shrink - : with potion hand; drink 2; clear; size .5; scared 2; run near; say Down here!; wave 2; size 1; land 1
+* orb - : with orb front; peer 3; stir 3; fx magic 8; say I see... a sequel.; clear
+* wizard - : with wizard head; with wand hand; swing 2; fx magic 14; with frog front grow; scared 1; say Change back.; clear
+* ladder - : with ladder front; climb 3; peer 2; fall 1; thump; land 1; clear
+* rocket - : with rocket under; crouch 1; fx ember 12; jump 3; fx smoke 10; land 1; dizzy 2; clear
+* anvil rare : look 2; with anvil sky fall; back 1; thump; scared 2; shrug 1; clear
+* wind - : with umbrella hand; push 3; go -20; push 2; fx leaf 9; fall 1; clear
+* rain autumn : with cloud above; fx drop 12; look 1; with umbrella hand; fx drop 12; wait 2; clear; shrug 1
+* cloud - : with cloud above bob; run near; run near; fx drop 12; run near; angry 2; clear
+* shootingstar night : gaze 3; with star above fly; point 2; fx star 6; om 3; clear
+* moon night : with telescope front; scope 5; say It is looking back.; scope 3; clear
+* stars night : lie 3; fx star 5; lie 4; fx star 5; stretch 1
+* spider - : with spider above bob; look 1; scared 2; run far; clear; peer 2
+* spiderpal - : with spider front bob; wave 2; bow 1; send spider rise; wave 1; clear
+* mousepal - : with mouse front wander; peer 2; with cheese hand; offer 3; fx heart 4; clear
+* mousethief - : with cheese hand; eat 2; off cheese; with mouse front away; run +30; angry 2; clear
+* snail - : with snail front wander; go +4; cheer 1; wait 2; yawn 2; say Take your time.; clear
+* frog - : with frog front bounce; jump 3; look 1; jump 2; clear
+* duck - : with duck back; go near; look 1; go near; look 1; say Are you following me?; go near; clear
+* raven - : with raven front; wave 1; knock 1; send raven fly; fall 1; clear
+* bat night : with bat above flutter; scared 2; sneak near; clear
+* chick - : with egg front shake; peer 3; off egg; with chick front bounce; cheer 2; fx heart 4; clear
+* worm - : with apple hand; eat 2; off apple; with worm hand; scared 2; say Sorry. Occupied.; clear
+* itch - : scratch 2; look 1; scratch 2; twirl 1; scratch 1
+* sneeze - : sneeze 1; fx drop 5; look 1; say Pardon.; sneeze 1; thump
+* hiccup - : jump 1; look 1; jump 1; think 1; jump 1; puff 1; wait 2; jump 1
+* trip - : run near; fall 1; land 1; look 2; whistle 1; go near
+* waveyou - : face you; wave 3; bow 1
+* knockglass - : face you; peer 2; knock 2; say Hello in there!; knock 1; wave 2
+* mime - : knock 1; push 3; go -8; push 2; climb 2; bow 1
+* tightrope - : with umbrella hand; balance 2; tiptoe far; balance 1; clear; bow 1
+* photo - : with camera hand; peer 2; fx spark 6; wave 1; peer 1; fx spark 6; clear
+* selfie - : with camera above; pose 2; fx spark 6; pose 1; fx spark 6; look 1; laugh 2; clear
+* detective - : with lens hand; sneak near; peer 2; sneak near; peer 2; say Aha. My own footprints.; clear
+* map - : with map hand; read 3; point 2; go near; read 2; go far; read 2; say We are here.; clear
+* treasure - : with map hand; go near; read 1; off map; dig 4; fx dust 8; with bone front; look 1; shrug 1; clear
+* sign - : with sign front; hammer 2; gaze 2; nod 1; clear
+* box - : with box front; push 3; look 1; with mouse front away; scared 1; clear
+* boxhide - : with box here; crouch 1; vanish; wait 3; appear; say Boo?; clear
+* cart - : with cart under; run far; run far; fx spark 6; fall 1; clear
+* tent evening : with tent here; with fire front; sit 4; fx ember 8; yawn 2; clear
+* marshmallow evening : with fire front; with stick hand; fish 5; fx ember 8; eat 3; clear
+* hourglass - : with hourglass front; sit 6; nod 3; send hourglass spin; wait 1; clear
+* plane - : with plane hand; throw 1; send plane fly; run +26; clear; cheer 1
+* parachute - : with parachute above; jump 3; fall 1; land 1; clear; cheer 1
+* flag - : with flag front; salute 3; fx star 5; salute 1; clear
+* trophy - : with trophy above; lift 3; fx confetti 18; bow 2; blow 1; clear
+* crown - : with crown head; pose 2; go near; bow 1; send crown fall; run +10; clear
+* disguise - : with glasses head; with moustache hand; sneak near; look 2; say You have not seen me.; sneak near; clear
+* hats - : with tophat head; pose 1; off tophat; with pirate head; pose 1; off pirate; with chef head; pose 1; off chef; with party head; pose 1; clear
+* statue - : pose 5; look 1; pose 4; sneeze 1
+* shadowbox - : fence 3; guard 1; fence 2; kick 1; flex 1
+* meditate - : om 4; fx magic 5; om 3; stretch 1
+* float rare : om 3; with cloud under rise; om 5; fall 1; land 1; clear
+* philosophy - : think 4; idea 1; say No.; think 3; clear
+* idea - : think 3; idea 1; fx star 6; run far; hammer 2; look 1; shrug 1
+* backview - : back 4; nod 1; say Look at that.; back 3
+* sitedge - : sit 4; sitlook 5; sit 4
+* people - : face you; sit 3; peer 3; say You press very well.; sit 2
+* pushtile - : go tile; push 3; thump; shrug 1
+* bouncetile - : go tile; jump 1; thump; jump 1; thump; jump 1; thump; cheer 1
+* swap - : peer 2; swap; land 1; pose 1
+* swap2 - : swap; go near; look 2; swap; dance 2
+* explore - : swap; with lantern hand; sneak near; peer 2; sneak near; clear; swap
+* delivery - : with box above; go far; heave 1; off box; with letter hand; write 2; clear; salute 1
+/ ---- days and what is going on ----
+* monday mon : sad 2; with cup hand; drink 3; clear; push 3; nod 2
+* friday fri : cheer 2; dance 3; fx confetti 14; twirl 1
+* weekend weekend : with glasses head; with chair here; sit 6; clear
+* xmastree xmas : with santa head; with tree front grow; hammer 1; cheer 2; fx star 12; gaze 3; clear
+* xmasgift xmas : with santa head; with gift front; peer 2; say Is it for me?; pull 2; fx confetti 14; clear
+* snowman winter : with snowman front grow; gaze 2; wave 2; off snowman; fx snow 14; sad 2; clear
+* snow winter : fx snow 20; gaze 4; fx snow 20; twirl 1
+* leaves autumn : fx leaf 14; with broom hand; sweep 4; fx leaf 14; angry 2; clear
+* petals spring : fx petal 14; gaze 3; dance 3; fx petal 10
+* sunbath summer : with glasses head; lie 7; clear; stretch 1
+* pumpkin halloween : with pumpkin front; wave 1; hammer 2; off pumpkin; with pumpkin head; scared 1; laugh 2; clear
+* spook halloween : with blanket above; sneak near; say Boo.; laugh 2; clear
+* valentine valentine : with flower hand; face you; offer 3; fx heart 14; bow 1; clear
+* newyear newyear : with rocket front; crouch 1; send rocket rise; fx confetti 24; cheer 3; clear
+* fool fool : say This console is now run by a goose.; laugh 3
+* nopad nopad : with pad hand; face you; offer 4; say Plug one in?; clear
+* nonet nonet : with web front; peer 2; pull 2; say No network. I looked.; clear
+* lowbat lowbat : say Your controller is getting sleepy.; yawn 2; point 2
+* update update : with letter hand; run right; point 3; say News! Up there!; jump 2; clear
+* lonely idle : sit 3; face you; peer 3; knock 1; say Still there?; sit 3
+* bored idle : lie 2; yawn 2; sit 2; lie 3; stretch 1
+* party idle,rare : with party head; with banner above; fx confetti 24; dance 4; cheer 2; fx confetti 24; clear
+* late late : with candle hand; tiptoe near; say Do you know how late it is?; yawn 2; clear
+* latego late : with nightcap head; yawn 2; point 1; go near; nod 3; clear
+* evening evening : with lantern hand; go left; hold 1; go right; hold 1; clear
+/ ---- what is chosen ----
+* aces game=aces : with table front; with card hand; think 3; write 2; say I fold.; clear; facepalm 1
+* aces2 game=aces : with card above juggle; lift 4; fx star 5; clear; bow 1
+* jamie game=jwj : jump 2; with star above fall; cheer 2; fx star 10; jump 2; clear
+* writhe game=vesperwrithe : with lantern hand; sneak near; with skull front; scared 2; run far; clear
+* writhe2 game=vesperwrithe : with sword hand; fence 4; fx soul 9; bow 1; clear
+* vels game=velscour : with helmet head; with shield hand; guard 2; fence 3; fx spark 8; clear; cheer 1
+* orph game=orphaxon : with helmet head; dig 4; fx dust 8; with crystal front grow; peer 2; clear
+* orph2 game=orphaxon : with glasses head; run near; crouch 1; fx spark 9; run near; crouch 1; fx spark 9; clear
+* old sys : with pad hand; sit 1; play 6; cheer 1; play 3; sad 2; clear
+* old2 sys : with tv front; with pad hand; play 5; blow 2; play 3; fx star 6; clear
+* oldblow sys : with box hand; blow 3; fx dust 9; look 1; say Works every time.; clear
+* guest port : with door front; knock 2; bow 1; wave 2; say A guest! Come in!; clear
+* web web : with web here; peer 2; swim near; dizzy 1; clear
+* own own : go tile; point 2; clap 3; fx heart 5
+/ ---- what happens to them ----
+* new1 on=new : fx star 14; bow 1; wave 2; look 2; say So this is home.; go far; cheer 1
+* hello1 on=hello : yawn 1; stretch 2; face you; wave 2
+* hello2 on=hello : run mid; wave 2; jump 1
+* hello3 on=hello : peer 2; say Ah. You.; bow 1
+* back1 on=back : clap 2; say Welcome back!; cheer 1
+* back2 on=back : face you; with cup hand; offer 2; say How was it?; clear
+* back3 on=back : with flag hand; jump 2; clear; wave 1
+* call1 on=call : face you; jump 1; wave 2
+* call2 on=call : laugh 2; fx heart 6; twirl 1
+* call3 on=call : salute 2; say Yes?; look 1
+* call4 on=call : face you; dance 2; fx heart 5
+* call5 on=call : scared 1; look 1; laugh 2; say You got me.
+* call6 on=call : bow 1; with flower hand; offer 2; fx heart 4; clear
+* bump1 on=bump : jump 1; look 1
+* bump2 on=bump : fall 1; land 1
+* bump3 on=bump : jump 1; angry 1
+* bump4 on=bump : balance 1; cheer 1
+* far1 on=far : nod 1; fx drop 4
+* far2 on=far : land 1; say Wait for me!
+* hurry1 on=hurry : dizzy 3; fall 1
+* hurry2 on=hurry : balance 2; say Slower!; angry 1
+* hurry3 on=hurry : scared 2; sit 2
+* pad1 on=pad : clap 2; say Another one!; jump 1
+* pad2 on=pad : salute 2; bow 1
+* nopad1 on=nopad : sad 2; backwave 2
+* bye1 on=bye : wave 3; yawn 1; sad 2
+* bye2 on=bye : with nightcap head; wave 2; nod 3; clear
+
+/ ==== Wick, a stub of candle: kind, bright, and afraid of draughts ====
+wick draught - : fx leaf 5; scared 1; out 2; fx smoke 6; say Oh no.; think 1; idea 1; fx ember 10; cheer 1
+wick relight - : out 2; fx smoke 4; with candle front; bow 1; fx ember 8; clap 2; clear
+wick light - : with candle front; bow 1; fx ember 5; off candle; go +16; with candle front; bow 1; fx ember 5; gaze 2; clear
+wick family - : with candle front; wave 2; sit 3; say Cousin.; clear
+wick marsh - : with stick above; hold 4; fx ember 4; off stick; eat 3; clear
+wick lamp night : with lantern front; look 1; swim near; say I was here first.; clear
+wick moth - : with butterfly above orbit; gaze 3; say Please do not.; run near; run near; clear
+wick moth2 night : with butterfly above orbit; sing 3; fx heart 4; dance 3; clear
+wick story night : sit 2; with book hand; read 5; scared 1; read 4; nod 2; clear
+wick shadow - : point 1; say A shadow!; scared 2; look 1; wave 1; facepalm 1
+wick shadow2 - : pose 1; flex 1; robot 2; back 2; laugh 2
+wick bucket - : with bucket front; scared 2; tiptoe -20; say Nice bucket.; run far; clear
+wick rainfear - : with cloud above; scared 1; with bucketh head; fx drop 12; wait 2; say Ha!; clear
+wick umbrella - : with umbrella hand; look 2; go near; fx drop 8; hold 2; clear
+wick cakewish - : with cake front; look 1; say Those are my nephews.; puff 1; wait 1; scared 2; clear
+wick birthday rare : with cake under; sing 4; fx confetti 20; cheer 2; clear
+wick read2 - : with book hand; read 3; fx smoke 4; scared 1; say Too close!; swing 1; clear; whistle 1
+wick melt - : nod 1; size .8; look 1; say I am fine.; stretch 2; size 1
+wick melt2 summer : sit 2; fx drop 6; size .7; size 1; fx bubble 3; puff 1
+wick wax - : with mop hand; look 1; sweep 3; say That was me.; clear
+wick snuff - : with bell above fall; scared 1; run far; angry 2; clear
+wick vigil late : sit 6; fx ember 4; say I will stay up.; sit 6; nod 3
+wick lighthouse - : go right; twirl 1; hold 2; twirl 1; hold 2; with cloud front away; wave 2; clear
+wick campfire - : with fire front; wave 1; sit 3; say Big fellow.; dance 2; fx ember 9; clear
+wick cook2 - : with pie above; lift 5; fx smoke 4; off pie; with pie hand; eat 3; clear
+wick tea2 - : with teapot above; hold 4; fx smoke 5; off teapot; with cup hand; drink 3; clear
+wick iron - : with cape front; press 3; fx smoke 5; scared 1; clear; shrug 1
+wick fireworks - : with rocket front; bow 1; run -24; send rocket rise; fx confetti 20; cheer 2; clear
+wick fuse - : with rocket front; look 1; go -14; say Not a step closer.; sneak -14; clear
+wick ice winter : with snowman front; wave 1; hold 2; send snowman away; fx drop 9; say Sorry!; clear
+wick skull night : with skull here; om 4; say Very classical.; clear
+wick choir - : with candle front; with candle back; sing 5; fx note 6; bow 1; clear
+wick wish night : gaze 2; with star above fly; om 2; fx ember 5; clear
+wick flicker - : robot 2; dizzy 1; stretch 1; say Loose wick.
+wick brass - : sit 1; wash 4; fx star 6; pose 1
+wick treasure2 - : go left; hold 2; go +20; hold 2; say Brighter now?; go far
+wick torch - : run left; run right; salute 1; fx ember 12; cheer 2
+wick warm winter : with mouse front; sit 6; fx heart 4; say Warm enough?; clear
+wick library - : with book here; tiptoe near; say Shh. I am a hazard.; tiptoe near; clear
+wick ghostpal night : with ghosty front bob; wave 1; dance 3; fx soul 5; send ghosty rise; wave 1; clear
+wick brave - : with sword hand; guard 1; fence 2; blow 1; scared 1; clear; laugh 1
+wick clean2 - : with feather hand; swing 2; fx smoke 5; scared 1; say Feathers burn. Noted.; clear
+wick big rare : puff 1; size 1.6; fx ember 24; cheer 2; size 1; dizzy 2
+wick wcall1 on=call : fx ember 8; cheer 2; say You are warm too.
+wick wcall2 on=call : gaze 1; fx heart 5; twirl 1; fx ember 5
+wick wbye on=bye : wave 2; out 2; fx smoke 5; say Good night.
+wick whello on=hello : out 1; idea 1; fx ember 10; wave 2
+
+/ ==== Grimble, a gargoyle's pup: grumbles at everything, loves all of it ====
+grimble perch - : crouch 4; look 2; crouch 4; say I am working.
+grimble perch2 night : go right; crouch 6; scope 2; crouch 4
+grimble spout autumn : crouch 1; blow 2; fx drop 14; blow 2; fx drop 14; say It is an old job.
+grimble spout2 - : drink 1; puff 1; fx drop 14; laugh 2; wash 1
+grimble roar - : puff 1; angry 1; say RAAR.; look 1; say Thank you.; bow 1
+grimble roar2 - : puff 1; blow 1; fx note 1; look 1; facepalm 1; angry 1
+grimble fly - : flap 2; jump 2; flap 2; land 1; say Stone. Heavy.
+grimble fly2 - : run far; flap 1; jump 3; flap 1; fall 1; thump; land 1; dizzy 2
+grimble fly3 rare : flap 2; with cloud under rise; flap 5; cheer 1; fall 1; thump; land 1; clear
+grimble pigeon - : with raven above; look 2; angry 2; send raven fly; say And stay off!; clear
+grimble pigeon2 - : with raven above; wait 2; look 1; say ...Fine.; sit 4; fx heart 2; clear
+grimble egg - : with egg front; look 1; sit 5; with chick front bounce; off egg; scared 1; fx heart 5; clear
+grimble moss spring : scratch 2; with sprout head grow; look 2; say Leave it.; pose 1; clear
+grimble moss2 - : with flower head grow; angry 1; look 1; gaze 1; pose 2; clear
+grimble chip - : sneeze 1; with bone front; look 1; say Is that mine?; kick 1; clear
+grimble polish - : with feather hand; wash 4; fx star 5; flex 2; clear
+grimble chisel - : with hammer hand; hammer 3; fx dust 6; say Ow. Better.; clear
+grimble rocks - : with brick front; eat 4; fx dust 5; say Good year.; clear
+grimble rocks2 - : with brick hand; eat 3; look 1; with wall front; idea 1; eat 3; clear
+grimble wall - : with wall front; push 3; thump; lean 1; say Solid.; clear
+grimble complain - : angry 1; say Too bright.; look 1; say Too dark.; sit 2
+grimble complain2 - : point 2; say That tile is crooked.; go tile; push 2; thump; nod 1
+grimble complain3 - : face you; angry 1; say You again.; look 1; fx heart 3; back 2
+grimble secret - : look 1; with yarn hand; sit 1; write 4; scared 1; clear; say I saw nothing. You saw nothing.
+grimble secret2 - : look 2; dance 3; look 1; angry 1; say That was exercise.
+grimble teddy night : look 1; with duck hand; lie 6; fx zzz 4; wait 1; clear; angry 1
+grimble tail - : look 1; twirl 1; run +8; twirl 1; run -8; dizzy 2; say Got it. Almost.
+grimble horns - : with yarn head; push 2; scratch 2; clear; scratch 1
+grimble horns2 - : with hoop head; angry 1; twirl 1; fall 1; clear
+grimble guard - : with sign front; guard 3; look 2; guard 2; say No goblins. As usual.; clear
+grimble guard2 night : with lantern hand; go left; peer 1; go right; peer 1; clear; yawn 1
+grimble halo - : with halo head bob; look 1; angry 1; send halo fly; wash 1; clear
+grimble statue2 - : pose 7; say Nobody can tell.; pose 4
+grimble bath2 - : with tub front; look 1; push 3; send tub away; flex 1; clear
+grimble fish2 - : with fishy front bounce; look 1; blow 2; fx drop 10; wave 1; clear
+grimble lava - : with cup hand; fx smoke 4; drink 3; fx ember 5; say Mild.; clear
+grimble rain2 autumn : with cloud above; fx drop 16; sit 4; say Finally. Weather.; fx drop 16; sit 3; clear
+grimble grumps mon : back 5; say No.; back 3
+grimble chess - : with table front; think 5; say Your move.; think 4; nod 2; clear
+grimble hug - : face you; look 1; offer 2; angry 1; say Forget it.; fx heart 2; back 1
+grimble wings - : flap 3; fx dust 8; sneeze 1; clear
+grimble flower2 - : with flower front; stomp 1; look 1; with can hand; fx drop 6; off can; pose 1; clear
+grimble dragon rare : size 1.8; flap 2; blow 2; fx ember 26; thump; size 1; say And that is why.; bow 1
+grimble goblin - : with frog front; angry 1; say Goblin!; peer 2; facepalm 1; clear
+grimble gcall1 on=call : angry 1; look 1; fx heart 4; say Hmph.
+grimble gcall2 on=call : scratch 2; laugh 1; angry 1; say Nobody saw that.
+grimble gback on=back : back 1; say You were gone for hours.; look 1; fx heart 3
+grimble gbye on=bye : say Fine. Go.; back 2; look 1; wave 1
+
+/ ==== Nyx, a cat in boots: owns the console, lets you use it ====
+nyx knock1 - : with cup front; look 1; go +6; knock 1; send cup fall; send cup roll; look 2; say It fell.; clear
+nyx knock2 - : with pot front; face you; peer 1; knock 2; send pot roll; wait 1; pose 1; clear
+nyx knock3 - : with trophy front; sit 2; look 1; kick 1; send trophy fly; wash 2; clear
+nyx knock4 rare : with cup front; with teapot back; kick 1; send cup roll; face turn; kick 1; send teapot roll; clap 1; clear
+nyx yarn - : with yarn front; crouch 1; run +8; send yarn roll; run +26; flip 1; clear
+nyx yarn2 - : with yarn above toss; lift 3; fall 1; with yarn head; dizzy 1; say This never happened.; clear
+nyx wash - : sit 1; wash 6; look 1; wash 3
+nyx wash2 - : sit 1; wash 3; say Do you mind?; back 1; wash 3
+nyx box2 - : with box front; look 1; idea 1; off box; with box here; crouch 5; fx heart 3; crouch 3; clear
+nyx box3 - : with gift front; pull 2; off gift; with box here; say The box is perfect.; sit 4; clear
+nyx mouse2 - : with mouse front wander; crouch 2; sneak +6; jump 1; send mouse away; run +20; sad 1; wash 1; clear
+nyx mouse3 - : with mouse front; crouch 1; look 1; wave 1; with cheese hand; offer 2; say Same time tomorrow.; clear
+nyx dot - : with coin front wander; crouch 1; run +10; jump 1; run -10; jump 1; dizzy 1; clear
+nyx laser - : with star front wander; crouch 1; run near; run near; run near; jump 1; say I let it go.; clear
+nyx zoom night : crouch 1; run left; run right; swap; run left; swap; run right; sit 1; wash 2
+nyx zoom2 - : scared 1; run far; run far; look 1; lie 4
+nyx noon noon : lie 9; fx zzz 4; lie 6; stretch 1
+nyx sun morning : go near; lie 6; say My spot.; lie 5
+nyx tilebed - : go tile; look 1; press 2; press 2; lie 8; fx zzz 4; stretch 1
+nyx knead - : press 5; fx heart 4; nod 4
+nyx fishdream night : lie 4; with fishy above bob; lie 5; fx heart 3; clear
+nyx fishpost - : with letter hand; read 2; with fishy front grow; clap 1; eat 4; clear
+nyx can - : with bucket front; scared 1; peer 2; off bucket; with bucketh head; run near; clear
+nyx tuna - : face you; sit 2; point 1; say Dinner was at six.; sit 3
+nyx milk - : with cup front; bow 2; drink 3; fx heart 4; clear
+nyx cucumber - : with sprout back grow; look 1; face turn; scared 1; jump 1; run far; clear
+nyx mirrorcat - : with mirror front; angry 1; crouch 1; fence 1; look 1; say Handsome, though.; clear
+nyx crown2 - : with crown head; with chair here; sit 4; say Kneel.; sit 3; clear
+nyx crown3 - : with crown head; with cape back; go far; pose 2; go far; clear
+nyx hire - : with scroll hand; read 3; face you; say You are doing adequately.; clear
+nyx boots - : look 1; with brush hand; wash 3; fx star 5; pose 1; clear
+nyx boots2 rare : with boot front; peer 2; say Who made a spare?; jump 1; clear
+nyx duel - : with sword hand; bow 1; fence 4; flip 1; fence 2; pose 1; clear
+nyx musk - : with sword hand; with tophat head; salute 1; fence 2; bow 2; clear
+nyx bird - : with raven above; crouch 3; sneak +8; jump 2; send raven fly; sit 2; clear
+nyx bird2 - : with duck front; crouch 1; peer 1; fx heart 3; sit 3; say It may stay.; clear
+nyx witch halloween : with wizard head; with steed under; run far; run far; laugh 2; clear
+nyx climb2 - : climb 3; look 1; say Now get me down.; wait 1; fall 1; land 1; wash 1
+nyx nine - : with anvil sky fall; thump; vanish; wait 1; fx soul 7; appear; say Six left.; clear
+nyx nope - : face you; look 1; back 5; look 1; back 2
+nyx paper - : with map front; look 1; sit 5; say You were not using it.; clear
+nyx keys - : with pad front; go +10; dance 1; say I have improved your settings.; clear
+nyx star2 night : gaze 3; jump 1; with star hand; tiptoe near; send star rise; bow 1; clear
+nyx purr - : sit 2; fx heart 5; nod 5; fx heart 3
+nyx hunt - : crouch 1; sneak near; crouch 1; sneak near; flip 1; say Dust. Defeated.; fx dust 5
+nyx big2 rare : with potion hand; drink 1; clear; size 1.8; pose 2; say As it should be.; sit 3; size 1; angry 1
+nyx ncall1 on=call : look 1; back 2; say Later.
+nyx ncall2 on=call : fx heart 6; nod 2; angry 1; say Enough.
+nyx nback on=back : back 1; look 1; run near; fx heart 5
+nyx nbye on=bye : lie 2; say Leave the heating on.
+
+/ ==== Sir Tumble, a small knight in large armour: brave first, careful never ====
+tumble oath - : with sword hand; kneel 2; say I swear it!; look 1; say What was it?; clear
+tumble charge - : with sword hand; puff 1; run far; fall 1; thump; dizzy 2; say Victory!; clear
+tumble charge2 - : with shield hand; run far; fx spark 6; fall 1; run far; clear; bow 1
+tumble dragon - : with sword hand; with candle front; guard 1; say Dragon!; fence 3; off candle; cheer 2; clear
+tumble dragon2 - : with snail front wander; guard 2; say Halt, beast!; wait 2; yawn 1; kneel 1; clear
+tumble dragon3 rare : with sword hand; scared 1; size .6; guard 1; fence 3; size 1; cheer 2; fx confetti 16; clear
+tumble windmill - : with fan front spin; angry 1; with sword hand; run +10; fall 1; dizzy 2; clear
+tumble stuckhelm - : pull 2; scratch 1; twirl 1; pull 2; say It does not come off.; shrug 1
+tumble helmspin - : twirl 1; dizzy 1; say Who put out the world?; go -10; fall 1; land 1
+tumble helmbell - : with hammer hand; knock 1; dizzy 2; fx note 5; clear
+tumble oil - : robot 3; with can hand; fx drop 5; jig 3; clear
+tumble rust autumn : fx drop 9; robot 4; say A little. Oil.; wait 1; stretch 1
+tumble polish2 - : with feather hand; wash 3; fx star 7; with mirror front; pose 2; clear
+tumble stone - : with sword front; heave 3; pull 3; look 1; tiptoe -14; clear
+tumble stone2 rare : with sword front; pull 3; off sword; with sword above; lift 2; fx star 20; cheer 2; clear
+tumble sword2 - : with sword hand; swing 2; send sword fly; look 1; say Duck!; run +20; clear
+tumble sword3 - : with bone hand; guard 1; look 1; facepalm 1; fence 2; clear
+tumble shield2 - : with shield under; run far; run far; cheer 1; clear
+tumble shield3 - : with shield front; crouch 2; peer 1; crouch 2; say Clear!; clear
+tumble horse - : with steed under; run far; jump 2; run far; salute 1; clear
+tumble horse2 - : with stool under; run near; run near; say Faster, Buttercup!; clear
+tumble horse3 - : with apple hand; with duck front; offer 2; say Good steed.; fx heart 3; clear
+tumble joust - : with plank hand; run far; thump; fall 1; land 1; clear; bow 1
+tumble knighting - : with sword hand; with mouse front; swing 1; say Arise, Sir Mouse.; bow 1; fx star 6; clear
+tumble damsel - : with ladder front; with duck above; climb 2; off duck; with duck hand; bow 1; fx heart 5; clear
+tumble rose - : with flower hand; face you; kneel 1; offer 3; fx heart 7; clear
+tumble quest - : with scroll hand; read 3; say The quest: a biscuit.; run far; with cookie hand; cheer 1; clear
+tumble grail - : with trophy front; kneel 2; gaze 2; with teapot hand; hold 2; drink 1; clear
+tumble map2 - : with map hand; read 2; go left; read 1; go right; read 1; say It is upside down.; clear
+tumble ghostfear night : with ghosty front bob; guard 1; scared 2; run far; clear; pose 1
+tumble spiderfear - : with spider front; guard 1; vanish; with bucketh front; wait 2; appear; clear
+tumble watch night : with lantern hand; go left; salute 1; go right; salute 1; nod 4; clear
+tumble watch2 - : guard 2; look 2; say Who goes there?; look 1; say Nobody. Good.; guard 1
+tumble training - : with hoop front; fence 2; flip 1; press 3; run far; dizzy 2; clear
+tumble dummy - : with snowman front; fence 4; fx snow 9; bow 1; clear
+tumble anvil2 - : with anvil front; with hammer hand; hammer 4; fx spark 12; with sword above; lift 1; clear
+tumble capeflap - : with fan back spin; pose 4; say Heroic.; pose 2; clear
+tumble capetrip - : go near; fall 1; thump; look 1; say The cape! It attacked!; clear
+tumble ballad - : with lute hand; strum 3; sing 3; fx note 6; say Verse forty.; strum 2; clear
+tumble picnic - : with blanket here; with pie front; sit 1; eat 1; scratch 2; say The visor. Right.; clear
+tumble bedarmour night : with bed here; lie 3; thump; lie 5; fx zzz 4; clear; robot 1
+tumble who - : look 1; pull 2; vanish; with bucketh here; wait 1; appear; clear; say Nothing to see.
+tumble king - : with crown head; look 1; kneel 1; off crown; say Not mine.; salute 1; clear
+tumble tax mon : with scroll hand; read 3; scared 1; with sword hand; say Dragons I can do.; clear
+tumble cannon - : with drum front; crouch 1; say Fire!; thump; fx smoke 12; flip 2; land 1; clear
+tumble tcall1 on=call : salute 1; say At your service!; fall 1; land 1
+tumble tcall2 on=call : kneel 1; fx heart 5; bow 1
+tumble tbump on=bump : guard 1; say Earthquake!; look 1
+tumble tback on=back : salute 2; say I held the menu!; cheer 1
+tumble tbye on=bye : salute 2; say I shall guard the dark.; guard 2
+
+/ ==== Pym, a ghost of good family: polite, curious, will not say boo ====
+pym boo - : face you; puff 1; say Excuse me.; bow 1
+pym boo2 - : peer 1; vanish; wait 1; appear; say I do beg your pardon.; bow 1
+pym boo3 halloween : puff 1; size 1.5; say B... good evening.; size 1; facepalm 1
+pym through - : with wall front; go +10; vanish; go +22; appear; pose 1; clear
+pym through2 - : with door front; vanish; go +20; appear; look 1; say I should have knocked.; go -20; knock 2; clear
+pym through3 - : with chair front; sit 1; fall 1; land 1; say Every time.; clear
+pym fade - : look 1; vanish; wait 2; appear; vanish; wait 1; appear; laugh 2
+pym loop - : swim near; flip 1; swim near; flip 1; bow 1
+pym floatup - : with cloud under rise; sit 5; wave 1; clear; land 1
+pym haunt - : with cup front bob; swing 3; fx magic 6; say Too much?; send cup still; clear
+pym haunt2 night : with book front bob; with candle back bob; conduct 5; fx soul 7; clear; bow 1
+pym haunt3 - : with chair front shake; stir 3; fx magic 7; send chair still; sit 1; clear
+pym chains - : with key hand shake; go near; robot 1; say They came with the house.; go near; clear
+pym laundry - : with foam here; wash 4; fx bubble 12; twirl 1; say Fresh!; clear
+pym laundry2 - : with plank above; hang 5; fx petal 5; say Drying.; hang 2; clear
+pym iron2 - : lie 2; press 2; stretch 1; pose 1; fx star 4
+pym stitch - : look 1; with quill hand; write 3; twirl 1; say Good as new.; clear
+pym bowtie - : with mirror front; wash 2; look 1; wash 1; pose 2; fx star 4; clear
+pym tophat2 - : with tophat head; bow 1; go near; bow 1; clear
+pym manners - : with door front; bow 1; say After you.; wait 1; say No, after you.; bow 1; clear
+pym tea3 - : with teapot hand; with table front; hold 2; off teapot; with cup hand; drink 2; fx drop 4; look 1; say Straight through.; clear
+pym tea4 - : with table front; with ghosty back bob; with cup hand; drink 2; laugh 1; drink 2; clear
+pym grave night : with tombstone front; with flower hand; offer 2; say Hello, me.; sit 3; clear
+pym grave2 night : with tombstone here; sit 5; fx soul 4; gaze 3; clear
+pym portrait - : with easel front; pose 4; go +8; peer 2; say Nobody there. A likeness!; clear
+pym photo2 - : with camera front; pose 1; fx spark 6; off camera; with letter hand; read 1; say Just a curtain.; clear
+pym piano - : with table front; drum 3; fx note 6; drum 3; fx soul 4; bow 1; clear
+pym organ night : with box front; drum 4; fx note 9; laugh 2; say Forgive me.; clear
+pym opera - : with candle front; sing 6; fx note 7; scared 1; bow 1; clear
+pym waltz2 - : twirl 1; swim near; twirl 1; swim near; fx soul 6; bow 1
+pym bat2 night : with bat above flutter; wave 1; swim near; swim near; fx heart 3; clear
+pym child - : with ghosty front bounce; clap 1; jump 2; fx soul 5; send ghosty away; run +20; clear
+pym read3 - : with book hand; read 4; say Ghosts? How silly.; read 3; clear
+pym scared2 - : back 1; face turn; scared 1; say Oh. My reflection.; look 1; laugh 1
+pym mask halloween : with pumpkin head; look 1; dance 3; say I am in disguise.; clear
+pym cold - : with scarfy head; scared 1; fx snow 8; say It is me, is it not?; clear
+pym flowers - : with pot front; blow 2; with sprout front grow; clap 1; fx petal 7; clear
+pym clockghost late : with clock front swing; conduct 2; say Midnight! My shift.; vanish; wait 1; appear; clear
+pym lost - : with map hand; read 2; vanish; go far; appear; read 1; vanish; go mid; appear; shrug 1; clear
+pym mail - : with letter hand; vanish; wait 1; appear; off letter; with letter front; say It stays outside.; clear
+pym bubble - : with cup hand; blow 2; fx bubble 14; gaze 2; blow 1; fx bubble 9; clear
+pym dream night : lie 4; fx soul 5; with duck above orbit; lie 4; clear; stretch 1
+pym twin rare : with ghosty front bob; wave 1; dance 3; bow 1; send ghosty rise; fx soul 9; clear
+pym breeze - : with fan back spin; hang 2; run +24; dizzy 1; clear
+pym sheet - : with bed front; peer 1; say Aunt Agatha?; bow 1; clear
+pym pcall1 on=call : bow 1; say How do you do.; fx heart 4
+pym pcall2 on=call : vanish; appear; twirl 1; fx soul 6; laugh 1
+pym pback on=back : bow 1; say I kept your place.; fx heart 3
+pym pbye on=bye : bow 2; say Pleasant dreams.; vanish; wait 2; appear

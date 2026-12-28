@@ -24,7 +24,7 @@ void setting(const char *k, const char *v) { char p[400]; kv_set(&set, k, v); kv
 void apply_zone(void) { setenv("TZ", kv_get(&set, "zone", "UTC"), 1); tzset(); }
 void clock_text(char *o, size_t n) { time_t t = time(NULL); struct tm m; localtime_r(&t, &m); *o = 0; if (m.tm_year < 125) return; strftime(o, n, !strcmp(kv_get(&set, "clock", "12"), "24") ? "%H:%M" : "%l:%M %p", &m); trim(o); }   // (until the network has told the time there is none to show)
 void go(const Page *p) { if (p == page) return; before = page; page = p; page_in = page_t = 0; moving = true; if (p->open) p->open(); }
-void leave(int code) { leaving = true; if (code) exit(code); }
+float idle_for(void) { return T - touched; } void leave(int code) { resident_save(); leaving = true; if (code) exit(code); }
 
 // ---- the library ----
 bool own_first; static int by_played(const void *a, const void *b) { const Game *x = a, *y = b; if (own_first && x->own != y->own) return x->own ? -1 : 1; return x->played != y->played ? (x->played < y->played ? 1 : -1) : x->order != y->order ? x->order - y->order : strcasecmp(x->title, y->title); }
