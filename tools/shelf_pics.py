@@ -19,6 +19,11 @@ def liero(words, k):                                                            
     out = out.crop(out.getbbox()); return out.resize((out.width * k, out.height * k), Image.NEAREST)
 def orphaxon():      # (its name out of its own sheet, over the ship where he is let down)
     import json; l = shot('landed'); a = cut(l, 60, 240, 1380).resize((1280, 720), Image.NEAREST); f = json.load(open(f'{SRC}/{G}/src/game/assets/things.json'))['frames']['logo.0']; n = src('src/game/assets/things.png').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])); return over(a, n, 640, 124, 3), cut(l, 60, 300, 1380), cut(shot('title'), 890, 560, 440, 440)
+def shz():      # (logo and suburb3: its title without the play behind it, and its 28th wave in the Maple Court without the players' own panels, both asked of the game and not of the test)
+    from PIL import ImageFilter; l = shot('logo').crop((580, 240, 1330, 530)); m = l.copy(); ImageDraw.floodfill(m, (0, 0), (0, 255, 0), thresh=14); m = Image.eval(ImageChops.difference(m, Image.new('RGB', m.size, (0, 255, 0))).convert('L'), lambda v: 255 if v else 0); f = shot('suburb3'); w = cut(f, 0, 88, 1520)
+    def name(im, box, x, y, k, m=m): n = l.convert('RGBA'); n.putalpha(m.filter(ImageFilter.MaxFilter(7))); n = n.crop(box); n = n.resize((int(n.width * k), int(n.height * k)), Image.LANCZOS); im.paste(n, (x - n.width // 2, y - n.height // 2), n); return im
+    z = m.copy(); z.paste(0, (0, 130, 502, 290)); r = Image.new('RGB', (512, 512)); d = ImageDraw.Draw(r); [d.ellipse((256 - i, 256 - i, 256 + i, 256 + i), fill=(24 + (380 - i) * 90 // 380, 12 + (380 - i) * 36 // 380, 44 + (380 - i) * 130 // 380)) for i in range(380, 0, -4)]
+    return name(dim(cut(f, 470, 330, 900).resize((1280, 720), Image.LANCZOS), .62), (0, 0, 750, 290), 640, 350, 1.55), w, name(r, (462, 18, 735, 275), 250, 256, 1.6, z)
 def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'), 240, 0, 1440), cut(t, 860, 60, 620, 620)
 def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def gish(): t = shot('title'); return cut(t, 300, 90, 1320), cut(shot('roll'), 500, 300, 1066), cut(t, 850, 370, 290, 290)

@@ -1,0 +1,13 @@
+title=Secret Handshake Z
+by=Agilancer
+own=1
+about=One to four heroes on one couch against the dead. Lay blocks to make their walk long, put towers on the blocks, pick up a gun and hold the stockpile; when the meter is full, stand by a friend and do the secret handshake. Four classes, three neighbourhoods, three hundred waves, and packs to rip open afterwards. Two can play on a Pi 3, four on a later one. By Agilancer, as Vesperwrithe is.
+players=4
+licence=Agilancer's own
+from=github.com/Agilancer/shz
+order=1
+needs=0.5.0
+exec=export SHZ="$PWD" JSC_forceRAMSize=268435456 JSC_numberOfDFGCompilerThreads=1 JSC_numberOfFTLCompilerThreads=1 JSC_maximumOptimizationCandidateBytecodeCost=8000; exec ./shz
+tint=6a2fa8
+with=../games/shz
+with=../games/page
