@@ -48,6 +48,8 @@ $(B)/jwj-game: games/jwj/jwj.c $(B)/jwj-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
 $(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
+$(B)/orphaxon-game: games/orphaxon/orphaxon.c $(B)/orphaxon-own.js.c $(PLAYER) games/page/page.h      # (on the shelf: shelf/orphaxon)
+	$(PLAY)
 # Velscour: the same player, and in its page a whole 2D context, a document with styles and layout, and pads (docs/VELSCOUR.md)
 VSJS = $(addprefix games/velscour/,ctx.js css.js dom.js motion.js layout.js paint.js frame.js)
 $(B)/velscour-page.js.c: games/page/page.js $(VSJS) | $(B)

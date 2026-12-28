@@ -9,6 +9,7 @@ Each game's `shelf/<game>/about` says whose it is, on what terms, and where its 
 
 | Game | Players | What was done for the console (all of it in `shelf/<game>/`) |
 | --- | --- | --- |
+| **Orphaxon**, the owner's own (`own=1`: on the left of Home) | 1 | in the player of browser games, its slowest parts in C: [NATIVE_GAMES.md](NATIVE_GAMES.md), "Orphaxon". Velscour, their other one here: [VELSCOUR.md](VELSCOUR.md) |
 | Jump 'n Bump | 1 to 4 | pads press its keys |
 | Blobby Volley 2 | 1 or 2 | pads press its keys; one pad: the other blob is the machine's; no arrow; its games over a network are not offered |
 | OpenLiero | 1 or 2 | pads press its keys; one pad: the other worm is the machine's; one button digs both ways; it ends when told to |

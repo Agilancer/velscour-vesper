@@ -17,6 +17,8 @@ def liero(words, k):                                                            
     for c in words:
         i = (ord(c) - 2) * 8; g = f.crop((0, i, 7, i + 8)); g = g.point(lambda v, top=g.getpixel((g.getbbox()[2] - 1, 7)): 255 if v and v != top else 0); w = g.getbbox()[2]; out.paste(g, (at, 0)); at += w + 1      # (a bar in another ink says where a letter ends)
     out = out.crop(out.getbbox()); return out.resize((out.width * k, out.height * k), Image.NEAREST)
+def orphaxon():      # (its name out of its own sheet, over the ship where he is let down)
+    import json; l = shot('landed'); a = cut(l, 60, 240, 1380).resize((1280, 720), Image.NEAREST); f = json.load(open(f'{SRC}/{G}/src/game/assets/things.json'))['frames']['logo.0']; n = src('src/game/assets/things.png').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])); return over(a, n, 640, 124, 3), cut(l, 60, 300, 1380), cut(shot('title'), 890, 560, 440, 440)
 def abbaye(): t = shot('title'); return cut(t, 640, 64, 1000), cut(shot('walk'), 240, 0, 1440), cut(t, 860, 60, 620, 620)
 def azimuth(): t = shot('title'); return cut(t, 270, 40, 1380), cut(shot('fly'), 240, 60, 1440), cut(t, 640, 190, 640, 640)
 def gish(): t = shot('title'); return cut(t, 300, 90, 1320), cut(shot('roll'), 500, 300, 1066), cut(t, 850, 370, 290, 290)
@@ -238,7 +240,7 @@ def librequake():
     return w.crop((72, 26, 743, 404)), h.crop((200, 0, 2404, 1240)), t.crop((44, 176, 556, 688))
 def dink(): t = shot('title'); return cut(t, 330, 222, 1240), cut(shot('outside'), 288, 100, 1340), cut(t, 583, 306, 300, 300)
 def starfighter(): t = src('src/gfx/startUp.jpg').convert('RGB'); c = dim(t.crop((0, 60, 800, 510)), .8); return over(c, src('src/gfx/sflogo.png'), 400, 225, 1.5), t.crop((0, 60, 800, 510)), over(dim(t.crop((60, 60, 460, 460)), .8), src('src/gfx/firefly-big.png').crop((0, 0, 64, 64)), 200, 200, 4)
-VIVID = {'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland', 'tuxfootball'}
+VIVID = {'orphaxon', 'etr', 'supertux', 'openarena', 'supertuxkart', 'luola', 'gnujump', 'alienblaster', 'tomatoes', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland', 'tuxfootball'}
 def colours(im):      # 200 of them; where few pixels are vivid (red flags in the snow) those get 60 of their own, or they go brown
     h, sat, v = im.convert('HSV').split(); d = im.tobytes(); d = list(zip(d[::3], d[1::3], d[2::3])); w = [c for c, a, b in zip(d, sat.tobytes(), v.tobytes()) if a * b > 160 * 160 and (G in ('luola', 'gnujump', 'ceferino', 'kobodeluxe', 'toppler', 'lbreakouthd', 'frozenbubble', 'violetland', 'tuxfootball') or not (c[2] > c[0] and c[2] > c[1]))]
     if G not in VIVID or not w: return im.quantize(200, dither=Image.Dither.NONE)

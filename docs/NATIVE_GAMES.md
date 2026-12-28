@@ -122,6 +122,22 @@ then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 **Taking over a newer version for the card:** put the commit in `games/vesperwrithe/SOURCE`; `tools/game_fetch.sh vesperwrithe <dir>`; `tools/vw_pack.sh <dir> build/vesperwrithe`; `python3 tests/vw_play.py 1` (`GAME=<folder>`: a pack that lies elsewhere) and
 `node tests/vw_parity.mjs <dir>`. A script fault names what the page is missing: add it to `page.js`. No need to raise `share/os`: older cards fetch it themselves.
 
+## Orphaxon
+
+`Agilancer/Orphaxon`, twelve places and 143 rooms, 640 x 360. It is not on the card but on [the shelf](SHELF.md) (`shelf/orphaxon/`, a pack of a few MB), and runs in the player above. Nothing in `games/page/` was changed for it, so that no other game has to be fetched again.
+
+| File | |
+| --- | --- |
+| `shelf/orphaxon/build.sh` | Fetches the game at one commit, changes ten small places (`swap`: each must be there exactly once), makes one file of its scripts. **A newer version of the game:** raise the commit there, run the two tests, merge; consoles are then offered it |
+| `games/orphaxon/orphaxon.c` | What was too slow for a Pi 3 as a script: `rock` (a square of a room, 128 x 128; the same dots as the script's), `dark` (the dark over every picture with a hole for each light: half of all the drawing before), `glow` |
+| `games/orphaxon/own.js` | The canvas on the page, `transform`, sound without a key pressed first, and the echo |
+| `shelf/orphaxon/play.py`, `tests/orphaxon_test.py` | A round through all twelve places; every room |
+
+- **The echo.** The game asks for a convolver with 2.6 seconds of noise. There is none in `synth.c`, and one would cost a Pi 3 too much: eight delays that feed each other stand in for it, as loud (0.406) and as wide, dying away a little sooner (8 dB after half a second; the noise 5).
+- **What a picture takes** on the machine this was written on (a processor without the Pi's quick ways): script 0.5 ms, drawing 1.5 ms; 1.4 to 1.6 million dots laid down, about as many as Vesperwrithe's. At most 220 MB.
+- **What is left:** the first door into a new place reads that place's sheet dot by dot (`prepare` in its `src/big.js`): 30 to 80 ms here, so perhaps half a second on a Pi 3, while the screen is black. If a real one shows it, that belongs into `orphaxon.c` next.
+- Its menus and hints name a pad's buttons from the first word on. Settings begin with `OX`.
+
 ## Another native game
 
 Only when the owner names one. (Of the open source games in [MORE_GAMES.md](MORE_GAMES.md) they have chosen all that may be shipped: [PORTS.md](PORTS.md) says how those are done.) What it must do:
