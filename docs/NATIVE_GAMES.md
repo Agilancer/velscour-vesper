@@ -138,6 +138,25 @@ then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 - **What is left:** the first door into a new place reads that place's sheet dot by dot (`prepare` in its `src/big.js`): 30 to 80 ms here, so perhaps half a second on a Pi 3, while the screen is black. If a real one shows it, that belongs into `orphaxon.c` next.
 - Its menus and hints name a pad's buttons from the first word on. Settings begin with `OX`.
 
+## Secret Handshake Z
+
+`Agilancer/shz`: heroes on one couch hold a stockpile against the dead, with blocks, towers and guns. On [the shelf](SHELF.md) (`shelf/shz/`, a pack of 34 MB, 30 of it sound), in the player above; `games/page/` was not touched for it. 960 x 540 dots, twice over a television.
+
+| File | |
+| --- | --- |
+| `shelf/shz/build.sh` | Fetches the game at one commit, changes it in some forty small places (`swap`: each must be there exactly once), makes one file of its scripts. **A newer version of the game:** raise the commit there, run the two tests, look at the pictures, merge |
+| `shelf/shz/sounds.py` | Its recordings come as a few long MP3s: 758 short takes and 19 loops are cut out of them, as Ogg |
+| `games/shz/alone.js`, `bank.js` | Stand in for `src/net/lan.js` (there is no network here: the owner wants it played on one couch) and `src/audio/bank.js` |
+| `games/shz/own.js` | The page, one number for each pad, words kept as pictures from the second time on, ropes and rings as a few orders where they were hundreds of rectangles, clearing up after a place is built |
+| `games/shz/shz.c` | `below`: the city under the rooftops, 68 towers in perspective, dot for dot as the script has it. `h_seats`: how many may play. The view, the light and the page lie with the graphics chip (`.chip`, `job`) |
+| `shelf/shz/play.py`, `tests/shz_soak.py` | An evening of four with four pads, and of two; four rounds through every place |
+
+- **Two may play on a Pi 3** (and a Zero 2, which is one), **four on every later one**: the owner's word. `h_seats` reads the machine's name; `SHZ_SEATS=2` says it for a test. Who presses A first is in; the title says how many may, and nobody is invited to a seat there is not.
+- **A controller each.** Two of one make are told apart by their place, not their name. One that is lost stops the game for all, says whose it is, and is taken back by its hero when it returns; any other may take the hero over. A menu obeys only who opened it.
+- **What a picture takes** on the machine this was written on: script 3.6 to 5.2 ms in a fight of four with thirty towers (13 to 14.5 before), town 1.1 to 1.4. Two heroes are less. **On a real Pi 3 it has not been seen**: by what Velscour does there, a large fight may well be under 30 pictures a second. Its `smooth:` line is the first thing to read.
+- **What it holds:** 260 to 350 MB, 485 for a moment while a place is built (1.1 GB before): the city's pictures have one byte a dot (158 colours), the sheets two, the script engine is told of a small machine (`exec` in `about`), and what a place was built from goes 0.3 s after it stands. The tests see some 160 more, Mesa's software in the chip's place: hence `MOST`.
+- Settings begin with `SHZ`.
+
 ## Another native game
 
 Only when the owner names one. (Of the open source games in [MORE_GAMES.md](MORE_GAMES.md) they have chosen all that may be shipped: [PORTS.md](PORTS.md) says how those are done.) What it must do:

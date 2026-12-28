@@ -4,7 +4,7 @@ name: shelf
 on:
   push:
     branches: ["**"]
-    paths: ["shelf/**", "games/page/**", "games/velscour/**", "games/orphaxon/**", "tools/shelf.sh", "tools/sdl.sh", "tests/shelf_games.py", "tests/shelf_through.py", "tests/shelf_put.py", "src/common.*", ".github/workflows/shelf.yml"]
+    paths: ["shelf/**", "games/page/**", "games/velscour/**", "games/orphaxon/**", "games/shz/**", "tools/shelf.sh", "tools/sdl.sh", "tests/shelf_games.py", "tests/shelf_through.py", "tests/shelf_put.py", "src/common.*", ".github/workflows/shelf.yml"]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "shelf-${{ github.ref }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
