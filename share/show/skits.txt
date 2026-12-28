@@ -1,7 +1,7 @@
 // The Vesper Theatre: what the screensaver plays (src/ui/show.c reads it). Anyone can write another: it is only text.
 //   act <short name> "<its title>" <the background it is played before: src/ui/scene.c names them>
 //   <seconds after the line before> <who> <verb> ...; <verb> ...; <somebody else> <verb> ...
-// Who: somebody of the cast (share/show/cast.txt, baked by tools/show_bake.py; the guests' cast2.txt and cast3.txt, by tools/show_guests.py); `rat#2` is a second rat; `*` is the stage itself.
+// Who: somebody of the cast (share/show/cast*.txt, baked by tools/show_bake.py and, the guests, by tools/show_guests.py); `rat#2` is a second rat; `*` is the stage itself.
 // The stage is -320 to 320 across, 0 at the floor; Lord Straker stands 67 high. Off stage is 400.
 //   at x [y] | go x [speed] [move] | back x [speed] (without turning) | fly x y [seconds] [arc] | knock [vx] [vy] [seconds until he is dust] | with <who> [dx] [dy], free | face left, right or turn | layer -2 to 3, or -3 behind the stage
 //   do <move> [then] | hold <move> (stays at its end) | loop <move> | rate n | spin [degrees a second], turn n, tip n [seconds] (falls over, on its foot) | squash [n] | grow n [seconds], size n | fade n [seconds] | form [s], scatter [s] | off

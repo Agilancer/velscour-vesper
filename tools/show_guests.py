@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/show_guests.py <where the sheets are kept> <out folder>: the guests of the screensaver (src/ui/show.c), out of Secret Handshake Z and Velscour. Nothing of them is in this repository.
-Only the sheets that are needed are fetched, from the commits shelf/shz/build.sh and shelf/velscour/build.sh name. One picture for each game: cast2 (Secret Handshake Z) and cast3 (Velscour), as tools/show_pack.py lays them.
+Only the sheets that are needed are fetched, from the commits shelf/shz/build.sh and shelf/velscour/build.sh name. cast4 and cast5 are Secret Handshake Z's, cast6 to cast10 Velscour's, as tools/show_pack.py lays them.
 Secret Handshake Z's sheets hold no colours, only which ramp of its palette and how light; they are coloured here as its src/art/atlas.js does it, and its people put together out of layers as its src/art/hero.js does."""
 import json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -108,7 +108,7 @@ def handshake():
     cast['campfire'] = shz('town', 'campfire'); cast['foodtruck'] = shz('town', 'foodtruck', None, 0, {'idle': [0]}); cast['scooter'] = shz('town', 'scooter'); cast['lamp'] = shz('town', 'lampneon', None, 0, {'idle': [0]}); cast['tankbot'] = shz('towers', 'tankbot', None, 0, {'idle': ('walk', [0]), 'walk': None, 'atk': None})
     for c in cast.values():
         if 'atk' in c: c['atk'] = (c['atk'][0], c['atk'][1], False)
-    show_pack.lay(cast, lambda who, c: 4 if 'cast' in c else 3.5 if who == 'foodtruck' else 5, OUT, 'cast2')
+    show_pack.parts(cast, lambda who, c: 4 if 'cast' in c else 3.5 if who == 'foodtruck' else 5, OUT, {'neighbour': 'cast5', 'biscuit': 'cast4'}, 'cast4')
 
 # ---- Velscour ----
 S = 'assets/sprites/'
@@ -149,5 +149,5 @@ def velscour():
         for r, (a, k) in enumerate(zip(q['rows'], q['n'])):
             if a in ('idle', 'walk', 'jump', 'attack', 'squish', 'hurt', 'die'): g = [clean(p.crop((i * w, r * h, i * w + w, r * h + h))) for i in range(k if a != 'attack' or q['src'] != 'card' else 3)]; g = [x.transpose(Image.FLIP_LEFT_RIGHT) for x in g] if q['face'] == 'L' else g; c['death' if a == 'die' else a] = ([10 if a in ('idle', 'walk') else 7], [(x, w - q['ax'] if q['face'] == 'L' else q['ax'], q['ay']) for x in g], a in ('idle', 'walk'))
         cast[n] = c
-    show_pack.lay(cast, lambda who, c: 1.95 if 'love' in c or 'thoughtful' in c or len(c) == 1 else 3 if 'jump' in c else 2, OUT, 'cast3')
+    show_pack.parts(cast, lambda who, c: 1.95 if 'love' in c or 'thoughtful' in c or len(c) == 1 else 3 if 'jump' in c else 2, OUT, {'greener': 'cast7', 'skeleton': 'cast8', 'portcullis': 'cast9', 'cupcake': 'cast10'}, 'cast6')
 if __name__ == '__main__': handshake(); velscour()

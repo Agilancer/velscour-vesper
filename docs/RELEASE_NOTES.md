@@ -1,6 +1,6 @@
 **Three hundred new plays for the screensaver.**
 
-**If you have an older version:** when the notice stands at the upper right of Home, press X. Or *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 55 MB.
+**If you have an older version:** when the notice stands at the upper right of Home, press X. Or *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 47 MB.
 
 **The Vesper Theatre has guests**
 

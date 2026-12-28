@@ -5,7 +5,7 @@ a line or a name too long for it, two acts of one name, an act that is over at o
 import os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); C = sys.argv[1] if len(sys.argv) > 1 else R + '/build/show/cast.txt'
 SK = sys.argv[2] if len(sys.argv) > 2 else R + '/share/show/skits.txt'; have, who, bad, acts, n, ids, act, t = {}, None, 0, 0, 0, set(), None, 0
-for c in (C, C.replace('cast.', 'cast2.'), C.replace('cast.', 'cast3.')) if os.path.exists(C) else ():      # (the guests are lists of their own: tools/show_guests.py)
+for c in filter(os.path.exists, [C] + [C.replace('cast.', f'cast{i}.') for i in range(2, 11)]) if os.path.exists(C) else ():      # (the guests are lists of their own: tools/show_guests.py)
     for l in open(c):
         f = l.split()
         if f[0] == 'who': f[1] in have and sys.exit(f'two are called {f[1]}'); who = have.setdefault(f[1], set())

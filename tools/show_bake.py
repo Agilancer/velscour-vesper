@@ -2,7 +2,7 @@
 """tools/show_bake.py <vesperwrithe pack> <jwj pack> <out folder> <aces pack>: the cast of the screensaver (src/ui/show.c), out of the games themselves. Nothing of it is in this repository.
 Straker and Jamie are caught while their own games are played, unseen, in the console's player (tests' way in): the hero alone, picture by picture, with his scarf and his blade as they fly.
 Everybody else stands in Vesperwrithe's atlases already. The heroes of Aces are cut out like paper.
-All go onto one picture, cast.png, and cast.txt says where: `who <name> <how large a dot is>`, `clip <name> <loops>`, then x y w h, where the feet are, and how many sixtieths, a line for each."""
+What flies about goes onto cast.png, the people onto cast2 and cast3 (Aces), and a .txt beside each says where: `who <name> <how large a dot is>`, `clip <name> <loops>`, then x y w h, where the feet are, and how many sixtieths, a line for each."""
 import json, os, re, shutil, subprocess, sys, tempfile
 import show_pack
 from PIL import Image, ImageChops
@@ -97,6 +97,7 @@ def main():
     cast = {}; s = straker(); LOOP = {'idle', 'run', 'walk', 'crouch', 'dance', 'lookup', 'win', 'sad', 'hold', 'climb', 'surf', 'coin', 'gem'}
     cast['straker'] = {k: ([e] * len(v), v, k in LOOP) for k, (e, v) in s.items()}
     for k, (e, v) in jamie().items(): who, _, c = k.partition('.') if k.split('.')[0] in ('penguin', 'crab', 'ducky', 'spring', 'coin', 'gem', 'pheart') else ('jamie', '', k); cast.setdefault(who, {})[c or 'idle'] = ([e] * len(v), v, k in LOOP or who in ('penguin', 'crab', 'ducky'))
-    cast.update(atlas()); cast.update(aces()); cast['px'] = specks()
-    show_pack.lay(cast, lambda who, cl: 6 if who in ("jamie", "penguin", "crab", "ducky", "spring", "coin", "gem", "pheart") else 1 if "idle" in cl and who in ("templar", "reaver", "shade", "warlock", "monk", "ranger", "joker", "card") else 4, OUT, 'cast'); shutil.rmtree(W)
+    cast.update(atlas()); cast.update(aces())
+    show_pack.lay({'px': specks()}, lambda who, cl: 4, OUT, 'cast')      # (what flies about, and the curtain: every act needs it, and its glow all its shades)
+    show_pack.parts(cast, lambda who, cl: 6 if who in ("jamie", "penguin", "crab", "ducky", "spring", "coin", "gem", "pheart") else 1 if "idle" in cl and who in ("templar", "reaver", "shade", "warlock", "monk", "ranger", "joker", "card") else 4, OUT, {'templar': 'cast3'}, 'cast2'); shutil.rmtree(W)
 main()

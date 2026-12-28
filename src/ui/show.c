@@ -1,6 +1,6 @@
 // The screensaver: a small theatre. When nobody has been here for a while the curtain opens and the people of the games on this card play little acts (share/show/skits.txt), each before one
-// of the living backgrounds. Who can be on stage and what they can do is share/show/cast.png and cast.txt, baked out of the games themselves (tools/show_bake.py). It makes no sound.
-// Everything on stage, the curtain and every speck in the air is a piece of that one picture, so a whole scene goes to the graphics chip in a handful of batches.
+// of the living backgrounds. Who can be on stage and what they can do is share/show/cast*.png and cast*.txt, baked out of the games themselves (tools/show_bake.py, tools/show_guests.py). It makes no sound.
+// Everything on stage, the curtain and every speck in the air is a piece of those few pictures, so a whole scene goes to the graphics chip in a handful of batches.
 // The stage: x from its middle (-320 to 320, three units of the screen each), y in dots above its floor; a dot is four units.
 // An act, line by line: `<seconds after the line before> <who> <verb> ...; <verb> ...; <somebody else> <verb> ...`. Who is a name of the cast, `name#2` a second one of them, `*` the stage itself. The verbs: do_ below.
 #define _GNU_SOURCE
@@ -13,7 +13,7 @@
 #define DOT 4.f
 #define STEP 3.f
 typedef struct { short x, y, w, h, ox, oy, t, p; } Shot; typedef struct { char name[14]; bool loop; int at, n, len; } Clip; typedef struct { char name[14]; float k; int at, n; } Cast;
-static Shot *shot; static Clip *clips_; static Cast *cast; static int nshot, nclip, ncast; enum { PICTS = 3 }; static Tex pict[PICTS]; static const char *const PICT[PICTS] = {"cast", "cast2", "cast3"};      // the people of the first three games, of Secret Handshake Z and of Velscour: a picture is fetched when an act first needs it
+static Shot *shot; static Clip *clips_; static Cast *cast; static int nshot, nclip, ncast; enum { PICTS = 10, PAINTED = 5 }; static Tex pict[PICTS]; static const char *const PICT[PICTS] = {"cast", "cast2", "cast3", "cast4", "cast5", "cast6", "cast7", "cast8", "cast9", "cast10"};      // what flies about; the people of the first three games (2, and 3 of Aces), of Secret Handshake Z (4, 5) and of Velscour (6 to 10): a picture is fetched when an act first needs it
 typedef struct Act { char name[20]; const Cast *c; const Clip *clip, *then, *walk; float t, rate, x, y, face, a, toa, arate, sc, tosc, scr, rot, spin, sq, tipto, tipv, tipt, gone; bool on, hold, once, foot; float gx, gv; bool going; float fx, fy, tx, ty, arc, ft, fl; bool flying; float vx, vy; bool loose; struct Act *with; float wx, wy; int layer; bool lain; float form, formv; char say[90]; float say_t, say_l; int emit; float emit_r, emit_l, emit_c, paper; } Act;
 static Act acts[40]; static int nacts;
 enum { DOT_, GLOW, STAR, HEART, TUNE, LEAF, PETAL, FEATHER, FLAKE, PUFF, RING, BONE, MUSIC2, NSPR }; static const char *const SPR[NSPR] = {"dot", "glow", "star", "heart", "note", "leaf", "petal", "feather", "flake", "smoke", "ring", "bone", "note2"}; static const Clip *sprs[NSPR];
@@ -56,7 +56,7 @@ static bool learn(void) {                                                      /
 static int from(const Cast *c) { return shot[clips_[c->at].at].p; }            // which picture somebody is on
 static bool here(int act) {                                                    // is every picture there that this act needs? They are read on the side, meanwhile the mark is swept together
   static bool asked[PICTS]; bool need[PICTS] = {true}, all = true; if (act >= 0) for (int i = play_[act].at; i < play_[act].at + play_[act].n; i++) for (char *q = cue[i].say, w[20]; *q; ) { if (*q == '"') { q = strchr(q + 1, '"'); if (!q) break; q++; continue; } size_t n = strcspn(q, " ;\""); if (n && n < sizeof w) { memcpy(w, q, n); w[n] = 0; const Cast *c = cast_of(w); if (c) need[from(c)] = true; } q += n; q += strspn(q, " ;"); }
-  for (int i = 0; i < PICTS; i++) if (need[i] && !pict[i].id) { char p[400]; fmts(p, sizeof p, "%s/show/%s.png", dir_share(), PICT[i]); if (!asked[i]) { asked[i] = true; tex_ahead(p, 2048); } if (tex_waiting(p)) { all = false; continue; } asked[i] = false; pict[i] = i == 2 ? tex_load_full(p) : tex_dots(p); if (!pict[i].id) { bad = true; return false; } return false; }      // (one a frame; Velscour's people are painted, not made of dots)
+  for (int i = 0; i < PICTS; i++) if (need[i] && !pict[i].id) { char p[400]; fmts(p, sizeof p, "%s/show/%s.png", dir_share(), PICT[i]); if (!asked[i]) { asked[i] = true; tex_ahead(p, 2048); } if (tex_waiting(p)) { all = false; continue; } asked[i] = false; pict[i] = i >= PAINTED ? tex_load_full(p) : tex_dots(p); if (!pict[i].id) { bad = true; return false; } return false; }      // (one a frame; Velscour's people are painted, not made of dots)
   return all;
 }
 
