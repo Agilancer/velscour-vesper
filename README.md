@@ -28,7 +28,7 @@ Writing a newer image over an old card keeps games, saves, Wi-Fi and paired cont
 | --- | --- |
 | Xbox 360, Xbox One, Xbox Series, by USB cable | Plug it in |
 | Xbox One S / Series, by Bluetooth | Settings, Controllers, *Add a controller*, then hold the small pairing button until the X flashes fast |
-| PlayStation 4 and 5, Switch Pro, 8BitDo and most others | Cable or Bluetooth |
+| PlayStation 3, 4 and 5, Switch Pro, a single Joy-Con (on its side), 8BitDo, Logitech, Hori, Stadia, Steam and some three hundred others | By cable, or by Bluetooth as above with that controller's own pairing buttons. Every button is in its place at once |
 | Anything else with buttons | Plug it in; *Set up a controller's buttons* teaches it to the console |
 | Xbox Wireless **USB adapter** (the dongle for One/Series) | Not supported: it needs firmware that may not be handed out. Use Bluetooth or a cable |
 

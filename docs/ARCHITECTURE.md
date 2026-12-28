@@ -155,8 +155,13 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 - A pad keeps its place through a flat battery or a dropped link: a controller that comes back with the same name and address gets its old place.
 - The guide button never reaches a game. Rumble asked of the virtual pad is played on the real one.
 - **Which button is which** (`map_pad`): the kernel's names for gamepads; X and Y by letter for Xbox pads, by place for Sony's
-  and Nintendo's drivers. A joystick without such names gets the old twelve-button order and is marked `guessed`; what the
-  player teaches it is kept in `<data>/pads/<vendor>-<product>.map` and goes over everything else.
+  and Nintendo's drivers. A pad whose make has no driver of its own is looked up in `share/pads.txt`: 288 controllers out of the
+  list SDL 2 carries (zlib; `tools/make_pads.py`), by place and not by letter. One Joy-Con by itself is held on its side. A joystick
+  nobody knows gets the old twelve-button order and is marked `guessed`; what the player teaches it is kept in
+  `<data>/pads/<vendor>-<product>.map` and goes over everything else.
+- **Whose names the buttons bear** (x Xbox, s PlayStation, p PlayStation 5, n Nintendo, j a Joy-Con on its side; `-` nobody) stands in
+  `<run>/pads`, a letter for each of the four places, for a game that wants to call them so. Orphaxon does.
+- `tests/pads_test.c` presses every button of every make, as its driver names it, and listens at the virtual pad's end.
 - **Keyboards** are read too (arrows, Enter, Escape, Tab = Y, Delete = X, Page Up and Down = LB and RB, the Windows key, Home page or F12 = guide), but are never held back from a game.
 - `pads_route(true or false)` says who hears them; everything held is let go first, so no game is left running to the right.
 - udev (`70-vesper.rules`) gives the player's group the virtual pads and nothing else.

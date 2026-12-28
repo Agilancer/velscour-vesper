@@ -37,7 +37,8 @@ static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gi
 static void drop(int i) { close(cl[i]); cl[i] = cl[--ncl]; }
 static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 static void say(const char *fmt, ...) { char b[4000]; va_list ap; va_start(ap, fmt); int n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap); if (n >= (int)sizeof b) n = sizeof b - 1; for (int i = ncl - 1; i >= 0; i--) if (send(cl[i], b, (size_t)n, MSG_DONTWAIT | MSG_NOSIGNAL) < 0 && errno != EAGAIN) drop(i); }
-static void say_pads(void) { char b[2000]; say("pads %d\n%s", pads_count(), pads_list(b, sizeof b)); }
+static void say_pads(void) { char b[2000], f[400], w[SLOTS + 1]; write_atomic(fmts(f, sizeof f, "%s/pads", dir_run()), pads_makes(w), SLOTS);      // (whose names the buttons bear, for a game that wants to call them so)
+  say("pads %d\n%s", pads_count(), pads_list(b, sizeof b)); }
 
 // ---- starting things ----
 static void as_player(void) { if (!root) return; if (initgroups(VV_USER, gid) || setgid(gid) || setuid(uid)) _exit(126); }   // (the player's groups leave out "input": a game sees the virtual pads alone)

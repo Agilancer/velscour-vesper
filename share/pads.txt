@@ -1,0 +1,309 @@
+# Which button is which on 288 controllers whose make has no driver of its own in the kernel. src/pads.c reads it; tools/make_pads.py made it (do not write in here: what a player teaches the console goes over it anyway).
+# A line: bus vendor product version, whose names its buttons bear (x Xbox, s PlayStation, n Nintendo), what is what: b the n-th button it has, a the n-th axis (+a or -a half of one, ~ turned over), h a cross. Then its name.
+# Changed from SDL's own list (SDL_gamecontrollerdb.h: only its Linux half, another shape, by place and not by letter), which is
+#
+# Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+#
+# This software is provided 'as-is', without any express or implied
+# warranty.  In no event will the authors be held liable for any damages
+# arising from the use of this software.
+#
+# Permission is granted to anyone to use this software for any purpose,
+# including commercial applications, and to alter it and redistribute it
+# freely, subject to the following restrictions:
+#
+# 1. The origin of this software must not be misrepresented; you must not
+# claim that you wrote the original software. If you use this software
+# in a product, an acknowledgment in the product documentation would be
+# appreciated but is not required.
+# 2. Altered source versions must be plainly marked as such, and must not be
+# misrepresented as being the original software.
+# 3. This notice may not be removed or altered from any source distribution.
+0003 0010 0082 0111 s a=b1 b=b2 back=b12 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # Akishop Customs PS360+ v1.66
+0003 0078 0006 0110 x a=b2 b=b1 back=b8 lb=b6 lt=b4 lx=a0 ly=a1 rb=b7 rt=b5 start=b9 x=b3 y=b0 # Microntek USB Joystick
+0003 0079 0011 0100 x a=b2 b=b1 back=b8 down=a0 left=a1 right=a2 up=a4 start=b9 # USB Gamepad1
+0003 0079 0011 0110 n a=b2 b=b1 back=b8 down=+a1 left=-a0 right=+a0 up=-a1 lb=b4 rb=b5 start=b9 x=b3 y=b0 # Retrolink SNES Controller
+0003 0079 1830 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 start=b9 x=b0 y=b3 # Arcade Fightstick F300
+0003 0079 1843 0110 n a=b1 b=b0 down=b14 left=b15 right=b13 up=b12 lt=a3 lx=a0 ly=a1 rb=b7 rt=a4 rx=a5 ry=a2 start=b9 x=b2 y=b3 # Nintendo GameCube Controller
+0003 0079 1844 0110 x a=b1 b=b2 down=b14 left=b15 right=b13 up=b12 lt=a3 lx=a0 ly=a1 rb=b7 rt=a4 rx=a5 ry=a2 start=b9 x=b0 y=b3 # Mayflash GameCube Controller
+0003 0079 18d4 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # GPD Win 2 Controller
+0003 0428 4001 0100 x a=b1 b=b2 back=b8 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 start=b9 x=b0 y=b3 # Gravis Gamepad Pro USB
+0003 044f b300 0110 x a=b0 b=b2 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b11 lt=b5 lx=a0 ly=a1 rb=b6 r3=b12 rt=b7 rx=a2 ry=a3 start=b10 x=b1 y=b3 # Thrustmaster Firestorm Dual Power
+0003 044f b315 0101 x a=b0 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b1 y=b3 # Thrustmaster Dual Analog 3.2
+0003 044f b315 0110 x a=b0 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b1 y=b3 # Thrustmaster Dual Analog 4
+0003 044f b320 0110 x a=b0 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b1 y=b3 # Thrustmaster 2 in 1 DT
+0003 044f b323 0100 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Thrustmaster Dual Trigger 3-in-1
+0003 044f d008 0100 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Thrustmaster Run N Drive Wireless
+0003 044f d009 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Thrustmaster Run N Drive Wireless PS3
+0003 044f d00e 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # ThrustMaster eSwap PRO Controller
+0003 045e 000e 0100 x a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 rb=b7 start=b8 x=b3 y=b4 # Microsoft SideWinder
+0003 045e 0202 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b5 l3=b8 lt=a2 lx=a0 ly=a1 rb=b2 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b4 # Old Xbox pad
+0003 045e 0285 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b5 l3=b8 lt=a2 lx=a0 ly=a1 rb=b2 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b4 # Microsoft X-Box pad (Japan)
+0003 045e 0289 0120 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b5 l3=b8 lt=a2 lx=a0 ly=a1 rb=b2 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b4 # Microsoft Xbox Controller S
+0003 045e 0289 0121 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b5 l3=b8 lt=a2 lx=a0 ly=a1 rb=b2 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b4 # Microsoft X-Box pad v2 (US)
+0003 045e 028e 0104 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Microsoft X-Box 360 pad
+0003 045e 028e 0110 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Controller
+0003 045e 028e 0114 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Controller
+0003 045e 028e 0147 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Atari Xbox 360 Game Controller
+0003 045e 028e 0573 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Speedlink TORID Wireless Gamepad
+0003 045e 028e 2020 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # SpeedLink XEOX Pro Analog Gamepad pad
+0003 045e 028e 2362 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Microsoft X-Box 360 pad
+0003 045e 0291 0107 x a=b0 b=b1 back=b6 down=b14 left=b11 right=b12 up=b13 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Wireless Controller
+0003 045e 02a1 0100 x a=b0 b=b1 back=b6 down=b14 left=b11 right=b12 up=b13 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Wireless Controller
+0003 045e 02a1 0107 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Wireless Controller
+0003 045e 02a1 0114 x a=b0 b=b1 back=b6 down=b14 left=b11 right=b12 up=b13 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Xbox 360 Wireless Receiver (XBOX)
+0003 045e 02d1 0101 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Microsoft X-Box One pad
+0003 045e 02d1 0203 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Microsoft X-Box One pad v2
+0003 045e 0719 0100 x a=b0 b=b1 back=b6 down=b14 left=b11 right=b12 up=b13 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # X360 Wireless Controller
+0003 046d c211 0110 x a=b0 b=b1 back=b2 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b5 lb=b6 lt=b9 lx=a0 ly=a1 rb=b7 rt=b10 rx=a3 ry=a4 start=b8 x=b3 y=b4 # Logitech WingMan Cordless RumblePad
+0003 046d c216 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech Dual Action
+0003 046d c216 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech Dual Action
+0003 046d c218 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech RumblePad 2
+0003 046d c219 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech Cordless RumblePad 2
+0003 046d c219 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech F710 Gamepad (DInput)
+0003 046d c21d 4014 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Logitech F310 Gamepad (XInput)
+0003 046d c21e 2020 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Logitech F510 Gamepad (XInput)
+0003 046d c21f 0305 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Logitech F710 Gamepad (XInput)
+0003 046d cad1 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Logitech Chillstream
+0003 04b4 010a 0100 x a=b0 b=b1 back=b5 guide=b2 lb=b6 lx=a0 ly=a1 rb=b7 start=b8 x=b3 y=b4 # CYPRESS USB Gamepad
+0003 04d8 0082 0003 x a=b1 b=b0 back=b4 down=+a1 left=-a0 right=+a0 up=-a1 start=b5 x=b3 y=b2 # IMS PCU#0 Gamepad Interface
+0003 050d 0803 0110 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b9 lb=b4 l3=b12 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a3 ry=a2 start=b10 x=b2 y=b3 # Nostromo n45 Dual Analog Gamepad
+0003 054c 0268 0110 s a=b14 b=b13 back=b0 down=b6 left=b7 right=b5 up=b4 guide=b16 lb=b10 l3=b1 lt=b8 lx=a0 ly=a1 rb=b11 r3=b2 rt=b9 rx=a2 ry=a3 start=b3 x=b15 y=b12 # PS3 Controller
+0003 054c 0268 0111 s a=b14 b=b13 back=b0 down=b6 left=b7 right=b5 up=b4 guide=b16 lb=b10 l3=b1 lt=a12 lx=a0 ly=a1 rb=b11 r3=b2 rt=a13 rx=a2 ry=a3 start=b3 x=b15 y=b12 # PS3 Controller
+0003 054c 0268 8110 s a=b0 b=b1 back=b8 down=b14 left=b15 right=b16 up=b13 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS3 Controller
+0003 054c 0268 8111 s a=b0 b=b1 back=b8 down=b14 left=b15 right=b16 up=b13 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS3 Controller
+0003 054c 05c4 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0003 054c 05c4 8111 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0003 054c 09cc 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0003 054c 09cc 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0003 054c 09cc 8111 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0003 054c 0ba0 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0003 054c 0ba0 8111 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0003 054c 0cda 0111 s a=b2 b=b1 back=b8 lb=b6 lt=b4 lx=a0 ly=a1 rb=b7 rt=b5 start=b9 x=b3 y=b0 # Playstation Controller
+0003 054c 0ce6 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS5 Controller
+0003 054c 0ce6 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS5 Controller
+0003 054c 0ce6 8111 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS5 Controller
+0003 056e 2003 0110 x a=b2 b=b3 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b8 lt=b6 lx=a0 ly=a1 rb=b5 r3=b9 rt=b7 rx=a2 ry=a3 start=b11 x=b0 y=b1 # JC-U3613M - DirectInput Mode
+0003 057e 2009 8111 n a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b11 lb=b5 l3=b12 lt=b7 lx=a0 ly=a1 rb=b6 r3=b13 rt=b8 rx=a2 ry=a3 start=b10 x=b3 y=b2 # Nintendo Switch Pro Controller
+0003 0583 2060 0110 n a=b1 b=b0 back=b6 down=+a1 left=-a0 right=+a0 up=-a1 lb=b4 rb=b5 start=b7 x=b3 y=b2 # iBuffalo SNES Controller
+0003 05ac 061a 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b15 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # GameSir-T3 2.02
+0003 05fd 3000 0100 x a=b3 b=b4 back=b6 lx=a0 ly=a1 rb=b2 rt=b5 start=b7 x=b0 y=b1 # InterAct GoPad I-73000 (Fighting Game Layout)
+0003 06a3 0109 0100 x a=b2 b=b3 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b8 lt=b6 lx=a0 ly=a1 rb=b5 r3=b9 rt=b7 rx=a3 ry=a2 x=b0 y=b1 # Saitek P880
+0003 06a3 040b 0100 x a=b1 b=b2 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a3 ry=a2 start=b8 x=b0 y=b3 # Saitek P990 Dual Analog Pad
+0003 06a3 040c 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b9 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a3 ry=a2 start=b12 x=b0 y=b3 # Saitek P2900 Wireless Pad
+0003 06a3 f518 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=a2 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a3 ry=a4 start=b9 x=b0 y=b3 # Saitek PLC Saitek P3200 Rumble Pad
+0003 06a3 f622 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=+a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=-a3 rx=a2 ry=a4 start=b9 x=b0 y=b3 # Cyborg V.3 Rumble Pad
+0003 06a3 f623 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a4 start=b9 x=b0 y=b3 # Saitek Cyborg V.1 Game Pad
+0003 06a3 ff0c 0110 x a=b2 b=b3 back=b11 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b8 lt=b6 lx=a0 ly=a1 rb=b5 r3=b9 rt=b7 rx=a3 ry=a2 x=b0 y=b1 # Saitek P2500 Force Rumble Pad
+0003 0738 3250 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Mad Catz FightPad PRO (PS3)
+0003 0738 3384 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Mad Catz FightStick TE S+ (PS3)
+0003 0738 3480 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Mad Catz fightstick (PS3)
+0003 0738 4716 0410 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Mad Catz Wired Xbox 360 Controller
+0003 0738 4738 0490 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # Mad Catz Wired Xbox 360 Controller (SFIV)
+0003 0738 8250 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Mad Catz FightPad PRO (PS4)
+0003 0738 8384 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Mad Catz FightStick TE S+ (PS4)
+0003 0738 8480 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=a3 lx=a0 ly=a1 rb=b5 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Mad Catz fightstick (PS4)
+0003 0738 8818 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # MadCatz PC USB Wired Stick 8818
+0003 0738 8838 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # MadCatz PC USB Wired Stick 8838
+0003 07b5 0315 0110 x a=b2 b=b3 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a3 ry=a2 start=b9 x=b0 y=b1 # impact
+0003 0810 0001 0110 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a3 ry=a2 start=b9 x=b3 y=b0 # Twin USB PS2 Adapter
+0003 0810 0003 0110 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a3 ry=a2 start=b9 x=b3 y=b0 # USB Gamepad
+0003 0810 e501 0110 n a=b2 b=b1 back=b8 down=+a1 left=-a0 right=+a0 up=-a1 lb=b4 rb=b6 start=b9 x=b3 y=b0 # NEXT SNES Controller
+0003 0925 0005 0100 x a=b2 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a2 ry=a3 start=b8 x=b3 y=b0 # Sony PS2 pad with SmartJoy adapter
+0003 0925 8866 0100 x a=b2 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a2 ry=a3 start=b8 x=b3 y=b0 # MP-8866 Super Dual Box
+0003 0926 8888 0100 x a=b0 b=b1 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lt=a4 lx=a0 ly=a1 rb=b6 rt=a5 rx=a2 ry=a3~ start=b7 x=b2 y=b3 # Cyber Gadget GameCube Controller
+0003 0955 7210 0111 x a=b0 b=b1 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b13 lb=b4 l3=b8 lt=a5 lx=a0 ly=a1 rb=b5 r3=b9 rt=a4 rx=a2 ry=a3 start=b7 x=b2 y=b3 # NVIDIA Controller
+0003 0955 7214 0111 x a=b0 b=b1 back=b14 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b17 lb=b4 l3=b7 lt=a3 lx=a0 ly=a1 rb=b5 r3=b8 rt=a4 rx=a2 ry=a5 start=b6 x=b2 y=b3 # NVIDIA Controller v01.04
+0003 0b05 7905 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # ASUS ROG Kunai 3 Gamepad
+0003 0c12 0e10 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # ZEROPLUS P4 Gamepad
+0003 0c12 0ef7 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 rb=b5 r3=b11 rt=b7 start=b9 x=b0 y=b3 # Brook Universal Fighting Board
+0003 0c12 1e10 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # ZEROPLUS P4 Wired Gamepad
+0003 0c45 4320 0110 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # XEOX Gamepad SL-6556-BK
+0003 0e6f 0109 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # PDP Versus Fighting Pad
+0003 0e6f 011e 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Rock Candy PS3 Controller
+0003 0e6f 011f 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Rock Candy
+0003 0e6f 0130 0101 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # EA Sports PS3 Controller
+0003 0e6f 0139 0620 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Afterglow Controller for Xbox One
+0003 0e6f 0139 4300 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Afterglow Prismatic Controller
+0003 0e6f 0146 0101 x a=b0 b=b1 back=b6 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Rock Candy Xbox One Controller
+0003 0e6f 0164 0101 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # PDP Battlefield One
+0003 0e6f 0203 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # Victrix Pro Fight Stick for PS4
+0003 0e6f 0207 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # Victrix Pro Fight Stick for PS4
+0003 0e6f 0213 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Afterglow
+0003 0e6f 0214 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # PS3 Controller
+0003 0e6f 0301 0200 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Logic3 Controller
+0003 0e6f 0401 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Gamestop Logic3 Controller
+0003 0e6f 0413 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Generic X-Box pad
+0003 0e8f 0003 0110 s a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # PS3 Controller
+0003 0e8f 0008 0110 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # Gasia Co. Ltd PS(R) Gamepad
+0003 0e8f 0012 0110 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a3 ry=a2 start=b9 x=b2 y=b3 # GreenAsia Inc. USB Joystick
+0003 0e8f 1006 0100 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b9 lt=b4 lx=a0 ly=a1 rb=b7 r3=b10 rt=b5 rx=a3 ry=a2 start=b11 x=b3 y=b0 # GreenAsia Electronics 4Axes 12Keys Gamepad
+0003 0e8f 3013 0110 n a=b2 b=b1 back=b8 down=+a1 left=-a0 right=+a0 up=-a1 lb=b6 rb=b7 start=b9 x=b3 y=b0 # HuiJia SNES Controller
+0003 0f0d 0010 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # HORI CO. LTD. FIGHTING STICK 3
+0003 0f0d 0022 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 rb=b5 rt=b7 start=b9 x=b0 y=b3 # HORI CO. LTD. REAL ARCADE Pro.V3
+0003 0f0d 005e 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=a3 lx=a0 ly=a1 rb=b5 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Hori Fighting Commander 4 (PS4)
+0003 0f0d 005f 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Hori Fighting Commander 4 (PS3)
+0003 0f0d 0066 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # HORIPAD 4 (PS4)
+0003 0f0d 0067 0101 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # HORIPAD ONE
+0003 0f0d 006a 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # HORI CO. LTD. Real Arcade Pro.4
+0003 0f0d 006b 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # HORI CO. LTD. Real Arcade Pro.4
+0003 0f0d 006e 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # HORIPAD 4 (PS3)
+0003 0f0d 0084 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # HORI Fighting Commander
+0003 0f0d 0085 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # HORI Fighting Commander
+0003 0f0d 0086 0102 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=b6 lx=a0 ly=a1 rb=b5 r3=b12 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # Hori Fighting Commander
+0003 0f0d 0087 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 rb=b5 r3=b11 rt=a4 start=b9 x=b0 y=b3 # HORI Fighting Stick mini 4 (PS4)
+0003 0f0d 0088 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 rb=b5 r3=b11 rt=b7 start=b9 x=b0 y=b3 # HORI Fighting Stick mini 4 (PS3)
+0003 0f0d 00aa 0111 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # HORI Real Arcade Pro
+0003 0f0d 00d8 0572 x a=b0 b=b1 back=b4 down=b12 left=b13 right=b14 up=b11 guide=b5 lb=b9 l3=b7 lt=a4 lx=a0 ly=a1 rb=b10 r3=b8 rt=a5 rx=a2 ry=a3 start=b6 x=b2 y=b3 # HORI Real Arcade Pro S
+0003 0f0d 0150 0409 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # HORI Fighting Commander OCTA
+0003 0f30 0110 0110 x a=b2 b=b3 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b5 lx=a0 ly=a1 rb=b6 r3=b11 rt=b7 rx=a3 ry=a2 start=b9 x=b0 y=b1 # Jess Tech Dual Analog Rumble Pad
+0003 0f30 1112 0111 x a=b2 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b5 lt=b4 lx=a0 ly=a1 rb=b7 rt=b6 start=b9 x=b1 y=b3 # QanBa Arcade JoyStick
+0003 11c0 4001 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # GameStop PS4 Fun Controller
+0003 11c9 55f0 0111 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # HJC Game GAMEPAD
+0003 11ff 3331 0110 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # PC Game Controller
+0003 11ff 3341 0110 x a=b2 b=b1 back=b8 lb=b6 lt=b4 lx=a0 ly=a1 rb=b7 rt=b5 start=b9 x=b3 y=b0 # PS2 Controller
+0003 1235 ab12 0110 n a=b1 b=b0 back=b10 down=+a1 left=-a0 right=+a0 up=-a1 lb=b6 rb=b7 start=b11 x=b4 y=b3 # 8BitDo NES30 Gamepad
+0003 1235 ab20 0110 n a=b1 b=b0 back=b10 down=+a1 left=-a0 right=+a0 up=-a1 lb=b6 rb=b7 start=b11 x=b4 y=b3 # 8BitDo SNES30 Gamepad
+0003 124b 4d01 0100 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=b6 lx=a0 ly=a1 rb=b5 r3=b12 rt=b7 rx=a3 ry=a2 start=b9 x=b2 y=b3 # NYKO AIRFLO EX
+0003 12bd d015 0110 n a=b2 b=b1 back=b8 down=+a1 left=-a0 right=+a0 up=-a1 lb=b4 rb=b5 start=b9 x=b3 y=b0 # Tomee SNES USB Controller
+0003 1345 3008 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a5 start=b9 x=b0 y=b3 # NYKO CORE
+0003 146b 0c01 0110 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # NACON GC-400ES
+0003 146b 0d01 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Revolution Pro Controller
+0003 146b 0d13 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Revolution Pro Controller 3
+0003 14d8 6208 0111 s a=b1 b=b2 back=b8 guide=b9 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 start=b12 x=b0 y=b3 # HitBox (PS3/PC) Analog Mode
+0003 14d8 cd07 0111 s a=b0 b=b1 back=b8 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 start=b9 x=b3 y=b2 # Toodles 2008 Chimp PC/PS3
+0003 1532 0401 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Razer Panthera (PS4)
+0003 1532 0402 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Razer Panthera (PS3)
+0003 1532 0705 0100 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b21 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # Razer Raiju Mobile
+0003 1532 0900 0111 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a5 lx=a0 ly=a1 rb=b5 r3=b10 rt=a4 rx=a2 ry=a3 start=b7 x=b2 y=b3 # Razer Serval
+0003 1532 0a03 0101 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Razer Wildcat
+0003 1532 1000 0111 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Razer RAIJU
+0003 1532 1100 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Razer Raion Fightpad for PS4
+0003 1689 fd01 0124 x a=b0 b=b1 back=b6 down=b14 left=b11 right=b12 up=b13 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Razer Onza Classic Edition
+0003 1689 fe00 0124 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Razer Sabertooth
+0003 16c0 0487 0111 x a=b12 b=b10 back=b4 down=b2 left=b3 right=b1 up=b0 lb=b9 l3=b14 lt=b6 lx=a1 ly=a0 rb=b8 r3=b15 rt=b7 rx=a2 ry=a3 start=b5 x=b13 y=b11 # Serial/Keyboard/Mouse/Joystick
+0003 18d1 9400 0111 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a5 lx=a0 ly=a1 rb=b5 r3=b10 rt=a4 rx=a2 ry=a3 start=b7 x=b2 y=b3 # Google Stadia Controller
+0003 1949 0419 0111 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b7 x=b2 y=b3 # Amazon Luna Controller
+0003 1a34 0809 0110 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # SL-6566
+0003 1a34 0836 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # PS3 Controller
+0003 1a34 f705 0110 x a=b1 b=b2 down=b14 left=b15 right=b13 up=b12 lt=a3 lx=a0 ly=a1 rb=b7 rt=a4 rx=a5 ry=a2 start=b9 x=b0 y=b3 # GameCube {HuiJia USB box}
+0003 1bad f016 0490 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Mad Catz Xbox 360 Controller
+0003 1bad f02e 0490 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 lt=a2 rb=b5 rt=a5 start=b7 x=b2 y=b3 # Mad Catz Fightpad SFxT
+0003 1bad f038 0490 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 lt=a2 lx=a0 ly=a1 rb=b5 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Street Fighter IV FightStick TE
+0003 1bad f501 0533 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Hori Pad EX Turbo 2
+0003 2002 9000 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=b8 lx=a0 ly=a1 rb=b7 r3=b14 rt=b9 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo NES30 Pro
+0003 20bc 5500 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # GameSir G3w
+0003 20d6 792a 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # BDA PS4 Fightpad
+0003 20d6 a711 0111 n a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Nintendo Switch PowerA Core Plus Controller
+0003 20d6 a713 0111 n a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Nintendo Switch PowerA Controller
+0003 20e8 5860 0101 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # Cideko AK08b
+0003 22ba 1020 0101 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 lt=b6 lx=a0 ly=a1 rb=b5 rt=b7 rx=a3 ry=a2 start=b9 x=b3 y=b0 # Jess Technology USB Game Controller
+0003 24c6 5300 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # PowerA
+0003 24c6 543a 0101 x a=b0 b=b1 back=b6 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # PowerA XBox One Controller
+0003 24c6 5d04 0124 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Razer Sabertooth
+0003 24c6 5d04 0125 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Razer Sabertooth
+0003 24c6 891b 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # BDA MOGA XP5-X Plus
+0003 24c6 892b 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # MOGA XP5-A Plus
+0003 2563 0523 0110 x a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # ShanWan USB Gamepad
+0003 2563 0575 0110 s a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # SHANWAN PS3/PC Gamepad
+0003 25f0 83c1 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Goodbetterbest Ltd USB Controller
+0003 25f0 c121 0110 s a=b2 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b0 # ShanWan Gioteck PS3 Wired Controller
+0003 289b 0003 0101 x a=b0 b=b4 back=b2 lb=b6 lx=a0 ly=a1 rb=b7 start=b3 x=b1 y=b5 # raphnet.net 4nes4snes v1.5
+0003 289b 0080 0220 x a=b1 b=b4 back=b2 down=b13 left=b14 right=b15 up=b12 lb=b6 rb=b7 start=b3 x=b0 y=b5 # raphnet technologies 1-player WUSBMote v2.2
+0003 28de 1102 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0003 28de 1102 0111 x a=b2 b=b3 back=b10 down=+a5 left=-a4 right=+a4 up=-a5 guide=b12 lb=b6 l3=b13 lt=a7 lx=a0 ly=a1 rb=b7 r3=b14 rt=a6 rx=a2 ry=a3 start=b11 x=b4 y=b5 # Steam Controller
+0003 28de 1142 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0003 28de 1142 0111 x a=b2 b=b3 back=b10 down=+a5 left=-a4 right=+a4 up=-a5 guide=b12 lb=b6 l3=b13 lt=a7 lx=a0 ly=a1 rb=b7 r3=b14 rt=a6 rx=a2 ry=a3 start=b11 x=b4 y=b5 # Steam Controller
+0003 28de 11fc 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Steam Controller
+0003 28de 11ff 0001 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Steam Virtual Gamepad
+0003 28de 1201 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0003 28de 1201 0111 x a=b2 b=b3 back=b10 down=+a5 left=-a4 right=+a4 up=-a5 guide=b12 lb=b6 l3=b13 lt=a7 lx=a0 ly=a1 rb=b7 r3=b14 rt=a6 rx=a2 ry=a3 start=b11 x=b4 y=b5 # Steam Controller
+0003 28de 1205 0100 x a=b0 b=b1 x=b2 y=b3 back=b4 guide=b5 start=b6 l3=b7 r3=b8 lb=b9 rb=b10 up=b11 down=b12 left=b13 right=b14 lx=a0 ly=a1 rx=a2 ry=a3 lt=a4 rt=a5 # Steam Deck
+0003 28de 1205 0111 x a=b3 b=b4 back=b11 down=b17 left=b18 right=b19 up=b16 guide=b13 lb=b7 l3=b14 lt=a9 lx=a0 ly=a1 rb=b8 r3=b15 rt=a8 rx=a2 ry=a3 start=b12 x=b5 y=b6 # Steam Deck
+0003 2c22 2000 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 rb=b5 rt=a4 start=b9 x=b0 y=b3 # Qanba Drone Arcade Joystick (PS4)
+0003 2c22 2010 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Qanba Drone 2 Arcade Joystick (PS5)
+0003 2c22 2012 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Qanba Drone 2 Arcade Joystick (PS4)
+0003 2c22 2300 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Qanba Obsidian Arcade Joystick (PS4)
+0003 2c22 2302 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Qanba Obsidian Arcade Joystick (PS3)
+0003 2c22 2500 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # Qanba Dragon Arcade Joystick (PS4)
+0003 2c22 2502 0111 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Qanba Dragon Arcade Joystick (PS3)
+0003 2dc8 2000 0000 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # 8BitDo Pro 2 Wired Controller for Xbox
+0003 2dc8 3011 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # 8BitDo Ultimate Wired Controller
+0003 2dc8 3013 0111 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # 8BitDo Ultimate Wireless Controller
+0003 2dc8 3100 0111 x a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8Bitdo Receiver
+0003 2dc8 5006 0111 n a=b0 b=b1 back=b10 guide=b2 lb=b6 lt=a4 lx=a0 ly=a1 rb=b7 rt=a5 start=b11 x=b3 y=b4 # 8BitDo M30 Gamepad
+0003 2dc8 6001 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=a4 lx=a0 ly=a1 rb=b7 r3=b14 rt=a5 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo SN30 Pro
+0003 2dc8 6002 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=b8 lx=a0 ly=a1 rb=b7 r3=b14 rt=b9 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo SN30 Pro+
+0003 2dc8 6006 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo Pro 2
+0003 2dc8 9000 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=a4 lx=a0 ly=a1 rb=b7 r3=b14 rt=a5 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo FC30 Pro
+0003 2dc8 9001 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=a4 lx=a0 ly=a1 rb=b7 r3=b14 rt=a5 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo NES30 Pro
+0003 2dc8 9012 0111 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8Bitdo SN30 Gamepad
+0003 2dc8 9015 0111 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=a4 lx=a0 ly=a1 rb=b7 r3=b14 rt=a5 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo N30 Pro 2
+0003 2dc8 9018 0111 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8BitDo Zero 2
+0003 2e24 1688 0101 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Hyperkin X91
+0003 3250 1001 0000 x a=b0 back=b2 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b4 start=b3 x=b1 # Atari Classic Controller
+0003 3250 1002 0000 x a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b6 lt=a5 lx=a0 ly=a1 rb=b5 r3=b7 rt=a4 rx=a2 ry=a3 start=b8 x=b2 y=b3 # Atari Game Controller
+0003 6666 0667 0100 x a=b2 b=b1 back=b8 down=b14 left=b15 right=b13 up=b12 lb=b6 l3=b9 lt=b4 lx=a0 ly=a1 rb=b7 r3=b10 rt=b5 rx=a2 ry=a3 start=b11 x=b3 y=b0 # boom PSX to PC Converter
+0003 6666 8804 0100 x a=b2 b=b1 back=b9 down=b14 left=b15 right=b13 up=b12 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a2 ry=a3 start=b8 x=b3 y=b0 # Super Joy Box 5 Pro
+0003 7545 1122 0110 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # SZMY-POWER PC Gamepad
+0003 f000 0003 0100 x a=b1 b=b5 back=b2 lb=b6 lx=a0 ly=a1 rb=b7 start=b3 x=b0 y=b4 # RetroPad
+0003 f000 00f1 0100 x a=b1 b=b5 back=b2 lb=b6 lx=a0 ly=a1 rb=b7 start=b3 x=b0 y=b4 # Super RetroPort
+0003 ffff ffff 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b5 l3=b8 lt=a2 lx=a0 ly=a1 rb=b2 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b4 # Chinese-made Xbox Controller
+0005 0001 0001 0003 n a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=b6 lx=a0 ly=a1 rb=b5 r3=b12 rt=b7 rx=a2 ry=a3 start=b9 x=b2 y=b3 # Nintendo Wiimote
+0005 0111 1419 0109 x a=b0 b=b1 back=b17 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b18 lb=b6 l3=b13 lt=+a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=+a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # SteelSeries Stratus XL
+0005 0111 1431 011b x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b32 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # SteelSeries Stratus Duo
+0005 0171 0419 0100 x a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b7 lt=a5 lx=a0 ly=a1 rb=b5 r3=b8 rt=a4 rx=a2 ry=a3 start=b6 x=b2 y=b3 # Amazon Luna Controller
+0005 045e 02e0 0903 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b8 lt=a2 lx=a0 ly=a1 rb=b5 r3=b9 rt=a5 rx=a3 ry=a4 start=b7 x=b2 y=b3 # Xbox One Wireless Controller
+0005 045e 02fd 0903 x a=b0 b=b1 back=b15 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b16 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # Xbox One Wireless Controller
+0005 054c 0268 0100 s a=b14 b=b13 back=b0 down=b6 left=b7 right=b5 up=b4 guide=b16 lb=b10 l3=b1 lt=a12 lx=a0 ly=a1 rb=b11 r3=b2 rt=a13 rx=a2 ry=a3 start=b3 x=b15 y=b12 # PS3 Controller
+0005 054c 0268 8000 s a=b0 b=b1 back=b8 down=b14 left=b15 right=b16 up=b13 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS3 Controller
+0005 054c 0268 8100 s a=b0 b=b1 back=b8 down=b14 left=b15 right=b16 up=b13 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS3 Controller
+0005 054c 05c4 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0005 054c 05c4 8100 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0005 054c 09cc 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS4 Controller
+0005 054c 09cc 8001 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0005 054c 09cc 8100 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS4 Controller
+0005 054c 0ce6 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # PS5 Controller
+0005 054c 0ce6 8100 s a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b10 lb=b4 l3=b11 lt=a2 lx=a0 ly=a1 rb=b5 r3=b12 rt=a5 rx=a3 ry=a4 start=b9 x=b3 y=b2 # PS5 Controller
+0005 054c 0df2 0100 s a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=a3 lx=a0 ly=a1 rb=b5 r3=b11 rt=a4 rx=a2 ry=a5 start=b9 x=b0 y=b3 # DualSense Edge Wireless Controller
+0005 057e 0330 0001 n a=b0 b=b1 back=b8 down=b14 left=b15 right=b16 up=b13 guide=b10 lb=b4 l3=b11 lt=b6 lx=a0 ly=a1 rb=b5 r3=b12 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b2 # Nintendo Wii Remote Pro Controller
+0005 057e 2006 8001 n a=b16 b=b15 guide=b4 lb=b6 l3=b12 lx=a1 ly=a0~ rb=b8 start=b9 x=b14 y=b17 # Nintendo Switch Joy-Con (L)
+0005 057e 2007 8001 n a=b1 b=b2 guide=b9 lb=b4 l3=b10 lx=a1~ ly=a0 rb=b6 start=b8 x=b0 y=b3 # Nintendo Switch Joy-Con (R)
+0005 057e 2009 0001 n a=b1 b=b0 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b3 y=b2 # Nintendo Switch Pro Controller
+0005 057e 2009 8001 n a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b11 lb=b5 l3=b12 lt=b7 lx=a0 ly=a1 rb=b6 r3=b13 rt=b8 rx=a2 ry=a3 start=b10 x=b3 y=b2 # Nintendo Switch Pro Controller
+0005 05a0 3232 0001 n a=b1 b=b0 back=b10 down=b122 left=b119 right=b120 up=b117 lb=b6 rb=b7 start=b11 x=b4 y=b3 # 8BitDo Zero Gamepad
+0005 05a0 3232 0108 n a=b1 b=b0 back=b10 down=+a1 left=-a0 right=+a0 up=-a1 lb=b6 rb=b7 start=b11 x=b4 y=b3 # 8BitDo Zero Gamepad
+0005 05ac 3232 0001 x a=b0 b=b1 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b10 lt=b4 lx=a0 ly=a1 rb=b7 r3=b11 rt=b5 rx=a3 ry=a2 start=b9 x=b2 y=b3 # VR-BOX
+0005 0738 5266 0125 x a=b1 b=b2 back=b8 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b4 l3=b10 lt=b6 lx=a0 ly=a1 rb=b5 r3=b11 rt=b7 rx=a2 ry=a3 start=b9 x=b0 y=b3 # Mad Catz C.T.R.L.R
+0005 0b05 4500 0031 x a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b6 lb=b4 l3=b7 lt=a5 lx=a0 ly=a1 rb=b5 r3=b8 rt=a4 rx=a2 ry=a3 start=b10 x=b2 y=b3 # ASUS Gamepad
+0005 0b05 4500 0040 x a=b0 b=b1 back=b9 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b6 lb=b4 l3=b7 lt=a5 lx=a0 ly=a1 rb=b5 r3=b8 rt=a4 rx=a2 ry=a3 start=b10 x=b2 y=b3 # ASUS Gamepad
+0005 0b05 7906 0100 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # ASUS ROG Kunai 3 Gamepad
+0005 1532 0900 3a16 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a5 lx=a0 ly=a1 rb=b5 r3=b10 rt=a4 rx=a2 ry=a3 start=b7 x=b2 y=b3 # Razer Serval
+0005 18d1 9400 0100 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a5 lx=a0 ly=a1 rb=b5 r3=b10 rt=a4 rx=a2 ry=a3 start=b7 x=b2 y=b3 # Google Stadia Controller
+0005 1949 0402 0000 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=b8 lx=a0 ly=a1 rb=b7 r3=b14 rt=b9 rx=a2 ry=a3 start=b11 x=b3 y=b4 # Ipega PG-9087S
+0005 1949 0402 0021 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b17 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # Amazon Fire Game Controller
+0005 20d6 0dad 0001 x a=b0 b=b1 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b4 l3=b7 lt=a5 lx=a0 ly=a1 rb=b5 r3=b8 rt=a4 rx=a2 ry=a3 start=b6 x=b2 y=b3 # Moga Pro
+0005 24c6 891a 0100 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # MOGA XP5-X Plus
+0005 24c6 892a 0100 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b22 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # MOGA XP5-A Plus
+0005 2717 3144 0129 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b20 lb=b6 l3=b13 lt=a7 lx=a0 ly=a1 rb=b7 r3=b14 rt=a6 rx=a2 ry=a5 start=b11 x=b3 y=b4 # XiaoMi Game Controller
+0005 2810 0009 0100 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8BitDo SFC30 Gamepad
+0005 2820 0009 0100 n a=b1 b=b0 back=b10 down=b122 left=b119 right=b120 up=b117 lb=b6 rb=b7 start=b11 x=b4 y=b3 # 8BitDo SNES30 Gamepad
+0005 2836 0001 0102 x a=b0 b=b3 down=b9 left=b10 right=b11 up=b8 guide=b14 lb=b4 l3=b6 lt=a2 lx=a0 ly=a1 rb=b5 r3=b7 rt=a5 rx=a3 ry=a4 x=b1 y=b2 # OUYA Game Controller
+0005 2836 0001 0103 x a=b0 b=b3 down=b9 left=b10 right=b11 up=b8 guide=b14 lb=b4 l3=b6 lt=a2 lx=a0 ly=a1 rb=b5 r3=b7 rt=a5 rx=a3 ry=a4 x=b1 y=b2 # OUYA Game Controller
+0005 28de 1105 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0005 28de 1106 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0005 28de 1202 0001 x a=b0 b=b1 back=b6 down=b14 left=b15 right=b13 up=b12 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 rt=a3 start=b7 x=b2 y=b3 # Steam Controller
+0005 2dc8 0651 0100 n a=b1 b=b0 back=b10 guide=b2 lb=b6 lt=a5 lx=a0 ly=a1 rb=b7 rt=a4 start=b11 x=b4 y=b3 # 8BitDo M30 Gamepad
+0005 2dc8 2830 0100 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8BitDo SFC30 Gamepad
+0005 2dc8 2862 0100 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8Bitdo SN30 Gamepad
+0005 2dc8 2865 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo N30 Pro 2
+0005 2dc8 301b 0001 x a=b0 b=b1 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b3 y=b4 # 8BitDo Ultimate 2C Wireless
+0005 2dc8 3230 0100 n a=b1 b=b0 back=b10 lb=b6 lx=a0 ly=a1 rb=b7 start=b11 x=b4 y=b3 # 8BitDo Zero 2
+0005 2dc8 3810 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo FC30 Pro
+0005 2dc8 3820 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo NES30 Pro
+0005 2dc8 6006 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b12 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo Pro 2
+0005 2dc8 6100 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=a5 lx=a0 ly=a1 rb=b7 r3=b14 rt=a4 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo SF30 Pro
+0005 2dc8 6102 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b2 lb=b6 l3=b13 lt=b8 lx=a0 ly=a1 rb=b7 r3=b14 rt=b9 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo SN30 Pro+
+0005 3250 1001 0000 x a=b0 back=b2 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b4 start=b3 x=b1 # Atari Classic Controller
+0005 3250 1002 0000 x a=b0 b=b1 back=b6 down=h0.4 left=h0.8 right=h0.2 up=h0.1 guide=b8 lb=b4 l3=b9 lt=a2 lx=a0 ly=a1 rb=b5 r3=b10 rt=a5 rx=a3 ry=a4 start=b7 x=b3 y=b2 # Atari Game Controller
+0005 3820 0009 0100 n a=b1 b=b0 back=b10 down=h0.4 left=h0.8 right=h0.2 up=h0.1 lb=b6 l3=b13 lt=b8 lx=a0 ly=a1 rb=b7 r3=b14 rt=b9 rx=a2 ry=a3 start=b11 x=b4 y=b3 # 8BitDo NES30 Pro

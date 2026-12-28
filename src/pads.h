@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 enum { K_A, K_B, K_X, K_Y, K_LB, K_RB, K_BACK, K_START, K_GUIDE, K_L3, K_R3, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_LT, K_RT, K_N };
+#define SLOTS 4                                     // so many can play
 extern const char *const KEYS[K_N];
 int key_named(const char *s);
 
@@ -27,6 +28,7 @@ void pads_handle(const struct pollfd *p, int n);
 void pads_route(bool to_game);                      // who hears them from now on; everything held is let go first
 int pads_count(void);
 char *pads_list(char *out, size_t n);               // a line each: slot|name|battery or -1|kind|vendor:product
+char *pads_makes(char out[SLOTS + 1]);              // whose names each player's buttons bear: x Xbox, s PlayStation, p PlayStation 5, n Nintendo, j one Joy-Con on its side; - nobody there
 void pads_learn(bool on);
 bool pads_teach(int pad, const char *map);          // "a=b304 up=a17- ...", kept for that make of pad from now on
 #endif
