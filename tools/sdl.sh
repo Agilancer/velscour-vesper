@@ -1,7 +1,7 @@
 #!/bin/bash
 # tools/sdl.sh <folder to work in> <folder for the result>: SDL 2 and its mixer, for games made elsewhere, to be linked INTO them: an update brings no libraries to a console that is out there. Wayland, OpenGL ES, ALSA and pads
 # through evdev, nothing else; what it opens when it runs (libwayland-*, libxkbcommon, libEGL, libGLESv2, libasound) is on every card. One that is there already is left alone.
-set -eu; cd "$(dirname "$0")/.."; W=$(mkdir -p "$1"; cd "$1"; pwd) O=$(mkdir -p "$2"; cd "$2"; pwd); J=$(nproc); F="-O2 -pipe"; [ "$(uname -m)" != aarch64 ] || F="$F -mcpu=cortex-a53"
+set -eu; cd "$(dirname "$0")/.."; W=$(mkdir -p "$1"; cd "$1"; pwd) O=$(mkdir -p "$2"; cd "$2"; pwd); J=$(nproc); F="-O2 -pipe"; [ "$(uname -m)" != aarch64 ] || F="$F -mcpu=${VV_CPU:-cortex-a53}"
 SDL=98d1f3a45aae568ccd6ed5fec179330f47d4d356 MIX=b208916aed9250fe434360e6c6a95f0697bb7b01 XMP=1e4b00d677c217ba303ffaa4f5d4a0e6a0cbf22c      # (2.32.8; 2.8.2; the player of .xm and .mod songs that goes with it)
 AT=$(sha256sum <tools/sdl.sh | cut -c1-40); [ "$(cat "$O/.at" 2>/dev/null)" = "$AT" ] && { echo "SDL: there already"; exit 0; }
 fetch() { rm -rf "${W:?}/$1"; mkdir -p "$W/$1"; git init -q "$W/$1"; git -C "$W/$1" fetch -q --depth 1 "https://github.com/libsdl-org/$2" "$3"; git -C "$W/$1" checkout -q FETCH_HEAD; }

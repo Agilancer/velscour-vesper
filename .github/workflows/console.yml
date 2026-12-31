@@ -20,13 +20,13 @@ jobs:
       - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
   image:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 80
+    timeout-minutes: 240
     container: { image: "debian:trixie", options: --privileged }
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
       - uses: actions/cache@v4        # the emulators, built once for each version of tools/cores.sh (about ten minutes)
-        with: { path: /tmp/vesper-cores, key: "cores-trixie-arm64-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
+        with: { path: /tmp/vesper-cores, key: "cores-trixie-arm64-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }      # (fifteen of them since 0.10.0: the first time takes most of an hour)
       - uses: actions/cache@v4        # and the games made elsewhere
         with: { path: /tmp/vesper-ports, key: "ports-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*', 'tools/homebrew.sh', 'games/homebrew/**') }}" }
       - run: git config --global --add safe.directory "$PWD" && CORES=/tmp/vesper-cores PORTS=/tmp/vesper-ports image/build.sh out
@@ -40,7 +40,7 @@ jobs:
         run: python3 tests/cdogs_play.py
       - name: Mr. Boom, four pads, round after round
         run: python3 tests/mrboom_play.py
-      - name: each of the eight consoles of old plays a game made for it here, on this kind of processor
+      - name: each of the sixteen consoles of old plays a game made for it here, on this kind of processor
         run: python3 tests/retro_play.py build/retro-game build/cores
       - name: the free games that come with them, each played by made-up buttons
         run: python3 tests/homebrew_play.py
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v7   # the card by itself and in no zip: Raspberry Pi Imager COPIES a zip of several files onto the card, says it went well, and the Pi shows a red light
         with: { path: "out/vesper-*.img.xz", archive: false, retention-days: 30 }
       - uses: actions/upload-artifact@v4
-        with: { name: for-a-release, path: "out/vesper-system-*\nout/*.sha256", compression-level: 0, retention-days: 30 }
+        with: { name: for-a-release, path: "out/vesper-system-*\nout/vesper-rest-*\nout/*.sha256", compression-level: 0, retention-days: 30 }
       - name: start it on a Raspberry Pi 3 that is not there
         timeout-minutes: 30
         run: |
@@ -67,10 +67,33 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: seen-on-the-pi, path: seen/, retention-days: 14, if-no-files-found: ignore }
+  # The card for the Raspberry Pi 5 alone (image/build.sh, FLAVOUR=pi5): everything made for its processor. No Pi 5 can be started here that is not there (QEMU has none), so it is built, its files are looked
+  # over, and the programs made for it are run on this machine, whose processor knows the same words: the consoles of old play their test games, and Aces of the Hollow plays itself.
+  image-pi5:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    container: { image: "debian:trixie", options: --privileged }
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: /tmp/vesper-cores, key: "cores-trixie-pi5-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
+      - uses: actions/cache@v4
+        with: { path: /tmp/vesper-ports, key: "ports-trixie-pi5-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*', 'tools/homebrew.sh', 'games/homebrew/**') }}" }
+      - run: git config --global --add safe.directory "$PWD" && FLAVOUR=pi5 CORES=/tmp/vesper-cores PORTS=/tmp/vesper-ports image/build.sh out
+      - name: what is made for a Pi 5 runs, where the processor is of its kind
+        run: |
+          grep -qE 'asimddp|asimdrdm' /proc/cpuinfo || { echo "::warning::this machine's processor is older than a Pi 5's: its programs are not tried here"; exit 0; }
+          apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; python3 tests/retro_play.py build/retro-game build/cores && tests/aces_play.sh 20
+      - run: python3 tests/card_test.py out/vesper-*-pi5.img.xz /tmp/vesper-image/boot
+      - uses: actions/upload-artifact@v7
+        with: { path: "out/vesper-*.img.xz", archive: false, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: for-a-release-pi5, path: "out/vesper-system-*\nout/vesper-rest-*\nout/*.sha256", compression-level: 0, retention-days: 30 }
   # The card that has just passed all of that, kept for good under Releases: what is kept above is thrown away after thirty days, and a file this large may not lie in the repository.
   # Every branch goes as far as checking the files; only main puts them out, and only once for each VV_VERSION (src/common.h): raise it, merge, and the next one is out. docs/RELEASING.md
   release:
-    needs: [check, image]
+    needs: [check, image, image-pi5]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions: { contents: write }
@@ -79,9 +102,11 @@ jobs:
       - id: v
         run: echo "v=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h)" >>"$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
-        with: { name: for-a-release, path: out }
+        with: { pattern: "for-a-release*", merge-multiple: true, path: out }
       - uses: actions/download-artifact@v8
         with: { name: "vesper-${{ steps.v.outputs.v }}.img.xz", path: out }
+      - uses: actions/download-artifact@v8
+        with: { name: "vesper-${{ steps.v.outputs.v }}-pi5.img.xz", path: out }
       - run: cd out && ls -la && sha256sum -c ./*.sha256
       - name: put it out
         if: github.ref == 'refs/heads/main'

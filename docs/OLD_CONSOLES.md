@@ -1,6 +1,7 @@
 # The consoles of old
 
-Eight machines, each a tile of its own on home: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
+Sixteen machines, each a tile of its own on home. Since the first: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
+Since 0.10.0 (the owner's wish of 31 December 2026, with the Raspberry Pi 5 in mind): Nintendo 64, GameCube, Dreamcast, WonderSwan (and Color), PSP, Neo Geo Pocket, Neo Geo Pocket Color, Nintendo DS.
 The console brings **none of their makers' games and no maker's start-up files**, and must never: the owner puts in the ones they own. It does bring eight free ones, written by others for these machines and given away with their source (`games/homebrew/LIST`, [PORTS.md](PORTS.md)); the Master System, the PlayStation and the Saturn have none.
 
 ## The parts
@@ -14,7 +15,7 @@ The console brings **none of their makers' games and no maker's start-up files**
 | `system/bin/vesper-sticks` | USB sticks, laid out under `/run/vesper-usb` to be read and nothing else |
 | `src/drop.c`, `share/drop.html` | *From another computer*: a page any browser in the house can open, only while *Add games* is on the screen |
 | `share/library/<system>.game` | Its tile (`type=system`), with three pictures that `tools/make_systems.py` draws |
-| `tests/roms.py` | Eight small games made for the tests, byte by byte: red; yellow if a save was found; green while A is held; a hum |
+| `tests/roms.py` | Sixteen small games made for the tests, byte by byte: red; yellow if a save was found; green while A is held; a hum |
 
 ## Where games are looked for
 
@@ -50,6 +51,13 @@ A maker's own start-up file (`ask` in the table: `scph5501.bin`, `saturn_bios.bi
 | Core | For | Licence |
 | --- | --- | --- |
 | mGBA | Game Boy, Color, Advance | MPL-2.0 |
+| Beetle WonderSwan | WonderSwan, Color | GPL-2.0 |
+| Beetle NeoPop | Neo Geo Pocket, Color (two tiles, one core) | GPL-2.0 |
+| melonDS | Nintendo DS | GPL-3.0 |
+| Mupen64Plus-Next (GLideN64) | Nintendo 64 | GPL-2.0 |
+| Flycast | Dreamcast | GPL-2.0 |
+| PPSSPP | PSP | GPL-2.0 or later |
+| Dolphin | GameCube | GPL-2.0 or later |
 | FCEUmm | NES | GPL-2.0 |
 | Snes9x; Snes9x 2010 on a Pi 3 and its like | Super Nintendo | **Their own: free to hand out, not to be sold** |
 | Genesis Plus GX | Master System, Genesis | **Their own: free to hand out, not to be sold** |
@@ -58,6 +66,21 @@ A maker's own start-up file (`ask` in the table: `scph5501.bin`, `saturn_bios.bi
 
 Each lies in `/usr/lib/vesper/cores` with its licence and with `<core>.source`: where its source is, and the very commit. They are built unchanged.
 **A console with Snes9x or Genesis Plus GX on it may be given away, not sold.** Whoever wants to sell one leaves those out of `tools/cores.sh` and the table, or finds others.
+
+## The machines of three dimensions
+
+The Nintendo 64, the GameCube, the Dreamcast and the PSP are not painted dot by dot: their cores draw with the graphics chip. The player hands such a core a canvas of its own in the player's own OpenGL context (`E_HW`: `hw_ask`, `hw_room`), lets it draw, puts the chip
+back as the player needs it (`ours`), and shows the canvas like any other picture, the light at its sides taken from it by the chip as well (`around_chip`). For the tests, where there is no window, a context with no screen is made (`headless`) and the canvas read back.
+
+| | Pi 3 | Pi 4 | Pi 5 |
+| --- | --- | --- | --- |
+| Nintendo 64, GameCube | **do not start**: their cores need OpenGL ES 3, which its chip has not. Their pages say so, and A is refused | slow | the N64 smooth for most games; **the GameCube asks much even here**: some games smooth, many not |
+| Dreamcast, PSP, Nintendo DS | slow | most of it | smooth |
+| WonderSwan, Neo Geo Pocket | full speed | | |
+
+That table is **what is known of these cores elsewhere, not what was measured**: none has run on a real Pi from this card. On a Pi 5 (and on a desk) the player asks the cores for a larger picture inside (`SET5`: twice the machine's own for the N64, the Dreamcast and the PSP).
+PPSSPP's and Dolphin's own files (fonts, lists of games' quirks) lie in `<lib>/cores/<core>.sys` and are given a way into `<data>/roms/bios`, where the cores look (`lay`). The Dreamcast's own start-up files, if the owner has them, are `dc_boot.bin` and `dc_flash.bin`; the DS's `bios7.bin`, `bios9.bin`, `firmware.bin`. None is needed.
+The DS shows its two screens side by side; the right stick moves the pen and pressing it touches. The eight new machines' cores and tiles come in the update's second file (`docs/RELEASING.md`, "Two files"): a console that an old updater brought to 0.10.0 shows their tiles some minutes after its first start with a network.
 
 ## How fast
 

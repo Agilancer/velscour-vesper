@@ -84,7 +84,7 @@ install: all
 	install -m755 $(B)/jwj-game $(L)/jwj
 	install -m755 $(B)/vesperwrithe-game $(L)/vesperwrithe
 	install -m755 $(B)/retro-game $(L)/retro
-	if [ -f build/cores/mgba.so ]; then rm -rf $(L)/cores; mkdir -p $(L)/cores; cp build/cores/* $(L)/cores/; fi
+	if [ -f build/cores/mgba.so ]; then rm -rf $(L)/cores; mkdir -p $(L)/cores; cp -r build/cores/* $(L)/cores/; fi
 	if [ -x build/cdogs/cdogs ]; then install -m755 build/cdogs/cdogs $(L)/cdogs; rm -rf $(S)/cdogs; cp -R build/cdogs/share $(S)/cdogs; fi      # (C-Dogs SDL: tools/cdogs.sh)
 	[ ! -x build/esbuild ] || install -m755 build/esbuild $(L)/esbuild      # (tools/esbuild.sh; the console puts newer versions of Vesperwrithe together with it)
 	install -m644 share/art/*.png $(S)/art/

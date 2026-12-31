@@ -7,7 +7,7 @@ rm -rf "${W:?}" "${O:?}"; mkdir -p "$O/share/licences" "$W"; tools/game_fetch.sh
 sed -e 's/@VERSION@/'"$(sed -n 's/^set(VERSION_\(MAJOR\|MINOR\|PATCH\) "\([0-9]*\)")/\2/p' CMakeLists.txt | paste -sd.)"'/' -e 's|@CDOGS_CFG_DIR@|.local/share/cdogs/|' src/cdogs/sys_config.h.cmake >src/cdogs/sys_config.h
 sed -e 's/${YAJL_MAJOR}/2/;s/${YAJL_MINOR}/1/;s/${YAJL_MICRO}/1/' src/cdogs/yajl/api/yajl_version.h.cmake >src/cdogs/yajl/api/yajl_version.h; mkdir -p inc; ln -s ../src/cdogs/yajl/api inc/yajl
 F="-Werror=implicit-function-declaration -std=gnu99 -O2 -pipe -fsigned-char -w -DNDEBUG -DSTATIC -DPB_FIELD_16BIT -Iinc -Isrc -Isrc/cdogs -Isrc/cdogs/enet/include -Isrc/proto/nanopb -I$P/include -I$P/include/SDL2 -D_REENTRANT"
-F="$F -DHAS_FCNTL=1 -DHAS_POLL=1 -DHAS_GETNAMEINFO=1 -DHAS_GETADDRINFO=1 -DHAS_GETHOSTBYNAME_R=1 -DHAS_GETHOSTBYADDR_R=1 -DHAS_INET_PTON=1 -DHAS_INET_NTOP=1 -DHAS_MSGHDR_FLAGS=1 -DHAS_SOCKLEN_T=1"; CPU=; [ "$(uname -m)" != aarch64 ] || CPU=-mcpu=cortex-a53; F="$F $CPU"
+F="$F -DHAS_FCNTL=1 -DHAS_POLL=1 -DHAS_GETNAMEINFO=1 -DHAS_GETADDRINFO=1 -DHAS_GETHOSTBYNAME_R=1 -DHAS_GETHOSTBYADDR_R=1 -DHAS_INET_PTON=1 -DHAS_INET_NTOP=1 -DHAS_MSGHDR_FLAGS=1 -DHAS_SOCKLEN_T=1"; CPU=; [ "$(uname -m)" != aarch64 ] || CPU=-mcpu=${VV_CPU:-cortex-a53}; F="$F $CPU"
 # its editor, its tests, the page that shows the weapons, and what reads Wolfenstein 3D's files stay out
 [ -n "${SANE:-}" ] || F="$F -O3 -flto=auto -ffat-lto-objects"      # (thousands of its smallest functions are called for every picture: made into one with their callers, a turn takes a third less)
 [ -z "${SANE:-}" ] || F="$F -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"; Z=${SANE:+-fsanitize=address,undefined}

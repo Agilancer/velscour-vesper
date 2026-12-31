@@ -2,41 +2,60 @@
 # vesper-update: the console's own programs, newest release.
 #   vesper-update look   only asks whether there is a newer one
 #   vesper-update        fetches it and lays it beside the old one; it takes over at the next start (vesper-start goes back by itself if it does not come up)
+#   vesper-update rest   fetches what this very version still lacks, saying nothing of it on the screens (see below)
+# A version comes in two files: vesper-system-<flavour>.tar.xz, small enough for the oldest updater out there (it gives up after five minutes), and vesper-rest-<flavour>.tar.xz, what is large and can be done without
+# for a while (the emulators that came later, with their tiles). This updater fetches both and lays them down as one. A console that an older updater brought here has only the first: share/rest.due is there
+# and share/rest.here is not, and vesperd asks for `rest` once home has been up for a while.
 # 0: a new one is there (look), or lies ready  10: this is the newest  11: the newest needs a freshly written card  else: it could not be fetched
 # How far it is stands in <run>/update.status while it goes on, for the screens (src/ui/update.c); what GitHub says of the newest release in <run>/update.json.
 . "$(dirname "$0")/vesper-lib"
-S=${VV_SYSTEM:-/data/system} repo=$(setting updates) api=${VV_API:-https://api.github.com} dl=${VV_RELEASES:-https://github.com}; has=$(cat "$SHARE/version") os=$(cat /usr/share/vesper/os 2>/dev/null || echo 0); new='' p=''
-tell() { read -r up _ </proc/uptime; printf 'phase=%s\nversion=%s\nhas=%s\nbytes=%s\nofbytes=%s\nat=%s\nwords=%s\n' "$1" "$new" "$has" "${2:-0}" "${3:-0}" "${up%.*}" "${4:-}" >"$RUN/update.part" 2>/dev/null && mv -f "$RUN/update.part" "$RUN/update.status"; }
+S=${VV_SYSTEM:-/data/system} repo=$(setting updates) api=${VV_API:-https://api.github.com} dl=${VV_RELEASES:-https://github.com}; has=$(cat "$SHARE/version") os=$(cat /usr/share/vesper/os 2>/dev/null || echo 0); new='' p='' quiet=''
+tell() { [ -z "$quiet" ] || return 0; read -r up _ </proc/uptime; printf 'phase=%s\nversion=%s\nhas=%s\nbytes=%s\nofbytes=%s\nat=%s\nwords=%s\n' "$1" "$new" "$has" "${2:-0}" "${3:-0}" "${up%.*}" "${4:-}" >"$RUN/update.part" 2>/dev/null && mv -f "$RUN/update.part" "$RUN/update.status"; }
 fail() { say "$2"; tell failed 0 0 "$2"; exit "$1"; }
 size() { stat -c %s "$1" 2>/dev/null || echo 0; }
 get() { curl -fsSL --proto '=https,http' --connect-timeout 10 -A VelscourVesper "$@"; }      # (however slow the line is: it is given up when nothing has come for a while, not after so many minutes)
 beside() { while kill -0 "$p" 2>/dev/null; do "$@"; sleep .4; done; wait "$p"; }      # while $p goes on, how far it is
 tidy() { at=$(readlink -f "$SHARE/.."); for d in "$S"/*/; do d=${d%/}; [ -L "$d" ] || [ "${d##*/}" = "$new" ] || [ "${d##*/}" = coming ] || [ "$(readlink -f "$d")" = "$at" ] || rm -rf "$d"; done; }      # (the one that is running stays: its screens and games are still to be started from it)
-trap 'kill "$p" 2>/dev/null; tell new "$(size "$S/coming/$f")" "$of"; exit 143' TERM INT      # (stopped: what has come stays, and it goes on from there)
+trap 'kill "$p" 2>/dev/null; tell new "$(have)" "$of"; exit 143' TERM INT      # (stopped: what has come stays, and it goes on from there)
 command -v ionice >/dev/null && ionice -c3 -p $$; renice -n 10 -p $$ >/dev/null 2>&1      # (a game that is played meanwhile comes first)
 
-f=vesper-system-arm64.tar.xz t=$S/coming of=0; case $repo in */*) ;; *) tell newest; exit 10 ;; esac
+fl=$(cat "$SHARE/flavour" 2>/dev/null || echo arm64); f=vesper-system-$fl.tar.xz g=vesper-rest-$fl.tar.xz t=$S/coming of=0 rof=0; case $repo in */*) ;; *) tell newest; exit 10 ;; esac      # (flavour: which of the two cards this console was written from, the one for every Pi or the one for the Pi 5 alone)
+sized() { printf %s "$j" | tr ',{' '\n\n' | sed -n '/"name": *"'"$1"'"/,/"size"/s/.*"size": *\([0-9]*\).*/\1/p' | head -1; }      # how large GitHub says a file of the release is
+have() { echo $(($(size "$t/$f") + $(size "$t/$g"))); }      # what has come of both
+fetch() {      # $1: the file, $2: how large it is to be. A line that breaks is taken up where it broke
+  n=0; while :; do
+    b=$(size "$t/$1"); [ "$2" -gt 0 ] && [ "$b" -ge "$2" ] && break
+    get --speed-limit 200 --speed-time 45 -C - -o "$t/$1" "$dl/$repo/releases/download/$tag/$1" & p=$!
+    coming() { tell fetching "$(have)" "$of"; }; beside coming; c=$?; p=''
+    case $c in 0) break ;; 33 | 36) rm -f "$t/$1" ;; 22) rm -rf "$t"; fail 3 "The download is not there: try again later" ;; 23) rm -rf "$t"; fail 4 "The card is full or locked" ;; esac
+    [ "$(size "$t/$1")" -gt "$b" ] && n=0; n=$((n + 1)); [ $n -lt 6 ] || fail 3 "The line broke off. What has come is kept"; tell fetching "$(have)" "$of" "The line broke off. Trying again"; sleep 3
+  done
+}
+whole() { get --max-time 60 --retry 3 -o "$t/$1.sha256" "$dl/$repo/releases/download/$tag/$1.sha256" || fail 3 "The line broke off. What has come is kept"; (cd "$t" && sha256sum -c --quiet "$1.sha256" >&2) || { rm -rf "$t"; fail 5 "What came was not whole, and was thrown away. Try again"; }; }
+
+if [ "${1:-}" = rest ]; then      # ---- the rest of the version that is running: into its own folder, file by file, its tiles last ----
+  quiet=1; [ -e "$SHARE/rest.due" ] && [ ! -e "$SHARE/rest.here" ] || exit 10; at=$(readlink -f "$SHARE/.."); [ -w "$at/share" ] || exit 10; tag=v$has t=$S/rest f=$g; g=none
+  j=''; for _ in 1 2 3 4 5 6; do j=$(get --max-time 40 "$api/repos/$repo/releases/tags/$tag") && break; sleep 10; done; of=$(sized "$f"); [ "${of:-0}" -gt 0 ] || { say "no rest of $has to be had"; exit 3; }      # (the network may only just be coming up)
+  mkdir -p "$t" || exit 4; room=$(stat -f -c '%a %S' "$S"); room=$((${room% *} * ${room#* } / 1048576)); [ "$room" -ge $((of * 5 / 1048576 + 60)) ] || { say "no room for the rest of $has"; exit 4; }
+  fetch "$f" "$of"; whole "$f"; rm -rf "$t/x"; mkdir "$t/x" && tar -xJf "$t/$f" -C "$t/x" --no-same-owner || { rm -rf "$t"; fail 5 "the rest could not be unpacked"; }
+  cd "$t/x" && find . -type d | while read -r d; do mkdir -p "$at/$d"; done
+  find . ! -type d ! -name '*.game' ! -name rest.here | while read -r x; do mv -f "$x" "$at/$x"; done; find . -name '*.game' | while read -r x; do mv -f "$x" "$at/$x"; done      # (a tile stands on home once its emulator is there, and never before)
+  [ -e share/rest.here ] && mv -f share/rest.here "$at/share/rest.here"; cd /; rm -rf "$t"; sync; say "the rest of $has is here"; exit 0
+fi
+
 tell looking; j=$(get --max-time 40 "$api/repos/$repo/releases/latest") || fail 3 "GitHub gave no answer. Is the network up?"
 tag=$(printf %s "$j" | tr ',' '\n' | sed -n 's/.*"tag_name": *"\([A-Za-z0-9._-]*\)".*/\1/p' | head -1); new=${tag#v}; case $new in [0-9]*) ;; *) new=''; tell newest; exit 10 ;; esac
-printf %s "$j" >"$RUN/update.part" && mv -f "$RUN/update.part" "$RUN/update.json"; of=$(printf %s "$j" | tr ',{' '\n\n' | sed -n '/"name": *"'$f'"/,/"size"/s/.*"size": *\([0-9]*\).*/\1/p' | head -1); of=${of:-0}
+printf %s "$j" >"$RUN/update.part" && mv -f "$RUN/update.part" "$RUN/update.json"; of=$(sized "$f"); of=${of:-0}; rof=$(sized "$g"); rof=${rof:-0}; mof=$of; of=$((of + rof))
 [ "$(printf '%s\n%s\n' "$has" "$new" | sort -V | tail -1)" = "$has" ] && { tidy; tell newest; exit 10; }
 [ "$(readlink "$S/current" 2>/dev/null)" = "$new" ] && [ -x "$S/$new/lib/vesperd" ] && { tell ready; exit 0; }
 [ "$(cat "$t/tag" 2>/dev/null)" = "$tag" ] || rm -rf "$t"
-[ "${1:-}" != look ] || { tell new "$(size "$t/$f")" "$of" "$([ ! -d "$S/$new" ] || echo "It was tried once, and did not come up.")"; exit 0; }
+[ "${1:-}" != look ] || { tell new "$(have)" "$of" "$([ ! -d "$S/$new" ] || echo "It was tried once, and did not come up.")"; exit 0; }
 
 mkdir -p "$t" && echo "$tag" >"$t/tag" || fail 4 "The card is full or locked"; rm -rf "$t/x"; mkdir "$t/x" || fail 4 "The card is full or locked"
-room=$(stat -f -c '%a %S' "$S"); room=$((${room% *} * ${room#* } / 1048576)); need=$(((of * 7 / 2 - $(size "$t/$f")) / 1048576 + 60)); [ "$room" -ge "$need" ] || { rm -rf "$t"; fail 4 "There is not enough room on the card: it takes $need MB, and $room MB are free"; }
-n=0; while :; do      # a line that breaks is taken up where it broke
-  b=$(size "$t/$f"); [ "$of" -gt 0 ] && [ "$b" -ge "$of" ] && break
-  get --speed-limit 200 --speed-time 45 -C - -o "$t/$f" "$dl/$repo/releases/download/$tag/$f" & p=$!
-  coming() { tell fetching "$(size "$t/$f")" "$of"; }; beside coming; c=$?; p=''
-  case $c in 0) break ;; 33 | 36) rm -f "$t/$f" ;; 22) rm -rf "$t"; fail 3 "The download is not there: try again later" ;; 23) rm -rf "$t"; fail 4 "The card is full or locked" ;; esac
-  [ "$(size "$t/$f")" -gt "$b" ] && n=0; n=$((n + 1)); [ $n -lt 6 ] || fail 3 "The line broke off. What has come is kept"; tell fetching "$(size "$t/$f")" "$of" "The line broke off. Trying again"; sleep 3
-done
-tell checking "$of" "$of"; get --max-time 60 --retry 3 -o "$t/$f.sha256" "$dl/$repo/releases/download/$tag/$f.sha256" || fail 3 "The line broke off. What has come is kept"
-(cd "$t" && sha256sum -c --quiet "$f.sha256" >&2) || { rm -rf "$t"; fail 5 "What came was not whole, and was thrown away. Try again"; }
-all=$(xz -l --robot "$t/$f" 2>/dev/null | sed -n 's/^totals\t[0-9]*\t[0-9]*\t[0-9]*\t\([0-9]*\)\t.*/\1/p')
-tar -xJf "$t/$f" -C "$t/x" --no-same-owner & p=$!; laid() { tell installing "$(du -sb "$t/x" 2>/dev/null | cut -f1)" "${all:-0}"; }; beside laid && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; fail 5 "It could not be unpacked, and was thrown away. Is the card full?"; }
+room=$(stat -f -c '%a %S' "$S"); room=$((${room% *} * ${room#* } / 1048576)); need=$(((of * 7 / 2 - $(have)) / 1048576 + 60)); [ "$room" -ge "$need" ] || { rm -rf "$t"; fail 4 "There is not enough room on the card: it takes $need MB, and $room MB are free"; }
+fetch "$f" "$mof"; [ "$rof" -le 0 ] || fetch "$g" "$rof"; tell checking "$of" "$of"; whole "$f"; [ "$rof" -le 0 ] || whole "$g"
+all=0; for x in "$f" "$g"; do [ -s "$t/$x" ] || continue; n=$(xz -l --robot "$t/$x" 2>/dev/null | sed -n 's/^totals\t[0-9]*\t[0-9]*\t[0-9]*\t\([0-9]*\)\t.*/\1/p'); all=$((all + ${n:-0})); done
+{ tar -xJf "$t/$f" -C "$t/x" --no-same-owner && { [ "$rof" -le 0 ] || tar -xJf "$t/$g" -C "$t/x" --no-same-owner; }; } & p=$!; laid() { tell installing "$(du -sb "$t/x" 2>/dev/null | cut -f1)" "${all:-0}"; }; beside laid && [ -x "$t/x/lib/vesperd" ] || { rm -rf "$t"; fail 5 "It could not be unpacked, and was thrown away. Is the card full?"; }
 [ "$(cat "$t/x/needs_os" 2>/dev/null || echo 0)" -le "$os" ] || { rm -rf "$t"; fail 11 "Vesper $new needs a freshly written card: see the releases on GitHub"; }
 sync & p=$!; last() { tell settling "${all:-0}" "${all:-0}"; }; beside last; p=''
 rm -rf "${S:?}/$new"; mv "$t/x" "$S/$new" && ln -sfn "$new" "$S/current" && rm -rf "$t" "$S/tries" || fail 4 "The card is full or locked"

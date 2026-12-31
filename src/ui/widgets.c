@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 void button(const char *b, float x, float y, float s, Col c) {   // a pad's button, or a key's cap
@@ -16,8 +17,9 @@ void hints(const char *const *h) {
 Tex *mark(void) { static Tex m; if (!m.id) { char p[400]; m = tex_load(fmts(p, sizeof p, "%s/art/mark.png", dir_share())); } return &m; }
 void name(int f, float size, float x, float y, float w, int al, Col c, const char *s) { float t = textw(f, size, s); if (t > w) size *= w / t; text(f, size, x, y, al, c, s); }
 void topbar(const char *title) { pic(mark(), 62, 32, 80, 80, 0, 0xffffffff); if (title) name(F_TITLE, 46, 164, 91, 900, LEFT, IVORY, title); else { track = .30f; text(F_TITLE, 23, 162, 86, LEFT, 0xf3eef0d0, "VELSCOUR VESPER"); track = 0; } }
+const char *day_text(char *o, size_t n) { static const char *const DAY[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}, *const MON[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}; time_t t = time(NULL); struct tm m; localtime_r(&t, &m); return fmts(o, n, "%s %d %s", DAY[m.tm_wday % 7], m.tm_mday, MON[m.tm_mon % 12]); }      // THU 31 DEC
 void status(float a) {                                    // the clock, the network, the controllers: over every page alike, so they never move as pages change
-  char t[24]; clock_text(t, sizeof t); float x = SW - 72; push(); fade(a); if (*t) { text(F_TEXT, 32, x, 87, RIGHT, IVORY, t); x -= textw(F_TEXT, 32, t) + 30; }
+  char t[24], d[24]; clock_text(t, sizeof t); float x = SW - 72; push(); fade(a); if (*t) { text(F_TEXT, 32, x, 87, RIGHT, IVORY, t); x -= textw(F_TEXT, 32, t) + 22; box2(x - .7f, 58, 1.4f, 36, 0, alpha(PALE, .05f), alpha(PALE, .7f)); x -= 22; track = .16f; text(F_BOLD, 20, x, 84, RIGHT, alpha(GOLD, .9f), day_text(d, sizeof d)); x -= textw(F_BOLD, 20, d) + 30; track = 0; }      // (the day beside the hour, a hairline of gold between them, cut as the mark is)
   if (N.wired) { icon(I_CABLE, x - 36, 58, 36, DIM); x -= 56; } else if (N.wifi || N.online) { int k = I_WIFI0; if (N.ssid[0] && N.nnets) k = N.nets[0].dbm > -58 ? I_WIFI3 : N.nets[0].dbm > -70 ? I_WIFI2 : I_WIFI1; icon(k, x - 36, 56, 36, N.online ? DIM : FAINT); x -= 56; }
   for (int i = npads - 1; i >= 0; i--) { bool low = padi[i].bat >= 0 && padi[i].bat < 15; if (padi[i].bat >= 0) { char b[12]; float w = textw(F_TEXT, 24, fmts(b, sizeof b, "%d%%", padi[i].bat)); text(F_TEXT, 24, x, 84, RIGHT, low ? 0xf0606aff : DIM, b); x -= w + 8; } icon(I_PAD, x - 38, 55, 38, low ? 0xf0606aff : DIM); x -= 58; } pop();
 }
@@ -25,10 +27,12 @@ void status(float a) {                                    // the clock, the netw
 // a slab of dark glass with one edge cut to the slope of the V, and a thread of light down the cut
 void panel(float x, float w, bool right, float in) {
   float k = .16f, off = (1 - in) * (w + 260) * (right ? 1 : -1), a = right ? x : x - 900, e = right ? x - 3 : x + w; if (in < .004f) return; push(); move(off, 0); lean(right ? k : -k, 540);
-  soft(e - 40, -20, 80, 1120, 0, 160, 0x00000090); glass(a, -20, w + 900, 1120, 0, 0x0c0814c4); box2(a, -20, w + 900, 1120, 0, 0xffffff0a, 0x00000030); box2(e, -20, 3, 1120, 0, alpha(PALE, .10f), alpha(PALE, 1)); soft2(e + 1, -20, 2, 1120, 0, 64, glow(EMBER, 0), glow(EMBER, .75f)); pop();
+  soft(e - 40, -20, 80, 1120, 0, 160, 0x00000090); glass(a, -20, w + 900, 1120, 0, 0x0c0814c4); box2(a, -20, w + 900, 1120, 0, 0xffffff0a, 0x00000030); box2(e, -20, 3, 1120, 0, alpha(PALE, .10f), alpha(PALE, 1)); soft2(e + 1, -20, 2, 1120, 0, 64, glow(EMBER, 0), glow(EMBER, .75f));
+  if (!calm()) for (int j = 0; j < (rich() && page != &MENU ? 2 : 1); j++) { float u = page == &MENU ? page_t / 1.5f : fmodf(T * .085f + (float)j * .5f + x * .0007f, 1), y = -40 + 1160 * u; if (u >= 1) break; if (page == &MENU) moving = true; float k = sinf(u * 3.1416f) * in; soft2(e, y - 150, 3, 150, 1, 7, glow(PALE, 0), glow(0xffe6b0ff, .60f * k)); soft(e, y - 3, 3, 6, 2, 26, glow(0xffb050ff, .55f * k)); }      // (a drop of light runs down the cut, slowly, for as long as the slab stands; over a held game once, as it comes: a picture is drawn there only when something is pressed)
+  pop();
 }
 // what is in hand, in any list
-void lit(float x, float y, float w, float h, float r, float k) { box2(x, y, w, h, r, alpha(0xffe9b8ff, .05f + .15f * k), alpha(0xe8a84cff, .04f + .09f * k)); if (k > .02f) rule2(x, y, w, h, r, 2.4f, alpha(PALE, k), alpha(BRONZE, k)); if (k > .5f) comet(x, y, w, h, r, 1, 190, k * 2 - 1); }
+void lit(float x, float y, float w, float h, float r, float k) { if (k > .02f && !calm()) soft(x, y, w, h, r, rich() ? 34 : 22, glow(0xd88a30ff, k * (.13f + .03f * sinf(T * 1.7f)))); box2(x, y, w, h, r, alpha(0xffe9b8ff, .05f + .15f * k), alpha(0xe8a84cff, .04f + .09f * k)); if (k > .02f) rule2(x, y, w, h, r, 2.4f, alpha(PALE, k), alpha(BRONZE, k)); if (k > .5f) comet(x, y, w, h, r, 1, 190, k * 2 - 1); }
 
 // ---- rows: every list in the console ----
 Row *row(Rows *l, int kind, int id, int ic, const char *label, const char *fmt, ...) { if (l->n >= 80) l->n = 79; Row *r = &l->r[l->n++]; memset(r, 0, sizeof *r); r->kind = (unsigned)kind; r->id = id; r->icon = ic; r->tone = IVORY; snprintf(r->label, sizeof r->label, "%s", label); if (fmt) { va_list a; va_start(a, fmt); vsnprintf(r->value, sizeof r->value, fmt, a); va_end(a); } return r; }
@@ -53,10 +57,13 @@ int rows_key(Rows *l, int k) {
 }
 
 // ---- a word from the console, low on the screen ----
-static struct { char s[160]; float t; } tt; static float tshow;
-void toast(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(tt.s, sizeof tt.s, fmt, a); va_end(a); tt.t = T + 3.4f; moving = true; }
+static struct { char s[160]; float t, at; } tt; static float tshow; static Spr tdrop;
+void toast(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(tt.s, sizeof tt.s, fmt, a); va_end(a); tt.t = T + 3.4f; tt.at = T; moving = true; }
 static bool typing(void);
-void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } ease(&tshow, T < tt.t ? 1 : 0, 12); if (tshow < .01f) return; float w = textw(F_TEXT, 28, tt.s) + 76, x = (SW - w) / 2, y = 42 - (1 - tshow) * 110; push(); fade(tshow); soft(x, y, w, 64, 32, 44, 0x000000aa); box2(x, y, w, 64, 32, 0x2a2133fa, 0x17111ffa); rule2(x, y, w, 64, 32, 1.8f, alpha(PALE, .75f), alpha(BRONZE, .75f)); text(F_TEXT, 28, SW / 2, y + 42, CENTER, IVORY, tt.s); pop(); }
+void toasts(void) { if (N.note[0]) { toast("%s", N.note); N.note[0] = 0; } bool on = T < tt.t; ease(&tshow, on ? 1 : 0, 12); float k = calm() ? tshow : spr(&tdrop, on ? 1 : 0, 230, .52f); if (tshow < .01f) return;      // a pill of glass that drops in on a spring: a stud of gold, a gleam across it as it lands, and a thread under the words that runs out as its time does
+  float w = textw(F_TEXT, 28, tt.s) + 108, x = (SW - w) / 2, y = 42 - (1 - k) * 110, left = (tt.t - T) / 3.4f, u = (T - tt.at - .16f) / .7f; push(); fade(tshow); soft(x + 2, y + 8, w - 4, 64, 32, 50, 0x000000b4); glass(x, y, w, 64, 32, 0x1b1326cc); box2(x, y, w, 64, 32, 0xffffff18, 0xffffff02); rule2(x, y, w, 64, 32, 1.8f, alpha(PALE, .8f), alpha(BRONZE, .7f));
+  soft(x + 34, y + 30, 4, 4, 2, 20, glow(0xf0a040ff, .55f)); push(); turn(.7854f, x + 36, y + 32); box(x + 31, y + 27, 10, 10, 1.5f, GOLD); pop(); text(F_TEXT, 28, x + 60, y + 42, LEFT, IVORY, tt.s); if (left > 0) box2(x + 60, y + 52, (w - 108) * left, 1.5f, 0, alpha(PALE, .55f), alpha(BRONZE, .55f));
+  if (!calm() && u > 0 && u < 1) { clip(x + 2, y, w - 4, 64); push(); lean(-.35f, y + 32); soft(x - 80 + (w + 160) * u, y - 20, 20, 104, 8, 40, glow(0xfff0d0ff, .30f * sinf(u * 3.1416f))); pop(); unclip(); moving = true; } pop(); }
 
 // ---- what stands over a page until it is answered: a question, a keyboard, a game's sheet, a pad being taught ----
 enum { O_NONE, O_YES, O_KEYS, O_SHEET, O_LEARN }; static struct { int kind; float in; bool out; } O;
@@ -141,7 +148,7 @@ static void yes_draw(float in) {
   for (int i = 0; i < 2; i++) { float bx = SW / 2 + (i ? 14 : -334), by = y + h - 110; bool s = Y.sel == i; if (s) lit(bx, by, 320, 68, 14, 1); else box(bx, by, 320, 68, 14, 0xffffff10); text(F_BOLD, 29, bx + 160, by + 44, CENTER, IVORY, i ? Y.yes : no); } pop();
 }
 void modal_draw(void) {
-  if (!O.kind) return; ease(&O.in, O.out ? 0 : 1, 13); if (O.out && O.in < .01f) { O.kind = O_NONE; O.out = false; return; } float in = O.in * O.in * (3 - 2 * O.in);
+  if (!O.kind) return; ease(&O.in, O.out ? 0 : 1, 13); if (O.out && O.in < .01f) { O.kind = O_NONE; O.out = false; return; } float in = O.in * O.in * (3 - 2 * O.in); if (rich() && page != &MENU && O.kind != O_LEARN) frost(in);      // (a Pi 5: the page behind goes out of focus, and the glass over it shows the page, not the sky alone)
   if (O.kind == O_YES) yes_draw(in); else if (O.kind == O_LEARN) learn_draw(in); else if (O.kind == O_KEYS) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x06040c70); pop(); keys_draw(in); }
   else if (O.kind == O_SHEET && sg) { push(); fade(in); box(0, 0, SW, 1080, 0, 0x06040c66); pop(); panel(SW - 880, 880, true, in); push(); move((1 - in) * 900, 0); float x = SW - 700; draw_cover(sg, x + 12, 86, 270, 152, 12, 0xffffffff); name(F_TITLE, 46, x + 312, 160, 320, LEFT, IVORY, sg->title); text_fit(F_TEXT, 26, x + 312, 204, 320, LEFT, DIM, sg->by); sheet_rows(); rows_draw(&sr, x, 300, 630, 640, true); static const char *const h[] = {"B", "Close", NULL}; hints(h); pop(); }
 }

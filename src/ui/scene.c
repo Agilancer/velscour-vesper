@@ -32,6 +32,26 @@ static const Scene S[] = {
   {"nave", "The Drowned Nave", 0x30c0b0ff, 0, {{0}}},
   {"chart", "The Star Chart", 0xd8a050ff, 0, {{0}}},
   {"wyrm", "The Storm Wyrm", 0x8098e0ff, 0, {{0}}},
+  {"maelstrom", "The Maelstrom", 0x40a0c0ff, 0, {{0}}},
+  {"heart", "The Heart of the Mountain", 0xe03828ff, 0, {{0}}},
+  {"vigil", "The Vigil", 0xf0a040ff, 0, {{0}}},
+  {"ladder", "The Galvanic Ladder", 0xa070f8ff, 0, {{0}}},
+  {"toll", "The Tolling", 0xe8803aff, 0, {{0}}},
+  {"frost", "The Hoarfrost", 0x80b8f0ff, 0, {{0}}},
+  {"ink", "The Drowning Ink", 0xc03058ff, 0, {{0}}},
+  {"plate", "The Singing Plate", 0xe0b060ff, 0, {{0}}},
+  {"kaleid", "The Saint's Kaleidoscope", 0xd060a0ff, 0, {{0}}},
+  {"seals", "The Vault of Seals", 0xf07828ff, 0, {{0}}},
+  {"witch", "The Witchfire", 0x40e080ff, 0, {{0}}},
+  {"beacon", "The Wrecker's Light", 0xe8d090ff, 0, {{0}}},
+  {"organ", "The Great Organ", 0xc890f0ff, 0, {{0}}},
+  {"comet", "The Harbinger", 0x70a8f0ff, 0, {{0}}},
+  {"colossus", "The Pale Colossus", 0xd0b890ff, 0, {{0}}},
+  {"reliquary", "The Reliquary", 0xe8a840ff, 0, {{0}}},
+  {"litany", "The Falling Litany", 0xe03830ff, 0, {{0}}},
+  {"harmon", "The Harmonograph", 0xe0b050ff, 0, {{0}}},
+  {"murmur", "The Murmuration", 0xf08040ff, 0, {{0}}},
+  {"fleet", "The Ghost Fleet", 0x50d0b0ff, 0, {{0}}},
   {"game", "The game in hand", 0xe8bc55ff, 0, {{0}}}};
 #define NS (int)(sizeof S / sizeof *S)
 Col tint_col(const float t[3], float a) { Col c = 255; for (int i = 0; i < 3; i++) c |= (Col)(fminf(1, sqrtf(t[i])) * 255) << (24 - 8 * i); return glow(c, a); }
@@ -78,7 +98,8 @@ void scene_draw(float blur, float head, float foot, float from) {   // called fi
   if (want < 0) scene_set(scene_find(kv_get(&set, "background", "castle")), NULL); if (pending && scene_ready()) turn_to(); if (now_ < 0) return; static float at = -1; bool still = !strcmp(kv_get(&set, "motion", "on"), "off");
   ease(&camx, tocam[0], 5.5f); ease(&camy, tocam[1], 5.5f); Col c = (now_ == NS - 1 || !strcmp(S[now_].id, "silk")) && want_g ? tint_col(want_g->tint, 1) : S[now_].tone; for (int i = 0; i < 3; i++) ease(&tone_[i], (float)(c >> (24 - 8 * i) & 255) / 255, 3); if (mixed < 1) { mixed += DT * 1.9f; moving = true; if (mixed > 1) mixed = 1; }
   if (S[now_].air & STORM) { if (T > flash_at) { flash_at = T + 7 + hash((int)T) * 14; flash = 1; } flash *= expf(-DT * (flash > .55f ? 5 : 9)); if (T > flash_at - .16f && T < flash_at - .1f) flash = .5f; }
-  int rows = sky_rows(S[now_].id); bool sun_ = !strcmp(S[now_].id, "sun"); static float fine = 1, late; if (!filming() && !getenv("VV_DEV") && T > 4 && (rows || sun_)) { late += ((moving && DT > .024f ? 1 : 0) - late) * .03f; if (late > .5f && fine > .6f) { fine *= .84f; late = 0; vlog("the sky is drawn in fewer rows: %d in a hundred", (int)(fine * 100)); } } rows = (int)((float)rows * fine);      // (a chip that cannot keep up is given less to do)
-  if ((moving && ((!rows && !sun_) || T - at > .028f)) || (!still && T - at > .030f) || at < 0) { at = T; bool dots = S[now_].l[0].f != NULL; float H = 360, W = back_begin(dots ? 360 : rows ? rows : now_ == NS - 1 ? 720 : (int)(480 * fine), H, dots); paint(W, H); if (mixed < 1) { float e = mixed * mixed * (3 - 2 * mixed); back_old(1 - e); } back_end(); }
+  int rows = sky_rows(S[now_].id), full = 480; bool sun_ = !strcmp(S[now_].id, "sun"); if (machine()->gen >= 5) { int w; win_size(&w, &full); full = full > 1080 ? 1080 : full < 480 ? 480 : full; if (rows && rows < full) rows = full; }      // a Pi 5 draws them in the screen's own rows, up to 1080
+  static float fine = 1, late; if (!filming() && !getenv("VV_DEV") && T > 4 && (rows || sun_)) { late += ((moving && DT > .024f ? 1 : 0) - late) * .03f; if (late > .5f && fine > .6f) { fine *= .84f; late = 0; vlog("the sky is drawn in fewer rows: %d in a hundred", (int)(fine * 100)); } } rows = (int)((float)rows * fine);      // (a chip that cannot keep up is given less to do)
+  if ((moving && ((!rows && !sun_) || T - at > .028f)) || (!still && T - at > .030f) || at < 0) { at = T; bool dots = S[now_].l[0].f != NULL; float H = 360, W = back_begin(dots ? 360 : rows ? rows : now_ == NS - 1 ? 720 : (int)((float)full * fine), H, dots); paint(W, H); if (mixed < 1) { float e = mixed * mixed * (3 - 2 * mixed); back_old(1 - e); } back_end(); }
   back_lay(blur, head, foot, from, 0x06040cff);
 }

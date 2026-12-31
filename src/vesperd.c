@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job, renew, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell, looks, then; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
+static struct { pid_t cage, ui, game, job, renew, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell, looks, then, rest; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -128,6 +128,7 @@ static void later(void) {                                // what was put off for
   if (!V.later || !root) return; int64_t t = now_ms() - V.later;
   if (!V.radios) { if (t < 0) return; V.radios = true; char *a[] = {"systemctl", "start", "--no-block", "vesper-later.target", NULL}; spawn(a, false, NULL, NULL); }
   if (V.game || V.mode != M_NONE || V.off) { V.later = 0; if (V.ahead) kill(V.ahead, SIGKILL); }                    // a game is wanted now: the card is all its own
+  else if (t > 12000 && !V.rest) { V.rest = true; char p[400], q[400], u[400]; if (!access(fmts(p, sizeof p, "%s/rest.due", dir_share()), F_OK) && access(fmts(q, sizeof q, "%s/rest.here", dir_share()), F_OK)) { char *a[] = {fmts(u, sizeof u, "%s/vesper-update", dir_lib()), "rest", NULL}; spawn(a, false, NULL, NULL); } }      // (an older updater brought this version here, and only the half of it that it could carry: the later emulators come now)
   else if (t > 16000 && !V.ahead) { V.ahead = read_ahead("warm-2"); if (V.ahead <= 0) V.later = 0; }
 }
 static void lost_cause(void) {                           // the screens will not come up, or are far too long about it: say so, and leave a report on the card
@@ -169,6 +170,7 @@ static int tell(int argc, char **argv) {                 // vesperd ctl <words>
 }
 
 int main(int argc, char **argv) {
+  if (machine()->gen >= 5) setenv("VS_HANDS", "3", 0);      // (a Pi 5: three of its cores draw for the games that paint by themselves, games/page/canvas.c, where a Pi 3 or 4 gives two; said here, so that the games on the shelf hear it as they are)
   if (argc > 1 && !strcmp(argv[1], "ctl")) return tell(argc - 2, argv + 2);
   if (argc > 1 && !strcmp(argv[1], "anchor")) { prctl(PR_SET_PDEATHSIG, SIGTERM); char p[300]; const char *d = getenv("WAYLAND_DISPLAY"); if (!d || !write_atomic(fmts(p, sizeof p, "%s/xdg/display", dir_run()), d, strlen(d))) return 1; for (;;) pause(); }
   setvbuf(stderr, NULL, _IOLBF, 0); root = !geteuid() && !getenv("VV_DEV"); struct passwd *pw = root ? getpwnam(VV_USER) : NULL; if (root && !pw) { vlog("no user '%s'", VV_USER); return 1; } uid = pw ? pw->pw_uid : getuid(); gid = pw ? pw->pw_gid : getgid();

@@ -52,6 +52,9 @@ void pic(const Tex *t, float x, float y, float w, float h, float r, Col tint);
 extern float fill_zoom, fill_x, fill_y;                 // pic_fill shows so much less of the picture, and that part of it: -1 to 1
 void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col tint);   // cut to fill the place, its shape kept
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col tint);
+void pic_under(const Tex *t, float x, float y, float w, float h, float r, float part, Col top, Col bottom);      // as a floor shows it: the foot of the picture pic_fill cut for (w, h), upside down at (x, y), `part` of its height
+void wash_of(const Tex *t); void wash(float x, float y, float w, float h, float r, float spread, float a);       // a picture's colours, kept small and blurred (made before the next frame); laid as light over a box and `spread` beyond it
+void frost(float a);                                    // all that is on the screen so far goes out of focus by so much, and glass shows that from here on instead of the background
 void moon(float cx, float cy, float r, float dx, float mr, float spread, Col rim);      // over a round picture of radius r: a black disc of radius mr standing dx to its right, and the light round that disc's edge
 Tex tex_from(int w, int h, const void *rgba);           // made here, its colours already multiplied by its alpha
 void quad4(const Tex *t, const float xy[8], const float uv[8], const Col c[4]);         // four corners anywhere, a colour each: upper left, upper right, lower left, lower right

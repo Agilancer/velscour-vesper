@@ -1,0 +1,8 @@
+title=Neo Geo Pocket Color
+type=system
+exec=exec "$VV_LIB/retro" ngpc
+cover=ngpc.jpg
+face=ngpc-round.jpg
+hero=ngpc.jpg
+tint=#c8a028
+order=25

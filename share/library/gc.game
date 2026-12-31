@@ -1,0 +1,8 @@
+title=GameCube
+type=system
+exec=exec "$VV_LIB/retro" gc
+cover=gc.jpg
+face=gc-round.jpg
+hero=gc.jpg
+tint=#7a4ac8
+order=20

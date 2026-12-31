@@ -1,0 +1,8 @@
+title=WonderSwan
+type=system
+exec=exec "$VV_LIB/retro" wswan
+cover=wswan.jpg
+face=wswan-round.jpg
+hero=wswan.jpg
+tint=#1f9a94
+order=22

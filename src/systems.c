@@ -2,18 +2,28 @@
 #include <ctype.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
 const Sys SYS[] = {
-  {"gb",      "Game Boy",         "mgba",            NULL,         "gb gbc sgb|",               "gb gbc gameboy gameboycolor nintendogameboy nintendogameboycolor",       NULL,                       TWO,   false, false},
-  {"gba",     "Game Boy Advance", "mgba",            NULL,         "gba agb|",                  "gba gameboyadvance nintendogameboyadvance",                              "gba_bios.bin",             TWO,   false, false},
-  {"nes",     "NES",              "fceumm",          NULL,         "nes unf unif fds|",         "nes famicom nintendo nintendoentertainmentsystem fds",                   "disksys.rom",              TWO,   false, false},
-  {"snes",    "Super Nintendo",   "snes9x",          "snes9x2010", "sfc smc swc fig|",          "snes sfc supernintendo superfamicom superness supernintendoentertainmentsystem", NULL,               FOUR,  false, false},
-  {"sms",     "Master System",    "genesis_plus_gx", NULL,         "sms sg gg|",                "sms mastersystem segamastersystem gamegear segagamegear sg1000",          NULL,                       SEGA2, false, false},
-  {"genesis", "Genesis",          "genesis_plus_gx", NULL,         "gen md smd|bin 68k",        "genesis megadrive segagenesis segamegadrive md gen",                      NULL,                       SEGA6, false, false},
-  {"psx",     "PlayStation",      "pcsx_rearmed",    NULL,         "pbp|cue chd m3u ccd iso img exe", "psx ps1 playstation sonyplaystation playstation1 psone",            "scph5501.bin scph1001.bin scph7001.bin scph5500.bin scph5502.bin psxonpsp660.bin", DISC, true, false},
-  {"saturn",  "Sega Saturn",      "yabause",         NULL,         "|cue chd m3u ccd iso mds",  "saturn segasaturn",                                                       "saturn_bios.bin mpr-17933.bin sega_101.bin sega1003.bin mpr-18811.bin", DISC,  true,  true},
+  {"gb",      "Game Boy",         "mgba",            NULL,         "gb gbc sgb|",               "gb gbc gameboy gameboycolor nintendogameboy nintendogameboycolor",       NULL,                       TWO,   false, 0, false},
+  {"gba",     "Game Boy Advance", "mgba",            NULL,         "gba agb|",                  "gba gameboyadvance nintendogameboyadvance",                              "gba_bios.bin",             TWO,   false, 0, false},
+  {"nes",     "NES",              "fceumm",          NULL,         "nes unf unif fds|",         "nes famicom nintendo nintendoentertainmentsystem fds",                   "disksys.rom",              TWO,   false, 0, false},
+  {"snes",    "Super Nintendo",   "snes9x",          "snes9x2010", "sfc smc swc fig|",          "snes sfc supernintendo superfamicom superness supernintendoentertainmentsystem", NULL,               FOUR,  false, 0, false},
+  {"sms",     "Master System",    "genesis_plus_gx", NULL,         "sms sg gg|",                "sms mastersystem segamastersystem gamegear segagamegear sg1000",          NULL,                       SEGA2, false, 0, false},
+  {"genesis", "Genesis",          "genesis_plus_gx", NULL,         "gen md smd|bin 68k",        "genesis megadrive segagenesis segamegadrive md gen",                      NULL,                       SEGA6, false, 0, false},
+  {"psx",     "PlayStation",      "pcsx_rearmed",    NULL,         "pbp|cue chd m3u ccd iso img exe", "psx ps1 playstation sonyplaystation playstation1 psone",            "scph5501.bin scph1001.bin scph7001.bin scph5500.bin scph5502.bin psxonpsp660.bin", DISC, true, 0, false},
+  {"saturn",  "Sega Saturn",      "yabause",         NULL,         "|cue chd m3u ccd iso mds",  "saturn segasaturn",                                                       "saturn_bios.bin mpr-17933.bin sega_101.bin sega1003.bin mpr-18811.bin", DISC,  true,  1, false},
+  {"n64",     "Nintendo 64",      "mupen64plus_next", NULL,        "n64 z64 v64 ndd|bin rom",   "n64 nintendo64 ultra64",                                                  NULL,                       DISC,  false, 1, true},
+  {"gc",      "GameCube",         "dolphin",         NULL,         "gcm gcz rvz|iso ciso dol",  "gc gcn ngc gamecube nintendogamecube",                                    NULL,                       DISC,  true,  2, true},
+  {"dc",      "Dreamcast",        "flycast",         NULL,         "gdi cdi|cue chd m3u",       "dc dreamcast segadreamcast",                                              "dc_boot.bin dc_flash.bin", DISC,  true,  1, false},
+  {"wswan",   "WonderSwan",       "wswan",           NULL,         "ws wsc pc2|",               "ws wsc wswan wonderswan wonderswancolor bandaiwonderswan bandaiwonderswancolor swancrystal", NULL,   TWO,   false, 0, false},
+  {"psp",     "PSP",              "ppsspp",          NULL,         "cso|iso pbp chd prx",       "psp playstationportable sonypsp sonyplaystationportable",                 NULL,                       DISC,  true,  1, false},
+  {"ngp",     "Neo Geo Pocket",   "ngp",             NULL,         "ngp|",                      "ngp neogeopocket snkneogeopocket",                                        NULL,                       FOUR,  false, 0, false},
+  {"ngpc",    "Neo Geo Pocket Color", "ngp",         NULL,         "ngc ngpc npc|",             "ngpc neogeopocketcolor neogeopocketcolour snkneogeopocketcolor",          NULL,                       FOUR,  false, 0, false},
+  {"ds",      "Nintendo DS",      "melonds",         NULL,         "nds|",                      "ds nds nintendods",                                                       "bios7.bin bios9.bin firmware.bin", DISC, false, 1, false},
 };
 _Static_assert(sizeof SYS / sizeof *SYS == NSYS, "systems.h counts them");
 const Sys *sys_get(const char *id) { for (int i = 0; i < NSYS; i++) if (id && !strcmp(SYS[i].id, id)) return &SYS[i]; return NULL; }
+bool sys_there(const Sys *s) { char p[500]; if (!access(fmts(p, sizeof p, "%s/cores/%s.so", dir_lib(), s->core), F_OK) || access(fmts(p, sizeof p, "%s/rest.due", dir_share()), F_OK)) return true; return !access(fmts(p, sizeof p, "%s/rest.here", dir_share()), F_OK); }
 static const char *ending(const char *f) { const char *s = strrchr(f, '/'), *d = strrchr(s ? s : f, '.'); return d && d[1] ? d + 1 : ""; }
 static bool among(const char *list, const char *w, size_t end) { size_t n = strlen(w); if (!n) return false; for (const char *p = list; p < list + end;) { size_t l = strcspn(p, " |"); if (l == n && !strncasecmp(p, w, n)) return true; p += l; while (*p == ' ' || *p == '|') p++; } return false; }
 bool sys_takes(const Sys *s, const char *file, bool in) { const char *e = ending(file); return among(s->ext, e, in ? strlen(s->ext) : strcspn(s->ext, "|")) || (in && !s->disc && !strcasecmp(e, "zip")); }

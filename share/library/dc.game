@@ -1,0 +1,8 @@
+title=Dreamcast
+type=system
+exec=exec "$VV_LIB/retro" dc
+cover=dc.jpg
+face=dc-round.jpg
+hero=dc.jpg
+tint=#d8742a
+order=21

@@ -1,0 +1,8 @@
+title=Nintendo 64
+type=system
+exec=exec "$VV_LIB/retro" n64
+cover=n64.jpg
+face=n64-round.jpg
+hero=n64.jpg
+tint=#2f8f44
+order=19

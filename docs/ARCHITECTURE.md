@@ -207,7 +207,7 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
 | `skies.c`, `skies.h` | The backgrounds with no pictures: twelve programs for the graphics chip and what is drawn over them |
-| `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages |
+| `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages, the dust on home, the light the game in hand throws. `calm()`: none of it; `rich()`: a Pi 5, which gets the costlier form of each |
 | `resident.c` | Who lives on Home: the reader of `share/resident/doings.txt`, the five and their things, the page where one is chosen |
 | `boot.c` | The start-up film |
 | `show.c` | The screensaver: the stage, its people, its specks, and the reader of `share/show/skits.txt` |
@@ -285,7 +285,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `screen` | `auto` `720` `1080` | `auto`: 720 on a Pi 3, 3 A+, CM3 and Zero 2, else 1080 |
 | `sound_out` | `auto` `hdmi` `headphones` | |
 | `ui_sounds`, `motion` | `on` `off` | The console's own sounds; moving backgrounds |
-| `effects` | `full` `calm` | Lights, sparks and leaning tiles on the screens (`shine.c`) |
+| `effects` | `full` `calm` | Lights, sparks, dust, reflections and leaning tiles on the screens (`shine.c`) |
 | `own_first` | `on` `off` | The owner's own games always stand on the left of Home: every `.game` with `own=1`, or whose `by` or whose repository's owner is the `github` of the settings. Among themselves, and all the others after them, the last played first |
 | `ports_folder` | `on` `off` | The ports (every `native` game that is not the owner's own) lie in one tile of home, right after the owner's games, and on a page of their own behind it (`ports.c`). `off`: each has its tile on home |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |

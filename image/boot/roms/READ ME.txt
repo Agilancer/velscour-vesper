@@ -10,11 +10,24 @@ Put the games you own into the folder of the console they are for:
   genesis   Sega Genesis, Mega Drive      .md .gen .bin
   psx       PlayStation                   .cue with its .bin, .chd, .pbp
   saturn    Sega Saturn                   .cue with its .bin, .chd
+  n64       Nintendo 64                   .z64 .n64 .v64
+  gc        GameCube                      .iso .gcm .rvz .gcz
+  dc        Dreamcast                     .gdi or .cue with its files, .cdi, .chd
+  wswan     WonderSwan and its Color      .ws .wsc
+  psp       PSP                           .iso .cso
+  ngp       Neo Geo Pocket                .ngp
+  ngpc      Neo Geo Pocket Color          .ngc
+  ds        Nintendo DS                   .nds
 
-A game in a .zip works for all but the last two.
+A game in a .zip works for the cartridges, not for the discs (PlayStation, Saturn, GameCube, Dreamcast, PSP).
+
+The Nintendo 64, GameCube, Dreamcast, PSP and Nintendo DS are made for a Raspberry Pi 5. The Nintendo 64 and the
+GameCube do not start on a Pi 3 at all; the others are slow on anything less than a Pi 5; and the GameCube asks so
+much that even a Pi 5 plays only some of its games smoothly.
 
 This drive is small: it takes cartridges, hardly a disc. Two better ways, both on the console: open one of these
 consoles, press X, and either plug in a USB stick with your games on it, or send them over from a computer or a phone.
 
 The PlayStation can use its own start-up program if you have one: scph5501.bin (or 5500, 5502), in the folder psx.
-The Sega Saturn: saturn_bios.bin, in the folder saturn. Neither has to be there.
+The Sega Saturn: saturn_bios.bin, in the folder saturn. The Dreamcast: dc_boot.bin and dc_flash.bin, in the folder dc.
+The Nintendo DS: bios7.bin, bios9.bin and firmware.bin, in the folder ds. None of them has to be there.

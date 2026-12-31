@@ -21,6 +21,11 @@ static Tex white; static void skin(const float *a, const float *b, const float *
 #define P "vec2 p=vec2((U.x-.5)*A.y,U.y);"
 #define N(uv) "texture2D(T," uv ").r"
 #define END "gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),1.);}"
+#define H(uv) "texture2D(T," uv ",-9.).r"
+#define NS(uv) "texture2D(T," uv ",sb).r"
+#define RI "\n#ifdef RICH\n"
+#define RE "\n#else\n"
+#define RX "\n#endif\n"
 static const char *const F[] = {
   // the blood moon over black water. B: its middle, its radius; what lies under the horizon is the sky once more, shaken by the ripples
   "void main(){" P "float h=.655,d=U.y-h,w=step(0.,d),z=1./(d*w+.05);float n=" N("vec2((p.x+A.z)*z*.10,z*.40+A.x*.032)") "-.5+.5*(" N("vec2((p.x+A.z)*z*.27+.4,z*.95-A.x*.021)") "-.5);vec2 q=vec2(p.x+w*n*(.015+d*.6),mix(U.y,2.*h-U.y+n*d*.5,w));"
@@ -67,11 +72,147 @@ static const char *const F[] = {
   "vec3 b=mix(vec3(.010,.085,.105),vec3(.003,.018,.030),i)*(.5+f)+vec3(.05,.24,.23)*s*(1.-i*.75)*exp(-U.y*1.1);b+=vec3(.10,.42,.40)*exp(-max(-e,0.)*42.)*(.55-.35*i);c=mix(c,b,q);}"
   "float d=max(U.y-.80,0.),z=1./(d+.10),w=" N("vec2((p.x+A.z)*z*.17+t*.012,z*.20)") "-" N("vec2((p.x+A.z)*z*.17-t*.010,z*.21+.13)") ";c=mix(c,vec3(.006,.050,.062)+vec3(.12,.50,.46)*exp(-abs(w)*26.)*.55,smoothstep(.0,.035,d));c*=A.w;" END,
   // mist and one light in it, for what is drawn over it. B: where the light stands, how far it reaches, how thick the mist; D: its colour, and how much of it lies at the foot
-  "void main(){" P "vec2 q=p-B.xy;float r=length(q),a=" N("vec2((p.x+A.z*.4)*.38+A.x*.005,U.y*.62)") ",b=" N("vec2((p.x+A.z*.7)*.95-A.x*.009,U.y*1.7+.3)") ",n=a*.62+b*.38;vec3 c=vec3(.012,.007,.026)*(.6+U.y)+D.rgb*(exp(-r*B.z)*(.30+B.w*n*n*2.6)+D.w*U.y*U.y*n*n*2.);c*=1.-.45*smoothstep(.35,.62,n)*B.w*step(.0,r);c*=A.w;" END};
-enum { SK_MOON, SK_EYE, SK_RIFT, SK_ROSE, SK_SILK, SK_DRIVE, SK_FORGE, SK_FALL, SK_NAVE, SK_MIST };
+  "void main(){" P "vec2 q=p-B.xy;float r=length(q),a=" N("vec2((p.x+A.z*.4)*.38+A.x*.005,U.y*.62)") ",b=" N("vec2((p.x+A.z*.7)*.95-A.x*.009,U.y*1.7+.3)") ",n=a*.62+b*.38;vec3 c=vec3(.012,.007,.026)*(.6+U.y)+D.rgb*(exp(-r*B.z)*(.30+B.w*n*n*2.6)+D.w*U.y*U.y*n*n*2.);c*=1.-.45*smoothstep(.35,.62,n)*B.w*step(.0,r);c*=A.w;" END,
+  // the maelstrom: the sea winds itself down a hole, and what floats on it goes along. B: the flash of the storm over it
+  "void main(){" P "float t=A.x;vec2 q=p-vec2(.05-A.z*.3,.54);q.y*=2.1;float r=length(q)+.001,a=atan(q.y,q.x)*.159155,l=log(r),sb=-12.*step(.49,abs(a));float f=" NS("vec2(a*2.+l*.50-t*.020,l*.62+t*.045)") ",g=" NS("vec2(a*5.-l*1.2-t*.031,l*1.7+t*.080)") ",b=abs(fract(a*3.+l*1.05-t*.040+f*.35)-.5)*2.,k=f*g*2.4;"
+  RI "float e=" NS("vec2(a*11.+l*2.6-t*.060,l*3.9+t*.140)") ";k*=.55+.95*e;" RX
+  "float o=smoothstep(.42,.95,k*(.35+.95*b)),s=smoothstep(.02,.85,r);vec3 c=mix(vec3(.003,.014,.026),vec3(.014,.085,.125),b*.55+f*.45)*(.25+.75*s)+vec3(.46,.74,.84)*o*(.25+.75*s);c+=vec3(.42,.12,.80)*exp(-r*8.)*(.5+g)+vec3(.85,.55,1.2)*exp(-abs(r-.085)*42.)*.35;c*=smoothstep(.035,.085,r);"
+  RI "c+=vec3(.75,.92,1.)*pow(e,5.)*o*2.;" RX
+  "float y=smoothstep(.235,.185,U.y),n=" N("vec2(p.x*.30+t*.006,U.y*1.4)") "*" N("vec2(p.x*.9-t*.011,U.y*3.+.3)") ";c=mix(c,vec3(.035,.060,.085),exp(-max(U.y-.21,0.)*11.)*.8);c=mix(c,vec3(.014,.016,.040)+vec3(.11,.13,.24)*n*2.2*(1.+B.x*6.),y);c*=A.w;" END,
+  // the heart of the mountain: a crystal that beats, and its light runs out along the veins of the rock. B: how hard it beats now, how far the first wave has run, how strong that is, the crystal's size; D.yz: the second wave
+  "void main(){" P "vec2 q=p-vec2(-A.z*.25,.45);float r=length(q)+.001,a=atan(q.y,q.x)*.159155;float n=" N("q*.8+.2") ",m=" N("q*2.3") ",b=(n-" N("q*.8+.2-q/r*.02") ")*6.;float v=1.-abs(" N("vec2(a*3.,r*.50-.1)+n*.12") "*2.-1.),k=smoothstep(.80,.99,v)*smoothstep(.10,.22,r);"
+  RI "float v2=1.-abs(" N("vec2(a*8.,r*1.3+.4)+m*.10") "*2.-1.);k+=smoothstep(.90,1.,v2)*smoothstep(.16,.30,r)*.5;" RX
+  "float w=exp(-abs(r-B.y)*5.)*B.z+exp(-abs(r-D.y)*5.)*D.z;vec3 c=vec3(.050,.030,.048)*(.25+n*m*3.)*(1.+b)+vec3(.62,.07,.05)*(.25+B.x)*exp(-r*3.2)*max(.35+b*1.6,0.);c+=k*(vec3(.50,.035,.02)*(.35+exp(-r*2.))+vec3(1.4,.50,.10)*w);"
+  "float u=a*10.,f=fract(u),h=" H("vec2(floor(u)*.173,.31)") ",R=B.w*(.55+.80*h)*(1.-abs(f-.5)*1.5);float u2=a*10.+.5,f2=fract(u2),h2=" H("vec2(mod(floor(u2),10.)*.211,.57)") ",R2=B.w*(.30+.40*h2)*(1.-abs(f2-.5)*1.3);"
+  "vec3 x=vec3(.55,.03,.05)*(f<.5?.45:1.)*(.5+h)*(.5+.9*r/B.w)+vec3(1.3,.35,.16)*B.x*exp(-r*11.),x2=vec3(1.0,.10,.09)*(f2<.5?1.:.5)*(.6+h2)+vec3(1.5,.6,.3)*B.x*exp(-r*16.);"
+  RI "float j=" N("vec2(f*.6+h,r*5.)") ";x*=.6+.9*j;x2*=.6+.9*j;x+=vec3(1.4,.8,.6)*pow(j,7.)*3.;" RX
+  "c=mix(c,x,smoothstep(R,R-.004,r));c=mix(c,x2,smoothstep(R2,R2-.004,r));c+=vec3(1.,.25,.12)*exp(-r*5.)*B.x*.35;c*=A.w;" END,
+  // the vigil: a wall of niches, a candle in each; a draught goes along them, and one or the other goes out and is lit again
+  "void main(){" P "float t=A.x;vec2 g=vec2((p.x+A.z*.5)*7.+.5,U.y*4.6+.25),i=floor(g),f=fract(g);float h=" H("vec2(i.x*.137+i.y*.071,i.y*.093+.2)") ",k=" N("vec2(h*7.+t*.55,h*3.+i.x*.21)") ",w=smoothstep(.55,.85," N("vec2(i.x*.031-t*.040,i.y*.13+.4)") "),o=step(.08,fract(h*9.+t*.013))*(1.-.6*w),L=o*(.50+.75*k);"
+  "float ax=abs(f.x-.5),m=step(length(vec2(ax,min(f.y-.42,0.))),.36)*step(f.y,.90),e=length(vec2(f.x-.5,(f.y-.50)*.8)),s=(k-.5)*.10+w*.30;vec2 d=vec2((f.x-.5-s*(.60-f.y)*2.5)*3.2,f.y-.47);d.x*=1.+max(-d.y,0.)*9.;float fl=length(d*vec2(1.,.62));"
+  "float z=" N("p*1.9") ";vec3 c=vec3(.070,.048,.060)*(.35+z*1.3)+vec3(.55,.22,.06)*L*exp(-e*3.2)*.35*(.4+z);vec3 n=vec3(.020,.012,.016)+vec3(.95,.42,.10)*L*exp(-e*4.2)*(.5+.6*z);"
+  RI "float b=(z-" N("p*1.9+vec2(f.x-.5,f.y-.5)*.03") ")*5.;c*=1.+b*1.5*L;n+=vec3(.5,.2,.05)*L*max(b,0.)*exp(-e*3.);n*=1.-.5*smoothstep(.10,.0,abs(f.x-.5+(f.y-.6)*.2))*step(.6,f.y)*.0;" RX
+  "n=mix(n,vec3(.78,.64,.45)*(.10+L*(1.15-(f.y-.60)*3.)),step(ax,.052)*step(.60,f.y));n+=(mix(vec3(1.4,.50,.08),vec3(1.6,1.3,.75),smoothstep(.085,.02,fl)))*smoothstep(.10,.07,fl)*o*step(f.y,.605);"
+  RI "n+=vec3(.15,.25,.9)*smoothstep(.05,.0,length(vec2(ax*3.,f.y-.585)))*o;n+=vec3(1.,.5,.15)*o*exp(-fl*9.)*.35;" RX
+  "c=mix(c,n,m);c+=vec3(.30,.10,.03)*exp(-abs(length(vec2(ax,min(f.y-.42,0.)))-.375)*60.)*L*step(f.y,.92);c*=A.w*(1.15-.5*length(p-vec2(0.,.5)));" END,
+  // the galvanic ladder: arcs climb between two rods that part, grow long and wild, and break at the top
+  "\n#ifdef RICH\n#define NA 5\n#else\n#define NA 3\n#endif\n"
+  "void main(){" P "float t=A.x,x=p.x+A.z*.3,y=U.y;vec2 bk=vec2(x*5.+.5*mod(floor(y*14.),2.),y*14.),bf=fract(bk);float m=smoothstep(0.,.06,min(bf.x,1.-bf.x))*smoothstep(0.,.10,min(bf.y,1.-bf.y)),s=" H("floor(bk)*vec2(.137,.093)") ",z=" N("vec2(x,y)*2.") ";vec3 c=vec3(0.);float L=0.;"
+  "for(int j=0;j<NA;j++){float k=float(j),ph=fract(t*.19+k/float(NA)),yk=.90-.80*ph,wk=.03+.33*(.92-yk),u=x/wk,v=max(1.-u*u,0.),yc=yk-(.01+.11*ph)*v+(" N("vec2(x*1.7+k*.37,t*2.3+k*.51)") "-.5)*(.02+.16*ph)*v,d=abs(y-yc),o=step(abs(u),1.)*(1.-ph*ph*ph*ph)*(.65+.7*" N("vec2(t*4.,k*.37)") ");"
+  "c+=(vec3(1.3,1.15,1.6)*exp(-d*260.)+vec3(.45,.20,1.0)*exp(-d*22.)*.55)*o;"
+  RI "float y2=yk-(.01+.11*ph)*v+(" N("vec2(x*2.9-k*.21,t*3.1+k*.77)") "-.5)*(.03+.22*ph)*v;c+=vec3(.8,.6,1.4)*exp(-abs(y-y2)*420.)*o*.6;" RX
+  "L+=(1.-ph*ph*ph*ph)*exp(-(x*x+(y-yk)*(y-yk))*9.);}"
+  "vec3 wl=vec3(.055,.042,.075)*(.3+s)*(.2+.8*m)*(.5+z);"
+  RI "wl*=1.+(z-" N("vec2(x,y)*2.+vec2(.0,.012)") ")*6.;" RX
+  "c+=wl*(.55+vec3(2.2,1.5,4.5)*L);float dr=abs(abs(x)-(.03+.33*(.92-y))),rd=smoothstep(.007,.004,dr)*step(.085,y)*step(y,.93);c=mix(c,vec3(.035,.030,.040)+vec3(.9,.7,1.3)*L*.7+vec3(.5,.45,.6)*smoothstep(.003,.0,dr)*.25,rd);c*=A.w*(1.1-.45*length(vec2(x,y-.5)));" END,
+  // the tolling: three bells before the last of the day; every stroke goes out through the sky as a ring and shakes the clouds. B: how long ago each of them struck
+  "float R(vec2 q,vec2 s,float a,inout vec2 o){vec2 d=q-s;float r=length(d),e=r-a*.42,k=exp(-e*e*900.)*exp(-a*1.1);o+=d/(r+.01)*k*.045;return k;}"
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.4,U.y),o=vec2(0.);float g=R(q,vec2(-.40,.42),B.x,o)+R(q,vec2(0.,.50),B.y,o)+R(q,vec2(.40,.42),B.z,o);q+=o;float n=" N("vec2(q.x*.35+t*.004,q.y*1.5)") "*.6+" N("vec2(q.x*.9-t*.007,q.y*3.6+.2)") "*.4;"
+  RI "n=n*.8+.2*" N("vec2(q.x*2.3+t*.011,q.y*8.)") ";" RX
+  "vec3 c=mix(vec3(.030,.018,.075),vec3(.62,.17,.07),pow(clamp(q.y,0.,1.),2.2));c+=vec3(1.1,.55,.18)*exp(-abs(q.y-.93)*7.)*.6;float e=smoothstep(.40,.62,n);c=mix(c,vec3(.050,.022,.060)+vec3(.95,.30,.10)*smoothstep(.45,.80,n)*q.y*q.y*1.6,e*.88);"
+  RI "c+=vec3(.9,.35,.12)*pow(n,3.)*exp(-abs(q.y-.8)*4.)*.6;" RX
+  "c+=vec3(1.,.72,.38)*g*.55;c*=A.w;" END,
+  // the hoarfrost: a leaded window, and frost that grows inward from its leads, pane by pane; a breath melts a hole in it. B: how far it has grown, where the breath is, how warm
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.15,U.y),d=vec2(q.x*2.2+q.y*2.9,q.x*2.2-q.y*2.9),i=floor(d),f=fract(d);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)),h=" H("i*vec2(.137,.093)+.3") ",h2=" H("i*vec2(.071,.173)+.6") ",n=" N("q*.9+h") ";vec2 v=f-.5-(vec2(h,h2)-.5)*.5;float rr=length(v)+.001,an=atan(v.y,v.x)*.159155,sb=-12.*step(.49,abs(an));"
+  "float r1=1.-abs(" NS("vec2(an*3.+h*7.,rr*.35+h2)") "*2.-1.),r2=1.-abs(" NS("vec2(an*8.+h2*5.,rr*.9)") "*2.-1.),k=r1*r1*r1*.75+r2*r2*r2*.5;vec2 bq=q-B.yz;float g=B.x*1.45-.20-rr*1.5+(n-.5)*.5+(k-.4)*.5-B.w*exp(-dot(bq,bq)*14.)*2.2,a=smoothstep(0.,.10,g);"
+  RI "float r3=1.-abs(" N("q*6.3+h*2.") "*2.-1.);k+=r3*r3*r3*r3*.45;q+=(vec2(r1,r2)-.5)*a*.030;" RX
+  "float r=length(q-vec2(.36-A.z*.3,.30)),hl=.76-.08*" N("vec2(q.x*.30,.5)") ";vec3 s=mix(vec3(.010,.018,.062),vec3(.045,.13,.23),q.y)+vec3(.80,.90,1.05)*(smoothstep(.088,.080,r)+.30*exp(-r*5.));s=mix(s,vec3(.006,.010,.028),smoothstep(hl,hl+.012,q.y));"
+  "vec3 c=mix(s,vec3(.55,.72,.95)*(.16+k*1.05)+s*.40,a*(.45+.55*k));c+=vec3(.8,.9,1.)*exp(-abs(g)*26.)*.22*k;"
+  RI "c+=vec3(1.,1.,1.)*step(.955," H("q*13.+floor(t*4.)*.07") ")*a*k*1.2;" RX
+  "c=mix(vec3(.010,.011,.020),c,smoothstep(.018,.040,e));c+=vec3(.20,.26,.36)*exp(-abs(e-.022)*190.)*.35;c*=A.w;" END,
+  // the drowning ink: it sinks through lit water and curls as it goes, and never mixes
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.3,U.y);float a=" N("q*.35+vec2(t*.004,-t*.011)") ",b=" N("q*.8+vec2(a*.35,a*.2-t*.016)") ";vec2 w=q+vec2(a-.5,b-.5)*.55;float n=" N("w*.55+vec2(0.,-t*.020)") ",m=" N("w*1.3+vec2(n*.3,-t*.030)") ";"
+  RI "float o=" N("w*3.1+vec2(m*.25,-t*.050)") ",z=" N("w*.9+vec2(m*.5,n*.5-t*.02)") ";m=m*.7+o*.3;n=n*.6+z*.4;" RX
+  "float k=smoothstep(.40,.66,n*.6+m*.4),e=1.-abs(m*2.-1.),s=" N("vec2(q.x*.55-q.y*.16+t*.004,t*.009)") ";vec3 c=mix(vec3(.050,.24,.27),vec3(.006,.045,.075),pow(q.y,.8))+vec3(.30,.75,.70)*s*s*exp(-q.y*2.2)*.9;c=mix(c,vec3(.085,.002,.016)+vec3(.55,.03,.07)*e*e*(1.-k)*1.5,k);c+=vec3(.95,.10,.14)*e*e*e*k*(1.-k)*3.;"
+  RI "c+=vec3(.6,.9,.9)*pow(o,6.)*(1.-k)*exp(-q.y*2.)*1.5;" RX
+  "c*=A.w;" END,
+  // the singing plate: sand on a plate of steel that is bowed; it gathers where the plate is still, and runs to a new figure when the note changes. B: the old figure's two numbers and the new one's, D: how far between them, how hard it shakes
+  "float w(float x){x=abs(fract(x)*2.-1.);return x*x*(6.-4.*x)-1.;}float Ch(vec2 v,vec2 n){return w(v.x*n.x)*w(v.y*n.y)-w(v.x*n.y)*w(v.y*n.x);}"
+  "void main(){" P "float z=1./(1.+(U.y-.5)*.35);vec2 v=vec2((p.x+A.z*.25)*z*1.16,(U.y-.5)*z*1.95);float s=mix(Ch(v*.5,B.xy),Ch(v*.5,B.zw),D.x),g=" N("v*2.3") ",h=" N("v*7.1+.3") ",m=max(abs(v.x),abs(v.y));"
+  "float d=exp(-s*s*(70.-50.*D.y))*(.45+1.3*g*h*2.)+D.y*h*.35,k=smoothstep(.42,.78,d),st=" N("vec2(v.x*.25,v.y*9.)") ";vec3 c=vec3(.060,.062,.080)*(.35+1.2*st)+vec3(.30,.24,.34)*exp(-(v.y+.9)*(v.y+.9)*3.)*st;c=mix(c,vec3(1.05,.78,.42)*(.35+.9*h),k);"
+  RI "float f=" N("v*19.") ";c=mix(c,vec3(1.2,.95,.6)*(.2+1.4*f),k*.6);c+=vec3(1.,.95,.8)*pow(f,9.)*k*5.;c*=1.-.35*smoothstep(.30,.42,d)*(1.-k);" RX
+  "c=mix(c,vec3(.25,.22,.26),smoothstep(.975,.985,m));c=mix(c,vec3(.014,.010,.022)+vec3(.16,.09,.20)*exp(-length(v)*.9),smoothstep(.995,1.,m));c*=A.w;" END,
+  // the saint's kaleidoscope: shards of glass between twelve mirrors; they slide, and the whole turns. B: how far they have slid, how far it has turned
+  "void main(){" P "vec2 q=p-vec2(-A.z*.2,.5);float r=length(q),a=atan(q.y,q.x)*.159155+B.z,s=abs(fract(a*6.)-.5)*.5236,d=step(.60,r);r=mix(r,1.20-r,d);vec2 m=r*vec2(1.-s*s*.5,s-s*s*s*.1667),u=m*6.5+B.xy,i=floor(u),f=fract(u);"
+  "float g=step(f.x+f.y,1.),h=fract(" H("(i+g*.5)*vec2(.137,.093)") "*5.),e=min(min(min(f.x,1.-f.x),min(f.y,1.-f.y)),abs(f.x+f.y-1.)*.707),n=" N("u*.19+.3") ";vec3 o=h<.25?vec3(.95,.05,.22):h<.5?vec3(1.10,.62,.07):h<.75?vec3(.04,.62,.40):vec3(.22,.12,.95),c=o*(.12+2.0*n*n)*smoothstep(.0,.05,e);"
+  RI "vec2 u2=m*10.-B.yx*1.7+3.,i2=floor(u2),f2=fract(u2);float g2=step(f2.x,f2.y),h2=fract(" H("(i2+g2*.5)*vec2(.093,.137)+.4") "*5.),e2=min(min(min(f2.x,1.-f2.x),min(f2.y,1.-f2.y)),abs(f2.x-f2.y)*.707);vec3 o2=h2<.3?vec3(1.,.85,.5):h2<.6?vec3(.5,.9,1.):h2<.8?vec3(1.,.5,.8):vec3(.3,.3,.3);c=c*(.35+.9*o2*smoothstep(.0,.04,e2))+o2*pow(n,5.)*1.2*step(.8,h2);" RX
+  "c+=vec3(1.3,1.1,.8)*exp(-r*r*900.)*(1.-d);c*=1.-.82*d;c*=smoothstep(.0,.012,abs(length(q)-.60))*.6+.4;c*=A.w;" END,
+  // the vault of seals: a floor of six-sided slabs that rise and sink as a wave goes through them; what burns below shows in the gaps
+  "void main(){" P "float t=A.x,z=1./(U.y*.85+.30);vec2 q=vec2((p.x+A.z*.3)*z,z*1.55+t*.02)*3.2,s=vec2(1.,1.732),a=mod(q,s)-s*.5,b=mod(q-s*.5,s)-s*.5,g=dot(a,a)<dot(b,b)?a:b,id=q-g;float e=.5-max(abs(g.x),dot(abs(g),vec2(.5,.866)));"
+  "float h=" H("id*.047+vec2(t*.010,t*.006)") ",w=.5+.5*sin(length(id-vec2(0.,8.+t*.0625))*.9-t*1.3),k=clamp(h*1.3-.3+w*.35,0.,1.),hh=fract(" H("id*.37+.5") "*5.),bv=smoothstep(.0,.07,e),lt=dot(g,vec2(-.8,-.6))/(length(g)+.01),rg=abs(length(g)-.27);"
+  "vec3 c=vec3(.10,.082,.11)*(.22+1.15*k)*(.7+.6*" N("q*.35") ")*(bv+(1.-bv)*(.6+.9*lt))*(.55+.45*smoothstep(.0,.03,rg));c+=vec3(1.3,.38,.06)*exp(-e*38.)*(1.1-k)*.9+vec3(1.2,.8,.3)*step(.88,hh)*exp(-rg*45.)*(.5+.5*sin(t*1.7+hh*40.));"
+  RI "float an=atan(g.y,g.x)*.159155+hh,sp=abs(fract(an*3.)-.5);c*=.6+.4*smoothstep(.0,.05,sp*length(g)*2.+step(.25,length(g)));c*=1.+(" N("q*1.3") "-" N("q*1.3+vec2(.02,.03)") ")*3.;c+=vec3(.5,.45,.6)*pow(max(lt,0.),6.)*(1.-bv)*k*.7;" RX
+  "c=mix(c,vec3(.035,.014,.030),exp(-U.y*4.5)*.92);c*=A.w;" END,
+  // the witchfire: it burns green and cold, and licks up at whatever stands before it
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.3,U.y);float y=1.-q.y,b=" N("vec2(q.x*.33,t*.021)") ",n=" N("vec2(q.x*1.5,q.y*.36+t*.17)") "*.6+" N("vec2(q.x*3.4+.3,q.y*.85+t*.37)") "*.4;"
+  RI "float o=" N("vec2(q.x*4.3-.2,q.y*2.9+t*.83)") ",w=" N("vec2(q.x*.5+t*.03,q.y*.5+t*.1)") ";n=n*.78+o*.22+(w-.5)*.12;" RX
+  "float f=clamp((n*1.45-.42-y*(1.15-.8*b))*1.8,0.,1.),f2=f*f,sm=" N("vec2(q.x*.6+t*.01,q.y*.9+t*.05)") ";vec3 c=mix(vec3(.004,.010,.020),vec3(.010,.055,.050),q.y)+vec3(.02,.13,.09)*sm*sm*(.4+q.y);c+=vec3(.01,.22,.10)*f+vec3(.06,.70,.30)*f2+vec3(.55,.60,.25)*f2*f2*f2;c+=vec3(.02,.20,.10)*exp(-y*5.)*.5;"
+  RI "c+=vec3(.7,1.,.8)*pow(o,7.)*f*3.;" RX
+  "c*=A.w;" END,
+  // the wrecker's light: a lamp that turns, and its two beams go round through the weather and over the water. B: where the lamp points (its cosine and sine)
+  "void main(){" P "float t=A.x,hz=.74,w=step(hz,U.y),zz=1./(U.y-hz+.06),rp=(" N("vec2((p.x+A.z*.35)*zz*.2,zz*.5+t*.03)") "-.5)*w;vec2 q=vec2(p.x+A.z*.35+rp*.03,mix(U.y,2.*hz-U.y+rp*.05,w)),d=q-vec2(.26,.30);float n=" N("vec2(q.x*.45+t*.006,q.y*.8)") "*.6+" N("vec2(q.x*1.2-t*.010,q.y*2.2+.3)") "*.4;"
+  "float al=abs(d.x)/max(abs(B.x),.05),wd=.012+.085*al,tw=sign(d.x*B.x)*B.y,bm=exp(-d.y*d.y/(wd*wd))*exp(-al*.75)*(.35+1.3*n)*(1.+.6*tw)*.75/(.35+abs(B.x));"
+  RI "bm*=.6+.9*" N("vec2(al*.35-t*.03,d.y/wd*.25+.5)") ";n=n*.8+.2*" N("vec2(q.x*3.1+t*.02,q.y*5.)") ";" RX
+  "vec3 c=mix(vec3(.008,.012,.030),vec3(.030,.045,.075),q.y)+vec3(.050,.065,.10)*smoothstep(.35,.75,n)*(1.+bm*3.)+vec3(1.05,.92,.62)*bm+vec3(.9,.8,.6)*exp(-dot(d,d)*60.)*(.10+.25*max(B.y,0.));c*=1.-w*(.45-rp*1.2);c+=vec3(.05,.07,.10)*exp(-abs(U.y-hz)*50.);"
+  RI "c+=vec3(1.,.9,.7)*w*pow(max(rp*2.+.1,0.),3.)*exp(-abs(d.x)*3.)*2.5*(.3+max(B.y,0.));" RX
+  "c*=A.w;" END,
+  // the great organ: its pipes in ranks, and every one that sounds is filled with light for as long as it does
+  "void main(){" P "float t=A.x,y=U.y,x=(p.x+A.z*.3)*20.+.5,i=floor(x)+110.,f=fract(x),g=mod(i,11.),gi=floor(i/11.),v=abs(g-5.)*.2,top=.13+.27*(mod(gi,2.)<.5?v:1.-v),st=floor(t*2.2),fr=fract(t*2.2);"
+  "float L=step(.74,fract(" H("vec2(i*.137+st*.071,st*.093+.2)") "*5.))*exp(-fr*2.2)*(.3+.7*smoothstep(0.,.12,fr))+step(.74,fract(" H("vec2(i*.137+(st-1.)*.071,(st-1.)*.093+.2)") "*5.))*exp(-(fr+1.)*2.2),sh=1.-(2.*f-1.)*(2.*f-1.),hu=" H("vec2(i*.31,.7)") ";"
+  "vec3 lc=mix(vec3(1.25,.62,.14),vec3(.55,.25,1.25),fract(i*.618)),c=vec3(.020,.013,.036)*(1.+2.*(1.-y))+lc*L*sh*exp(-max(top-y,0.)*7.)*.9;if(y>top&&y<.84){c=mix(vec3(.15,.14,.19),vec3(.50,.38,.18),hu*.7)*(.10+.9*sh*sh)*(1.+2.5*L)+lc*L*sh*(.25+.7*exp(-(y-top)*5.));"
+  "float mo=step(abs(f-.5),.30)*step(abs(y-.722),.014);c=mix(c,vec3(.01)+lc*L*1.6,mo);c+=vec3(.5,.45,.4)*sh*sh*smoothstep(.012,.0,abs(y-top-.012))*.5;}"
+  "if(y>=.84){c=vec3(.045,.024,.020)*(.5+" N("vec2(p.x*.4,y*9.)") ")+vec3(.75,.50,.18)*smoothstep(.006,.0,abs(y-.852))*.6;"
+  RI "float x2=(p.x+A.z*.45)*44.,i2=floor(x2),f2=fract(x2),t2=.875+.045*abs(mod(i2+70.,14.)-7.)/7.,s2=1.-(2.*f2-1.)*(2.*f2-1.),L2=step(.74,fract(" H("vec2(i2*.171+st*.053,st*.117+.6)") "*5.))*exp(-fr*2.5);if(y>t2)c=vec3(.42,.36,.28)*(.08+.9*s2*s2)*(1.+3.*L2)+vec3(1.3,.9,.4)*L2*s2*.5;" RX
+  "}"
+  RI "c+=vec3(.10,.05,.16)*" N("vec2(p.x*.5+t*.01,y*.7-t*.012)") "*(1.-y)*(1.+2.*L);" RX
+  "c*=A.w;" END,
+  // the harbinger: a comet, and what streams from it: a blue tail that is straight and quick, a pale one that is bent and slow. B: its head, the way its tails point
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.2,U.y),d=q-B.xy;float al=dot(d,B.zw),ac=d.x*B.w-d.y*B.z,l=length(d),o=max(al,0.),w1=.012+.10*o,x1=ac/w1,a2=ac-o*o*.42,w2=.02+.26*o,x2=a2/w2,sm=smoothstep(-.012,.03,al);"
+  "float i1=exp(-x1*x1)*exp(-o*1.5)*(.25+1.8*" N("vec2(x1*.20+.5,o*.55-t*.30)") "*" N("vec2(x1*.07+.2,o*1.6-t*.55)") "),i2=exp(-x2*x2)*exp(-o*1.9)*(.35+1.2*" N("vec2(x2*.25+.5,o*.45-t*.10)") "),nb=" N("q*.5+.2") "*" N("q*1.4") ";"
+  RI "i2*=.7+.9*" N("vec2(a2/(o+.03)*.9,t*.013)") ";i1*=.7+.8*" N("vec2(x1*.6,o*3.9-t*1.1)") ";nb=nb*.7+.3*" N("q*3.3+.5") "*.5;" RX
+  "vec3 c=vec3(.005,.007,.020)+vec3(.060,.030,.11)*nb*2.+(vec3(.32,.58,1.25)*i1+vec3(1.0,.80,.50)*i2)*sm+vec3(.9,1.,1.1)*(exp(-l*38.)*.9+exp(-l*9.)*.22)+vec3(.12,.045,.085)*exp(-(1.-U.y)*5.);c*=A.w;" END,
+  // the pale colossus: a ringed world that turns, every belt of it at its own pace. B: its middle and radius
+  "void main(){" P "vec2 q=vec2(p.x+A.z*.15,U.y),v=(q-B.xy)/B.z;v=vec2(v.x*.94-v.y*.34,v.x*.34+v.y*.94);float t=A.x,r2=dot(v,v),z=sqrt(max(1.-r2,0.)),lo=v.x/(z*.55+.50)*.16,bn=v.y*5.+(" H("vec2(lo*.6+t*.002,v.y*.8)") "-.5)*.9,bh=" H("vec2(floor(bn)*.173,.4)") ",sp=t*(.0035+.007*(bh-.5));"
+  "float n=" H("vec2(lo+sp,v.y*.6+bh)") "*.6+" H("vec2(lo*3.1+sp*2.,v.y*2.+bh*3.)") "*.4,bc=" H("vec2(.31,bn*.045)") ",lit=max(-v.x*.62-v.y*.35+z*.70,0.);"
+  RI "vec2 sv=vec2(lo-.02-t*.0012,v.y-.36)*vec2(9.,5.);float so=exp(-dot(sv,sv));n=mix(n," H("vec2(lo*2.+sv.y*.02*so,v.y*2.-sv.x*.02*so)+t*.004") ",so*.8)+.12*" H("vec2(lo*8.+sp*4.,v.y*6.)") ";" RX
+  "vec3 pc=mix(mix(vec3(.86,.80,.66),vec3(.42,.52,.66),smoothstep(.35,.55,bc)),vec3(.62,.36,.24),smoothstep(.55,.75,bc))*(.55+.9*n)*(.03+1.15*lit)*(.45+.55*z);pc*=1.-.55*smoothstep(.05,.0,abs(v.y-.22));"
+  RI "pc=mix(pc,vec3(.85,.42,.26)*(.03+1.15*lit),so*.55);" RX
+  "vec2 rv=vec2(v.x,v.y/.26);float rr=length(rv),g=" H("vec2(rr*.9,.71)") ",ra=step(1.42,rr)*step(rr,2.45)*(.30+.95*g)*smoothstep(.0,.03,abs(rr-1.98))*(1.-step(r2,1.)*step(v.y,0.));"
+  RI "ra*=.55+.9*" H("vec2(rr*4.7,.33)") ";" RX
+  "vec3 c=vec3(.004,.006,.016)+vec3(.035,.030,.070)*" N("q*.6") "*" N("q*1.7+.3") "*2.+vec3(.35,.45,.70)*exp(-max(sqrt(r2)-1.,0.)*26.)*lit*1.2;c=mix(c,pc,smoothstep(1.,.985,r2));c=mix(c,vec3(.80,.72,.58)*(.35+.8*g)*(1.-.92*step(0.,rv.x)*smoothstep(1.,.92,abs(rv.y))),clamp(ra,0.,1.));c*=A.w;" END,
+  // the glory round the reliquary: rays out of its middle, turning slowly through the dust. B: the middle, how bright
+  "void main(){" P "float t=A.x;vec2 q=p-B.xy;float r=length(q)+.001,a=atan(q.y,q.x)*.159155,sb=-12.*step(.49,abs(a)),n=" NS("vec2(a*5.+t*.006,.31+t*.004)") "*" NS("vec2(a*12.-t*.010,.67-t*.003)") ",m=" N("q*.6+vec2(t*.004,0.)") "*" N("q*1.5-vec2(0.,t*.006)") ";"
+  "vec3 c=vec3(.012,.008,.030)*(1.+2.*m)+vec3(1.1,.62,.20)*n*2.4*exp(-r*1.7)*B.z+vec3(1.2,.8,.4)*exp(-r*7.)*.5*B.z+vec3(.30,.10,.42)*m*exp(-r*1.2);"
+  RI "float o=" NS("vec2(a*27.+t*.02,r*.3-t*.02)") ";c+=vec3(1.,.7,.35)*n*o*exp(-r*1.2)*2.*B.z;c+=vec3(.9,.8,1.)*exp(-abs(r-.52)*90.)*.10*(.5+m*2.);" RX
+  "c*=A.w*(1.15-.4*r);" END,
+  // the falling litany: runes down a wall, column by column, each lit as the reading passes it and fading after
+  "float G(vec2 f,float h){float st=step(abs(f.x-.5),.055)*step(.10,f.y)*step(f.y,.90),a1=.22+.22*floor(fract(h*7.)*3.),k1=step(abs(f.y-a1-(f.x-.5)*(fract(h*13.)<.5?1.3:-1.3)),.05)*step(.5,f.x)*step(f.x,.86),a2=.30+.20*floor(fract(h*29.)*3.),k2=step(abs(f.y-a2+(.5-f.x)*(fract(h*17.)<.5?1.3:-1.3)),.05)*step(.14,f.x)*step(f.x,.5)*step(.35,fract(h*41.));return max(st,max(k1,k2))*step(abs(f.x-.5),.5)*step(abs(f.y-.5),.5);}"
+  "float R(vec2 g,float t,out float hc){float i=floor(g.x),j=floor(g.y),h=" H("vec2(i*.137,.31)") ",hd=fract(t*(.5+fract(h*5.)*1.1)*.05+h*3.)*1.7*15.,dd=hd-j;hc=step(0.,dd)*step(dd,1.);return G((fract(g)-.5)*vec2(1.25,1.12)+.5," H("vec2(i*.171+j*.093,j*.137+floor(t*.5+h*9.+j*.3)*.071)") ")*(step(0.,dd)*exp(-dd*.16)+hc*2.);}"
+  "void main(){" P "float t=A.x,hc,z=" N("p*1.2") ";vec2 g=vec2((p.x+A.z*.3)*24.,U.y*15.);float b=R(g,t,hc);vec3 c=vec3(.020,.008,.014)*(.4+z*1.4);"
+  RI "float h2,b2=R(vec2((p.x+A.z*.12)*43.+7.,U.y*27.+3.),t*.6+40.,h2);c+=vec3(.34,.03,.07)*b2*.5;vec2 e=fract(g)-.5;c+=vec3(1.,.55,.2)*hc*exp(-dot(e,e)*9.)*.35;c*=1.+(z-" N("p*1.2+vec2(.01,.016)") ")*4.;" RX
+  "c+=mix(vec3(.90,.07,.05),vec3(1.35,1.0,.55),hc)*b*.5;c*=A.w*(1.1-.35*length(p-vec2(0.,.5)));" END,
+  // the last of the day, and the roofs of a town against it: for what flies over them
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x+A.z*.3,U.y);float n=" N("vec2(q.x*.30+t*.004,q.y*1.9)") "*.6+" N("vec2(q.x*.8-t*.006,q.y*4.4+.2)") "*.4;"
+  RI "n=n*.82+.18*" N("vec2(q.x*2.6+t*.012,q.y*11.)") ";" RX
+  "vec3 c=mix(vec3(.030,.045,.125),vec3(1.0,.42,.15),pow(clamp(q.y*1.18,0.,1.),2.6));c=mix(c,vec3(.34,.12,.22),smoothstep(.15,.65,q.y)*.30);c=mix(c,mix(vec3(.085,.060,.15),vec3(1.15,.46,.20),q.y*q.y)*(.5+.8*smoothstep(.5,.8,n)),smoothstep(.42,.64,n)*.8);"
+  "float x=(p.x+A.z*.7)*9.,i=floor(x),f=fract(x),h=fract(" H("vec2(i*.137,.61)") "*5.),sk=.875-.065*h-.17*step(.55,h)*max(1.-abs(f-.5)*(7.+9.*h),0.)-.012*step(.5,fract(f*5.))*step(h,.3);"
+  RI "float wx=floor(f*7.),wy=floor(q.y*70.);c+=vec3(1.2,.7,.25)*step(sk+.02,q.y)*step(.93,fract(" H("vec2(i*.31+wx*.137,wy*.093)") "*7.))*step(.25,fract(f*7.))*step(.3,fract(q.y*70.))*40.;c+=vec3(.9,.4,.15)*pow(n,3.)*exp(-abs(q.y-.82)*5.)*.5;" RX
+  "c=mix(c,vec3(.020,.012,.032),step(sk,q.y)*.985);c*=A.w;" END,
+  // the ghost fleet's sea: swell behind swell under a drowned moon; the ships are drawn over it
+  "\n#ifdef RICH\n#define NW 6\n#else\n#define NW 4\n#endif\n"
+  "float w(float x){x=abs(fract(x)*2.-1.);return x*x*(6.-4.*x)-1.;}"
+  "void main(){" P "float t=A.x;vec2 q=vec2(p.x,U.y);float n=" N("vec2(q.x*.4+t*.005,q.y*.9)") "*" N("vec2(q.x*1.1-t*.008,q.y*2.3)") ",r=length(q-vec2(.30-A.z*.1,.24));vec3 c=mix(vec3(.010,.030,.038),vec3(.035,.11,.11),q.y*1.6)+vec3(.55,.95,.80)*(smoothstep(.070,.064,r)*.9+exp(-r*4.5)*.30)*(.6+n)+vec3(.10,.22,.20)*n*2.;"
+  "for(int j=0;j<NW;j++){float k=float(j)/float(NW-1),x=(q.x+A.z*(.2+.8*k))*(1.6-.9*k)+k*3.7,y=.50+.44*k*k+.06*k+(.012+.045*k)*(w(x*.45+t*(.05+.03*k))*.65+w(x*1.07-t*(.09+.02*k)+.3)*.35),d=q.y-y;vec3 s=mix(vec3(.030,.095,.10),vec3(.004,.016,.024),k)+vec3(.50,.85,.75)*exp(-d*(70.-30.*k))*(.50-.3*k);"
+  RI "float fm=" N("vec2(x*.8+t*.01,d*5.+k)") ";s*=.6+.9*fm;s+=vec3(.6,.9,.8)*pow(fm,4.)*exp(-d*30.)*1.5+vec3(.4,.8,.7)*exp(-abs(q.x-.30+A.z*.1)*5.)*exp(-d*12.)*fm*.5;" RX
+  "c=mix(c,s,smoothstep(0.,.004,d));}c*=A.w;" END};
+enum { SK_MOON, SK_EYE, SK_RIFT, SK_ROSE, SK_SILK, SK_DRIVE, SK_FORGE, SK_FALL, SK_NAVE, SK_MIST, SK_MAEL, SK_HEART, SK_VIGIL, SK_LADDER, SK_TOLL, SK_FROST, SK_INK, SK_PLATE, SK_KALEID, SK_SEALS, SK_WITCH, SK_BEACON, SK_ORGAN, SK_COMET, SK_COLOSS, SK_GLORY, SK_LITANY, SK_DUSK, SK_FLEET, SK_N };
 #undef P
 #undef N
-static float cam, wide_; static void light(int i, float b0, float b1, float b2, float b3, float d0, float d1, float d2, float d3) { effect(i, F[i], (float[12]){T, wide_, cam, 1, b0, b1, b2, b3, d0, d1, d2, d3}); }
+#undef H
+#undef NS
+static int nn(int few, int many) { return rich() ? many : few; }      // a Pi 5's chip is several times a Pi 3's: there every program is given its RICH form, the canvas the screen's own rows (scene.c), and what is drawn over it more of everything
+static const char *prog(int i) { static char *R[SK_N]; if (!rich()) return F[i]; if (!R[i] && (R[i] = malloc(strlen(F[i]) + 16))) strcat(strcpy(R[i], "\n#define RICH\n"), F[i]); return R[i] ? R[i] : F[i]; }
+static float cam, wide_; static void light(int i, float b0, float b1, float b2, float b3, float d0, float d1, float d2, float d3) { effect(i, prog(i), (float[12]){T, wide_, cam, 1, b0, b1, b2, b3, d0, d1, d2, d3}); }
 
 // ---- what is drawn over them: W by H units, H is 360 ----
 static void bird(float x, float y, float s, float f, Col c) { for (int k = -1; k < 2; k += 2) { push(); turn((float)k * (.25f + .75f * f), x, y); box(k < 0 ? x - s : x, y - s * .10f, s, s * .20f, s * .10f, c); pop(); } }
@@ -166,6 +307,140 @@ static void wyrm(float W, float H) {
   for (int i = 0; i < 16; i++) { float s = 60 + 70 * hash(i), d = hash(i + 30), x = fmodf(hash(i + 3) * (W + 300) + T * (5 + 9 * d) - cam * H * (.6f + d) + (W + 300) * 9, W + 300) - 150, y = H * (.68f + .36f * d); soft(x - s, y - s * .10f, s * 2, s * .22f, s * .1f, s * .85f, mix(0x141a34d0, 0x5060a0d0, flare * .7f * (1 - d))); }
   for (int i = 0; i < 70; i++) { float s = .6f + hash(i), x = fmodf(hash(i + 5) * (W + 80) - T * 60 * s + (W + 80) * 9000, W + 80), y = fmodf(hash(i + 95) * H + T * 330 * s, H + 20) - 10; push(); turn(.18f, x, y); box(x, y, .7f, 9 * s, 0, glow(0xa0b8f0ff, .20f + flare * .4f)); pop(); }
 }
-static const struct { const char *id; void (*draw)(float, float); int rows; } K[] = {{"moon", moon_, 448}, {"eye", NULL, 480}, {"rift", rift, 480}, {"rose", rose, 480}, {"silk", silk, 420}, {"drive", drive, 480}, {"forge", forge, 480}, {"fall", fall, 432}, {"clock", clock_, 720}, {"nave", nave, 448}, {"chart", chart, 720}, {"wyrm", wyrm, 540}};
+static void maelstrom(float W, float H) {
+  static float at, fl; if (T > at) { at = T + 3 + 7 * hash((int)(T * 3)); fl = 1; } fl *= expf(-DT * 5); light(SK_MAEL, fl, 0, 0, 0, 0, 0, 0, 0); float cx = W / 2 + (.05f - cam * .3f) * H, cy = H * .54f;
+  for (int i = 0; i < nn(16, 54); i++) { float l = fmodf(hash(i) * 2.7f + T * .0726f, 2.7f), r = .95f * expf(-l), a = hash(i + 30) * PI2 + (l * 1.05f + T * .04f) / 3 * PI2, x = cx + cosf(a) * r * H, y = cy + sinf(a) * r * H / 2.1f, s = (.5f + hash(i + 9)) * (.35f + 1.6f * r), on = smooth(0, .25f, l) * smooth(2.7f, 2.3f, l); push(); turn(atan2f(cosf(a) / 2.1f, -sinf(a)), x, y); box(x - 5 * s, y - 1.1f * s, 10 * s, 2.2f * s, s * .6f, alpha(0x080605ff, on)); pop(); halo(x, y, 7 * s, glow(0xa8d8e8ff, .22f * on)); }      // wreckage, riding the foam down
+}
+static void heart(float W, float H) {
+  float u = fmodf(T + .4f, 1.7f), v = u - .30f, e = fminf(1, expf(-u * 5.5f) + (v > 0 ? .75f * expf(-v * 5.5f) : 0)); light(SK_HEART, e, u * .55f, expf(-u * 1.5f), .23f * (1 + .06f * e), 0, v > 0 ? v * .55f : 9, v > 0 ? .7f * expf(-v * 1.5f) : 0, 0);      // twice to a beat, as a heart does
+  float cx = W / 2 - cam * .25f * H, cy = H * .45f; halo(cx, cy, 150 + 30 * e, glow(0xd02818ff, .16f + .26f * e));
+  for (int i = 0; i < nn(40, 140); i++) { float a = hash(i) * PI2 + T * .02f * (hash(i + 3) - .5f), r0 = H * (.14f + .75f * hash(i + 60)), r = r0 + e * 9 * hash(i + 9) + sinf(T * .4f + (float)i) * 4, x = cx + cosf(a) * r, y = cy + sinf(a) * r * .9f; disc(x, y, .5f + hash(i + 5), glow(mix(0xff5030ff, 0xffd090ff, hash(i + 7)), (.15f + .6f * e) * (1.1f - r0 / H))); }
+}
+static void vigil(float W, float H) {
+  light(SK_VIGIL, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(30, 120); i++) { float s = .5f + hash(i), x = fmodf(hash(i + 3) * W + sinf(T * .3f * s + (float)i) * 14 + T * 2 * s - cam * H * .7f + W * 9, W), y = fmodf(hash(i + 40) * H - T * 3.5f * s + H * 900, H); disc(x, y, .4f + .6f * s, glow(0xffc070ff, .30f * (.5f + .5f * sinf(T * (1 + s) + (float)i * 2)))); }
+}
+static void ladder(float W, float H) {
+  light(SK_LADDER, 0, 0, 0, 0, 0, 0, 0, 0); float cx = W / 2 - cam * .3f * H; int n = nn(3, 5);
+  for (int k = 0; k < n; k++) { float ph = fmodf(T * .19f + (float)k / (float)n, 1), y = (.90f - .80f * ph) * H, w = (.03f + .33f * (.92f - y / H)) * H, on = 1 - ph * ph * ph * ph; for (int s = -1; s < 2; s += 2) { halo(cx + (float)s * w, y, 16, glow(0xc0a0ffff, .7f * on)); for (int j = 0; j < nn(3, 7); j++) { float q = fmodf(T * (1.3f + hash(j + k * 9)) + hash(j * 7 + k), 1), a = hash(j + k * 5 + (int)(T * (1.3f + hash(j + k * 9)) + hash(j * 7 + k)) * 13) * 3.1f; disc(cx + (float)s * (w + cosf(a) * q * 26), y - sinf(a) * q * 20 + q * q * 30, .8f, glow(0xe8d8ffff, on * (1 - q))); } } }      // where an arc stands on a rod it spits
+  box2(cx - 70, H * .93f, 140, H * .08f, 4, 0x1a1420ff, 0x07050aff); box(cx - 70, H * .93f, 140, 1.2f, 0, 0x8a6a3cff); for (int s = -1; s < 2; s += 2) { disc(cx + (float)s * 10.8f, H * .925f, 7, 0x0c0a10ff); rule(cx + (float)s * 10.8f - 7, H * .925f - 7, 14, 14, 7, 1, 0x9a7a48c0); disc(cx + (float)s * 46, H * .965f, 5, 0x2a1c12ff); rule(cx + (float)s * 46 - 5, H * .965f - 5, 10, 10, 5, .8f, 0xb08a50ff); }
+}
+#define BP(u, v) V2(px + (u) * c - (v) * z, py + (u) * z + (v) * c)
+static void bell(float px, float py, float a, float s, float clap, Col dark, Col rim) {      // hung at px, py and swung by a; its clapper lags behind
+  float c = cosf(a), z = sinf(a), w0 = 0, y0 = 0, *k = BP(sinf(clap) * s * 1.12f, s * .3f + cosf(clap) * s * 1.12f), *o = BP(0, s * .3f); bar(o[0], o[1], k[0], k[1], 2.8f, dark, dark); disc(k[0], k[1], s * .12f, dark); int n = nn(8, 20);
+  for (int i = 0; i <= n; i++) { float v = (float)i / (float)n, w = s * (.40f + .14f * v + .46f * v * v * v * v * v * v) * (i ? 1 : .55f), y = s * (.22f + v * 1.08f); if (i) { skin(BP(-w0, y0), BP(w0, y0), BP(-w, y), dark, dark, dark); skin(BP(w0, y0), BP(w, y), BP(-w, y), dark, dark, dark); skin(BP(-w0, y0), BP(-w0 * .78f, y0), BP(-w, y), rim, dark, rim); skin(BP(-w0 * .78f, y0), BP(-w * .78f, y), BP(-w, y), dark, dark, rim); } w0 = w; y0 = y; }
+  float *l = BP(-s * 1.04f, s * 1.29f), *r = BP(s * 1.04f, s * 1.29f), *h = BP(0, s * .26f); bar(l[0], l[1], r[0], r[1], s * .08f, rim, mix(dark, rim, .25f)); bar(px, py, h[0], h[1], s * .26f, dark, dark);
+}
+#undef BP
+static void toll(float W, float H) {
+  static const float PX[3] = {-.40f, 0, .40f}, PY[3] = {.42f, .50f, .42f}, PER[3] = {2.3f, 3.4f, 1.9f}, SZ[3] = {40, 58, 34}; float age[3], ang[3]; for (int k = 0; k < 3; k++) { float ph = T / PER[k] + (float)k * .37f; ang[k] = .60f * sinf(ph * PI2); age[k] = fmodf(ph * 2 + .5f, 1) * PER[k] / 2; }      // a bell strikes at either end of its swing
+  light(SK_TOLL, age[0], age[1], age[2], 0, 0, 0, 0, 0); float cx = W / 2 - cam * .4f * H;
+  for (int i = 0; i < nn(12, 44); i++) { float a = hash(i) * PI2, g = age[1], r = 40 + g * (60 + 70 * hash(i + 5)), x = cx + cosf(a) * r * 1.5f, y = H * .46f + sinf(a) * r * .7f - g * 12, on = smooth(0, .15f, g) * smooth(1.7f, 1.0f, g); if (on > .01f) bird(x, y, 3.2f + 2 * hash(i + 2), sinf(T * 13 + (float)i * 2), alpha(0x0a0610ff, on)); }      // the great one startles the birds, every time
+  for (int i = 0; i < nn(24, 70); i++) { float x = hash(i + 100) * W, y = hash(i + 200) * H * .5f; box(x, y, 1, 1, .5f, glow(0xffe8d8ff, (.2f + .5f * hash(i + 4)) * (.6f + .4f * sinf(T * (1 + hash(i)) + (float)i)) * (1 - y / (H * .5f)))); }
+  box(0, 0, W, H * .085f, 0, 0x07040aff); box(0, H * .085f, W, 2, 0, 0x5a2a18ff); for (int k = 0; k < 3; k++) { float x = cx + PX[k] * H, y = PY[k] * H - SZ[k] * 1.33f; box(x - 2.5f, H * .085f, 5, y - H * .085f + 2, 0, 0x07040aff); bell(x, y, ang[k], SZ[k], .34f * cosf((T / PER[k] + (float)k * .37f) * PI2), 0x0b0710ff, 0xb86a2cff); }
+  for (int s = -1; s < 2; s += 2) { float x = W / 2 + (float)s * (W / 2 - 22) - cam * H * .7f; box(x - 34, 0, 68, H, 0, 0x07040aff); box(x - (float)s * 34 - 1, 0, 2, H, 0, 0x5a2a18ff); for (int j = 0; j < 5; j++) box(x - 40, H * (.20f + .19f * (float)j), 80, 5, 0, 0x0b0710ff); }
+}
+static void hoar(float W, float H) {
+  static float at = 6, bx, by, warm; if (T > at) { at = T + 9 + 9 * hash((int)(T * 3)); bx = (hash((int)(T * 5)) - .5f) * 1.1f; by = .25f + .5f * hash((int)(T * 7)); warm = 1; } warm *= expf(-DT * .22f); light(SK_FROST, .56f + .44f * sinf(T * .05f + .9f), bx, by, warm, 0, 0, 0, 0);
+  for (int i = 0; i < nn(10, 36); i++) { float b = sinf(T * (.7f + hash(i)) + (float)i * 2.4f); if (b < .6f) continue; b = (b - .6f) * 2.5f; float x = hash(i + 4) * W, y = hash(i + 44) * H; halo(x, y, 7, glow(0xb0d0ffff, b * .5f)); box(x - 5 * b, y - .4f, 10 * b, .8f, 0, glow(0xffffffff, b * .7f)); box(x - .4f, y - 5 * b, .8f, 10 * b, 0, glow(0xffffffff, b * .7f)); }
+}
+static void ink(float W, float H) {
+  light(SK_INK, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(24, 90); i++) { float s = .5f + hash(i), x = fmodf(hash(i + 3) * W + sinf(T * .25f * s + (float)i) * 10 - cam * H * .5f * s + W * 9, W), y = fmodf(hash(i + 40) * H + T * 2.2f * s, H); disc(x, y, .4f + .5f * s, glow(0xa0f0e8ff, .22f * (.5f + .5f * sinf(T * s + (float)i * 2)) * (1.2f - y / H))); }
+}
+static void plate(float W, float H) {
+  static const float M[8][2] = {{3, 5}, {2, 7}, {4, 7}, {1, 6}, {5, 8}, {3, 8}, {6, 7}, {2, 5}}; float u = T / 7 + .55f; int k = (int)u; float f = u - (float)k, m = smooth(0, .36f, f), sh = f < .36f ? sinf(f / .36f * 3.14159f) : 0; const float *a = M[k % 8], *b = M[(k + 1) % 8];
+  light(SK_PLATE, a[0], a[1], b[0], b[1], m, sh, 0, 0);
+  for (int i = 0; i < nn(20, 70); i++) { float x = hash(i + (int)(T * 3) * 7) * W, y = H * (.15f + .8f * hash(i + 50 + (int)(T * 3) * 3)); disc(x, y, .6f, glow(0xffe0a0ff, sh * .7f * hash(i + 9))); }      // grains thrown up while the note changes
+}
+static void kaleid(float W, float H) {
+  light(SK_KALEID, T * .11f + 2 * sinf(T * .07f), T * .05f + 1.5f * cosf(T * .09f), T * .006f, 0, 0, 0, 0, 0); (void)W; (void)H;
+  for (int i = 0; i < nn(0, 36); i++) { float a = ((float)i + .5f) / 36 * PI2 + T * .006f * PI2, b = .5f + .5f * sinf(T * 1.3f + (float)i * 1.9f); halo(W / 2 - cam * .2f * H + cosf(a) * H * .60f, H * .5f + sinf(a) * H * .60f, 5, glow(0xffe8c0ff, .5f * b * b)); }
+}
+static void seals(float W, float H) {
+  light(SK_SEALS, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(26, 90); i++) { float s = .5f + hash(i), l = fmodf(T * .06f * s + hash(i + 40), 1), x = fmodf(hash(i + 80) * W + sinf(T * s + (float)i) * 10 * l - cam * H * .3f + W * 9, W), y = H * (1.02f - l * (.5f + .5f * hash(i + 11))); disc(x, y, .5f + .7f * hash(i + 6), glow(mix(0xff6a20ff, 0xffd080ff, hash(i + 3)), sinf(l * 3.14159f) * .8f)); }
+}
+static void twig(float x, float y, float a, float l, int d, Col c) {      // a bare tree, branch by branch
+  float u = x + sinf(a) * l, v = y - cosf(a) * l; bar(x, y, u, v, .6f + l * .055f, c, c); if (d <= 0) return; twig(u, v, a - .35f - .3f * hash((int)(x * 7 + (float)d)), l * .68f, d - 1, c); twig(u, v, a + .30f + .3f * hash((int)(y * 5 + (float)d)), l * .72f, d - 1, c); if (d > 2) twig(x + sinf(a) * l * .55f, y - cosf(a) * l * .55f, a + (hash(d * 9) > .5f ? .8f : -.8f), l * .45f, d - 2, c);
+}
+static void witch(float W, float H) {
+  light(SK_WITCH, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(30, 120); i++) { float s = .5f + hash(i), l = fmodf(T * .13f * s + hash(i + 40), 1), x = fmodf(hash(i + 80) * W + sinf(T * 1.4f * s + (float)i) * 18 * l - cam * H * .3f + W * 9, W), y = H * (.95f - l * (.6f + .5f * hash(i + 11))); disc(x, y, .5f + .6f * hash(i + 6), glow(mix(0x40ff90ff, 0xe8ffc0ff, hash(i + 3)), sinf(l * 3.14159f) * (.5f + .5f * sinf(T * 9 * s + (float)i)))); }
+  for (int i = 0; i < 5; i++) { float x = fmodf(hash(i + 300) * W * 1.3f + (float)i * W * .26f - cam * H * (.9f + .2f * (float)(i & 1)) + W * 9, W + 160) - 80; twig(x, H * 1.02f, (hash(i + 310) - .5f) * .3f, H * (.20f + .10f * hash(i + 320)), nn(4, 6), 0x030806ff); }
+  box2(0, H * .93f, W, H * .07f, 0, 0x03080600, 0x030806ff);
+}
+static void beacon(float W, float H) {
+  float a = T * .55f, c = cosf(a), s = sinf(a); light(SK_BEACON, c, s, 0, 0, 0, 0, 0, 0); float x = W / 2 + (.26f - cam * .35f) * H, y = H * .30f; Col ink = 0x05060cff, rim = 0x26304aff;
+  skin(V2(x - 120, H * .745f), V2(x + 96, H * .745f), V2(x + 4, H * .615f), ink, ink, ink); skin(V2(x - 150, H * .745f), V2(x - 62, H * .665f), V2(x - 20, H * .745f), ink, ink, ink); skin(V2(x - 60, H * .745f), V2(x - 22, H * .635f), V2(x + 30, H * .745f), ink, ink, ink); skin(V2(x + 20, H * .745f), V2(x + 58, H * .655f), V2(x + 84, H * .745f), ink, ink, ink); skin(V2(x + 70, H * .745f), V2(x + 118, H * .70f), V2(x + 150, H * .745f), ink, ink, ink);
+  skin(V2(x - 7, y + 14), V2(x + 7, y + 14), V2(x - 13, H * .63f), ink, ink, ink); skin(V2(x + 7, y + 14), V2(x + 13, H * .63f), V2(x - 13, H * .63f), ink, ink, ink); bar(x - 6.5f, y + 14, x - 12.5f, H * .63f, 1.2f, rim, ink); for (int k = 0; k < 2; k++) box(x - 9 - (float)k * 2, y + 40 + (float)k * 34, 18 + (float)k * 4, 9, 0, 0x0e1220ff);
+  box(x - 11, y + 11, 22, 3.5f, 1, ink); box(x - 6, y - 6, 12, 18, 1, ink); box(x - 4.5f, y - 4.5f, 9, 9, 1, mix(0x40381cff, 0xfff0c0ff, .35f + .65f * fabsf(s))); skin(V2(x - 8, y - 6), V2(x + 8, y - 6), V2(x, y - 16), ink, ink, ink); box(x - .5f, y - 22, 1, 7, 0, ink);
+  float f = s > 0 ? s * s * s * s * s * s : 0; halo(x, y, 26 + 200 * f, glow(0xffe8b0ff, .45f + .5f * f)); if (f > .02f) { box2(x - 260 * f, y - .8f, 520 * f, 1.6f, .8f, glow(0xfff4d8ff, f), glow(0xfff4d8ff, f)); halo(x, y, 60, glow(0xffffffff, f)); }      // when it looks straight at whoever looks at it
+  for (int i = 0; i < nn(50, 180); i++) { float q = .6f + hash(i), px = fmodf(hash(i + 5) * (W + 60) - T * 50 * q + (W + 60) * 9000, W + 60), py = fmodf(hash(i + 95) * H + T * 260 * q, H + 20) - 10, lit_ = expf(-fabsf(py - y) * .02f) * (.3f + fabsf(c)); push(); turn(.19f, px, py); box(px, py, .6f, 8 * q, 0, glow(0xc8d0e8ff, .10f + .25f * lit_)); pop(); }
+}
+static void organ(float W, float H) {
+  light(SK_ORGAN, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(30, 110); i++) { float s = .5f + hash(i), x = fmodf(hash(i + 3) * W + sinf(T * .3f * s + (float)i) * 12 - cam * H * .5f + W * 9, W), y = fmodf(hash(i + 40) * H * .8f - T * 2.5f * s + H * 800, H * .8f); disc(x, y, .4f + .5f * s, glow(0xffd8a0ff, .25f * (.5f + .5f * sinf(T * (1 + s) + (float)i * 2)))); }
+}
+static void harbinger(float W, float H) {
+  float hx = -.34f + .10f * sinf(T * .031f), hy = .30f + .05f * sinf(T * .043f), a = -.36f + .10f * sinf(T * .05f), dx = cosf(a), dy = sinf(a); for (int i = 0; i < nn(70, 240); i++) { float x = fmodf(hash(i) * W - cam * H * .1f + W * 9, W), y = hash(i + 200) * H * .9f; box(x, y, 1, 1, .5f, glow(mix(0xffe8d0ff, 0xc0d0ffff, hash(i + 3)), (.2f + .6f * hash(i + 7)) * (.6f + .4f * sinf(T * (1 + hash(i)) + (float)i)))); }
+  light(SK_COMET, hx, hy, dx, dy, 0, 0, 0, 0); float cx = W / 2 + (hx - cam * .2f) * H, cy = hy * H;
+  for (int i = 0; i < nn(22, 90); i++) { float l = fmodf(T * (.10f + .12f * hash(i)) + hash(i + 40), 1), o = l * H * .95f, sd = (hash(i + 5) - .5f) * (6 + o * .30f), x = cx + dx * o - dy * sd, y = cy + dy * o + dx * sd; disc(x, y, .5f + .6f * hash(i + 2), glow(0xc8e0ffff, (1 - l) * l * 3)); }      // what it sheds
+  halo(cx, cy, 30, glow(0xc0e8ffff, .8f)); disc(cx, cy, 2.2f, 0xffffffff);
+  Col ink = 0x06040cff; for (int i = 0; i < 9; i++) { float x = fmodf((float)i * W * .13f + hash(i + 60) * 30 - cam * H * .8f + W * 9, W + 80) - 40, h = H * (.10f + .14f * hash(i + 70)), w = 9 + 8 * hash(i + 80); box(x - w, H - h, w * 2, h, 0, ink); if (hash(i + 90) > .4f) skin(V2(x - w, H - h), V2(x + w, H - h), V2(x + (hash(i + 91) - .5f) * w, H - h - w * (1.5f + 2 * hash(i + 92))), ink, ink, ink); else box(x - w, H - h - 5, w * .5f, 6, 0, ink); if (hash(i + 93) > .5f) box(x - 1.5f, H - h * .6f, 3, 5, 1.5f, 0xffb858c0); }      // the roofs it is seen from
+  box(0, H * .955f, W, H * .05f, 0, ink);
+}
+static void coloss(float W, float H) {
+  float bx = .12f, by = .46f, R = .27f; for (int i = 0; i < nn(60, 220); i++) { float x = fmodf(hash(i) * W - cam * H * .06f + W * 9, W), y = hash(i + 200) * H; box(x, y, 1, 1, .5f, glow(0xe8f0ffff, (.15f + .5f * hash(i + 7)) * (.6f + .4f * sinf(T * (1 + hash(i)) + (float)i)))); }
+  light(SK_COLOSS, bx, by, R, 0, 0, 0, 0, 0); float cx = W / 2 + (bx - cam * .15f) * H, cy = by * H, r = R * H;
+  for (int i = 0; i < nn(2, 5); i++) { float o = 2.9f + .8f * (float)i, a = T * .11f / sqrtf(o) * 3 + (float)i * 2.1f, X = o * cosf(a), Z = o * sinf(a) * .26f, vx = X * .94f + Z * .34f, vy = -X * .34f + Z * .94f, s = 3.2f + 2.6f * hash(i + 400); if (Z < 0 && vx * vx + vy * vy < 1.1f) continue; float x = cx + vx * r, y = cy + vy * r; disc(x, y, s, mix(0xd8d0c0ff, 0x9098b0ff, hash(i + 410))); disc(x + s * .45f, y + s * .25f, s * .95f, 0x05060ed0); }      // its moons go round it, behind and before
+}
+static void solid(int kind, float s, float ax, float ay, float cx, float cy, Col c, float w) {      // a solid of wire, turned and seen from near: 0 eight faces, 1 twenty, 2 twelve
+  static const float O[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}; float v[20][3], p[20][3], g = 1.618034f, edge = kind == 0 ? 1.4142f : kind == 1 ? 2 : 1.2361f, rad = kind == 0 ? 1 : kind == 1 ? 1.9021f : 1.7321f; int n = 0;
+  if (kind == 0) { memcpy(v, O, sizeof O); n = 6; } else for (int a = 0; a < 3; a++) for (int i = 0; i < 4; i++) { float q[3] = {0, (i & 1 ? -1 : 1) * (kind == 1 ? 1 : 1 / g), (i & 2 ? -1 : 1) * g}; for (int k = 0; k < 3; k++) v[n][(k + a) % 3] = q[k]; n++; }
+  if (kind == 2) for (int i = 0; i < 8; i++) { v[n][0] = i & 1 ? -1 : 1; v[n][1] = i & 2 ? -1 : 1; v[n][2] = i & 4 ? -1 : 1; n++; }
+  for (int i = 0; i < n; i++) { float x = v[i][0] / rad, y = v[i][1] / rad, z = v[i][2] / rad, x1 = x * cosf(ay) + z * sinf(ay), z1 = z * cosf(ay) - x * sinf(ay), y1 = y * cosf(ax) - z1 * sinf(ax), z2 = z1 * cosf(ax) + y * sinf(ax), f = 3.2f / (3.2f - z2); p[i][0] = cx + x1 * s * f; p[i][1] = cy + y1 * s * f; p[i][2] = .5f + .5f * z2; }
+  for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) { float d = hypotf(hypotf(v[i][0] - v[j][0], v[i][1] - v[j][1]), v[i][2] - v[j][2]); if (fabsf(d - edge) > .05f) continue; float a = p[i][2], b = p[j][2]; bar(p[i][0], p[i][1], p[j][0], p[j][1], w * (.6f + .7f * (a + b) / 2), alpha(c, .22f + .78f * a * a), alpha(c, .22f + .78f * b * b)); }
+  for (int i = 0; i < n; i++) { halo(p[i][0], p[i][1], w * 5, glow(c, .5f * p[i][2])); disc(p[i][0], p[i][1], w * (.7f + .6f * p[i][2]), alpha(0xfff0d0ff, .3f + .7f * p[i][2])); }
+}
+static void reliq(float W, float H) {
+  float cx = W / 2 - cam * H * .2f, cy = H * .47f, b = .85f + .15f * sinf(T * .9f); light(SK_GLORY, -cam * .2f, .47f, b, 0, 0, 0, 0, 0);
+  if (rich()) solid(2, H * .43f, T * .05f + 1, -T * .04f, cx, cy, 0x9aa8d0ff, 1.1f); solid(1, H * .30f, T * .11f, T * .17f, cx, cy, 0xe8b050ff, 1.8f); solid(0, H * .13f, -T * .23f, T * .31f + 1, cx, cy, 0xe04030ff, 1.6f);
+  halo(cx, cy, 40, glow(0xff7030ff, .7f * b)); disc(cx, cy, 5, 0xfff0d0ff);
+  for (int i = 0; i < nn(30, 110); i++) { float a = hash(i) * PI2 + T * .03f * (hash(i + 3) + .3f), r = H * (.2f + .7f * hash(i + 60)) + sinf(T * .3f + (float)i) * 6, x = cx + cosf(a) * r, y = cy + sinf(a) * r * .8f; disc(x, y, .5f + .6f * hash(i + 5), glow(0xffd898ff, .45f * (.5f + .5f * sinf(T * (.6f + hash(i)) + (float)i * 2)))); }
+}
+static void litany(float W, float H) {
+  light(SK_LITANY, 0, 0, 0, 0, 0, 0, 0, 0);
+  for (int i = 0; i < nn(20, 80); i++) { float s = .5f + hash(i), x = fmodf(hash(i + 3) * W + sinf(T * .4f * s + (float)i) * 10 - cam * H * .5f + W * 9, W), y = fmodf(hash(i + 40) * H + T * 5 * s, H); disc(x, y, .4f + .5f * s, glow(0xff9060ff, .22f * (.5f + .5f * sinf(T * (1 + s) + (float)i * 2)))); }
+}
+static void pen(float u, int k, float sh, float *x, float *y) {      // where the pen is at u seconds into its k-th figure: two swings across, two up and down, all dying away
+  static const float Q[6][2] = {{2, 3}, {3, 4}, {1, 2}, {3, 5}, {2, 5}, {4, 5}}; float a = Q[k % 6][0], b = Q[k % 6][1], d = expf(-u * .045f), f = 1.9f; *x = d * (.62f * sinf(u * f * a * 1.003f + sh) + .38f * sinf(u * f * b + 1.1f + (float)k)); *y = d * (.62f * sinf(u * f * b * .997f + .7f * (float)k) + .38f * sinf(u * f * a + 2.3f + sh));
+}
+static void harmon(float W, float H) {
+  light(SK_MIST, -cam * .2f, .46f, 1.9f, .7f, .55f, .30f, .10f, .25f); float cx = W / 2 - cam * H * .2f, cy = H * .48f, R = H * .42f, u = fmodf(T + 16, 46); int k = (int)((T + 16) / 46), n = nn(360, 1500); float fade = smooth(46, 43, u), span = 26;
+  rule(cx - R * 1.12f, cy - R * 1.12f, R * 2.24f, R * 2.24f, R * 1.12f, 1, 0xc08a3c70); for (int i = 0; i < 72; i++) { push(); turn((float)i / 72 * PI2, cx, cy); box(cx - .4f, cy - R * 1.12f, .8f, i % 6 ? 3 : 7, 0, 0xc08a3c90); pop(); }
+  for (int j = 0; j < (rich() ? 2 : 1); j++) { float x0 = 0, y0 = 0; Col c = j ? 0xa8c0e8ff : 0xf0c060ff; for (int i = 0; i <= n; i++) { float v = u - span * (1 - (float)i / (float)n), x, y; if (v < 0) continue; pen(v, k, j ? 1.3f : 0, &x, &y); x = cx + x * R * (j ? .8f : 1); y = cy + y * R * (j ? .8f : 1); float a = (float)i / (float)n; if (x0 != 0) bar(x0, y0, x, y, .55f + .5f * a, alpha(c, fade * a * a * .85f), alpha(c, fade * a * a * .85f)); x0 = x; y0 = y; } halo(x0, y0, 9, glow(c, fade)); disc(x0, y0, 1.6f, 0xffffffff); bar(x0, y0, cx + (x0 - cx) * .2f + (j ? 90 : -90), -10, 1.2f, 0x1a1016ff, 0x1a1016ff); }
+}
+static void murmur(float W, float H) {
+  light(SK_DUSK, 0, 0, 0, 0, 0, 0, 0, 0); float cx = W / 2 + sinf(T * .07f) * W * .16f - cam * H * .3f, cy = H * (.36f + .08f * sinf(T * .11f + 1)); int n = nn(280, 1000);
+  for (int i = 0; i < n; i++) { float s = hash(i) + T * .02f * (.6f + .8f * hash(i + 7)), q = s * PI2, wd = .25f + .75f * powf(.5f + .5f * sinf(q * 2 - T * .8f), 2), x = sinf(q + T * .23f) * (1 + .3f * sinf(T * .17f)) + .35f * sinf(q * 3 - T * .31f), y = sinf(q * 2 + T * .37f + 1) * (.6f + .25f * sinf(T * .13f)) + .2f * cosf(q * 3 + T * .29f), ox = (hash(i + 100) - .5f) * wd, oy = (hash(i + 200) - .5f) * wd, f = sinf(T * 14 + (float)i);
+    x = cx + (x + ox * .9f) * H * .42f; y = cy + (y + oy * .9f) * H * .19f; float z = .7f + .9f * hash(i + 300); box(x - z, y - (f > 0 ? .9f : .3f), z * 2, .6f, 0, 0x0a0612e0); box(x - .5f, y - .4f, 1, 1, .5f, 0x0a0612ff); }      // every bird of them a body and two wings, up or down
+}
+static float swell(float k, float x, float t) { float a = x * .45f + t * (.05f + .03f * k), b = x * 1.07f - t * (.09f + .02f * k) + .3f; a = fabsf((a - floorf(a)) * 2 - 1); b = fabsf((b - floorf(b)) * 2 - 1); return .50f + .44f * k * k + .06f * k + (.012f + .045f * k) * ((a * a * (6 - 4 * a) - 1) * .65f + (b * b * (6 - 4 * b) - 1) * .35f); }      // the sea's own height (the program's, to the letter)
+#define SP(u, v) V2(x + ((u) * c - (v) * z) * s, y + ((u) * z + (v) * c) * s)
+static void ship(float x, float y, float a, float s, float gl) {      // a ship of the dead: one can see through her
+  float c = cosf(a), z = sinf(a); Col hull = alpha(0x0c2a2cff, .92f), pale = glow(0x9ae8d0ff, .30f * gl), rim = alpha(0x7ad8c0ff, .55f * gl);
+  skin(SP(-30, -7), SP(34, -9), SP(-24, 3), hull, hull, 0x0c2a2c00); skin(SP(34, -9), SP(24, 3), SP(-24, 3), hull, 0x0c2a2c00, 0x0c2a2c00); skin(SP(-30, -7), SP(-38, -15), SP(-22, -7), hull, hull, hull); float *b0 = SP(-30, -7), *b1 = SP(34, -9), *b2 = SP(52, -14); bar(b0[0], b0[1], b1[0], b1[1], 1.1f * s, rim, rim); bar(b1[0], b1[1], b2[0], b2[1], .9f * s, rim, rim);
+  for (int m = 0; m < 3; m++) { float mx = -18 + 19 * (float)m, mh = m == 1 ? 58 : 46, *f = SP(mx, -8), *t = SP(mx, -8 - mh); bar(f[0], f[1], t[0], t[1], 1.1f * s, rim, rim); for (int k = 0; k < 3; k++) { float y0 = -14 - (float)k * mh * .29f, hh = mh * .24f, w0 = 11 - 2.2f * (float)k, bl = 2.5f + 1.5f * sinf(T * .7f + (float)(m + k)); skin(SP(mx - w0, y0), SP(mx + w0, y0), SP(mx - w0 * .85f + bl, y0 - hh), pale, pale, pale); skin(SP(mx + w0, y0), SP(mx + w0 * .85f + bl, y0 - hh), SP(mx - w0 * .85f + bl, y0 - hh), pale, pale, pale); } }
+  float *l = SP(-34, -20); halo(l[0], l[1], 14 * s, glow(0x60ffb0ff, .8f * gl * (.7f + .3f * sinf(T * 5 + x)))); disc(l[0], l[1], 1.3f * s, 0xd0ffe8ff);
+}
+#undef SP
+static void fleet(float W, float H) {
+  light(SK_FLEET, 0, 0, 0, 0, 0, 0, 0, 0); int n = nn(3, 5); static const float KK[5] = {.34f, .62f, .16f, .80f, .48f};
+  for (int i = 0; i < n; i++) { float k = KK[i], sx = fmodf(hash(i + 20) * (W + 300) + T * (3 + 5 * k) + (W + 300) * 9, W + 300) - 150, xs = ((sx - W / 2) / H + cam * (.2f + .8f * k)) * (1.6f - .9f * k) + k * 3.7f, e = .04f, y0 = swell(k, xs - e, T), y1 = swell(k, xs + e, T), sc = .45f + 1.1f * k; ship(sx, (y0 + y1) / 2 * H + 2 * sc, atanf((y1 - y0) / (2 * e / (1.6f - .9f * k))) * .8f + .03f * sinf(T * .9f + (float)i), sc, .6f + .4f * k); }
+  for (int i = 0; i < nn(20, 70); i++) { float s = .5f + hash(i), x = fmodf(hash(i + 3) * W + T * 4 * s + W * 9, W), y = H * (.45f + .5f * hash(i + 40)) + sinf(T * .5f * s + (float)i) * 8; halo(x, y, 10 * s, glow(0x70d8c0ff, .10f * (.5f + .5f * sinf(T * s + (float)i * 2)))); }
+}
+static const struct { const char *id; void (*draw)(float, float); int rows; } K[] = {{"moon", moon_, 448}, {"eye", NULL, 480}, {"rift", rift, 480}, {"rose", rose, 480}, {"silk", silk, 420}, {"drive", drive, 480}, {"forge", forge, 480}, {"fall", fall, 432}, {"clock", clock_, 720}, {"nave", nave, 448}, {"chart", chart, 720}, {"wyrm", wyrm, 540}, {"maelstrom", maelstrom, 448}, {"heart", heart, 432}, {"vigil", vigil, 448}, {"ladder", ladder, 400}, {"toll", toll, 480}, {"frost", hoar, 420}, {"ink", ink, 448}, {"plate", plate, 480}, {"kaleid", kaleid, 448}, {"seals", seals, 432}, {"witch", witch, 480}, {"beacon", beacon, 448}, {"organ", organ, 448}, {"comet", harbinger, 480}, {"colossus", coloss, 448}, {"reliquary", reliq, 540}, {"litany", litany, 448}, {"harmon", harmon, 720}, {"murmur", murmur, 540}, {"fleet", fleet, 448}};
+const char *sky_id(int i) { return i >= 0 && i < (int)(sizeof K / sizeof *K) ? K[i].id : NULL; }
 int sky_rows(const char *id) { for (unsigned i = 0; i < sizeof K / sizeof *K; i++) if (!strcmp(K[i].id, id)) return K[i].rows; return 0; }
 bool sky_draw(const char *id, float W, float H, float camx) { cam = camx / H * .35f; wide_ = W / H; for (unsigned i = 0; i < sizeof K / sizeof *K; i++) if (!strcmp(K[i].id, id)) { if (K[i].draw) K[i].draw(W, H); else eye(W, H, camx); return true; } return false; }
