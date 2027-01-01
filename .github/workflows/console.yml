@@ -18,15 +18,38 @@ jobs:
       - run: gcc -O2 -w tests/pads_test.c src/common.c -o build/pads-test && VV_SHARE=share build/pads-test      # every make of controller, to what a game sees
       - run: sudo tests/system_test.sh
       - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
-  image:
+  # The emulators, each card's own, side by side: the large ones take a quarter of an hour and more by themselves. Each is built once for each version of tools/cores.sh and its patch.
+  cores:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 240
+    timeout-minutes: 90
+    container: { image: "debian:trixie" }
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [arm64, pi5]
+        part: ["mgba fceumm snes9x snes9x2010", "genesis_plus_gx pcsx_rearmed yabause mrboom", "wswan ngp melonds mupen64plus_next", flycast, ppsspp, dolphin, ps2]
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl gcc g++ make cmake ninja-build pkgconf patch nasm python3 zlib1g-dev libegl-dev libgles-dev libwayland-dev libasound2-dev libcurl4-openssl-dev libssl-dev libudev-dev >/dev/null
+      - uses: actions/checkout@v4
+      - id: kept
+        uses: actions/cache@v4
+        with: { path: /tmp/cores, key: "core-${{ matrix.flavour }}-${{ matrix.part }}-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
+      - run: git config --global --add safe.directory '*'; [ ${{ matrix.flavour }} = arm64 ] || export VV_CPU=cortex-a76; tools/cores.sh /tmp/cores-src /tmp/cores ${{ matrix.part }}; ls -la /tmp/cores
+        shell: bash
+      - id: name
+        run: echo "n=$(echo '${{ matrix.part }}' | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: "cores-${{ matrix.flavour }}-${{ steps.name.outputs.n }}", path: /tmp/cores, include-hidden-files: true, compression-level: 3, retention-days: 3 }
+  image:
+    needs: cores
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 110
     container: { image: "debian:trixie", options: --privileged }
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4        # the emulators, built once for each version of tools/cores.sh (about ten minutes)
-        with: { path: /tmp/vesper-cores, key: "cores-trixie-arm64-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }      # (fifteen of them since 0.10.0: the first time takes most of an hour)
+      - uses: actions/download-artifact@v8
+        with: { pattern: "cores-arm64-*", merge-multiple: true, path: /tmp/vesper-cores }
       - uses: actions/cache@v4        # and the games made elsewhere
         with: { path: /tmp/vesper-ports, key: "ports-trixie-arm64-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*', 'tools/homebrew.sh', 'games/homebrew/**') }}" }
       - run: git config --global --add safe.directory "$PWD" && CORES=/tmp/vesper-cores PORTS=/tmp/vesper-ports image/build.sh out
@@ -40,7 +63,7 @@ jobs:
         run: python3 tests/cdogs_play.py
       - name: Mr. Boom, four pads, round after round
         run: python3 tests/mrboom_play.py
-      - name: each of the sixteen consoles of old plays a game made for it here, on this kind of processor
+      - name: each of the seventeen consoles of old plays a game made for it here, on this kind of processor
         run: python3 tests/retro_play.py build/retro-game build/cores
       - name: the free games that come with them, each played by made-up buttons
         run: python3 tests/homebrew_play.py
@@ -70,14 +93,15 @@ jobs:
   # The card for the Raspberry Pi 5 alone (image/build.sh, FLAVOUR=pi5): everything made for its processor. No Pi 5 can be started here that is not there (QEMU has none), so it is built, its files are looked
   # over, and the programs made for it are run on this machine, whose processor knows the same words: the consoles of old play their test games, and Aces of the Hollow plays itself.
   image-pi5:
+    needs: cores
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 240
+    timeout-minutes: 110
     container: { image: "debian:trixie", options: --privileged }
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with: { path: /tmp/vesper-cores, key: "cores-trixie-pi5-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "cores-pi5-*", merge-multiple: true, path: /tmp/vesper-cores }
       - uses: actions/cache@v4
         with: { path: /tmp/vesper-ports, key: "ports-trixie-pi5-${{ hashFiles('tools/sdl.sh', 'tools/cdogs.sh', 'games/cdogs/**', 'src/common.*', 'tools/homebrew.sh', 'games/homebrew/**') }}" }
       - run: git config --global --add safe.directory "$PWD" && FLAVOUR=pi5 CORES=/tmp/vesper-cores PORTS=/tmp/vesper-ports image/build.sh out

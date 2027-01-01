@@ -65,8 +65,8 @@ Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper
 ## The start, step by step
 
 1. **Firmware** reads `config.txt` from the card's first part: 64-bit, no splash of its own, the `vc4-kms-v3d` graphics
-   overlay, sound on, 32 MB for the graphics firmware on a Pi 3. It loads `kernel8.img` (Pi 3 and 4) or
-   `kernel_2712.img` (Pi 5), and `splash.cpio`, which holds nothing but the first picture.
+   overlay, sound on, 32 MB for the graphics firmware on a Pi 3. It loads `kernel8.img` (every Pi, the 5
+   too: the emulators need its memory pages of 4 KB, `image/build.sh`) and `splash.cpio`, which holds nothing but the first picture.
 2. **The kernel** draws that picture over the whole screen (`fullscreen_logo`), then mounts the root, read-only. What `cmdline.txt` adds:
    - `cpufreq.default_governor=performance`: full speed from the first second;
    - `kpti=0`: a protection against Meltdown, which no Pi's processor has, switched off;

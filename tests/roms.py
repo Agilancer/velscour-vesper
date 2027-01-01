@@ -201,7 +201,51 @@ def dc():
     c(0x6933).num(1, 0xa5000000).num(2, 640 * 480); c.at('fill'); c(0x2131, 0x7102, 0x4210).br(0x8b, 'fill').br(0xa0, 'loop')(9); k = c.done()                             # a new colour: every dot of the picture
     return b'\x7fELF\1\1\1' + bytes(9) + struct.pack('<2H5I6H', 2, 42, 1, 0x8c010000, 52, 84, 0, 52, 32, 1, 40, 1, 0) + struct.pack('<8I', 1, 0x100, 0x8c010000, 0x8c010000, len(k), len(k), 7, 4) + bytes(0x100 - 84) + k      # (a program by itself, which the core's own stand-in for the start-up file puts at 8C010000 and runs; one part to load, and one empty line of the other table, without which it is not believed)
 
-ALL = {'gb': ('gbc', gb), 'gba': ('gba', gba), 'nes': ('nes', nes), 'snes': ('sfc', snes), 'sms': ('sms', sms), 'genesis': ('md', genesis), 'psx': ('iso', psx), 'saturn': ('iso', saturn), 'ds': ('nds', ds), 'wswan': ('wsc', wswan), 'ngp': ('ngp', ngp), 'ngpc': ('ngc', lambda: ngp(True)), 'n64': ('z64', n64), 'dc': ('elf', dc)}
+def psp():
+    V0, A0, A1, A2, A3, T0, T1, T2, T3, OWN, NOW, VOICE, FILE, COL, W, LW, ADDIU, B = 2, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 20, 43, 35, 9, 0x08804000; NAME, BYTE, PAD, SOUND = B + 0x400, B + 0x410, B + 0x420, B + 0x1000
+    ASKS = (('IoFileMgrForUser', 0x109f50bc, 0x6a638d83, 0x42ec03ac, 0x810c4bc3), ('sceDisplay', 0x0e20f177, 0x289d82fe), ('sceCtrl', 0x3a622550), ('sceAudio', 0x5ec81c55, 0x136caf51)); n = sum(len(a) - 1 for a in ASKS); c = Mips(); c.w += [0x03e00008, 0] * n      # what it asks of the machine's own programs, by their numbers: open, read, write and close a file; the picture's shape and its place; the pad; a voice and what it is to play. For each a way in, which whoever loads it fills
+    def ask(k, *a):
+        for r, v in zip((A0, A1, A2, A3), a): c.I(ADDIU, v[0], r, 0) if isinstance(v, tuple) else c.li(r, v)
+        c.w += [3 << 26 | (B + k * 8) >> 2, 0]
+    ask(0, NAME, 1, 0); c.li(OWN, 0xff0000ff); c.br(1, V0, 0, 'new'); c.I(ADDIU, V0, FILE, 0); ask(1, (FILE,), BYTE, 1); ask(3, (FILE,)); c.li(T0, BYTE).I(36, T0, T0, 0).li(T1, 0x5a); c.br(5, T0, T1, 'new'); c.li(OWN, 0xff00ffff)      # its save: a file of one byte on the card; OWN = red or yellow (FF, blue, green, red)
+    c.at('new'); ask(0, NAME, 0x602, 0x1ff); c.I(ADDIU, V0, FILE, 0).li(T0, 0x5a).li(T1, BYTE).I(40, T1, T0, 0); ask(2, (FILE,), BYTE, 1); ask(3, (FILE,)); ask(4, 0, 480, 272); ask(5, 0x04000000, 512, 3, 1)      # the picture: 480 by 272, 32 bits a dot, 512 to the row, out of the chip's memory from its start
+    c.li(T0, SOUND).li(T1, 32).li(T2, 0x20002000); c.at('half'); c.li(T3, 32); c.at('dot'); c.I(W, T0, T2, 0).I(ADDIU, T0, T0, 4).I(ADDIU, T3, T3, -1); c.br(5, T3, 0, 'dot'); c.w.append(T2 << 16 | T2 << 11 | 0x23); c.I(ADDIU, T1, T1, -1); c.br(5, T1, 0, 'half'); ask(7, 0, 1024, 0); c.I(ADDIU, V0, VOICE, 0)      # the hum: 32 dots of sound up and 32 down, sixteen times, and a voice that takes 1024 at a time
+    c.at('loop'); ask(6, PAD, 1); c.li(T0, PAD).I(LW, T0, T0, 4).I(12, T0, T0, 0x4000).I(ADDIU, OWN, COL, 0); c.br(4, T0, 0, 'up'); c.li(COL, 0xff00ff00); c.at('up'); c.br(4, COL, NOW, 'same')      # the pad: bit 14 of its second word is the cross, which lies where our A does; green
+    c.I(ADDIU, COL, NOW, 0).li(T0, 0x04000000).li(T1, 512 * 272); c.at('fill'); c.I(W, T0, COL, 0).I(ADDIU, T0, T0, 4).I(ADDIU, T1, T1, -1); c.br(5, T1, 0, 'fill'); c.at('same'); ask(8, (VOICE,), 0x8000, SOUND); c.br(4, 0, 0, 'loop')      # a new colour: every dot; then the hum again, which is also the wait
+    k = bytearray(c.done('<').ljust(0x400, b'\0') + b'ms0:/VVTEST.SAV'.ljust(0x40, b'\0')); names, rows, at = {}, b'', 0
+    for a in ASKS: names[a[0]] = B + len(k); k += a[0].encode() + b'\0'
+    k += bytes(-len(k) % 4)
+    for a in ASKS: rows += struct.pack('<IHHBBHII', names[a[0]], 0x11, 0x4001, 5, 0, len(a) - 1, B + len(k), B + at * 8); k += struct.pack('<%dI' % (len(a) - 1), *a[1:]); at += len(a) - 1
+    stubs = B + len(k); k += rows; info = len(k); k += struct.pack('<HBB28s5I', 0, 1, 1, b'VVTestGame', 0, B + info, B + info, stubs, stubs + len(rows))      # the lists of them, and the line that says where the lists are
+    elf = b'\x7fELF\1\1\1' + bytes(9) + struct.pack('<2H5I6H', 2, 8, 1, B + n * 8, 52, 0, 0x10a23001, 52, 32, 1, 40, 0, 0) + struct.pack('<8I', 1, 0x60, B, 0x60 + info, len(k), 0x2000, 7, 16) + bytes(12) + k
+    keys, vals = b'CATEGORY\0TITLE\0', b'MG\0\0' + b'VV Test Game'.ljust(16, b'\0'); sfo = struct.pack('<4s4I', b'\0PSF', 0x101, 20 + 32, 20 + 32 + 16, 2) + struct.pack('<HHIII', 0, 0x204, 3, 4, 0) + struct.pack('<HHIII', 9, 0x204, 13, 16, 4) + keys.ljust(16, b'\0') + vals      # what it is called
+    return struct.pack('<4sI8I', b'\0PBP', 0x10000, 40, *[40 + len(sfo)] * 5, 40 + len(sfo), 40 + len(sfo) + len(elf)) + sfo + elf      # the two in one file, as games made at home for it come
+
+class Ppc:                                                                           # the words of a PowerPC: `br` leaps to a place (4182 if equal, 4082 if not, 4200 while the counter lasts, 4800 always)
+    def __init__(s): s.w, s.marks, s.owed = [], {}, []
+    def __call__(s, *v): s.w += v; return s
+    def I(s, op, a, b, v=0): return s(op << 26 | a << 21 | b << 16 | v & 0xffff)
+    def li(s, r, v): return s.I(14, r, 0, v) if v < 0x8000 else s.I(15, r, 0, v >> 16).I(24, r, r, v) if v & 0xffff else s.I(15, r, 0, v >> 16)
+    def put(s, how, base, off, v): return s.li(3, v).I(how, 3, base, off)            # a number into memory by way of r3 (36 a word, 44 half)
+    def at(s, n): s.marks[n] = len(s.w)
+    def br(s, op, n): s.owed.append((len(s.w), n)); return s(op << 16)
+    def done(s):
+        for p, n in s.owed: s.w[p] |= (s.marks[n] - p) * 4 & (0x3fffffc if s.w[p] >> 26 == 18 else 0xfffc)
+        return struct.pack('>%dI' % len(s.w), *s.w)
+def gc():
+    W, H, LWZ, ADDI, VI, DSP, SI, OWN, NOW, COL = 36, 44, 32, 14, 31, 30, 29, 28, 27, 26; c = Ppc(); c.li(VI, 0xcc002000).li(DSP, 0xcc005000).li(SI, 0xcc006400)
+    c.li(4, 0x80000000).I(LWZ, 3, 4, 0xcc)(0x2c030001).br(0x4082, 'sixty')                                                 # which land's television the machine says it has (800000CC): 1 is the one of fifty pictures a second
+    for land in ((0x11f5, 0x101, 0x4b6a01b0, 0x02f85640, 0x00010023, 0x00000024, 0x4d6d4d6d, 0x4d4c4d4c), (0x0f06, 1, 0x476901ad, 0x02ea5140, 0x00030018, 0x00020019, 0x410c410c, 0x40ed40ed)):      # the picture: 640 wide in two halves of 287 lines, or of 240; how long a line is and where on it the picture lies
+        for i, v in enumerate(land): c.put(W if i > 1 else H, VI, i * 2 if i < 2 else i * 4 - 4, v)
+        c.br(0x4800, 'both') if land[1] > 1 else c.at('both'); c.at('sixty') if land[1] > 1 else 0
+    c.put(W, VI, 28, 0x100000).put(W, VI, 36, 0x100500).put(H, VI, 0x48, 0x2850)                                            # read out of memory at 100000, and one line further for the other half
+    c.li(3, 0xc0200000).li(4, 32).li(5, 0x20002000); c.at('half'); c.li(6, 32)(0x7cc903a6); c.at('dot'); c.I(W, 5, 3).I(ADDI, 3, 3, 4).br(0x4200, 'dot')(0x7ca500d0).I(ADDI, 4, 4, -1)(0x2c040000).br(0x4082, 'half')      # the hum: 32 dots of sound up and 32 down, sixteen times, at 200000
+    c.put(H, DSP, 0x30, 0x20).put(H, DSP, 0x32, 0).put(H, DSP, 0x36, 0x8080).put(W, SI, 0, 0x00400300).put(W, SI, 0x30, 0x00f70280).put(W, SI, 0x38, 0x80000000)      # played from there round and round, 128 pieces of 32 bytes; the first pad asked how it is held, at every picture
+    c.li(OWN, 0x515a51f0).li(NOW, 0); c.at('loop'); c.I(LWZ, 3, SI, 4).I(29, 3, 3, 0x0200)(0x7c000378 | OWN << 21 | COL << 16 | OWN << 11).br(0x4182, 'up').li(COL, 0x91369122); c.at('up'); c(0x7c000000 | COL << 16 | NOW << 11).br(0x4182, 'loop')      # OWN = red (two dots in four bytes: light, blue-ness, light, red-ness); bit 25 of the pad's answer is B, which is where our A arrives; green
+    c(0x7c000378 | COL << 21 | NOW << 16 | COL << 11).li(3, 0xc0100000).li(4, 640 * 574 // 2)(0x7c8903a6); c.at('fill'); c.I(W, COL, 3).I(ADDI, 3, 3, 4).br(0x4200, 'fill').br(0x4800, 'loop'); k = c.done(); k += bytes(-len(k) % 32)      # a new colour: every dot of the picture
+    h = bytearray(0x100); struct.pack_into('>I', h, 0, 0x100); struct.pack_into('>I', h, 0x48, 0x80003100); struct.pack_into('>I', h, 0x90, len(k)); struct.pack_into('>I', h, 0xe0, 0x80003100); return bytes(h) + k      # (a program by itself: one part, put at 80003100 and begun there)
+
+ALL = {'gb': ('gbc', gb), 'gba': ('gba', gba), 'nes': ('nes', nes), 'snes': ('sfc', snes), 'sms': ('sms', sms), 'genesis': ('md', genesis), 'psx': ('iso', psx), 'saturn': ('iso', saturn), 'ds': ('nds', ds), 'wswan': ('wsc', wswan), 'ngp': ('ngp', ngp), 'ngpc': ('ngc', lambda: ngp(True)), 'n64': ('z64', n64), 'dc': ('elf', dc), 'psp': ('pbp', psp), 'gc': ('dol', gc)}
 def write(out):
     for k, (e, f) in ALL.items(): d = pathlib.Path(out, k); d.mkdir(parents=True, exist_ok=True); (d / f'Test Game (World).{e}').write_bytes(f())
 if __name__ == '__main__': write(sys.argv[1])

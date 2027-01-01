@@ -27,16 +27,17 @@ A merge that only touches `.md` files starts no run. To start one by hand: Actio
 
 The card cannot lie in the repository itself: GitHub refuses files over 100 MB. A run's artifacts are thrown away after 30 days; releases stay.
 
-## The four jobs
+## The five jobs
 
 | Job | Machine | What it does |
 | --- | --- | --- |
 | `check` | Ubuntu | Builds with `-Werror`, the Web Player's test, the scripts' test, shellcheck |
+| `cores` | 64-bit ARM, fourteen at a time | The sixteen emulators of `tools/cores.sh`, for each of the two cards, side by side; kept from run to run until that script or a patch changes |
 | `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, the native games' tests, a card of 0.1.0 taking the update, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
 | `image-pi5` | 64-bit ARM, in a Debian 13 container | `FLAVOUR=pi5 image/build.sh`, reads the finished card back, and, where the machine's processor knows a Pi 5's words, plays the consoles of old and Aces with the programs made for it. **No Pi 5 is started**: QEMU has none |
 | `release` | Ubuntu | Gathers the files the two left and checks their checksums on every branch; on `main` puts them out |
 
-About forty-five minutes in all, twenty-five of them the Pi that is not there; the first run after `tools/cores.sh` has changed builds the fifteen cores anew, which takes an hour and more for each of the two cards. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
+About forty-five minutes in all, twenty-five of them the Pi that is not there; the first run after `tools/cores.sh` has changed builds the emulators first. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
 `for-a-release` (the rest), `seen-on-the-pi` (pictures and serial log of the emulated Pi, also when it failed).
 
 The card is uploaded **by itself, in no zip** (`archive: false`). A zip of several files is *copied* onto the card by Raspberry Pi Imager instead
@@ -79,7 +80,7 @@ what every console must have at once, and *the rest*. A console that an old upda
 What goes into the rest is one list in `image/build.sh`; put there only what the console does without gracefully.
 
 **The card for the Pi 5 alone** has the same two parts of the same size as the card for all, so one can be written over the other and `/data` is found again. What differs: every program, emulator and port is made for the Cortex-A76 (`VV_CPU`, read by `tools/cores.sh`, `tools/sdl.sh`, `tools/cdogs.sh`),
-and only the 2712 kernel with its modules and device trees is on it. The games on the shelf are the same packs for both. **Nothing of it has run on a real Pi 5**: it is built, read back, and its programs are run on GitHub's ARM machines.
+and only its own device trees are on it. Both cards give a Pi 5 the same kernel as the others, `kernel8.img`, and not Raspberry Pi's `kernel_2712.img`, whose pages of 16 KB the emulators cannot do with. The games on the shelf are the same packs for both. **Nothing of it has run on a real Pi 5**: it is built, read back, and its programs are run on GitHub's ARM machines.
 
 **How far it is** is told in `<run>/update.status`, a line each: `phase` (`looking`, `newest`, `new`, `fetching`, `checking`, `installing`, `settling`, `ready`, `failed`), `version`, `has`, `bytes`, `ofbytes`, `words` (for the player), `at` (seconds since the start). GitHub's answer lies in `<run>/update.json`.
 

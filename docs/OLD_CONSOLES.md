@@ -1,6 +1,6 @@
 # The consoles of old
 
-Sixteen machines, each a tile of its own on home. Since the first: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
+Seventeen machines, each a tile of its own on home. Since the first: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
 Since 0.10.0 (the owner's wish of 31 December 2026, with the Raspberry Pi 5 in mind): Nintendo 64, GameCube, Dreamcast, WonderSwan (and Color), PSP, Neo Geo Pocket, Neo Geo Pocket Color, Nintendo DS.
 The console brings **none of their makers' games and no maker's start-up files**, and must never: the owner puts in the ones they own. It does bring eight free ones, written by others for these machines and given away with their source (`games/homebrew/LIST`, [PORTS.md](PORTS.md)); the Master System, the PlayStation and the Saturn have none.
 

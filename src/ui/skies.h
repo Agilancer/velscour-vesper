@@ -4,5 +4,4 @@
 #include <stdbool.h>
 int sky_rows(const char *id);                           // how many rows of dots it is drawn in; 0: there is none of that name
 bool sky_draw(const char *id, float W, float H, float camx);
-const char *sky_id(int i);                             // the i-th of them; NULL: there are no more
 #endif

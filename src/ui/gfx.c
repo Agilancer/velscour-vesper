@@ -224,7 +224,7 @@ void sun(float cx, float cy, float r, float t, float fire, float dusk) {   // ov
   flush(); float h = (float)PH / K; glDisable(GL_BLEND); glUseProgram(pg(P_SUN)); glUniform4f(uS[P_SUN], 2, flip ? 2 : -2, -1, flip ? -1 : 1); glUniform4f(uA[P_SUN], t, r / h, 0, SW / h); glUniform4f(uSB, cx / SW, cy / h, fire, dusk); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, noise); whole(); glEnable(GL_BLEND);
 }
 void effect(int i, const char *f, const float u[12]) {   // made when first wanted; one the chip will not take is a dark sky
-  static struct { GLuint p; GLint S, A, B, D; bool bad; } E[16]; if (i < 0 || i > 15) return; flush();
+  static struct { GLuint p; GLint S, A, B, D; bool bad; } E[64]; if (i < 0 || i > 63) return; flush();
   if (!E[i].p && !E[i].bad) { char *s = malloc(strlen(f) + 700); strcat(strcpy(s, FH "uniform vec4 B;uniform vec4 D;"), f); static GLuint vs; if (!vs) vs = shader(GL_VERTEX_SHADER, VS); static const char *const at[] = {"p", "u", "l", "q", "c"}; GLuint p = glCreateProgram(), fs = shader(GL_FRAGMENT_SHADER, s); free(s); glAttachShader(p, vs); glAttachShader(p, fs); for (unsigned a = 0; a < 5; a++) glBindAttribLocation(p, a, at[a]); glLinkProgram(p); GLint ok; glGetProgramiv(p, GL_LINK_STATUS, &ok);
     if (!ok) { char b[400] = ""; glGetProgramInfoLog(p, sizeof b, NULL, b); vlog("sky %d: %s", i, b); lame = E[i].bad = true; } else { E[i].p = p; E[i].S = glGetUniformLocation(p, "S"); E[i].A = glGetUniformLocation(p, "A"); E[i].B = glGetUniformLocation(p, "B"); E[i].D = glGetUniformLocation(p, "D"); } }
   if (E[i].bad) { box2(0, 0, SW, (float)PH / K, 0, 0x0a0614ff, 0x2a0a1eff); return; }

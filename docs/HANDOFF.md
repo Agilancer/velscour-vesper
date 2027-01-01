@@ -120,7 +120,7 @@ read one is in [LESSONS.md](LESSONS.md#reading-a-report).
 2. **Measure the start on the real Pi** from a new report: `systemd-analyze` and the monotonic times in its log. The two
    seconds of kernel tracing and the 6.4 second stall while `/data` was mounted should both be gone. The first was seen to
    go in the emulator; the second is an explanation that fits, not a proof (LESSONS, "The start").
-3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and the 2712 kernel.
+3. **Try it on a Pi 4 or 5** if the owner gets one: picture size, two HDMI sockets' sound, `vesper-screen`, and that it takes `kernel8.img` (pages of 4 KB, for the emulators' sake).
 4. **Read the `smooth:` lines in a report's log** (Vesperwrithe, Jamie, Velscour, Orphaxon, Secret Handshake Z, Velscour Defense): late pictures, what the script and the drawing take, the processor's speed, and whether the supply was too weak. A Pi 3 whose supply is too weak slows its processor down (from 1200 to 600 MHz): then a proper 5 V, 2.5 A one is worth more than any code.
 5. **Ask how the Vesper Theatre runs on the Pi 3.** `the theatre is slow here` in a report's log says that it thinned itself out. If it is still slow after that, the background behind the stage is the next thing to save on. Since 0.9.0 it also reads the guests' pictures (up to 2048 x 1268 each) behind the closed curtain: does the mark stand still for a moment there?
 6. **Vesperwrithe's speed on the Pi 3**: "It's pretty close!" (0.6.0). For 0.7.0 the drawing went to three cores and the dearest scripts to C ([NATIVE_GAMES.md](NATIVE_GAMES.md#vesperwrithe)). Go on from what the `smooth:` lines say, not from guesses: which of the two is late, and where.
