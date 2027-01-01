@@ -32,7 +32,7 @@ The card cannot lie in the repository itself: GitHub refuses files over 100 MB. 
 | Job | Machine | What it does |
 | --- | --- | --- |
 | `check` | Ubuntu | Builds with `-Werror`, the Web Player's test, the scripts' test, shellcheck |
-| `cores` | 64-bit ARM, fourteen at a time | The sixteen emulators of `tools/cores.sh`, for each of the two cards, side by side; kept from run to run until that script or a patch changes |
+| `cores` | 64-bit ARM, twenty-two at a time | The sixteen emulators of `tools/cores.sh`, for each of the two cards, side by side; kept from run to run until that script or a patch changes |
 | `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, the native games' tests, a card of 0.1.0 taking the update, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
 | `image-pi5` | 64-bit ARM, in a Debian 13 container | `FLAVOUR=pi5 image/build.sh`, reads the finished card back, and, where the machine's processor knows a Pi 5's words, plays the consoles of old and Aces with the programs made for it. **No Pi 5 is started**: QEMU has none |
 | `release` | Ubuntu | Gathers the files the two left and checks their checksums on every branch; on `main` puts them out |

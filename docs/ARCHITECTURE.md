@@ -206,7 +206,7 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | `pages.c` | Home, backgrounds, library, find, loading, menu, settings. Each is a `Page`: `open`, `draw`, `key`, `tick`, and how the background lies under it |
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
-| `skies.c`, `skies.h` | The backgrounds with no pictures: twelve programs for the graphics chip and what is drawn over them |
+| `skies.c`, `skies.h` | The backgrounds with no pictures: forty-two of them, their programs for the graphics chip (each with a richer form for a Pi 5) and what is drawn over them |
 | `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages, the dust on home, the light the game in hand throws. `calm()`: none of it; `rich()`: a Pi 5, which gets the costlier form of each |
 | `resident.c` | Who lives on Home: the reader of `share/resident/doings.txt`, the five and their things, the page where one is chosen |
 | `boot.c` | The start-up film |

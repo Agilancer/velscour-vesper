@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev libmpg123-dev libdeflate-dev libwayland-bin libjavascriptcoregtk-4.1-dev shellcheck python3-pil >/dev/null
       - run: make -j4 CFLAGS="-O2 -Werror"
-      - run: python3 tests/comments.py && python3 tests/show_test.py && python3 tests/resident_test.py && python3 tests/web_test.py && python3 tests/shelf_test.py && python3 tests/renew_test.py && python3 tests/lists_test.py && python3 tests/update_test.py
+      - run: python3 tests/comments.py && python3 tests/show_test.py && python3 tests/resident_test.py && python3 tests/web_test.py && python3 tests/shelf_test.py && python3 tests/renew_test.py && python3 tests/lists_test.py && python3 tests/update_test.py && python3 tests/files_test.py && sudo apt-get install -y -qq dosfstools >/dev/null && sudo python3 tests/files_test.py mount
       - run: gcc -O2 -w tests/pads_test.c src/common.c -o build/pads-test && VV_SHARE=share build/pads-test      # every make of controller, to what a game sees
       - run: sudo tests/system_test.sh
       - run: shellcheck -s sh -S warning -e SC1090,SC1091,SC2034,SC2012,SC2046 system/bin/*
@@ -23,21 +23,33 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     container: { image: "debian:trixie" }
+    name: "cores (${{ matrix.flavour }}, ${{ matrix.part.of }})"
     strategy:
       fail-fast: false
       matrix:
         flavour: [arm64, pi5]
-        part: ["mgba fceumm snes9x snes9x2010", "genesis_plus_gx pcsx_rearmed yabause mrboom", "wswan ngp melonds mupen64plus_next", flycast, ppsspp, dolphin, ps2]
+        part:      # (what is patched stands alone or with little else: a new patch builds its own anew and no other)
+          - { of: "mgba fceumm snes9x snes9x2010", patch: none }
+          - { of: "genesis_plus_gx pcsx_rearmed", patch: none }
+          - { of: "yabause", patch: "games/retro/yabause.patch" }
+          - { of: "mrboom", patch: "games/mrboom/**" }
+          - { of: "wswan ngp", patch: none }
+          - { of: "melonds", patch: "games/retro/melonds.patch" }
+          - { of: "mupen64plus_next", patch: "games/retro/mupen64plus_next.patch" }
+          - { of: "flycast", patch: "games/retro/flycast.patch" }
+          - { of: "ppsspp", patch: "games/retro/ppsspp.patch" }
+          - { of: "dolphin", patch: "games/retro/dolphin.patch" }
+          - { of: "ps2", patch: "games/retro/ps2.patch" }
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl gcc g++ make cmake ninja-build pkgconf patch nasm python3 zlib1g-dev libegl-dev libgles-dev libwayland-dev libasound2-dev libcurl4-openssl-dev libssl-dev libudev-dev >/dev/null
       - uses: actions/checkout@v4
       - id: kept
         uses: actions/cache@v4
-        with: { path: /tmp/cores, key: "core-${{ matrix.flavour }}-${{ matrix.part }}-${{ hashFiles('tools/cores.sh', 'games/mrboom/**', 'games/retro/*.patch') }}" }
-      - run: git config --global --add safe.directory '*'; [ ${{ matrix.flavour }} = arm64 ] || export VV_CPU=cortex-a76; tools/cores.sh /tmp/cores-src /tmp/cores ${{ matrix.part }}; ls -la /tmp/cores
+        with: { path: /tmp/cores, key: "core-${{ matrix.flavour }}-${{ matrix.part.of }}-${{ hashFiles('tools/cores.sh', matrix.part.patch) }}" }
+      - run: git config --global --add safe.directory '*'; [ ${{ matrix.flavour }} = arm64 ] || export VV_CPU=cortex-a76; tools/cores.sh /tmp/cores-src /tmp/cores ${{ matrix.part.of }}; ls -la /tmp/cores
         shell: bash
       - id: name
-        run: echo "n=$(echo '${{ matrix.part }}' | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+        run: echo "n=$(echo '${{ matrix.part.of }}' | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: "cores-${{ matrix.flavour }}-${{ steps.name.outputs.n }}", path: /tmp/cores, include-hidden-files: true, compression-level: 3, retention-days: 3 }
   image:
@@ -75,6 +87,8 @@ jobs:
         run: tests/home_test.sh
       - name: the consoles of old, from their tiles to their games, sticks, and games sent from a browser
         run: python3 tests/systems_test.py
+      - name: Files, by its buttons, copying, moving, naming and deleting on sticks that come and go
+        run: python3 tests/files_test.py desk
       - name: the console's sounds, each of them another one, listened to
         run: export DESK=/tmp/vesper-desk; tools/desk.sh start 640x360 && sleep 6 && python3 tests/sounds_test.py; e=$?; tools/desk.sh stop; exit $e
       - run: python3 tests/card_test.py out/vesper-*.img.xz /tmp/vesper-image/boot

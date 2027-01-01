@@ -54,7 +54,7 @@ void games_load(void); Tex *game_tex(Game *g); Tex *game_face(Game *g); void dra
 pid_t run_web(const char *verb, const char *arg); bool kept_child(pid_t p, int code); void fetch_first(Game *g); bool web_status(const char *id, Kv *out);
 void leave(int code); void clock_text(char *out, size_t n); const char *day_text(char *out, size_t n); void apply_zone(void);
 typedef struct { void (*open)(void); void (*draw)(void); void (*key)(int k, bool again); void (*tick)(void); int deep; float blur, head, foot, from; bool bar, own; } Page;   // deep: how far from home, so that what comes slides in from the right side; then how the background lies under it (gfx.h, back_lay); bar: with the clock over it; own: it sees to its own coming
-extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, RESIDENTS, PORTS, SHOP, UPDATE, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
+extern const Page HOME, LIBRARY, FIND, SETTINGS, BACKS, SOUNDS, ROMS, ADDROM, RESIDENTS, PORTS, SHOP, UPDATE, FILER, LOADING, MENU, BOOT; extern const Page *page; extern float page_in;
 void go(const Page *p); void start(Game *g);
 
 typedef struct { float v, d; } Spr; float spr(Spr *s, float to, float k, float z);      // a spring: k how stiff, z how much it is held back (1: it never passes its mark)
@@ -69,6 +69,9 @@ bool home_is(const char *id, int *i);                  // where on home it stand
 // ---- shelf.c: games that can be had besides ----
 void shop_from(const Page *p);                         // the page it goes back to
 void shelf_tick(void); bool shelf_child(pid_t p, int code);
+
+// ---- files.c: the card and the USB drives, looked into and put in order with a controller ----
+void files_from(const Page *p); void files_ended(int code);      // the page it goes back to; vesper-files (src/files.c) has done its errand, or has not: 0 done, 4 stopped, 5 never begun
 
 // ---- update.c: the console's own newer versions ----
 void update_tick(void); void update_ended(int code); void update_notice(void); void update_from(const Page *p); const char *update_new(void); bool update_ready(void);      // (from: the page it goes back to; new: the number of one that is not here yet, or NULL)

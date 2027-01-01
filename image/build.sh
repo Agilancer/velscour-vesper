@@ -13,7 +13,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 SOURCE_DATE_EPOCH=${SOURCE_
 step() { echo; echo "==== $* ($(date +%T))"; }
 [ "$(uname -m)" = aarch64 ] && [ "$(id -u)" = 0 ] || { echo "as root, on 64-bit ARM" >&2; exit 1; }
 rm -rf "$W"; mkdir -p "$W" "$R"; VERSION=$(sed -n 's/^#define VV_VERSION "\(.*\)"/\1/p' src/common.h); FLAVOUR=${FLAVOUR:-arm64}
-case $FLAVOUR in arm64) CPU=cortex-a53 TAIL="" unset VV_CPU ;; pi5) CPU=cortex-a76 TAIL=-pi5; export VV_CPU=$CPU ;; *) echo "FLAVOUR is arm64 (every 64-bit Pi) or pi5" >&2; exit 1 ;; esac; echo "the card for: $FLAVOUR ($CPU)"
+case $FLAVOUR in arm64) CPU=cortex-a53 TAIL=""; unset VV_CPU ;; pi5) CPU=cortex-a76 TAIL=-pi5; export VV_CPU=$CPU ;; *) echo "FLAVOUR is arm64 (every 64-bit Pi) or pi5" >&2; exit 1 ;; esac; echo "the card for: $FLAVOUR ($CPU)"
 
 step "tools"
 apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg mmdebstrap gcc make pkgconf libc6-dev libcurl4-openssl-dev libssl-dev zlib1g-dev libwayland-dev libegl-dev libgles-dev libasound2-dev libsystemd-dev wayland-protocols libwayland-bin mtools dosfstools e2fsprogs fdisk xz-utils cpio python3-pil kmod libmpg123-dev libdeflate-dev libudev-dev nasm nodejs python3-fonttools git libjavascriptcoregtk-4.1-dev g++ cmake patch libxkbcommon-dev >/dev/null

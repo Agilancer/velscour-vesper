@@ -3,7 +3,7 @@
 #ifndef VV_SYSTEMS_H
 #define VV_SYSTEMS_H
 #include "common.h"
-enum { TWO, FOUR, SEGA2, SEGA6, DISC };       // which way round its buttons lie under a modern pad (games/retro/player.c, MAP). DISC: every button and both sticks as they are, for the machines whose pads had them all
+enum { TWO, FOUR, SEGA2, SEGA6, DISC, CUBE };       // which way round its buttons lie under a modern pad (games/retro/player.c, MAP). DISC and, with the GameCube's buttons where its own pad has them, CUBE: both sticks and every button, for the machines whose pads had them all
 typedef struct { const char *id, *name, *core, *small, *ext, *folders, *ask; int pad; bool disc; int heavy; bool chip; } Sys;
 // ext: what its games' files end in; the first ones are its alone and say by themselves whose they are, those after the | must lie in its folder. folders: what such a folder may be called (letters and figures only, small).
 // small: the core for a Pi 3 and its like, where the other is too much for them; ask: a file of the maker's own it can do with or without (a name may hold * ? [0-9]; where a + stands before them, one of them must be there); heavy: 1 it is slow on anything less than a Pi 5, 2 it asks much even of that one; chip: its core draws with a graphics chip of a kind the Pi 3 has not (OpenGL ES 3)

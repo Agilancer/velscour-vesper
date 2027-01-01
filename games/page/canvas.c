@@ -157,7 +157,7 @@ static bool even(float v) { return fabsf(v - roundf(v)) < 1.f / 512; }
 // On a large canvas (640 x 360: the game's picture) most of the time goes into a few dozen pictures and boxes laid one over the other. They are not drawn at once but written down (`later`), and then carried out
 // strip by strip, 32 rows high, by as many threads as there are idle cores (`late_go`): within a strip the order is kept, and strips have nothing to do with one another. A Pi 3's cores share 512 KB of fast memory:
 // a strip fits into it, the whole picture does not, so it is faster even alone. Whatever cannot be written down, reads the canvas, or changes a picture that is still to be drawn from, has the strips carried out first.
-// VS_HANDS: how many threads help (by itself: two where there are four cores, for the script has one of them; vesperd says three on a Pi 5, whose cores each have fast memory of their own); -1: nothing is put off.
+// VS_HANDS: how many threads help (by itself: two where there are four cores, for the script has one of them); -1: nothing is put off.
 enum { ROWS = 32, STRIPS = 64, JOBS = 4096, WHOLES = 64 };
 typedef struct { const uint32_t *src; int step; uint32_t col; short x0, x1, y0, y1; uint8_t kind, comp, a, whole; } Job; enum { FLAT, BLIT, WHOLE };      // whole: which of `wholes`, a picture to be drawn in all its particulars (larger, turned, under a mask)
 static struct { St s; Cv im; float v[8]; } wholes[WHOLES]; static int nwholes; static Job jobs[JOBS]; static uint16_t in_strip[STRIPS][JOBS]; static int nin[STRIPS]; static long late_dots; static int hands = -2; static bool putting_off;

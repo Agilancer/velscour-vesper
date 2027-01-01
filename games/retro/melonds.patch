@@ -1,0 +1,14 @@
+diff --git a/src/NDSCart_SRAMManager.cpp b/src/NDSCart_SRAMManager.cpp
+index ba31e8c..d242208 100644
+--- a/src/NDSCart_SRAMManager.cpp
++++ b/src/NDSCart_SRAMManager.cpp
+@@ -65,6 +65,9 @@ void DeInit()
+         Platform::Thread_Free(FlushThread);
+         FlushSecondaryBuffer();
+     }
++#else
++    // Velscour Vesper: what a game saved in the last two seconds was still waiting here, and was lost with us
++    if (FlushVersion != PreviousFlushVersion) { TimeAtLastFlushRequest = time(NULL) - 3; FlushSecondaryBuffer(); }
+ #endif
+ 
+     if (SecondaryBuffer) delete SecondaryBuffer;

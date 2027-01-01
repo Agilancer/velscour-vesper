@@ -68,7 +68,7 @@ static void end(int code) { if (stop && code) code = 4; snprintf(S.phase, sizeof
 typedef struct { long long files, dirs, bytes, left; char bad[300]; const char *say; bool big; } Sum;
 static DIR *list(int dir, const char *name, bool player, int *fd) { if (player) as(true); int d = openat(dir, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC); if (player) as(false); if (d < 0) return NULL; int e = dup(d); DIR *q = e >= 0 ? fdopendir(e) : NULL; if (!q) { if (e >= 0) close(e); close(d); return NULL; } *fd = d; return q; }
 static bool scan(int dir, const char *name, dev_t dev, const At *to, Sum *s, int depth) {      // to: where it is to go, if anywhere: its names and sizes must fit there
-  struct stat st; if (stop) return false; if (fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW)) { fail("%s: %s", name, why(errno)); return false; } if ((!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) || st.st_dev != dev) { s->left++; return true; }
+  struct stat st; if (stop) return false; if (fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW)) { fail("%s: %s", name, why(errno)); return false; } if ((!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) || st.st_dev != dev || (to && files_part(name))) { s->left++; return true; }
   if (to && !s->say) { const char *w = files_name(name, to->strict); if (w) { s->say = w; plain(s->bad, sizeof s->bad, name); } else if (to->fat && S_ISREG(st.st_mode) && st.st_size >= 0xffffffffll) { s->big = true; plain(s->bad, sizeof s->bad, name); } }
   if (S_ISREG(st.st_mode)) { s->files++; s->bytes += st.st_size; return true; } s->dirs++; if (depth > 60) { fail("%s: its folders lie too deep in each other", name); return false; }
   int d; DIR *q = list(dir, name, true, &d); if (!q) { fail("%s: %s", name, why(errno)); return false; } bool ok = true; for (struct dirent *e; ok && (e = readdir(q));) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) ok = scan(d, e->d_name, dev, to, s, depth + 1); closedir(q); close(d); return ok;
@@ -83,17 +83,17 @@ static int rm_tree(int dir, const char *name, dev_t dev, int depth) {      // 0,
 }
 
 // ---- putting there ----
-static int seq_;
+static int seq_, slow;      // slow: so many thousandths of a second after each megabyte, for tests/files_test.py to stop it half way (on a desk only)
 static int put_file(int sd, const char *sn, int dd, const char *dn, bool own) {
   static char buf[1 << 20]; struct stat st, dt; char tmp[80]; as(true); int in = openat(sd, sn, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC); as(false); if (in < 0) return fail("%s: %s", sn, why(errno)); if (fstat(in, &st) || !S_ISREG(st.st_mode)) { close(in); S.left++; return 0; }
   snprintf(tmp, sizeof tmp, ".vesper-part-%d-%d", (int)getpid(), seq_++); int out = openat(dd, tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644); if (out < 0) { int e = errno; close(in); return fail("%s: %s", dn, why(e)); } plain(S.name, sizeof S.name, dn); int bad = 0;
-  for (;;) { if (stop) { bad = EINTR; break; } ssize_t n = read(in, buf, sizeof buf); if (n < 0) { if (errno == EINTR) continue; bad = errno; break; } if (!n) break; for (ssize_t o = 0; o < n;) { ssize_t k = write(out, buf + o, (size_t)(n - o)); if (k < 0) { if (errno == EINTR && !stop) continue; bad = errno; break; } o += k; } if (bad) break; S.bytes += n; tell(false); }
+  for (;;) { if (stop) { bad = EINTR; break; } ssize_t n = read(in, buf, sizeof buf); if (n < 0) { if (errno == EINTR) continue; bad = errno; break; } if (!n) break; for (ssize_t o = 0; o < n;) { ssize_t k = write(out, buf + o, (size_t)(n - o)); if (k < 0) { if (errno == EINTR && !stop) continue; bad = errno; break; } o += k; } if (bad) break; S.bytes += n; tell(false); if (slow) usleep((useconds_t)slow * 1000); }
   if (!bad) { struct timespec t[2] = {st.st_atim, st.st_mtim}; futimens(out, t); if (own && root && fchown(out, uid, gid)) { /* it is the player's all the same where that means nothing */ } if (fsync(out)) bad = errno; } close(in); if (close(out) && !bad) bad = errno;
   if (!bad && !fstatat(dd, dn, &dt, AT_SYMLINK_NOFOLLOW) && S_ISDIR(dt.st_mode) && rm_tree(dd, dn, dt.st_dev, 0)) bad = EEXIST; if (!bad && renameat(dd, tmp, dd, dn)) bad = errno;
   if (bad) { unlinkat(dd, tmp, 0); return stop ? -1 : fail("%s: %s", dn, why(bad)); } S.n++; return 0;
 }
 static int put(int sd, const char *sn, int dd, const char *dn, dev_t sdev, bool own, int depth) {      // a thing and all that is in it
-  struct stat st, dt; if (stop) return -1; if (fstatat(sd, sn, &st, AT_SYMLINK_NOFOLLOW)) return fail("%s: %s", sn, why(errno)); if ((!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) || st.st_dev != sdev) { S.left++; return 0; } if (S_ISREG(st.st_mode)) return put_file(sd, sn, dd, dn, own);
+  struct stat st, dt; if (stop) return -1; if (fstatat(sd, sn, &st, AT_SYMLINK_NOFOLLOW)) return fail("%s: %s", sn, why(errno)); if ((!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) || st.st_dev != sdev || files_part(sn)) { S.left++; return 0; } if (S_ISREG(st.st_mode)) return put_file(sd, sn, dd, dn, own);
   if (depth > 60) return fail("%s: its folders lie too deep in each other", sn); if (!fstatat(dd, dn, &dt, AT_SYMLINK_NOFOLLOW) && !S_ISDIR(dt.st_mode) && unlinkat(dd, dn, 0)) return fail("%s: %s", dn, why(errno));
   if (mkdirat(dd, dn, 0755) && errno != EEXIST) return fail("%s: %s", dn, why(errno)); if (own && root && fchownat(dd, dn, uid, gid, AT_SYMLINK_NOFOLLOW)) { /* as above */ }
   int s, d = openat(dd, dn, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC); if (d < 0) return fail("%s: %s", dn, why(errno)); DIR *q = list(sd, sn, true, &s); if (!q) { int e = errno; close(d); return fail("%s: %s", sn, why(e)); }
@@ -109,11 +109,12 @@ static int clash(const At *to, char *name, const struct stat *src, bool move) { 
     snprintf(S.phase, sizeof S.phase, "working"); *S.ask = 0; char *all = strstr(b, " all"); if (all) *all = 0; snprintf(how, sizeof how, "%s", !strcmp(b, "replace") || !strcmp(b, "both") ? b : "skip"); if (all) snprintf(rule, sizeof rule, "%s", how); tell(true); }
   if (!strcmp(how, "skip")) return 1; if (!strcmp(how, "replace")) return 0;
   char base[256], ext[256] = "", next[300]; snprintf(base, sizeof base, "%s", name); char *dot = strrchr(base, '.'); if (dot && dot != base && !S_ISDIR(src->st_mode) && strlen(dot) < 12) { strcpy(ext, dot); *dot = 0; }
-  for (int k = 2; k < 1000; k++) { snprintf(next, sizeof next, "%s (%d)%s", base, k, ext); if (strlen(next) > 255) { size_t cut = strlen(base) - (strlen(next) - 255); while (cut && ((unsigned char)base[cut] & 0xC0) == 0x80) cut--; base[cut] = 0; k--; continue; } if (fstatat(to->dir, next, &dt, AT_SYMLINK_NOFOLLOW)) { strcpy(name, next); return 0; } } return 1;
+  for (int k = 2; k < 1000; k++) { snprintf(next, sizeof next, "%s (%d)%s", base, k, ext); if (strlen(next) > 255) { size_t over = strlen(next) - 255, cut = strlen(base); if (over >= cut) return 1; cut -= over; while (cut && ((unsigned char)base[cut] & 0xC0) == 0x80) cut--; base[cut] = 0; k--; continue; } if (fstatat(to->dir, next, &dt, AT_SYMLINK_NOFOLLOW)) { strcpy(name, next); return 0; } } return 1;
 }
 
 int main(void) {
   root = !geteuid(); mounts = root && (!getenv("VV_DEV") || getenv("VV_MOUNTS")); struct stat ds; if (stat(dir_data(), &ds)) return 2; uid = ds.st_uid; gid = ds.st_gid; if (root && setgroups(0, NULL)) return 2;
+  if (getenv("VV_DEV") && getenv("VV_FILES_SLOW")) slow = atoi(getenv("VV_FILES_SLOW"));
   struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); signal(SIGPIPE, SIG_IGN); setpriority(PRIO_PROCESS, 0, 10); syscall(SYS_ioprio_set, 1, 0, 3 << 13);      // (the idle class: the card is a game's first)
   if (mounts) { lock = open("/run/vesper-files.lock", O_WRONLY | O_CREAT | O_CLOEXEC, 0600); if (lock >= 0) flock(lock, LOCK_EX); }      // (while it is held, vesper-sticks leaves a writable stick as it is)
   char p[400]; fmts(p, sizeof p, "%s/" FILES_JOB, dir_run()); static char job[1 << 20]; as(true); int f = open(p, O_RDONLY | O_NOFOLLOW | O_CLOEXEC); ssize_t len = f >= 0 ? read(f, job, sizeof job - 2) : -1; if (f >= 0) close(f); unlink(p); as(false);
@@ -150,12 +151,13 @@ int main(void) {
   for (int i = 3; i < nw && !r && !stop; i++) {
     if (!reach(w[i], &a, false) || fstatat(a.dir, a.name, &st, AT_SYMLINK_NOFOLLOW)) { r = fail("%s is not there any more", w[i]); break; } if ((del || move) && !wet_(&a)) { r = -1; break; }
     if (del) { r = rm_tree(a.dir, a.name, st.st_dev, 0); if (!r) fsync(a.dir); leave_(&a); continue; } if (!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) { S.left++; leave_(&a); continue; }
-    char name[300]; strcpy(name, a.name); int c = clash(&to, name, &st, move); if (c) { leave_(&a); if (c < 0) r = -1; else { Sum s = {0}; scan(a.dir, a.name, st.st_dev, NULL, &s, 0); S.of -= s.files + s.dirs; S.ofbytes -= s.bytes; } continue; } struct stat dt; bool there = !fstatat(to.dir, name, &dt, AT_SYMLINK_NOFOLLOW);
+    char name[300]; strcpy(name, a.name); int c = clash(&to, name, &st, move); if (c) { if (c < 0) r = -1; else { Sum s = {0}; scan(a.dir, a.name, st.st_dev, NULL, &s, 0); S.of -= s.files + s.dirs; S.ofbytes -= s.bytes; } leave_(&a); continue; } struct stat dt; bool there = !fstatat(to.dir, name, &dt, AT_SYMLINK_NOFOLLOW);
     if (move && st.st_dev == to.dev && !(there && S_ISDIR(dt.st_mode) && S_ISDIR(st.st_mode))) {      // on one drive a move is a new name and no more (a folder laid over a folder of that name is the one case that is not)
       Sum s = {0}; scan(a.dir, a.name, st.st_dev, NULL, &s, 0); plain(S.name, sizeof S.name, name); if (there && S_ISDIR(dt.st_mode) && rm_tree(to.dir, name, dt.st_dev, 0)) r = -1; else if (there && S_ISDIR(st.st_mode) && unlinkat(to.dir, name, 0)) r = fail("%s: %s", name, why(errno));
       if (!r && renameat(a.dir, a.name, to.dir, name)) r = fail("%s: %s", name, why(errno)); if (!r) { S.n += s.files + s.dirs; S.bytes += s.bytes; fsync(to.dir); fsync(a.dir); } leave_(&a); tell(false); continue;
     }
-    r = put(a.dir, a.name, to.dir, name, st.st_dev, to.place == PL_DATA, 0); if (!r) fsync(to.dir); if (!r && move) { if (syncfs(to.dir)) r = fail("%s: %s", name, why(errno)); else { long long n = S.n; r = rm_tree(a.dir, a.name, st.st_dev, 0); S.n = n; fsync(a.dir); } } leave_(&a); tell(false);      // (taken away only when the copy is whole and on the drive)
+    long long had = S.left; r = put(a.dir, a.name, to.dir, name, st.st_dev, to.place == PL_DATA, 0); if (!r) fsync(to.dir); if (!r && move && S.left != had) r = fail("%s was copied, but holds links that cannot go along: the one you had stays where it is", name);
+    if (!r && move) { if (syncfs(to.dir)) r = fail("%s: %s", name, why(errno)); else { long long n = S.n; r = rm_tree(a.dir, a.name, st.st_dev, 0); S.n = n; fsync(a.dir); } } leave_(&a); tell(false);      // (taken away only when the copy is whole and on the drive)
   }
-  S.left += 0; end(stop ? 4 : r ? 3 : 0);
+  end(stop ? 4 : r ? 3 : 0);
 }

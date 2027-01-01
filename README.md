@@ -8,14 +8,15 @@ first moment, plays games straight out of their GitHub repositories, and gets ou
 ![Switching on: the black hole, the V V in its black sun, and through it into home](docs/start-up.jpg)
 
 Runs on every 64-bit Raspberry Pi from one card: **3 B, 3 B+, 3 A+, Zero 2 W, 4 B, 400, 5, 500** and the matching compute modules.
+There is a second card for the **Raspberry Pi 5** alone (5, 500, Compute Module 5), with everything on it made for that one's processor.
 
 ## Putting it on a card
 
-1. Get `vesper-<version>.img.xz` from the [newest release](../../releases/latest). Do not unzip it. (What is being worked on is at the foot of the newest
+1. Get `vesper-<version>.img.xz` from the [newest release](../../releases/latest), or `vesper-<version>-pi5.img.xz` if it is for a Raspberry Pi 5. Do not unzip it. (What is being worked on is at the foot of the newest
    green run under [Actions](../../actions), for whoever is signed in to GitHub.)
 2. Write it to a microSD card of 8 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS*, *Use custom*.
    When Imager asks about customisation settings, say no: they are for Raspberry Pi OS. Written right, the card shows up on a computer as a small
-   drive named `VESPER` with `bootcode.bin` in it. If it holds a file ending in `.img.xz` instead, the file was copied, not written: a Pi shows only its red light.
+   drive named `VESPER` with `config.txt` in it. If it holds a file ending in `.img.xz` instead, the file was copied, not written: a Pi shows only its red light.
 3. No cable for the network? Open the card on the computer (the small part named `VESPER`) and fill in `vesper.txt`, or do it later on
    the console with a controller.
 4. Card in, screen and controller on, power last. The first start takes a little longer: it makes room for games out of the rest of the card.
@@ -37,7 +38,7 @@ that has none. Up to four can play. A keyboard works everywhere too: arrows, Ent
 
 ## The consoles of old
 
-Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Genesis, PlayStation and Sega Saturn, each a tile of its own. Five of them come with a free game or two, written for these machines in our own day and given away by their makers (Annalog on the NES is a whole adventure). **No game of the consoles' own makers comes with them**: put in the ones you own. Open one, press X, and take the way that suits you:
+Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Genesis, PlayStation, Sega Saturn, Nintendo 64, GameCube, Dreamcast, PlayStation 2, PSP, Nintendo DS, WonderSwan (and Color), Neo Geo Pocket and Neo Geo Pocket Color, each a tile of its own. Five of them come with a free game or two, written for these machines in our own day and given away by their makers (Annalog on the NES is a whole adventure). **No game of the consoles' own makers comes with them**: put in the ones you own. Open one, press X, and take the way that suits you:
 
 - **A USB stick.** Games in any folder, stick into the console: they are in the list at once and play from there. Y copies one over. (`.zip` files and discs go in a folder named after their console: `snes`, `psx` ...)
 - **From another computer or a phone.** The page shows an address; open it in any browser in the house and drop the games in.
@@ -46,12 +47,18 @@ Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Gene
 ![The home screen with the consoles of old, a console's games, and adding some](docs/old-consoles.jpg)
 
 Games save as they always did, and the guide button has more: *Keep this moment* and *Back to that moment*. The right trigger runs a cartridge four times as fast. Discs want `.cue` with `.bin`, `.chd` or `.pbp`; several discs of one game are one
-game, and the menu changes them. The Saturn is too much for a Raspberry Pi 3: it runs, slowly. More in [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md).
+game, and the menu changes them. The Saturn, the Dreamcast, the PSP and the Nintendo DS are too much for a Raspberry Pi 3: they run, slowly. The Nintendo 64, the GameCube and the PlayStation 2 need a Pi 4 at least and are meant for a Pi 5, where the last two
+still run only some of their games well. The PlayStation 2 wants the start-up file (BIOS) out of your own. More in [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md).
 
 ## Backgrounds
 
-Eleven to choose from on the home screen, all alive: Vesperwrithe's castle, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
-the cloister, the northern lights, a black sun, and one that shows whichever game is in hand.
+Fifty-three to choose from under *Settings, Screen, Background*, all alive. Nine are Vesperwrithe's own skies: its castle, the road, its burning city, the willow, the old oak, Bellmourn by night and at dawn,
+the cloister, the northern lights. One shows whichever game is in hand. The other forty-three are no pictures at all: the console works them out as it goes, and no two move alike. The Black Sun was the first;
+then the Blood Moon, the Watcher, the Rift, the Rose Window, the Silk of Night, Black Sun Drive, the Forge Below, the Long Fall, the Great Clock (it tells the time), the Drowned Nave, the Star Chart and the Storm Wyrm;
+and thirty more: the Maelstrom, the Heart of the Mountain, the Vigil, the Galvanic Ladder, the Tolling, the Hoarfrost, the Drowning Ink, the Singing Plate, the Saint's Kaleidoscope, the Vault of Seals, the Witchfire,
+the Wrecker's Light, the Great Organ, the Harbinger, the Pale Colossus, the Reliquary, the Falling Litany, the Harmonograph, the Murmuration, the Ghost Fleet, the Geode, the Weeping Tarn, the Labyrinth, the Sleepless City,
+the Thorn Infinite, the Quickening, the Henge, the Whispering Field, the Endless Stair and the Ascension. All of them run on a Raspberry Pi 3. A Raspberry Pi 5 draws them sharper (in as many rows as the screen has, up to 1080)
+and with more in them: more layers, finer grain, more of whatever flies, falls or glows.
 
 ## The Resident
 
