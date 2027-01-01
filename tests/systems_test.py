@@ -55,7 +55,10 @@ try:
     ok('a disc that is one .bin is a game, and what a .cue names is not another one', got == ['Named Otherwise (USA).cue', 'One Track (USA).bin', 'Two Tracks (USA).cue'], got)
     for k, (e, _) in roms.ALL.items():
         if k in ('snes', 'psx'): continue
-        p = D / f'data/roms/{k}/One Game.{e}'; put(p, B[k]); (DATA / f'library/{k}.game').write_text(f'rom={p}\nrom_name=One Game\n'); desk('do', 'launch', k); good = until(lambda: f'playing {k} ui=0' in state()); time.sleep(4 if k == 'saturn' else 1); c, _ = colour(); ok(f'{k} plays', good and c == 'red', c); desk('do', 'quit'); until(lambda: 'state home' in state()); time.sleep(.5)
+        if k in roms.START: put('data/roms/bios/' + roms.START[k][0], roms.START[k][1]())
+        p = D / f'data/roms/{k}/One Game.{e}'; put(p, B[k]); (DATA / f'library/{k}.game').write_text(f'rom={p}\nrom_name=One Game\n'); desk('do', 'launch', k); good = until(lambda: f'playing {k} ui=0' in state(), 40); seen = []
+        def shows(): seen.append(colour()[0]); return seen[-1] == 'red' or (k == 'ngp' and seen[-1].startswith('(') and max(eval(seen[-1])) < 40)      # (the older Neo Geo Pocket has no red: black)
+        ok(f'{k} plays', good and until(shows, 30), seen[-1:] or state()); desk('do', 'quit'); until(lambda: 'state home' in state()); time.sleep(.5)
     (DATA / 'library/nes.game').write_text('rom=/nowhere/a.nes\nrom_name=Gone\n'); desk('do', 'launch', 'nes'); ok('a game that is no longer there is no black screen', until(lambda: 'state home' in state()))
     f = [l for l in log().split('\n') if 'Sanitizer' in l or 'runtime error' in l]; ok('nothing fell over', not f and 'fell' not in state(), f[:3])
 finally: desk('stop')

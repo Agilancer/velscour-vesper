@@ -4,11 +4,13 @@
 #define _GNU_SOURCE
 #include "aces.h"
 #include "../../src/ui/window.h"
+#include "../page/pace.h"
 #include <GLES2/gl2.h>
 #include <pthread.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <time.h>
 #include <ucontext.h>
 #include <unistd.h>
 float T, DT; bool moving; const char *dir_aces; Meta M = {.music = 2, .sound = 2, .maxasc = -1}; Journey J; bool want_auto, pilot; char trick_[80];
@@ -193,10 +195,12 @@ int main(void) {
   e = getenv("ACES_PACE"); if (e) quick = clampf((float)atof(e), .01f, 1); struct sigaction sa = {.sa_handler = on_term}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); signal(SIGPIPE, SIG_IGN); int64_t t0 = now_ms();
   gfx_dir = dir_aces; gfx_fonts[F_TITLE] = "Cinzel-Bold.ttf"; gfx_fonts[F_TEXT] = "AlegreyaSans-Medium.ttf"; gfx_fonts[F_BOLD] = "AlegreyaSans-ExtraBold.ttf"; win_name = "Aces of the Hollow"; win_key = pad_key; if (!win_open(false)) return 1; if (!gfx_init()) { vlog("aces: no way to draw"); return 1; } if (!look_init()) { vlog("aces: its pictures are not in %s", dir_aces); return 1; }
   rules_init(); fx_init(); load(); pad_open(); snd_open(); vols(); if (getenv("ACES_QUICKHELP")) M.help = true; vlog("aces: ready after %d ms", (int)(now_ms() - t0));
-  size_t sz = 1 << 20; void *st = malloc(sz); getcontext(&story_); story_.uc_stack.ss_sp = st; story_.uc_stack.ss_size = sz; story_.uc_link = &loop_; makecontext(&story_, story, 0); int64_t last = now_ms(); float drawn = 0; long n = 0; int64_t since = last; bool shown = false;
+  size_t sz = 1 << 20; void *st = malloc(sz); getcontext(&story_); story_.uc_stack.ss_sp = st; story_.uc_stack.ss_size = sz; story_.uc_link = &loop_; makecontext(&story_, story, 0); int64_t last = now_ms(); float drawn = 0; long n = 0; int64_t since = last; bool shown = false; int64_t seen = last;
   while (!told && !leaving) {
     struct pollfd f[12]; int c = 0; f[c++] = (struct pollfd){.fd = win_fd(), .events = POLLIN}; c += pad_fds(f + c, 11); float now = (float)((double)(now_ms() - t0) / 1000), gap = moving || fx_live() ? 0 : now - touched > 90 ? .1f : .031f; int wait = win_ready() ? (int)((drawn + gap - now) * 1000) : 50; if (wait < 0) wait = 0;
-    if (poll(f, (nfds_t)c, wait) < 0) continue; if (!win_pump()) break; for (int i = 1; i < c; i++) if (f[i].revents) { touched = now; moving = true; } int64_t ms = now_ms(); T = (float)((double)(ms - t0) / 1000); pad_poll(); if (!win_ready() || (T - drawn < gap && !moving)) continue;
+    if (poll(f, (nfds_t)c, wait) < 0) continue; if (!win_pump()) break; for (int i = 1; i < c; i++) if (f[i].revents) { touched = now; moving = true; } int64_t ms = now_ms(); if (ms - seen > 1000) t0 += ms - seen; seen = ms;      // (it was frozen, for hours perhaps: that time has not gone by here. T would get so large that it goes on in leaps)
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); double a = (double)ts.tv_sec * 1e3 + (double)ts.tv_nsec * 1e-6 - (double)t0; if (win_ready() && (moving || fx_live())) a = pc_beat(a); T = fmaxf(T, (float)(a / 1000)); pad_poll();      // (while something moves: by the screen's own even pace, games/page/pace.c)
+    if (!win_ready() || (T - drawn < gap && !moving)) continue;
     DT = clampf((float)(ms - last) / 1000, 0, .1f); last = ms; drawn = T; moving = false; swapcontext(&loop_, &story_); if (!in_menu) fx_tick(DT); for (int i = 0; pilot && i < 40 && !leaving; i++) { t0 -= 50; T += .05f; DT = .05f; swapcontext(&loop_, &story_); fx_tick(DT); } draw(); if (!shown && n) { shown = true; tell_console("shown"); } n++; if (getenv("ACES_RATE") && ms - since > 5000) { vlog("aces: %.1f pictures a second", (double)n * 1000 / (double)(ms - since)); n = 0; since = ms; }
   }
   save(); snd_close(); kept_close(); win_close(); free(st); return 0;

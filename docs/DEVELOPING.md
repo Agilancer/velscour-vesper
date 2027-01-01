@@ -66,6 +66,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
 | `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
 | `build/page-strips` (from `tests/page_strips.c`) | The page player's canvas: orders by luck, drawn at once and in strips by several threads, come out the same | seconds | yes |
+| `build/page-beat` (from `tests/page_beat.c`) | The time a picture is given, on screens that are made up: even, in step with the clock, never back | a second | yes |
+| `build/page-early` (from `tests/page_early.c`) | Pictures unpacked ahead of need, in far too little room; under the sanitizers | seconds | yes |
 | `build/jwj-rows` (from `tests/jwj_rows.c`) | The canvas's fast row loops against the plain ones | seconds | yes |
 | `python3 tests/jwj_play.py 12` | Jamie: 65 places under a mashed pad: no script fault, no still picture, no leak | 2 min | yes |
 | `node tests/jwj_parity.mjs build/jwj-src 1/16` to `16/16` | Jamie's pictures against Chromium's, dot for dot | 16 parts; run several at once | no |
@@ -75,6 +77,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/velscour_heroes.py [hero ...]` | Velscour: every skill of every hero, cast at a foe: no fault, nothing the painter cannot do | 75 s a hero, three at once | no |
 | `python3 tests/orphaxon_test.py [k/n]` | Orphaxon: every room (or each n-th) under a mashed pad, its rock against its script's own dot for dot, what a picture takes, and its echo | 2 min | no |
 | `python3 tests/shz_soak.py` | Secret Handshake Z: four heroes, four times through its four places, by the chip and by the processor: what it holds comes out level | 4 min | no |
+| `node tests/shz_parity.mjs <the browser game>` | Secret Handshake Z's pictures against Chromium's, eight places (`only=town,full`, `rows=1080` as on a Pi 5, `out=<folder>`) | 4 min | no |
+| `python3 tests/shz_bench.py [scene ...]` | Secret Handshake Z: what a picture costs in town, while blocks are laid, and in late waves (`at=<build>,<another>` by turns) | 1 min a scene | no |
 | `python3 tests/defense_soak.py` | Velscour Defense: every page, the whole album, ten cards at once and a battle, five times over: what it holds comes out level | 4 min | no |
 | `python3 tests/velscour_soak.py` | Velscour: nine places one after another: what it holds comes out level | 5 min | no |
 | `python3 tests/velscour_places.py` | Velscour: all 52 places: what a Pi's chip is sent and its processor paints for each picture | 5 min | no |
@@ -91,6 +95,7 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `python3 tests/shelf_through.py <packs>` | The same games by the way they take: packed, listed, fetched, unpacked, played | 20 s each | yes (`shelf.yml`) |
 | `python3 tests/shelf_put.py` | How the shelf is put out, against a GitHub of the test's own | 2 s | yes (`shelf.yml`) |
 | `python3 tests/homebrew_play.py` | The free games of the consoles of old: each opens, is heard, answers the pad for four minutes of its time, comes back to a kept moment, says whose it is. Needs `tools/homebrew.sh build/homebrew-src build/homebrew` | 20 s | yes |
+| `python3 tests/files_test.py` | The helper behind *Files*: copies, moves, clashes, names, no room, stopped half way, links and paths that lead out. `mount` (as root): on drives that are really mounted. `desk`: the page by its buttons, sticks coming and going | 20 s, 20 s, 60 s | `desk` |
 | `python3 tests/systems_test.py` | The same by the console's own buttons: tiles, pages, sticks, games sent from a browser and what is turned away, discs, the pause menu | 90 s | yes |
 | `python3 tests/no_cursor.py` | A made-up mouse is moved about: no arrow is ever seen | 30 s | yes |
 | `gcc -O2 -w tests/pads_test.c src/common.c -o build/pads-test && VV_SHARE=share build/pads-test` | Every make of controller, from its driver's names to what a game sees: 34 written down by hand, 288 of `share/pads.txt` | seconds | yes |
@@ -145,11 +150,16 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 - **A setting**: a line in `share/settings.default`, a row in the settings page of `pages.c`, and `apply` if a script has to act on it (`vesper-apply`).
 - **A background made of pictures**: a line in `S` of `src/ui/scene.c`; `python3 tools/make_backgrounds.py <vesperwrithe>`; with the desk running, `tools/bake_thumbs.sh <id>`. Look at it on home and behind a page.
 - **A background that is reckoned** (the Blood Moon, the Watcher ...): all in `src/ui/skies.c`. A program for the graphics chip in `F` (its head says what it is handed), a function that
-  sets it off with `light()` and draws over it, a line in `K` with the rows it is drawn in, and a line with no layers in `S` of `scene.c`. Then `tools/bake_thumbs.sh <id>`. Three things to keep to:
+  sets it off with `light()` and draws over it, a line in `K` with the rows it is drawn in, and a line with no layers in `S` of `scene.c`. Then `tools/bake_thumbs.sh <id>` (its small picture: 12 KB at most, for an update has little room), its name in `README.md`, and the list in `tools/bake_thumbs.sh`. Four things to keep to:
   only what OpenGL ES 2 has (no `texelFetch`, no arrays of constants); no motion that needs more than 30 pictures a second; and the cost: `tools/sky_cost.sh <mesa>` counts what a Pi 3
   makes of it. Steps times rows times rows should stay below about 65 million (so 280 steps at 480 rows, 370 at 420); an `if` that parts the picture in two is worth it.
+  And the fourth: **it runs on a Pi 3, and does more on a Pi 5** (`rich()`). There the canvas has the screen's own rows (up to 1080, `scene_draw`), the program is compiled with `RICH` defined (put what only a Pi 5 should
+  work out between `RI` and `RX`: another octave, another layer, finer grain), and `nn(few, many)` says how many of something to draw over it. Look at both: `VV_MODEL=<a file that says "Raspberry Pi 5 Model B">` makes any machine
+  one, for `vesper-ui`, the desk and `tools/sky_cost.sh` alike. In a program, `H(uv)` reads the noise unblurred (for a value that belongs to a whole cell: the blurred kind leaves a seam round every cell), `NS(uv)` reads it
+  round a middle without the seam where the angle jumps (declare `sb` as the others do), and `C`, `L`, `Q`, `U`, `T`, `A`, `B`, `D` are taken. There is room for 64 programs (`effect` in `gfx.c`) and 64 backgrounds (`th` in `pages.c`).
   A console that cannot keep up draws the skies in fewer rows by itself (`fine` in `scene_draw`; it says so in the log).
 - **Shine** (the light that runs round what is in hand, sparks, names that arrive letter by letter, the band between two pages): `src/ui/shine.c`. All of it must ask `calm()` first, which is *Effects: calm* in Settings or *Moving backgrounds: off*.
+  It has two levels, and `rich()` beside `calm()` is the one place that chooses: false on a Pi 3 or 4, true on a Pi 5. Write the plain form first, so that it costs a Pi 3 a few small glows and no picture of its own while nothing is pressed; then, under `rich()`, more of the same (more sparks, longer tails, dust near the eye) or what only a chip with room to spare may be asked for (`frost()` in `gfx.c` reads the screen back and blurs it at a quarter of its size, for the page behind a sheet). The light of the game in hand (`light_of`, `wash`) is sixty-four dots by thirty-six, blurred once when the game in hand changes, and laid down as two or three glows: both levels have it. Look at both: `VV_MODEL=<a file holding "Raspberry Pi 5 Model B Rev 1.0">` in the desk's environment, and the same with a Pi 3's name. Neither form has been timed on a real chip.
 - **A sound**: replace the file in `share/sounds` (48 kHz, stereo, 16 bit). The owner makes these; what each is for is in [sounds.json](sounds.json), as they described it. If the start-up track changes, change `start-up.cues` with it and film the start.
 - **An act for the theatre**: write it in `share/show/skits.txt` (its head explains the language; `build/show/cast*.txt` list everybody and what they can do), then `tests/show_test.py`, and look at it with `tools/show_film.sh`. Somebody new, or a new move: `tools/show_bake.py`, `tools/show_guests.py`. All 318 with the sanitizers: `tests/show_play.sh 1/8` to `8/8`. Whoever was painted standing and has no steps hops along by themselves, and lies down when thrown (`hops`, `lain`).
 - **A page**: a `Page` in `pages.c`: `open`, `draw`, `key`, `tick`. Draw in 1080 units, set `moving` while something is on its way, put its buttons in `hints`.
@@ -158,6 +168,8 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 - **A Debian package on the card**: the list `P` in `image/build.sh`. Raise `share/os`, since an update cannot bring it.
 - **A service**: a unit in `image/rootfs/etc/systemd/system`, wanted by `vesper-later.target`, never by the start.
 - **Something new said while waiting**: `note "..."` in a script, `note()` in `vesperd`, `step()` in `web.c`, `stage` in `boot.c`.
+
+**One desk at a time as root.** Two of them share a process group for their games (`cg_setup` in `vesperd.c`), and the one that ends its game ends the other's as well: games that go back to home by themselves, `ended (137)` in the log. A console has only the one.
 
 ## How the code is written
 

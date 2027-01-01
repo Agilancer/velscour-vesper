@@ -1,0 +1,8 @@
+title=PlayStation 2
+type=system
+exec=exec "$VV_LIB/retro" ps2
+cover=ps2.jpg
+face=ps2-round.jpg
+hero=ps2.jpg
+tint=#2a50c8
+order=22

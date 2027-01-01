@@ -41,6 +41,7 @@ if modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
   for a in lz4 lzo-rle zstd; do echo $a >/sys/block/zram0/comp_algorithm 2>/dev/null && break; done; [ "$kb" -lt 2200000 ] && s=$((kb * 3 / 4)) || s=$((kb / 4))
   echo "${s}K" >/sys/block/zram0/disksize && mkswap -q /dev/zram0 >/dev/null && swapon -p 100 --discard /dev/zram0
 fi
+[ "$kb" -lt 3000000 ] || echo always >/sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null      # (with 4 GB and more: memory in pieces of 2 MB where it can be had, so that a game or an emulator that reaches far about does not look up every 4 KB of it. With less, what that wastes is missed)
 echo y >/sys/kernel/mm/lru_gen/enabled 2>/dev/null; echo 500 >/sys/kernel/mm/lru_gen/min_ttl_ms 2>/dev/null
 ) </dev/null &      # (nobody waits for it. lz4: a page is back four times as fast as from zstd, and a game feels that)
 exit 0

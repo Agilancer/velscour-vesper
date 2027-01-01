@@ -18,21 +18,26 @@ A merge that only touches `.md` files starts no run. To start one by hand: Actio
 
 | File | For |
 | --- | --- |
-| `vesper-<version>.img.xz` (about 750 MB) | Writing a card with Raspberry Pi Imager |
+| `vesper-<version>.img.xz` (about 800 MB) | Writing a card with Raspberry Pi Imager: the card for every 64-bit Pi |
+| `vesper-<version>-pi5.img.xz` | The card for the Raspberry Pi 5 alone (5, 500, Compute Module 5): see below |
 | `vesper-system-arm64.tar.xz` (about 47 MB; `tests/old_card.py` refuses 48, since old updaters give up after five minutes) | The console's updater. **The name must not change** |
+| `vesper-rest-arm64.tar.xz` | What is large and can be done without for a while: the emulators that came with 0.10.0 and their tiles. Fetched by updaters from 0.10.0 on, together with the first |
+| `vesper-system-pi5.tar.xz`, `vesper-rest-pi5.tar.xz` | The same two for a console written from the Pi 5's card (`share/flavour` says which a console asks for) |
 | the same names with `.sha256` | Checksums; the updater needs its own |
 
 The card cannot lie in the repository itself: GitHub refuses files over 100 MB. A run's artifacts are thrown away after 30 days; releases stay.
 
-## The three jobs
+## The five jobs
 
 | Job | Machine | What it does |
 | --- | --- | --- |
 | `check` | Ubuntu | Builds with `-Werror`, the Web Player's test, the scripts' test, shellcheck |
+| `cores` | 64-bit ARM, twenty-two at a time | The sixteen emulators of `tools/cores.sh`, for each of the two cards, side by side; kept from run to run until that script or a patch changes |
 | `image` | 64-bit ARM, in a Debian 13 container | `image/build.sh`, the native games' tests, a card of 0.1.0 taking the update, the whole console by its buttons, reads the finished card back, starts it in an emulated Pi 3 |
-| `release` | Ubuntu | Gathers the files `image` left and checks their checksums on every branch; on `main` puts them out |
+| `image-pi5` | 64-bit ARM, in a Debian 13 container | `FLAVOUR=pi5 image/build.sh`, reads the finished card back, and, where the machine's processor knows a Pi 5's words, plays the consoles of old and Aces with the programs made for it. **No Pi 5 is started**: QEMU has none |
+| `release` | Ubuntu | Gathers the files the two left and checks their checksums on every branch; on `main` puts them out |
 
-About forty-five minutes in all, twenty-five of them the Pi that is not there. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
+About forty-five minutes in all, twenty-five of them the Pi that is not there; the first run after `tools/cores.sh` has changed builds the emulators first. `tools/ci.sh` waits for a commit's run and prints what matters. Artifacts: `vesper-<version>.img.xz` (the card),
 `for-a-release` (the rest), `seen-on-the-pi` (pictures and serial log of the emulated Pi, also when it failed).
 
 The card is uploaded **by itself, in no zip** (`archive: false`). A zip of several files is *copied* onto the card by Raspberry Pi Imager instead
@@ -47,7 +52,7 @@ docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie image/build.sh
 ```
 
 1. Installs its tools; fetches Raspberry Pi's archive key and checks its fingerprint.
-2. Builds the programs for a Cortex-A53 (the Pi 3's processor; every later one runs that too).
+2. Builds the programs for a Cortex-A53 (the Pi 3's processor; every later one runs that too). With `FLAVOUR=pi5` for a Cortex-A76, and then only the Pi 5's kernel, device trees and start-up files go on the card.
 3. Fetches both games at their commits and packs them; runs Aces' parity test on this processor.
 4. Makes the system with `mmdebstrap`: Debian 13, with Raspberry Pi's kernel, firmware, Mesa and Chromium. The list `P` holds every package.
 5. Takes the kernels apart: the firmware loads them directly, and there is no initramfs.
@@ -65,9 +70,17 @@ It looks by itself: some seconds after home is up and there is a network, then e
 (as does *Settings, System*): what is new, taken from the notes of the release, and A to install it. Nothing is fetched unasked. The page shows how far it is; one can go on playing meanwhile. `vesper-update` does the work, by way of `vesperd`:
 
 1. Asks GitHub for the newest release of the repository in the setting `updates`. (`vesper-update look` stops here.)
-2. If its number is higher than its own, fetches `vesper-system-arm64.tar.xz` and its checksum and unpacks it to `/data/system/<version>`. A line that breaks is taken up where it broke; what has come stays in `/data/system/coming` when it is stopped.
+2. If its number is higher than its own, fetches `vesper-system-<flavour>.tar.xz` and, if the release has one, `vesper-rest-<flavour>.tar.xz`, with their checksums, and unpacks both to `/data/system/<version>`. A line that breaks is taken up where it broke; what has come stays in `/data/system/coming` when it is stopped.
 3. The version that is running stays on the card until the update after that: its screens and games are still started from it. (Up to 0.5.0 it was deleted at once, and nothing would open until the console was restarted.)
 4. The next start uses the new one (`vesper-start`). If it does not come up three times running, the card's own version is used again.
+
+**Two files, and why.** An updater up to 0.5.x gives a download five minutes and no more, so `vesper-system-arm64.tar.xz` must stay under 48 MB, and it was at 47.1 when eight more emulators asked to come in. So a version is cut in two in `image/build.sh`:
+what every console must have at once, and *the rest*. A console that an old updater brought to 0.10.0 or later has only the first: `share/rest.due` is there and `share/rest.here` is not. `vesperd` then runs `vesper-update rest` twelve seconds after home is up
+(only if no game was started meanwhile; else at the next start), which fetches the rest of the version that is running and lays it into its folder file by file, the tiles last. Until then a console of old whose core is still to come has no tile (`sys_there` in `src/systems.c`).
+What goes into the rest is one list in `image/build.sh`; put there only what the console does without gracefully.
+
+**The card for the Pi 5 alone** has the same two parts of the same size as the card for all, so one can be written over the other and `/data` is found again. What differs: every program, emulator and port is made for the Cortex-A76 (`VV_CPU`, read by `tools/cores.sh`, `tools/sdl.sh`, `tools/cdogs.sh`),
+and only its own device trees are on it. Both cards give a Pi 5 the same kernel as the others, `kernel8.img`, and not Raspberry Pi's `kernel_2712.img`, whose pages of 16 KB the emulators cannot do with. The games on the shelf are the same packs for both. **Nothing of it has run on a real Pi 5**: it is built, read back, and its programs are run on GitHub's ARM machines.
 
 **How far it is** is told in `<run>/update.status`, a line each: `phase` (`looking`, `newest`, `new`, `fetching`, `checking`, `installing`, `settling`, `ready`, `failed`), `version`, `has`, `bytes`, `ofbytes`, `words` (for the player), `at` (seconds since the start). GitHub's answer lies in `<run>/update.json`.
 

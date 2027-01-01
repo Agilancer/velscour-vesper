@@ -1,0 +1,8 @@
+title=PSP
+type=system
+exec=exec "$VV_LIB/retro" psp
+cover=psp.jpg
+face=psp-round.jpg
+hero=psp.jpg
+tint=#7f8aa0
+order=23

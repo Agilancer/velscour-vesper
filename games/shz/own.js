@@ -1,42 +1,71 @@
 // What Secret Handshake Z's page has of its own: how large it is, a name for each controller, its picture packs, and sound from the first picture on.
 'use strict';
 (() => {
-const { H, G, Canvas, byId, page, tell, job } = globalThis.__page; delete globalThis.__page;
-// ---- the canvas: 540 rows, however many the television has, and the graphics chip makes it that large (at 1080 and at 2160 every dot is a square of the same size) ----
-const c = byId.c = new Canvas(), size = (w, h) => { const rows = Math.max(540, Math.round(900 * h / w)); c.style.left = c.style.top = '0px'; c.style.width = w + 'px'; c.style.height = h + 'px'; G.innerWidth = Math.round(rows * w / h); G.innerHeight = rows; };
+const { H, G, Canvas, byId, page, out, tell, job } = globalThis.__page; delete globalThis.__page;
+// ---- the canvas: 540 rows, however many the television has, and the graphics chip makes it that large (at 1080 and at 2160 every dot is a square of the same size). On a Pi 5 1080, as the browser has them: the same picture, but where the camera draws back each dot of the world is still a dot ----
+const c = byId.c = new Canvas(), size = (w, h) => { const rows = Math.max(H.rich() ? 1080 : 540, Math.round(900 * h / w)); c.style.left = c.style.top = '0px'; c.style.width = w + 'px'; c.style.height = h + 'px'; G.innerWidth = Math.round(rows * w / h); G.innerHeight = rows; };
 c.getContext('2d', { alpha: false }); page.layers.push({ canvas: c }); size(H.w, H.h); H.on.size = (w, h) => { size(w, h); tell('resize'); H.on.flush(); };
-// ---- what is drawn anew for every picture and never read back is for the graphics chip (games/page/chip.c; shz.c, `drawn`) ----
-const CHIP = 1; G.__chip = (c) => { c.getContext('2d'); job(c, CHIP); return c; }; G.__chip(c);
-// ---- the city below the rooftops (shz.c, `below`): called where the game's own painter stands (shelf/shz/build.sh) ----
+// ---- what is drawn anew for every picture and never read back is for the graphics chip (games/page/chip.c; shz.c, `drawn`). None of it can be seen through: then what adds light needs no run of its own, the chip lays it on together with what covers ----
+const CHIP = 1; G.__chip = (c) => { c.getContext('2d', { alpha: false }); job(c, CHIP); return c; }; G.__chip(c);
+// ---- the city below the rooftops (shz.c, `below`): called where the game's own painter stands (shelf/shz/build.sh). It goes on beyond the edges of the map, where the camera looks out over the last roof, as in a browser with a graphics card (the script's own painter stops there). Its walls are painted there too: what the script says of them is a style, a seed and how high a storey is ----
+let id = null; G.__ramps = (RAMP, num) => { const f = new Uint32Array(RAMP.length * 8); RAMP.forEach((R, i) => { for (let s = 0; s < 8; s++) f[i * 8 + s] = R[s] === undefined ? 0 : R[s]; }); id = num; H.ramps(f, Int32Array.from(['navy', 'vIron', 'fire', 'sun', 'violet', 'vRed', 'ice', 'cyan', 'vSuit', 'glass', 'ink', 'concrete', 'gun', 'rust', 'plum', 'vSteel', 'steel', 'concWarm', 'magenta', 'lime', 'red', 'psy'].map(num))); return f; };
+const style = (s) => [id(s.r), s.st, s.bw, s.m, id(s.ledge), s.every, s.glassy || 0, s.balcony || 0, s.pier || 0, s.corp || 0, s.fire || 0, s.r === 'brick' ? 1 : 0, { vRed: 1, steel: 2, brass: 3 }[s.ledge] || 0, s.lit, s.warm];
 const towns = new WeakMap(), cars = new Int32Array(1200), { abs } = Math; let under = null, seen = null; G.__now = 0;
 G.__below = (S, g, cam, vx, vy, ox, oy, FO, each, o) => {
   let k = towns.get(S); if (k === undefined) {
-    const n = [o.air.length, o.all.length, o.st.w, o.st.h, o.fogs[1].s, ...o.fogs.flatMap((f) => [...f.f.add].map((v) => v >>> 0)), ...o.fogs.flatMap((f) => [...f.f.keep])]; for (const q of o.air) n.push(q.x, q.y, q.w, q.h); for (const q of o.all) n.push(q.x0, q.y0, q.x1, q.y1, q.sT, q.top ? q.top.w : 0, q.top ? q.top.h : 0);
-    k = H.city(Float64Array.from(n), o.st.d, ...o.carPic.flat().map((p) => p.d), ...o.fogs.map((f) => f.f.d), ...o.all.flatMap((q) => ['S', 'N', 'E', 'W'].map((f) => q.face(f)).concat(q.top ? [q.top.d] : []))); if (k < 0) throw new Error('the city cannot be built'); towns.set(S, k); if (!G.__exact) { for (const q of o.all) { q.F = {}; if (q.top) q.top.d = null; } o.st.d = null; }      // (the script's own painter is not needed any more, but where a test compares the two)
+    const W = S.map.w * 32, h = S.map.h * 32, air = [...o.air, { x: -900, y: -900, w: W + 1800, h: 900 }, { x: -900, y: h, w: W + 1800, h: 900 }, { x: -900, y: 0, w: 900, h }, { x: W, y: 0, w: 900, h }], n = [air.length, o.all.length, o.st.w, o.st.h, o.fogs[1].s, ...o.fogs.flatMap((f) => [...f.f.add].map((v) => v >>> 0)), ...o.fogs.flatMap((f) => [...f.f.keep])]; for (const q of air) n.push(q.x, q.y, q.w, q.h); for (const q of o.all) n.push(q.x0, q.y0, q.x1, q.y1, q.sT, q.top ? q.top.w : 0, q.top ? q.top.h : 0);
+    const kinds_ = [...new Set(o.all.map((q) => q.st))]; k = H.city(Float64Array.from(n), o.st.d, ...o.carPic.flat().map((p) => p.d), ...o.fogs.map((f) => f.f.d), ...o.all.flatMap((q) => (q.top ? [q.top.d] : [])), Float64Array.from(o.all.flatMap((q) => [kinds_.indexOf(q.st), q.sd, q.fh])), Float64Array.from(kinds_.flatMap(style))); if (k < 0) throw new Error('the city cannot be built'); towns.set(S, k); if (!G.__exact) { for (const q of o.all) { q.F = {}; if (q.top) q.top.d = null; } o.st.d = null; }      // (the script's own painter is not needed any more, but where a test compares the two)
   }
   if (!under || under.width !== cam.w || under.height !== cam.h) { under = new Canvas(); under.width = cam.w; under.height = cam.h; under.getContext('2d'); seen = null; }
   // painted anew when it has moved by a few dots or is a twentieth of a second old; in between it is pushed along (its edges lie under the roofs' then: `EDGE` in shz.c)
   const dx = seen ? seen.x - cam.x : 0, dy = seen ? seen.y - cam.y : 0; if (seen && seen.S === S && abs(dx) < 7 && abs(dy) < 7 && G.__now - seen.t < 50 && G.__now >= seen.t && !G.__exact) { g.drawImage(under, Math.round(dx * .6), Math.round(dy * .6)); return; }
   let m = 0; each((c, d, x, y) => { if (m < 400) { cars[m * 3] = c * 4 + d; cars[m * 3 + 1] = x; cars[m * 3 + 2] = y; m++; } }); const w = H.below(k, cam.x, cam.y, vx, vy, ox, oy, FO[0], FO[1], FO[2], FO[3], FO[4], FO[5], cars, m); if (w) { job(under, w); seen = { S, x: cam.x, y: cam.y, t: G.__now }; } g.drawImage(under, 0, 0);
 };
-// ---- lines of text (the game's src/core/font.js, `text`): a line that is wanted a second time within two seconds is painted once and kept ----
-const lines = new Map(), KEEP = 500; let sweep = 0;
-G.__line = (letters, width, g, s, x, y, o) => {
-  if (s.length < 2 && !o.outline) return letters(g, s, x, y, o); const sc = o.scale || 1, key = s + '\n' + sc + (o.color || '') + '|' + (o.outline || '') + '|' + (o.shadow ?? ''), now = G.__now; let l = lines.get(key);
-  if (!l) { lines.set(key, { t: now, c: null, w: 0 }); if (lines.size > KEEP && now > sweep) { sweep = now + 1000; for (const [k, q] of lines) if (now - q.t > 2000) lines.delete(k); } return letters(g, s, x, y, o); }
-  if (!l.c) { if (now - l.t > 2000) { l.t = now; return letters(g, s, x, y, o); } if (now === l.t) return letters(g, s, x, y, o); l.w = width(s, sc); if (l.w < 1 || l.w > 1000) return letters(g, s, x, y, o); l.c = new Canvas(); l.c.width = l.w + 3 * sc; l.c.height = 11 * sc; letters(l.c.getContext('2d'), s, sc, sc, { color: o.color, outline: o.outline, shadow: o.shadow, scale: sc }); }
-  l.t = now; g.drawImage(l.c, Math.round(x - l.w * (o.align || 0)) - sc, Math.round(y) - sc); return l.w;
-};
-// ---- a rope from a to b that sags and sways (src/render/scenery.js, `hung`), and a ring round somebody (src/render/kit.js, `ring`) ----
-G.__rope = (g, cam, x0, y0, x1, y1, sag, sw, L) => {
-  const { round, sin, PI } = Math, W = cam.w, B = cam.h, box = (x, y, w, h) => { if (x < W && y < B && x + w > 0 && y + h > 0) g.fillRect(x, y, w, h); }; let from = 0, px = null, py = 0;
-  for (let i = 0; i <= L; i += 2) { const u = i / L, s = sin(u * PI), X = round(x0 + (x1 - x0) * u + s * sw - cam.x), Y = round(y0 + (y1 - y0) * u + s * sag - cam.y); if (px === null) from = X; else if (Y !== py || abs(X - px) > 2) { box(Math.min(from, px), py, abs(px - from) + 2, 1); if (abs(Y - py) > 1) box(px, Math.min(Y, py), 1, abs(Y - py)); from = X; } px = X; py = Y; }
-  if (px !== null) box(Math.min(from, px), py, abs(px - from) + 2, 1);
-};
+// ---- lights that are laid on as 'screen' (1 - (1 - a)(1 - b)): the page of the other games has no name for it, canvas.c and chip.c have it (shz.c, `drawn`) ----
+const Ctx = Object.getPrototypeOf(c.getContext('2d')), how = Object.getOwnPropertyDescriptor(Ctx, 'globalCompositeOperation'); Object.defineProperty(Ctx, 'globalCompositeOperation', { get: how.get, set(v) { if (v !== 'screen') how.set.call(this, v); else if (this._o !== v) { this._o = v; job(this.canvas, 2); } }, configurable: true });
+// ---- lines, rings, pools of light and ropes, and a picture the other way round: up to ten numbers each, laid out by shz.c (`marks`) ----
+const M = new Float64Array(H.marks()), MARK = 1000, { round } = Math; let at = 0;
+const mark = (g, k, a, b, d, e, f, h, i) => { const o = at * 10; M[o] = k; M[o + 1] = a; M[o + 2] = b; M[o + 3] = d; M[o + 4] = e; M[o + 5] = f; M[o + 6] = h; M[o + 7] = i; job(g.canvas, MARK + at); at = (at + 1) & 16383; };
+G.__mark = { line(g, x0, y0, x1, y1, color, w = 1) { g.fillStyle = color; mark(g, 1, x0, y0, x1, y1, w, 0, 0); }, band(g, x0, y0, x1, y1, color, w = 1) { g.fillStyle = color; mark(g, 2, x0, y0, x1, y1, w, 0, 0); }, pool(g, x, y, r, sq, rounded) { mark(g, 4, x, y, r, sq, rounded, 0, 0); }, rope(g, x0, y0, x1, y1, sag, sw, L, X, Y) { const o = at * 10; M[o + 8] = X; M[o + 9] = Y; mark(g, 5, x0, y0, x1, y1, sag, sw, L); },
+  flip(g, im, sx, sy, w, h, ox, oy, x, y) { if (!im._i) return; const o = at * 10; M[o + 8] = x; M[o + 9] = y; mark(g, 6, im._i, sx, sy, w, h, ox, oy); }, disc(g, r, q) { mark(g, 7, r, q, 0, 0, 0, 0, 0); } };
+// a ring of a whole number of dots (round somebody's feet, round a tower) is a picture from its second time on: one piece for the chip and not forty
 const rings = new Map(); G.__ring = (circle, g, x, y, r, color, a, dash, t, sq) => {
-  r = Math.round(r * 2) / 2; const ph = dash ? Math.floor((((t * 3) % 2 + 2) % 2) * 4) : 0, key = r + color + dash + '|' + ph + '|' + sq, c = rings.get(key), n = Math.ceil(r) + 1; if (r < 1 || r > 200) return circle(g, x, y, r, color, a, dash, t, sq);
-  if (!c) { if (rings.size > 300) rings.clear(); rings.set(key, 1); return circle(g, x, y, r, color, a, dash, t, sq); } let p = c; if (c === 1) { p = new Canvas(); p.width = p.height = n * 2 + 1; circle(p.getContext('2d'), n, n, r, color, 1, dash, ph / 12, sq); rings.set(key, p); }
-  g.globalAlpha = a; g.drawImage(p, Math.round(x) - n, Math.round(y) - n); g.globalAlpha = 1;
+  if (a <= 0) return; if (r === round(r) && r > 3 && r < 41) {
+    const ph = dash ? Math.floor((((t * 3) % 2 + 2) % 2) * 4) : 0, key = r * 1024 + round(sq * 20) * 16 + (dash ? 8 : 0) + ph; let l = rings.get(color); if (!l) { if (rings.size > 60) rings.clear(); rings.set(color, (l = new Map())); } let p = l.get(key), n = r + 1;
+    if (p === undefined) l.set(key, null); else { if (p === null) { p = new Canvas(); p.width = p.height = n * 2 + 1; const q = p.getContext('2d'); q.fillStyle = color; mark(q, 3, n, n, r, dash, ph / 12, sq, 0); l.set(key, p); } g.globalAlpha = a; g.drawImage(p, round(x) - n, round(y) - n); g.globalAlpha = 1; return; }
+  } g.fillStyle = color; g.globalAlpha = a; mark(g, 3, x, y, r, dash, t, sq, 0); g.globalAlpha = 1;
+};
+// ---- a picture in its colours, a tower with what its talents built onto it: found by what they are, step by step, and not by a name that is put together anew for each of a thousand pictures a frame. What has not been looked at for two seconds goes (`tidy`) ----
+const root = { s: null, m: null }, step = (n, k) => { let m = n.m; if (m === null) m = n.m = new Map(); let q = m.get(k); if (q === undefined) m.set(k, (q = { s: null, m: null })); return q; }, looks = new WeakMap(), NONE = {};
+G.__find = { of(kind, fill, v, all) { let n = step(step(step(root, kind), all), v); for (const q in fill) n = step(step(n, q), fill[q]); return n; }, tower(look, id, on, v, fill) { let n = looks.get(look || NONE); if (n === undefined) looks.set(look || NONE, (n = { s: null, m: null })); n = step(step(step(n, id), on), v); for (const q in fill) n = step(step(n, q), fill[q]); return n; }, keep(n, s) { n.s = s; s.seen = G.__now; (s.at ??= []).push(n); return s; }, tidy(cache) { const now = G.__now; if (now < cache.next && now > cache.next - 1000) return; cache.next = now + 500; for (const [k, s] of cache) if (now - s.seen > 2000) { cache.delete(k); if (s.at) for (const n of s.at) n.s = null; s.at = null; } } };
+// ---- the wardrobe (shz.c): the sheets are kept there, and figures coloured and laid together by the drawing's threads. Here stands only where each frame is to lie ----
+const order = (c, f) => { let n = f(); if (n === -1) { out(); n = f(); } if (n < 0) throw new Error('a figure cannot be dressed'); job(c, n); return c; }, DEEP = { heroes: 1, towers: 1, witch: 1, chef: 1, rocker: 1 };      // (these are laid over each other: how near a dot is counts)
+G.__wear = {
+  flat(im, color) { const k = hex(color); if (k === -2) return null; const c = new Canvas(); c.width = im.width; c.height = im.height; mark(c.getContext('2d'), 10, im._i, k, 0, 0, 0, 0, 0); return c; },
+  kind(bmp, frames, pack) { out(); const k = H.kind(bmp._i, Int32Array.from(frames), DEEP[pack] || 0); if (k < 0) throw new Error('a sheet that cannot be read: ' + pack); return k; },
+  raw(k, i, n) { const d = new Uint32Array(n); if (n) H.dots(k, i, d); return d; },
+  dress(c, k, base, n, f, lut) { const t = new Uint32Array(2048); lut.forEach((R, i) => { for (let s = 0; s < 8; s++) t[i * 8 + s] = R[s] === undefined ? 0 : R[s]; }); return order(c, () => H.dress(k, base, n, f, t)); },
+  palette(COL, ink) { H.palette(COL, ink); },
+  // F: of every frame its parts, [{ k, i, w, h, ox, oy, lut, bias, id, soft }]. As src/art/hero.js has it: how large each comes out (`composeFrame`) and where it lies (`lay`)
+  lay(F) {
+    const n = F.length, B = new Array(n); let long = 0; for (let i = 0; i < n; i++) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const l of F[i]) { if (l.w < 2 && l.h < 2) continue; if (l.ox < x0) x0 = l.ox; if (l.oy < y0) y0 = l.oy; if (l.ox + l.w > x1) x1 = l.ox + l.w; if (l.oy + l.h > y1) y1 = l.oy + l.h; } long += 7 + F[i].length * 8; if (x1 < x0) { B[i] = { w: 1, h: 1, ox: 0, oy: 0, no: 1 }; continue; } x0 = Math.max(x0 - 1, -110); y0 = Math.max(y0 - 1, -180); x1 = Math.min(x1 + 1, 110); y1 = Math.min(y1 + 1, 40); B[i] = { w: x1 - x0, h: y1 - y0, ox: x0, oy: y0, no: 0 }; }
+    const f = new Int16Array(n * 6), by = B.map((_, i) => i).sort((a, b) => B[b].h - B[a].h); let area = 0, w = 64; for (const p of B) { area += (p.w + 1) * (p.h + 1); w = Math.max(w, p.w + 1); } w = Math.max(w, Math.ceil(Math.sqrt(area * 1.12))); let x = 0, y = 0, rh = 0; for (const i of by) { const p = B[i]; if (x + p.w > w) { x = 0; y += rh + 1; rh = 0; } f.set([x, y, p.w, p.h, p.ox, p.oy], i * 6); x += p.w + 1; rh = Math.max(rh, p.h); }
+    const J = new Int32Array(long), luts = [], c = new Canvas(); c.width = w; c.height = y + rh; c.getContext('2d'); let q = 0; for (let i = 0; i < n; i++) { const p = B[i], L = F[i]; J[q++] = f[i * 6]; J[q++] = f[i * 6 + 1]; J[q++] = p.w; J[q++] = p.h; J[q++] = p.ox; J[q++] = p.oy; J[q++] = p.no ? 0 : L.length; if (!p.no) for (const l of L) { let u = luts.indexOf(l.lut); if (u < 0) u = luts.push(l.lut) - 1; J[q++] = l.k; J[q++] = l.i; J[q++] = l.ox; J[q++] = l.oy; J[q++] = l.bias; J[q++] = l.id; J[q++] = l.soft ? 1 : 0; J[q++] = u; } }
+    const U = new Uint8Array(luts.length * 256 + 1); luts.forEach((l, i) => U.set(l, i * 256)); return { c: order(c, () => H.compose(J, q, U, U.length, n)), f };
+  },
+  glow(r, rgb, steps, pow) { const c = new Canvas(); c.width = c.height = r * 2; mark(c.getContext('2d'), 8, r, rgb & 0xffffff, steps, pow, 0, 0, 0); return c; },
+};
+// a spark of a tower's card (src/render/towers.js, `bit`): rows of dots in two colours
+const specks = new Map(); G.__bit = (L, rows) => { const k = rows.join() + L.c + L.d; let p = specks.get(k); if (!p) { p = new Canvas(); p.width = rows[0].length; p.height = rows.length; const q = p.getContext('2d'); rows.forEach((r, y) => [...r].forEach((v, x) => { if (v !== '.') { q.fillStyle = v === 'a' ? L.c : L.d; q.fillRect(x, y, 1, 1); } })); specks.set(k, p); } L.pic = p; };
+// ---- words (the game's src/core/font.js, `text`): each is a picture, painted when it is first wanted and found by the word alone; what has not been wanted for some seconds goes ----
+const words = new Map(); let nwords = 0, tidied = 0;
+const L8 = new Uint8Array(H.letters()), hex = (s) => { const n = parseInt(s.slice(1), 16), l = s.length; return l === 7 && n === n ? (n & 255) << 16 | (n & 0xff00) | n >> 16 : l === 4 && n === n ? (n & 15) * 17 << 16 | (n >> 4 & 15) * 17 << 8 | (n >> 8) * 17 : -2; }; let at8 = 0, code = null;
+G.__font = (GL, num) => { const f = new Uint8Array(128 * 6); GL.forEach((q, i) => { f[i * 6] = q.w; q.cols.forEach((b, k) => { f[i * 6 + 1 + k] = b; }); }); H.face(f); code = (ch) => { const i = num(ch); return GL[i] ? i : 31; }; };
+const write = (s, w, color, edge, shadow) => { const a = hex(color), b = edge ? hex(edge) : -1, d = !edge && shadow ? hex(shadow) : -1; if (a === -2 || b === -2 || d === -2) return null; const c = new Canvas(); c.width = w + 3; c.height = 11; const g = c.getContext('2d'), from = at8; let n = 0; for (const ch of s) { L8[at8] = code(ch); at8 = (at8 + 1) & 65535; n++; } mark(g, 9, from, n, a, b, d, 0, 0); return c; };      // (shz.c, `word`)
+G.__text = (width, paint, g, s, x, y, o) => {
+  let l = words.get(s); if (l === undefined) { l = { w: width(s), t: 0, p: [] }; words.set(s, l); if (words.size > 900 && G.__now > tidied) { tidied = G.__now + 1000; for (const [k, q] of words) if (G.__now - q.t > 4000) words.delete(k); } } l.t = G.__now; if (!l.w) return 0;
+  const color = o.color || '#f4ecff', edge = o.outline || '', shadow = o.shadow === false ? '' : o.shadow || '#1b0f2e', sc = o.scale || 1, w = l.w * sc; let p = null; for (let i = 0; i < l.p.length; i++) { const q = l.p[i]; if (q.color === color && q.edge === edge && (edge !== '' || q.shadow === shadow)) { p = q; break; } } if (!p) l.p.push((p = { color, edge, shadow, c: write(s, l.w, color, edge, shadow) || paint(s, color, edge, shadow) }));
+  g.drawImage(p.c, 0, 0, p.c.width, p.c.height, round(x - w * (o.align || 0)) - sc, round(y) - sc, p.c.width * sc, p.c.height * sc); return w;
 };
 // ---- four controllers, one for each player. To a browser two of the same make are one name; here each says which of the four it is, so that a player who comes back is given their own again ----
 const all = G.navigator.getGamepads; G.navigator.getGamepads = () => { const l = all(); l.forEach((q, i) => { if (q && !q.mine) { q.mine = true; q.id = `Velscour Vesper Pad ${i + 1} (xbox STANDARD GAMEPAD)`; } }); return l; };
@@ -45,7 +74,7 @@ G.__sound = (u, long) => { let [h, sec] = long ? H.song(u, false, 0) : H.sound(u
 // ---- clearing up, a moment after a new place stands: a run begins with a flight over it, and nobody steers yet. Without it 140 MB of what the place was made with lie about ----
 let clear = 0; G.__sweep = () => { clearTimeout(clear); clear = setTimeout(() => H.sweep(), 300); };
 // ---- how many may play here (shz.c, `h_seats`) ----
-G.__seats = H.seats();
+G.__seats = H.seats(); G.__cost = { cpu: H.cpu, worked: H.worked, deaf() { H.want = () => {}; } };      // (the second: for tests/shz_bench.py)
 // ---- its packs of pictures come as files ----
 const bitmap = G.createImageBitmap; G.createImageBitmap = async (b) => { if (!(b instanceof G.Blob)) return bitmap(b); const im = new G.Image(); im.src = G.URL.createObjectURL(b); await im.decode(); return bitmap(im); };
 const ready = H.on.ready; H.on.ready = () => { ready(); tell('keydown', { code: '', key: '', repeat: false }); };      // (a browser wants a key pressed before it makes a sound; a console does not)

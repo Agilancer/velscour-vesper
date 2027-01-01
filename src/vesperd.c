@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 enum { M_NONE, M_LOADING, M_PLAYING, M_HELD };           // where the game is: none, coming up behind the loading screen, played, held under the menu
-static struct { pid_t cage, ui, game, job, renew, ahead; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell, looks, then; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
+static struct { pid_t cage, ui, game, job, renew, ahead, files; int mode; char id[104], cg[300]; bool stopping, booted, off, sized, up, ever, lost, radios, fell, looks, then, rest; int64_t ui_at, cage_at, born, later; int ui_falls, cage_falls; } V;   // up: the screens have shown a picture since they were started; ever: since the power came
 static int lsock = -1, cl[12]; static int ncl; static uid_t uid; static gid_t gid; static bool root; static char wdisplay[64];
 
 // ---- saying things ----
@@ -115,6 +115,7 @@ static void on_message(int i, char *m) {
   else if (!strcmp(m, "update")) renew(arg);
   else if (!strcmp(m, "report") || !strcmp(m, "apply")) { if (!job(m, *arg ? arg : NULL)) say("busy"); }
   else if (!strcmp(m, "sticks")) { if (root) { char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-sticks", dir_lib()), NULL}; spawn(a, false, NULL, NULL); } }      // what is on the USB sticks laid out to be read
+  else if (!strcmp(m, "files")) { char p[400]; char *a[] = {fmts(p, sizeof p, "%s/vesper-files", dir_lib()), NULL}; if (!strcmp(arg, "stop")) { if (V.files) kill(-V.files, SIGTERM); } else if (V.files || V.mode != M_NONE || (V.files = spawn(a, false, NULL, NULL)) <= 0) { if (V.files < 0) V.files = 0; say("filed 5"); } }      // what the page Files asks for (src/files.c does it, and goes on if a game is started meanwhile); never begun while a game is there
   else if (!strcmp(m, "tell")) { if (V.game && !V.stopping) kill(V.game, !strcmp(arg, "keep") ? SIGUSR1 : !strcmp(arg, "back") ? SIGUSR2 : SIGHUP); }                   // a word to a console of old (games/retro): it hears it once it is let go on
   else if (!strcmp(m, "learn")) pads_learn(!strcmp(arg, "on"));
   else if (!strcmp(m, "teach")) { char *s = strchr(arg, ' '); if (s) { *s = 0; say("taught %d", pads_teach(atoi(arg), s + 1)); } }
@@ -128,6 +129,7 @@ static void later(void) {                                // what was put off for
   if (!V.later || !root) return; int64_t t = now_ms() - V.later;
   if (!V.radios) { if (t < 0) return; V.radios = true; char *a[] = {"systemctl", "start", "--no-block", "vesper-later.target", NULL}; spawn(a, false, NULL, NULL); }
   if (V.game || V.mode != M_NONE || V.off) { V.later = 0; if (V.ahead) kill(V.ahead, SIGKILL); }                    // a game is wanted now: the card is all its own
+  else if (t > 12000 && !V.rest) { V.rest = true; char p[400], q[400], u[400]; if (machine()->gen != 3 && !access(fmts(p, sizeof p, "%s/rest.due", dir_share()), F_OK) && access(fmts(q, sizeof q, "%s/rest.here", dir_share()), F_OK)) { char *a[] = {fmts(u, sizeof u, "%s/vesper-update", dir_lib()), "rest", NULL}; spawn(a, false, NULL, NULL); } }      // (an older updater brought this version here, and only the half of it that it could carry: the later emulators come now)
   else if (t > 16000 && !V.ahead) { V.ahead = read_ahead("warm-2"); if (V.ahead <= 0) V.later = 0; }
 }
 static void lost_cause(void) {                           // the screens will not come up, or are far too long about it: say so, and leave a report on the card
@@ -147,6 +149,7 @@ static void reaped(pid_t p, int st) {
   } else if (p == V.ahead) { V.ahead = 0; V.later = 0; }
   else if (p == V.renew) { V.renew = 0; say("updated %d", code); if (V.then) { V.then = false; renew(""); } }
   else if (p == V.job) { V.job = 0; say("job done %d", code); }
+  else if (p == V.files) { V.files = 0; say("filed %d", code); }
 }
 
 // ---- hooks from the controllers ----
@@ -169,6 +172,7 @@ static int tell(int argc, char **argv) {                 // vesperd ctl <words>
 }
 
 int main(int argc, char **argv) {
+  if (machine()->gen >= 5) setenv("VS_HANDS", "3", 0);      // (a Pi 5: three of its cores draw for the games that paint by themselves, games/page/canvas.c, where a Pi 3 or 4 gives two; said here, so that the games on the shelf hear it as they are)
   if (argc > 1 && !strcmp(argv[1], "ctl")) return tell(argc - 2, argv + 2);
   if (argc > 1 && !strcmp(argv[1], "anchor")) { prctl(PR_SET_PDEATHSIG, SIGTERM); char p[300]; const char *d = getenv("WAYLAND_DISPLAY"); if (!d || !write_atomic(fmts(p, sizeof p, "%s/xdg/display", dir_run()), d, strlen(d))) return 1; for (;;) pause(); }
   setvbuf(stderr, NULL, _IOLBF, 0); root = !geteuid() && !getenv("VV_DEV"); struct passwd *pw = root ? getpwnam(VV_USER) : NULL; if (root && !pw) { vlog("no user '%s'", VV_USER); return 1; } uid = pw ? pw->pw_uid : getuid(); gid = pw ? pw->pw_gid : getgid();

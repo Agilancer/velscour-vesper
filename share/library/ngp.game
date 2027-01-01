@@ -1,0 +1,8 @@
+title=Neo Geo Pocket
+type=system
+exec=exec "$VV_LIB/retro" ngp
+cover=ngp.jpg
+face=ngp-round.jpg
+hero=ngp.jpg
+tint=#8a8068
+order=26

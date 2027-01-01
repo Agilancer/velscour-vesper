@@ -2,7 +2,7 @@
 """tests/update_test.py [ui]: the console's own update, from a GitHub of our own making: looked for, fetched, cut off and gone on with, stopped, spoilt, without a network; and what it says of itself on the way.
 With `ui` the same through the screens, on a desk (tools/desk.sh): it is said on home by itself, asked for, shown on its way, and lies ready.   python3 tests/update_test.py            (after make; a few seconds; ui: a minute)"""
 import hashlib, http.server, io, json, os, pathlib, random, signal, subprocess, sys, tarfile, tempfile, threading, time
-ROOT = pathlib.Path(__file__).resolve().parent.parent; T = pathlib.Path(tempfile.mkdtemp(prefix='vesper-update-')); bad = 0; F = 'vesper-system-arm64.tar.xz'
+ROOT = pathlib.Path(__file__).resolve().parent.parent; T = pathlib.Path(tempfile.mkdtemp(prefix='vesper-update-')); bad = 0; F = 'vesper-system-arm64.tar.xz'; G = 'vesper-rest-arm64.tar.xz'
 def ok(what, cond, extra=''):
     global bad; print(('ok    ' if cond else 'FAULT ') + what + (f'   {extra}' if extra != '' and not cond else ''), flush=True); bad += not cond
 S = {'files': {}, 'cut': 0, 'hits': [], 'slow': 0, 'down': False, 'latest': None}
@@ -10,7 +10,7 @@ class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def do_GET(self):
-        r = self.headers.get('Range'); S['hits'].append((self.path.rsplit('/', 1)[-1], r)); b = json.dumps(S['latest']).encode() if self.path == '/repos/own/console/releases/latest' and S['latest'] else S['files'].get(self.path); a = int(r[6:].split('-')[0]) if r else 0
+        r = self.headers.get('Range'); S['hits'].append((self.path.rsplit('/', 1)[-1], r)); b = json.dumps(S['latest']).encode() if S['latest'] and self.path in ('/repos/own/console/releases/latest', '/repos/own/console/releases/tags/' + S['latest']['tag_name']) else S['files'].get(self.path); a = int(r[6:].split('-')[0]) if r else 0
         if S['down']: self.close_connection = True; self.connection.close(); return
         if b is None or (r and a >= len(b)): self.send_response(416 if b else 404); self.send_header('Content-Length', '0'); self.end_headers(); return
         self.send_response(206 if r else 200); self.send_header('Content-Length', str(len(b) - a)); r and self.send_header('Content-Range', f'bytes {a}-{len(b) - 1}/{len(b)}'); self.end_headers(); b = b[a:]
@@ -26,6 +26,11 @@ def release(v, needs=0, size=3 << 20, body='**A test.**', spoil=False, small=0):
         for n, b in files.items(): i = tarfile.TarInfo(n); i.size = len(b); i.mode = 0o755; t.addfile(i, io.BytesIO(b))
     b = o.getvalue(); at = f'/own/console/releases/download/v{v}/'; S['files'] = {at + F: b[:-9] + b'spoilt it' if spoil else b, at + F + '.sha256': f'{hashlib.sha256(b).hexdigest()}  {F}\n'.encode()}
     S['latest'] = {'tag_name': f'v{v}', 'name': f'Vesper {v}', 'assets': [{'url': 'x', 'name': f'vesper-{v}.img.xz', 'uploader': {'login': 'a', 'id': 3}, 'size': 777}, {'url': 'x', 'name': F, 'uploader': {'login': 'a', 'id': 3}, 'content_type': 'application/x-xz', 'state': 'uploaded', 'size': len(b)}], 'body': body}; return len(b)
+def rest(v, spoil=False):                                    # the second file of a release: what an old updater could not have carried
+    o = io.BytesIO(); files = {'lib/cores/late.so': random.Random(v).randbytes(400000), 'share/library/late.game': b'title=Late\ntype=system\n', 'share/library/late.jpg': b'a picture', 'share/rest.here': f'{v}\n'.encode()}
+    with tarfile.open(fileobj=o, mode='w:xz', preset=0) as t:
+        for n, b in files.items(): i = tarfile.TarInfo(n); i.size = len(b); i.mode = 0o644; t.addfile(i, io.BytesIO(b))
+    b = o.getvalue(); at = f'/own/console/releases/download/v{v}/'; S['files'].update({at + G: b[:-9] + b'spoilt it' if spoil else b, at + G + '.sha256': f'{hashlib.sha256(b).hexdigest()}  {G}\n'.encode()}); S['latest']['assets'].append({'url': 'x', 'name': G, 'uploader': {'login': 'a', 'id': 3}, 'state': 'uploaded', 'size': len(b)}); return len(b)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}'
 os.environ.update(VV_API=url, VV_RELEASES=url, VV_SYSTEM=str(T / 'sys'), no_proxy='127.0.0.1', NO_PROXY='127.0.0.1')
 def status(run):
@@ -54,6 +59,14 @@ def alone():
     release('0.5.3'); S['slow'] = .05; p = start(); until(lambda: status(run).get('phase') == 'fetching' and int(status(run)['bytes']) > 5e5); os.killpg(p.pid, signal.SIGKILL); p.wait(); release('0.5.4'); S.update(slow=0, hits=[]); c, _, s = up(); ok('half of one is never the start of the next', c == 0 and s['version'] == '0.5.4' and [r for p, r in S['hits'] if p == F] == [None], (c, s, S['hits']))
     release('0.5.5', spoil=True); c, _, s = up(); ok('a spoilt one is thrown away, and it says so', c == 5 and s['phase'] == 'failed' and s['words'] and not (sys_ / 'coming').exists() and os.readlink(sys_ / 'current') == '0.5.4', (c, s)); release('0.5.6', needs=99); c, _, s = up(); ok('one for a newer card is not taken, and it says why', c == 11 and 'card' in s['words'] and os.readlink(sys_ / 'current') == '0.5.4', (c, s))
     release('0.5.7'); S['files'].pop(f'/own/console/releases/download/v0.5.7/{F}'); c, _, s = up(); ok('one whose file is not there yet', c == 3 and s['phase'] == 'failed' and 'not there' in s['words'], (c, s)); S['latest'] = {'tag_name': 'shelf', 'body': ''}; ok('something else than a number is no update', up('look')[0] == 10)
+    n = release('0.6.0'); m = rest('0.6.0'); c, _, s = up('look'); ok('a version in two files: both are counted', c == 0 and s['ofbytes'] == str(n + m), (c, s, n, m)); S['hits'] = []; c, _, s = up(); new = sys_ / '0.6.0'
+    ok('and both are fetched and laid down as one', c == 0 and s['phase'] == 'ready' and (new / 'lib/vesperd').exists() and (new / 'lib/cores/late.so').stat().st_size == 400000 and (new / 'share/rest.here').exists() and {h[0] for h in S['hits']} >= {F, G}, (c, s))
+    three = T / 'three'; three.write_text('Raspberry Pi 3 Model B Rev 1.2'); n = release('0.6.0.1'); rest('0.6.0.1'); env['VV_MODEL'] = str(three); S['hits'] = []; of = up('look')[2]['ofbytes']; c, _, s = up(); ok('a Pi 3 is given the first file and not made to fetch the second', c == 0 and of == str(n) and not any(h[0] == G for h in S['hits']), (c, of, s)); ok('nor asks for it afterwards', up('rest')[0] == 10); del env['VV_MODEL']
+    release('0.6.1'); rest('0.6.1', spoil=True); c, _, s = up(); ok('a spoilt second file spoils the whole, and nothing is taken', c == 5 and s['phase'] == 'failed' and os.readlink(sys_ / 'current') == '0.6.0.1' and not (sys_ / '0.6.1').exists(), (c, s))
+    # a console that an old updater brought to 0.7.0: it has the first file only, and knows that a second is due
+    old = sys_ / '0.7.0'; (old / 'share').mkdir(parents=True); (old / 'lib').mkdir(); (old / 'share/version').write_text('0.7.0\n'); (old / 'share/settings.default').write_text('updates=own/console\n'); (old / 'share/rest.due').write_text('0.7.0\n'); env['VV_SHARE'] = str(old / 'share'); (run / 'update.status').unlink(missing_ok=True)
+    release('0.7.0'); rest('0.7.0'); S.update(cut=150000, hits=[]); c, _, s = up('rest'); ok('the rest of the version that is running is fetched, over a line that breaks, and laid into it', c == 0 and (old / 'lib/cores/late.so').stat().st_size == 400000 and (old / 'share/library/late.game').exists() and (old / 'share/rest.here').exists() and not (sys_ / 'rest').exists(), c)
+    ok('without a word on the screens', not s, s); S.update(cut=0, hits=[]); ok('and not twice', up('rest')[0] == 10 and not S['hits'], S['hits']); (old / 'share/rest.here').unlink(); (old / 'lib/cores/late.so').unlink(); S['files'].pop(f'/own/console/releases/download/v0.7.0/{G}'); ok('a rest that is not there yet is asked for again another day', up('rest')[0] != 0 and not (old / 'share/rest.here').exists())
 def ui():
     seen = os.environ.get('SEEN'); D = T / 'desk'; env = {**os.environ, 'DESK': str(D)}; body = (ROOT / 'docs/RELEASE_NOTES.md').read_text(); n = release('8.8.8', size=12 << 20, body=body, small=int(os.environ.get('SMALL', 300))); (D / 'data').mkdir(parents=True); (D / 'data/settings.conf').write_text('updates=own/console\nseen=1\n'); run = D / 'run'
     desk = lambda *a: subprocess.run([str(ROOT / 'tools/desk.sh'), *a], env=env, stdout=subprocess.DEVNULL if a[0] == 'start' else subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60).stdout; state = lambda: (desk('do', 'state') or '').strip(); shot = lambda name: seen and desk('shot', f'{seen}/{name}.png')

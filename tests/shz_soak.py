@@ -12,13 +12,13 @@ sys.path.insert(0, str(Path(__file__).parent)); import shelf_games as s
 ROUNDS = 4; bad = 0; J = dict(x.split('=') for x in re.findall(r'JSC_\w+=\w+', (s.B / 'shz/game').read_text()))
 def ok(w, good, more=''):
     global bad; bad += not good; print(('ok   ' if good else 'FAULT'), w, more, flush=True)
-def evening(name, env, level, most):
+def evening(name, env, level, most, who='soldier,engineer,ninja,sniper'):
     g = s.Game('shz', long=420, more={**J, **env}); g.pads(4); seen = []
     def ask(js): g.say("eval '*'+JSON.stringify((" + js + ')??null)'); return json.loads(json.loads(g.hear('"*'))[1:])
     for _ in range(80):
         g.wait(5)
         if ask('!!(SHZ.ready&&SHZ.scene)'): break
-    ask("(SHZ.people=SHZ.quick({c:'soldier,engineer,ninja,sniper',bucks:9999}),1)")
+    ask("(SHZ.people=SHZ.quick({c:'" + who + "',bucks:9999}),1)")
     for r in range(ROUNDS):
         now = []
         for m in ('town', 'rooftops', 'suburb', 'mall'):
@@ -31,4 +31,4 @@ def evening(name, env, level, most):
 def safe(*a):
     try: evening(*a)
     except BaseException as e: ok(f'{a[0]}: it plays', False, f'({type(e).__name__}: {e})')
-t = [threading.Thread(target=safe, args=a) for a in (('by the chip', {'SHZ_CHIP': '1'}, 560, 700), ('by the processor', {}, 400, 540))]; [x.start() for x in t]; [x.join() for x in t]; print(f'{bad} faults'); sys.exit(bad > 0)
+t = [threading.Thread(target=safe, args=a) for a in (('by the chip', {'SHZ_CHIP': '1'}, 560, 700), ('by the processor, as on a Pi 3, with the witch, the chef and the headliner', {'JSC_forceRAMSize': '536870912'}, 400, 540, 'witch,chef,rocker,engineer'))]; [x.start() for x in t]; [x.join() for x in t]; print(f'{bad} faults'); sys.exit(bad > 0)

@@ -17,7 +17,7 @@
 float SW = 1920, track = 0; static int PW, PH; static float K = 1; static bool flip;   // K: real pixels to a unit; flip: into a picture, which stands on its head
 typedef struct { float x, y, u, v, lx, ly, hw, hh, r, s; uint8_t c[4]; } Vtx;  // l: from the quad's middle, h: half its size, r: corner, s: softness (or, below 0, an outline's thickness)
 #define MAXQ 1024
-static Vtx V[MAXQ * 4]; static int nq; static GLuint vbo, ibo; enum { P_BOX, P_PIC, P_TXT, P_SKY, P_SPREAD, P_MOON, P_BACK, P_BLUR, P_GLASS, P_SUN, P_HEAT, P_IRIS, P_STREAK, P_RAYS, P_FILM, P_DISC, P_N }; static GLuint prog[P_N]; static GLint uS[P_N], uA[P_N]; static int curp = -1; static GLuint curt;
+static Vtx V[MAXQ * 4]; static int nq; static GLuint vbo, ibo; enum { P_BOX, P_PIC, P_TXT, P_SKY, P_SPREAD, P_MOON, P_BACK, P_BLUR, P_GLASS, P_SUN, P_HEAT, P_IRIS, P_STREAK, P_RAYS, P_FILM, P_DISC, P_LIGHT, P_N }; static GLuint prog[P_N]; static GLint uS[P_N], uA[P_N]; static int curp = -1; static GLuint curt;
 typedef struct { float a, b, c, d, e, f, o; } Xf; static Xf X[16]; static int xi;   // x' = a x + c y + e, y' = b x + d y + f; o: strength
 
 static const char *VS = "attribute vec2 p;attribute vec2 u;attribute vec4 l;attribute vec2 q;attribute vec4 c;uniform vec4 S;varying vec2 U;varying vec4 L;varying vec2 Q;varying vec4 C;void main(){gl_Position=vec4(p*S.xy+S.zw,0.,1.);U=u;L=l;Q=q;C=c;}";
@@ -57,7 +57,9 @@ static const char *FS[P_N] = {
   // what falls into it: a whirlpool of fire seen from a little above, white near the hole, blood further out, violet at its hem; and the ring of light that has gone round behind
   FH "uniform vec4 B;void main(){vec2 p=vec2((U.x-.5)*A.w,U.y-B.x);p=vec2(p.x*.966+p.y*.259,p.y*.966-p.x*.259);float R=length(p),h=A.y;vec2 e=vec2(p.x,p.y*(3.3-1.6*exp(-R*R/(h*h*3.))));float r=length(e),a=atan(e.y,e.x)*.159155,l=log(r/h+.02),"
      "s=A.x/(.35+r/h);float n=texture2D(T,vec2(a*2.+l*.55+s*.10,l*.8-A.x*.05)).r,m=texture2D(T,vec2(a*5.+l*1.3+s*.17,l*2.1)).r;float w=smoothstep(h*.92,h*1.5,r)*exp(-(r-h)/(h*B.z));float b=w*(.12+2.3*n*m)*(1.-.45*e.x/max(r,h));"
-     "vec3 c=b*mix(mix(vec3(.34,.07,.52),vec3(.95,.13,.05),smoothstep(3.6,1.8,r/h)),vec3(1.5,1.02,.52),exp(-(r-h)/(h*.75)));float g=(R-h*1.04)/h;c+=exp(-abs(g)*(g>0.?16.:60.))*vec3(1.3,.75,.38)*(.55+.9*texture2D(T,vec2(a*3.+A.x*.21,.3)).r);if(!(e.y>0.&&r<h*2.6))c*=smoothstep(h*.90,h*1.0,R+step(0.,e.y)*0.);gl_FragColor=vec4(sqrt(min(c*B.y,1.)),1.);}"};
+     "vec3 c=b*mix(mix(vec3(.34,.07,.52),vec3(.95,.13,.05),smoothstep(3.6,1.8,r/h)),vec3(1.5,1.02,.52),exp(-(r-h)/(h*.75)));float g=(R-h*1.04)/h;c+=exp(-abs(g)*(g>0.?16.:60.))*vec3(1.3,.75,.38)*(.55+.9*texture2D(T,vec2(a*3.+A.x*.21,.3)).r);if(!(e.y>0.&&r<h*2.6))c*=smoothstep(h*.90,h*1.0,R+step(0.,e.y)*0.);gl_FragColor=vec4(sqrt(min(c*B.y,1.)),1.);}",
+  // a picture as light: whole inside its box, dying away beyond it; the grey taken out of it and its colours made stronger, since blurring has left them pale: light, not fog
+  FH "void main(){" SDF "float t=clamp(1.-s/Q.y,0.,1.);vec3 c=texture2D(T,U).rgb;c=(c-min(c.r,min(c.g,c.b))*.6)*1.5;c=max(mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.5),0.);gl_FragColor=vec4(c*C.rgb*(t*t),0.);}"};
 
 static GLuint shader(GLenum k, const char *s) { GLuint h = glCreateShader(k); glShaderSource(h, 1, &s, NULL); glCompileShader(h); GLint ok; glGetShaderiv(h, GL_COMPILE_STATUS, &ok); if (!ok) { char b[800]; glGetShaderInfoLog(h, sizeof b, NULL, b); vlog("shader: %s", b); } return h; }
 static GLuint fbo, small, noise, dither; static GLint uB, uD, uKD, uKB, uSB, uFB, uFE, uFD, uFN, uDB; static Tex icons;
@@ -84,6 +86,7 @@ static Glyph *glyph(int f, int px, uint32_t cp) {
   Glyph *g = &gl[h]; *g = (Glyph){cp, (short)f, (short)px, (short)ax, (short)ay, (short)w, (short)hh, (float)x0, (float)y0, (float)adv * s}; ax += w + 2; if (hh > arow) arow = hh; ngl++; return g;
 }
 
+static void wash_make(void); static bool frosted;
 static bool lame; bool gfx_lame(void) { return lame; }     // an effect this graphics chip would not take
 static GLuint pg(int i) {                                // each program is made when it is first wanted: the first picture needs three of them, not sixteen
   if (prog[i]) return prog[i]; static GLuint vs; if (!vs) vs = shader(GL_VERTEX_SHADER, VS); static const char *const at[] = {"p", "u", "l", "q", "c"}; GLuint p = glCreateProgram(), fs = shader(GL_FRAGMENT_SHADER, i == P_SPREAD ? FH "uniform sampler2D D;void main(){vec3 c=texture2D(T,U).rgb;float n=texture2D(D,gl_FragCoord.xy/128.).a;gl_FragColor=vec4(c*c+(n-.5)/255.,1.)*A.x;}" : FS[i]);
@@ -110,7 +113,7 @@ static void quad(float x, float y, float w, float h, float pad, float u0, float 
   if (nq == MAXQ) flush(); Vtx *q = &V[nq++ * 4]; const Xf *t = &X[xi]; float z = K * sqrtf(t->c * t->c + t->d * t->d), hw = w / 2, hh = h / 2; uint8_t a[4], b[4]; premul(ct, t->o, a); premul(cb, t->o, b);
   for (int i = 0; i < 4; i++) { float sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, lx = sx * (hw + pad), ly = sy * (hh + pad), px = x + hw + lx, py = y + hh + ly; q[i] = (Vtx){t->a * px + t->c * py + t->e, t->b * px + t->d * py + t->f, i & 1 ? u1 : u0, i & 2 ? v1 : v0, lx * z, ly * z, hw * z, hh * z, r * z, s > 1.5f || s < 0 ? s * z : s, {0}}; memcpy(q[i].c, i & 2 ? b : a, 4); }
 }
-void gfx_begin(int pw, int ph, bool clear) { PW = pw; PH = ph; K = (float)ph / 1080; SW = (float)pw / K; glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, pw, ph); glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, clear ? 0 : 1); glClear(GL_COLOR_BUFFER_BIT); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); curp = -1; curt = 0; xi = 0; X[0] = (Xf){1, 0, 0, 1, 0, 0, 1}; nq = 0; track = 0; }
+void gfx_begin(int pw, int ph, bool clear) { PW = pw; PH = ph; K = (float)ph / 1080; SW = (float)pw / K; glDisable(GL_SCISSOR_TEST); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); nq = 0; wash_make(); glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, pw, ph); glClearColor(0, 0, 0, clear ? 0 : 1); glClear(GL_COLOR_BUFFER_BIT); curp = -1; curt = 0; xi = 0; X[0] = (Xf){1, 0, 0, 1, 0, 0, 1}; track = 0; frosted = false; }      // (what is made beside the screen is made before anything is drawn on it: a Pi's chip would else have to put the half-drawn picture away and fetch it again)
 void gfx_over(int pw, int ph) { corners(); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); PW = pw; PH = ph; K = (float)ph / 1080; SW = (float)pw / K; glViewport(0, 0, pw, ph); curp = -1; curt = 0; xi = 0; X[0] = (Xf){1, 0, 0, 1, 0, 0, 1}; nq = 0; track = 0; }
 void gfx_end(void) { flush(); }
 void gfx_sky(float t, const float tint[3], float a) {
@@ -174,6 +177,7 @@ bool gfx_bake(Tex *t, void (*draw)(void *), void *u) {
 }
 void pic(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, 0, 0, 1, 1, r, 0, c, c); }
 float fill_zoom = 1, fill_x, fill_y; void pic_fill(const Tex *t, float x, float y, float w, float h, float r, Col c) { if (!t->id) return; float a = (float)t->w / (float)t->h, b = w / h, u = 0, v = 0, dx, dy; if (a > b) u = (1 - b / a) / 2; else v = (1 - a / b) / 2; u = .5f - (.5f - u) / fill_zoom; v = .5f - (.5f - v) / fill_zoom; dx = u * fill_x; dy = v * fill_y; use(P_PIC, t->id); quad(x, y, w, h, 0, u + dx, v + dy, 1 - u + dx, 1 - v + dy, r, 0, c, c); }
+void pic_under(const Tex *t, float x, float y, float w, float h, float r, float part, Col top, Col bottom) { if (!t->id) return; float a = (float)t->w / (float)t->h, b = w / h, u = 0, v = 0, dx, dy; if (a > b) u = (1 - b / a) / 2; else v = (1 - a / b) / 2; u = .5f - (.5f - u) / fill_zoom; v = .5f - (.5f - v) / fill_zoom; dx = u * fill_x; dy = v * fill_y; use(P_PIC, t->id); quad(x, y, w, h * part, 0, u + dx, 1 - v + dy, 1 - u + dx, 1 - v + dy - (1 - 2 * v) * part, r, 0, top, bottom); }
 void pic_part(const Tex *t, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Col c) { if (!t->id) return; use(P_PIC, t->id); quad(x, y, w, h, 0, u0, v0, u1, v1, 0, 0, c, c); }
 void moon(float cx, float cy, float r, float dx, float mr, float sp, Col c) { use(P_MOON, 0); flush(); const Xf *t = &X[xi]; float z = K * sqrtf(t->c * t->c + t->d * t->d); glUniform4f(uA[P_MOON], dx * z, 0, mr * z, sp * z); quad(cx - r, cy - r, r * 2, r * 2, 1, 0, 0, 0, 0, r, 0, c, c); flush(); }
 
@@ -195,17 +199,32 @@ void back_end(void) {
 }
 void back_keep(void) { Canvas c = old_; old_ = bg_; bg_ = c; }                                 // what is there now is remembered, to be faded out of
 void back_old(float a) { if (old_.t.id && a > 0) { use(P_PIC, old_.t.id); quad(0, 0, SW, (float)PH / K, 0, 0, 0, 1, 1, 0, 0, alpha(0xffffffff, a), alpha(0xffffffff, a)); } }
+// ---- a picture's own colours as light (the game in hand, round its tile and on the floor under it), and everything out of focus behind what is asked ----
+static Canvas ws[2]; static GLuint wash_from; static bool wash_is;
+void wash_of(const Tex *t) { wash_from = t ? t->id : 0; if (!wash_from) wash_is = false; }
+static void wash_make(void) {                            // sixty-four dots by thirty-six, blurred until nothing but its colours is left: eight small passes, once for each picture
+  if (!wash_from) return; canvas(&ws[0], 64, 36, false); canvas(&ws[1], 64, 36, false); glDisable(GL_BLEND); glUseProgram(pg(P_BLUR)); glUniform4f(uS[P_BLUR], 2, 2, -1, -1); glActiveTexture(GL_TEXTURE0); GLuint from = wash_from;
+  for (int i = 0; i < 8; i++) { Canvas *c = &ws[i & 1]; glBindFramebuffer(GL_FRAMEBUFFER, c->fb); glViewport(0, 0, 64, 36); glBindTexture(GL_TEXTURE_2D, from); float s = 1 + (float)(i / 2); glUniform4f(uA[P_BLUR], i & 1 ? 0 : s / 64, i & 1 ? s / 36 : 0, 0, 0); whole(); from = c->t.id; } glEnable(GL_BLEND); wash_from = 0; wash_is = true;
+}
+void wash(float x, float y, float w, float h, float r, float spread, float a) { if (!wash_is || a <= .004f) return; use(P_LIGHT, ws[1].t.id); Col c = alpha(0xffffffff, a); quad(x, y, w, h, spread, 0, 0, 1, 1, r, spread, c, c); }
+static Canvas fr[2]; static Tex shot;
+void frost(float a) {                                    // the screen as it is now is taken, made a quarter as large and blurred there, and laid back over itself: only a chip with room to spare is asked for this
+  if (a <= .004f || flip) return; if (a > 1) a = 1; flush(); int w = PW / 4, h = PH / 4; if (shot.id && (shot.w != PW || shot.h != PH)) tex_free(&shot); if (!shot.id) shot = (Tex){tex_make(PW, PH, GL_RGB, NULL, false, false), PW, PH};
+  glDisable(GL_SCISSOR_TEST); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shot.id); glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, PW, PH); canvas(&fr[0], w, h, false); canvas(&fr[1], w, h, false); glDisable(GL_BLEND); glUseProgram(pg(P_BLUR)); glUniform4f(uS[P_BLUR], 2, 2, -1, -1); GLuint from = shot.id;
+  for (int i = 0; i < 6; i++) { Canvas *c = &fr[i & 1]; glBindFramebuffer(GL_FRAMEBUFFER, c->fb); glViewport(0, 0, w, h); glBindTexture(GL_TEXTURE_2D, from); float s = (.5f + (float)(i / 2) * .75f) * (.35f + .65f * a); glUniform4f(uA[P_BLUR], i & 1 ? 0 : s / (float)w, i & 1 ? s / (float)h : 0, 0, 0); whole(); from = c->t.id; }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, PW, PH); glEnable(GL_BLEND); frosted = true; Col c = alpha(0xffffffff, fminf(1, a * 2.2f)); Xf was_ = X[xi]; X[xi] = (Xf){1, 0, 0, 1, 0, 0, 1}; use(P_PIC, fr[1].t.id); quad(0, 0, SW, (float)PH / K, 0, 0, 1, 1, 0, 0, 0, c, c); flush(); X[xi] = was_;      // (it stands on its head, as everything does that was read back from the screen)
+}
 float back_zoom = 1; void back_lay(float blur, float head, float foot, float from, Col under) {
   if (!bg_.t.id) return; flush(); glDisable(GL_BLEND); glUseProgram(pg(P_BACK)); glUniform4f(uS[P_BACK], 2, -2, -1, 1); glUniform4f(uA[P_BACK], blur, head, foot, from); glUniform3f(uKB, (float)(under >> 24) / 255, (float)(under >> 16 & 255) / 255, (float)(under >> 8 & 255) / 255); glUniform1i(uKD, 1); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, bl[1].t.id); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, bg_.t.id); if (back_zoom != 1) { memset(V, 0, 4 * sizeof *V); for (int i = 0; i < 4; i++) { V[i].x = (float)(i & 1); V[i].y = (float)(i >> 1); V[i].u = .5f + (V[i].x - .5f) / back_zoom; V[i].v = .42f + (V[i].y - .42f) / back_zoom; } nq = 1; flush(); curp = -1; curt = 0; } else whole(); glEnable(GL_BLEND);
 }
 void glass(float x, float y, float w, float h, float r, Col c) {
-  if (!bl[1].t.id) { box(x, y, w, h, r, 0x140d1cf0); return; } use(P_GLASS, bl[1].t.id); float o = X[xi].o; X[xi].o = 1; quad(x, y, w, h, 1, 0, 0, 1, 1, r, 0, c, c); X[xi].o = o; Vtx *q = &V[(nq - 1) * 4]; for (int i = 0; i < 4; i++) { q[i].u = q[i].x * K / (float)PW; q[i].v = q[i].y * K / (float)PH; q[i].s = o; }
+  if (!frosted && !bl[1].t.id) { box(x, y, w, h, r, 0x140d1cf0); return; } use(P_GLASS, frosted ? fr[1].t.id : bl[1].t.id); float o = X[xi].o; X[xi].o = 1; quad(x, y, w, h, 1, 0, 0, 1, 1, r, 0, c, c); X[xi].o = o; Vtx *q = &V[(nq - 1) * 4]; for (int i = 0; i < 4; i++) { q[i].u = q[i].x * K / (float)PW; q[i].v = q[i].y * K / (float)PH; if (frosted) q[i].v = 1 - q[i].v; q[i].s = o; }
 }
 void sun(float cx, float cy, float r, float t, float fire, float dusk) {   // over the whole of what is being drawn into
   flush(); float h = (float)PH / K; glDisable(GL_BLEND); glUseProgram(pg(P_SUN)); glUniform4f(uS[P_SUN], 2, flip ? 2 : -2, -1, flip ? -1 : 1); glUniform4f(uA[P_SUN], t, r / h, 0, SW / h); glUniform4f(uSB, cx / SW, cy / h, fire, dusk); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, noise); whole(); glEnable(GL_BLEND);
 }
 void effect(int i, const char *f, const float u[12]) {   // made when first wanted; one the chip will not take is a dark sky
-  static struct { GLuint p; GLint S, A, B, D; bool bad; } E[16]; if (i < 0 || i > 15) return; flush();
+  static struct { GLuint p; GLint S, A, B, D; bool bad; } E[64]; if (i < 0 || i > 63) return; flush();
   if (!E[i].p && !E[i].bad) { char *s = malloc(strlen(f) + 700); strcat(strcpy(s, FH "uniform vec4 B;uniform vec4 D;"), f); static GLuint vs; if (!vs) vs = shader(GL_VERTEX_SHADER, VS); static const char *const at[] = {"p", "u", "l", "q", "c"}; GLuint p = glCreateProgram(), fs = shader(GL_FRAGMENT_SHADER, s); free(s); glAttachShader(p, vs); glAttachShader(p, fs); for (unsigned a = 0; a < 5; a++) glBindAttribLocation(p, a, at[a]); glLinkProgram(p); GLint ok; glGetProgramiv(p, GL_LINK_STATUS, &ok);
     if (!ok) { char b[400] = ""; glGetProgramInfoLog(p, sizeof b, NULL, b); vlog("sky %d: %s", i, b); lame = E[i].bad = true; } else { E[i].p = p; E[i].S = glGetUniformLocation(p, "S"); E[i].A = glGetUniformLocation(p, "A"); E[i].B = glGetUniformLocation(p, "B"); E[i].D = glGetUniformLocation(p, "D"); } }
   if (E[i].bad) { box2(0, 0, SW, (float)PH / K, 0, 0x0a0614ff, 0x2a0a1eff); return; }

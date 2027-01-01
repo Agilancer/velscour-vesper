@@ -1,0 +1,8 @@
+title=Nintendo DS
+type=system
+exec=exec "$VV_LIB/retro" ds
+cover=ds.jpg
+face=ds-round.jpg
+hero=ds.jpg
+tint=#c85a80
+order=24

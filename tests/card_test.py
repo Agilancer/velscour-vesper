@@ -26,9 +26,12 @@ for i in range(0, len(d), 32):
     short = e[:8].decode('latin1').strip() + ('.' + e[8:11].decode('latin1').strip() if e[8:11].strip() else '')
     if not e[11] & 0x18: files[(long or short).lower()] = chain(struct.unpack('<H', e[20:22])[0] << 16 | struct.unpack('<H', e[26:28])[0])[:struct.unpack('<I', e[28:32])[0]]
     long = ''
-for f in 'bootcode.bin start.elf fixup.dat start4.elf fixup4.dat config.txt cmdline.txt kernel8.img kernel_2712.img splash.cpio bcm2710-rpi-3-b.dtb bcm2710-rpi-3-b-plus.dtb bcm2711-rpi-4-b.dtb bcm2712-rpi-5-b.dtb'.split():
+five = '-pi5.img' in sys.argv[1]; FIVE = 'config.txt cmdline.txt kernel8.img splash.cpio bcm2712-rpi-5-b.dtb bcm2712d0-rpi-5-b.dtb bcm2712-rpi-500.dtb bcm2712-rpi-cm5-cm5io.dtb'      # (the card for the Pi 5 alone has what a Pi 5 starts from and nothing of the others'; the card for all has both)
+for f in (FIVE if five else 'bootcode.bin start.elf fixup.dat start4.elf fixup4.dat bcm2710-rpi-3-b.dtb bcm2710-rpi-3-b-plus.dtb bcm2711-rpi-4-b.dtb ' + FIVE).split():
     b = files.get(f); src = sys.argv[2] + '/' + f if len(sys.argv) > 2 else None
     ok(bool(b) and (not src or open(src, 'rb').read() == b), f'{f}: {len(b or b"")} bytes' + (', as they were laid' if src else ''))
+ok(b'[pi5]\nkernel=kernel8.img\n' in files.get('config.txt', b'') and 'kernel_2712.img' not in files, 'a Pi 5 takes the kernel whose memory has pages of 4 KB')
+if five: ok(not any(f in files for f in ('start4.elf', 'bcm2711-rpi-4-b.dtb')), 'nothing of an older Pi is on it')
 ident = '%08x' % struct.unpack('<I', head[440:444])[0]; ok(f'root=PARTUUID={ident}-02' in files.get('cmdline.txt', b'').decode(), f'the kernel is sent to this card ({ident}-02)')
 start2, size2 = struct.unpack('<II', head[470:478]); ok(start2 * 512 >= at, 'the parts do not overlap'); take(start2 * 512 - at); s = take(2048); ok(s[1080:1082] == b'\x53\xef', 'the system is on the second part')
 while take(1 << 22): pass

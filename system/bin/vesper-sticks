@@ -3,11 +3,13 @@
 # The screens ask for it (by way of vesperd) when somebody looks at a console of old, and whenever a stick comes or goes while they do.
 . "$(dirname "$0")/vesper-lib"
 U=/run/vesper-usb; mkdir -p "$U"; exec 9>/run/vesper-sticks.lock; flock 9
+for g in "$U.out"/*; do [ -e "/sys/class/block/${g##*/}" ] || rm -f "$g"; done                                    # (one that was let go in Files, src/files.c, stays away until it is pulled and put in again)
+if flock -n /run/vesper-files.lock true 2>/dev/null; then for m in "$U"/*; do [ -d "$m" ] && findmnt -rno OPTIONS "$m" | grep -q "^rw" && mount -o remount,ro "$m"; done; fi      # (nobody is writing: one that was left writable, by a fall, is to be read and nothing else again)
 for m in "$U"/*; do [ -d "$m" ] || continue; [ -e "/sys/class/block/${m##*/}" ] && mountpoint -q "$m" || { umount -l "$m" 2>/dev/null; rmdir "$m" 2>/dev/null; }; done
 for d in /sys/block/sd*; do
   [ -e "$d" ] || continue; case $(readlink -f "$d") in */usb*) ;; *) continue ;; esac
   for p in "$d" "$d"/sd*; do                             # (a stick with no table of parts on it is one part itself)
-    n=${p##*/}; [ -e "$p" ] && [ ! -e "$U/$n" ] || continue; t=$(blkid -p -s TYPE -o value "/dev/$n" 2>/dev/null) o=ro,nosuid,nodev,noexec,noatime
+    n=${p##*/}; [ -e "$p" ] && [ ! -e "$U/$n" ] && [ ! -e "$U.out/$n" ] || continue; t=$(blkid -p -s TYPE -o value "/dev/$n" 2>/dev/null) o=ro,nosuid,nodev,noexec,noatime
     case $t in vfat) o=$o,utf8=1,umask=022 ;; exfat) o=$o,iocharset=utf8,umask=022 ;; ntfs) t=ntfs3 o=$o,iocharset=utf8,umask=022 ;; ext4|ext3|ext2) t=ext4 o=$o,noload ;; *) continue ;; esac
     mkdir -p "$U/$n"; if mount -t "$t" -o "$o" "/dev/$n" "$U/$n"; then say "$n ($t) is there to be read"; else rmdir "$U/$n"; say "$n ($t) could not be read"; fi
   done

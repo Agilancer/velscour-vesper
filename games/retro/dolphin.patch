@@ -1,0 +1,363 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1cadb0e..c94f14c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -246,7 +246,18 @@ elseif(_ARCH_64 AND CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
+   set(_M_ARM_64 1)
+   add_definitions(-D_M_ARM_64=1)
+   # CRC instruction set is used in the CRC32 hash function
+-  check_and_add_flag(HAVE_ARCH_ARMV8 -march=armv8-a+crc)
++  # Where -mcpu (or -march) in the user's own flags brings it already, leave those alone: this -march
++  # would come after them and take the rest of what they allow away again (on a Cortex-A76 the LSE
++  # atomics, which the FIFO and the thread synchronization are made of).
++  include(CheckCXXSourceCompiles)
++  check_cxx_source_compiles("
++    #ifndef __ARM_FEATURE_CRC32
++    #error no CRC32
++    #endif
++    int main() { return 0; }" HAVE_CRC32_BY_DEFAULT)
++  if(NOT HAVE_CRC32_BY_DEFAULT)
++    check_and_add_flag(HAVE_ARCH_ARMV8 -march=armv8-a+crc)
++  endif()
+ else()
+   message(FATAL_ERROR "You're building on an unsupported platform: "
+       "'${CMAKE_SYSTEM_PROCESSOR}' with ${CMAKE_SIZEOF_VOID_P}-byte pointers."
+diff --git a/Source/Core/VideoBackends/OGL/OGLGfx.cpp b/Source/Core/VideoBackends/OGL/OGLGfx.cpp
+index ff5402b..fa05346 100644
+--- a/Source/Core/VideoBackends/OGL/OGLGfx.cpp
++++ b/Source/Core/VideoBackends/OGL/OGLGfx.cpp
+@@ -11,6 +11,7 @@
+ #include "VideoBackends/OGL/OGLConfig.h"
+ #include "VideoBackends/OGL/OGLPipeline.h"
+ #include "VideoBackends/OGL/OGLShader.h"
++#include "VideoBackends/OGL/OGLStreamBuffer.h"
+ #include "VideoBackends/OGL/OGLTexture.h"
+ #include "VideoBackends/OGL/ProgramShaderCache.h"
+ #include "VideoBackends/OGL/SamplerCache.h"
+@@ -430,6 +431,8 @@ void OGLGfx::PresentBackbuffer()
+     }
+   }
+ 
++  StreamBuffer::OnFrameEnd();
++
+   // Swap the back and front buffers, presenting the image.
+   m_main_gl_context->Swap();
+ }
+diff --git a/Source/Core/VideoBackends/OGL/OGLStreamBuffer.cpp b/Source/Core/VideoBackends/OGL/OGLStreamBuffer.cpp
+index 2eec584..e9a63b6 100644
+--- a/Source/Core/VideoBackends/OGL/OGLStreamBuffer.cpp
++++ b/Source/Core/VideoBackends/OGL/OGLStreamBuffer.cpp
+@@ -3,6 +3,9 @@
+ 
+ #include "VideoBackends/OGL/OGLStreamBuffer.h"
+ 
++#include <bit>
++#include <vector>
++
+ #include "Common/Align.h"
+ #include "Common/MathUtil.h"
+ #include "Common/MemoryUtil.h"
+@@ -21,6 +24,8 @@ static u32 GenBuffer()
+   return id;
+ }
+ 
++static std::vector<StreamBuffer*> s_stream_buffers;
++
+ StreamBuffer::StreamBuffer(u32 type, u32 size)
+     : m_buffer(GenBuffer()), m_buffertype(type), m_size(MathUtil::NextPowerOf2(size)),
+       m_bit_per_slot(MathUtil::IntLog2(MathUtil::NextPowerOf2(size) / SYNC_POINTS))
+@@ -28,10 +33,12 @@ StreamBuffer::StreamBuffer(u32 type, u32 size)
+   m_iterator = 0;
+   m_used_iterator = 0;
+   m_free_iterator = 0;
++  s_stream_buffers.push_back(this);
+ }
+ 
+ StreamBuffer::~StreamBuffer()
+ {
++  std::erase(s_stream_buffers, this);
+   glDeleteBuffers(1, &m_buffer);
+ }
+ 
+@@ -58,6 +65,13 @@ StreamBuffer::~StreamBuffer()
+  * Some here, new fences for the chunks between m_used_iterator and m_iterator (also update
+  * m_used_iterator).
+  *
++ * Fences are not placed as soon as the buffer moves on to the next chunk, but at the end of the
++ * frame (OnFrameEnd), or when a chunk without one has to be waited for, which only happens when a
++ * single frame fills the whole buffer. To a driver for a tile based GPU a fence may mean that
++ * everything drawn so far has to be finished (Mesa's v3d, for one, sends off the whole render pass
++ * on every glFenceSync), and then all tiles of the EFB are stored and loaded again in the middle of
++ * the frame. A later fence is as good: it covers all that an earlier one would have covered.
++ *
+  * As ring buffers have an ugly behavior on rollover, have fun to read this code ;)
+  */
+ 
+@@ -70,30 +84,48 @@ void StreamBuffer::CreateFences()
+ }
+ void StreamBuffer::DeleteFences()
+ {
+-  for (int i = Slot(m_free_iterator) + 1; i < SYNC_POINTS; i++)
++  // (Those already waited for, or not placed yet, are null, which is silently ignored.)
++  for (GLsync& fence : m_fences)
+   {
+-    glDeleteSync(m_fences[i]);
++    glDeleteSync(fence);
++    fence = nullptr;
+   }
+-  for (int i = 0; i < Slot(m_iterator); i++)
++}
++void StreamBuffer::PlaceFence(int slot)
++{
++  m_fences[slot] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
++  m_slots_without_fence &= ~(1u << slot);
++}
++
++void StreamBuffer::WaitForFence(int slot)
++{
++  if (m_slots_without_fence & (1u << slot))
++    PlaceFence(slot);
++
++  glClientWaitSync(m_fences[slot], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
++  glDeleteSync(m_fences[slot]);
++  m_fences[slot] = nullptr;
++}
++
++void StreamBuffer::OnFrameEnd()
++{
++  for (StreamBuffer* const buffer : s_stream_buffers)
+   {
+-    glDeleteSync(m_fences[i]);
++    while (buffer->m_slots_without_fence != 0)
++      buffer->PlaceFence(std::countr_zero(buffer->m_slots_without_fence));
+   }
+ }
++
+ void StreamBuffer::AllocMemory(u32 size)
+ {
+   // insert waiting slots for used memory
+   for (int i = Slot(m_used_iterator); i < Slot(m_iterator); i++)
+-  {
+-    m_fences[i] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+-  }
++    m_slots_without_fence |= 1u << i;
+   m_used_iterator = m_iterator;
+ 
+   // wait for new slots to end of buffer
+   for (int i = Slot(m_free_iterator) + 1; i <= Slot(m_iterator + size) && i < SYNC_POINTS; i++)
+-  {
+-    glClientWaitSync(m_fences[i], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+-    glDeleteSync(m_fences[i]);
+-  }
++    WaitForFence(i);
+ 
+   // If we allocate a large amount of memory (A), commit a smaller amount, then allocate memory
+   // smaller than allocation A, we will have already waited for these fences in A, but not used
+@@ -107,19 +139,14 @@ void StreamBuffer::AllocMemory(u32 size)
+   {
+     // insert waiting slots in unused space at the end of the buffer
+     for (int i = Slot(m_used_iterator); i < SYNC_POINTS; i++)
+-    {
+-      m_fences[i] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+-    }
++      m_slots_without_fence |= 1u << i;
+ 
+     // move to the start
+     m_used_iterator = m_iterator = 0;  // offset 0 is always aligned
+ 
+     // wait for space at the start
+     for (int i = 0; i <= Slot(m_iterator + size); i++)
+-    {
+-      glClientWaitSync(m_fences[i], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+-      glDeleteSync(m_fences[i]);
+-    }
++      WaitForFence(i);
+     m_free_iterator = m_iterator + size;
+   }
+ }
+diff --git a/Source/Core/VideoBackends/OGL/OGLStreamBuffer.h b/Source/Core/VideoBackends/OGL/OGLStreamBuffer.h
+index efbb826..9056b05 100644
+--- a/Source/Core/VideoBackends/OGL/OGLStreamBuffer.h
++++ b/Source/Core/VideoBackends/OGL/OGLStreamBuffer.h
+@@ -43,6 +43,10 @@ public:
+     return Map(size);
+   }
+ 
++  // To be called once all of a frame is drawn: gives every stream buffer the fences it has put off
++  // (see AllocMemory).
++  static void OnFrameEnd();
++
+   const u32 m_buffer;
+ 
+ protected:
+@@ -63,6 +67,12 @@ private:
+   int Slot(u32 x) const { return x >> m_bit_per_slot; }
+   const int m_bit_per_slot;
+ 
++  void PlaceFence(int slot);
++  void WaitForFence(int slot);
++
++  // One bit for every slot that was written to but has no fence yet.
++  u32 m_slots_without_fence = 0;
++
+   std::array<GLsync, SYNC_POINTS> m_fences{};
+ };
+ }  // namespace OGL
+diff --git a/Source/Core/VideoBackends/OGL/ProgramShaderCache.cpp b/Source/Core/VideoBackends/OGL/ProgramShaderCache.cpp
+index 1dfd026..9e59066 100644
+--- a/Source/Core/VideoBackends/OGL/ProgramShaderCache.cpp
++++ b/Source/Core/VideoBackends/OGL/ProgramShaderCache.cpp
+@@ -46,6 +46,8 @@ GLuint ProgramShaderCache::s_attributeless_VAO = 0;
+ GLuint ProgramShaderCache::s_last_VAO = 0;
+ 
+ static std::unique_ptr<StreamBuffer> s_buffer;
++// Where in s_buffer constants were last written, to notice when it has begun again at its start.
++static u32 s_last_constants_offset = 0;
+ static int num_failures = 0;
+ 
+ static GLuint CurrentProgram = 0;
+@@ -227,55 +229,57 @@ void ProgramShaderCache::UploadConstants()
+   auto& pixel_shader_manager = system.GetPixelShaderManager();
+   auto& vertex_shader_manager = system.GetVertexShaderManager();
+   auto& geometry_shader_manager = system.GetGeometryShaderManager();
+-  if (pixel_shader_manager.dirty || vertex_shader_manager.dirty || geometry_shader_manager.dirty ||
+-      pixel_shader_manager.custom_constants_dirty)
+-  {
+-    const u32 custom_constants_size = static_cast<u32>(
+-        Common::AlignUp(pixel_shader_manager.custom_constants.size(), s_ubo_align));
+-    auto buffer = s_buffer->Map(s_ubo_buffer_size + custom_constants_size, s_ubo_align);
+-
+-    memcpy(buffer.first, &pixel_shader_manager.constants, sizeof(PixelShaderConstants));
+ 
+-    u64 size = Common::AlignUp(sizeof(PixelShaderConstants), s_ubo_align);
++  const bool custom_dirty = pixel_shader_manager.custom_constants_dirty;
++  if (!pixel_shader_manager.dirty && !vertex_shader_manager.dirty &&
++      !geometry_shader_manager.dirty && !custom_dirty)
++  {
++    return;
++  }
+ 
+-    memcpy(buffer.first + size, &vertex_shader_manager.constants, sizeof(VertexShaderConstants));
+-    size += Common::AlignUp(sizeof(VertexShaderConstants), s_ubo_align);
++  const u32 custom_constants_size =
++      static_cast<u32>(Common::AlignUp(pixel_shader_manager.custom_constants.size(), s_ubo_align));
++  auto buffer = s_buffer->Map(s_ubo_buffer_size + custom_constants_size, s_ubo_align);
++
++  // Only what changed is written: the vertex constants alone are 4 KB, and they, the pixel
++  // constants and the geometry constants seldom change together. The blocks that are left alone stay
++  // bound where they were written last, which is fine until the stream buffer begins again at its
++  // start (or has only one place to write to): from then on that place may be overwritten, so
++  // everything is written anew.
++  const bool upload_all = buffer.second <= s_last_constants_offset;
++  s_last_constants_offset = buffer.second;
++
++  u32 size = 0;
++  const auto upload = [&](GLuint index, const void* data, size_t data_size) {
++    std::memcpy(buffer.first + size, data, data_size);
++    glBindBufferRange(GL_UNIFORM_BUFFER, index, s_buffer->m_buffer, buffer.second + size,
++                      data_size);
++    size += static_cast<u32>(Common::AlignUp(data_size, s_ubo_align));
++  };
+ 
+-    if (!pixel_shader_manager.custom_constants.empty())
+-    {
+-      memcpy(buffer.first + size, pixel_shader_manager.custom_constants.data(),
+-             pixel_shader_manager.custom_constants.size());
+-      size += custom_constants_size;
+-    }
++  if (pixel_shader_manager.dirty || upload_all)
++    upload(1, &pixel_shader_manager.constants, sizeof(PixelShaderConstants));
+ 
+-    memcpy(buffer.first + size, &geometry_shader_manager.constants,
+-           sizeof(GeometryShaderConstants));
++  if (vertex_shader_manager.dirty || upload_all)
++    upload(2, &vertex_shader_manager.constants, sizeof(VertexShaderConstants));
+ 
+-    s_buffer->Unmap(s_ubo_buffer_size + custom_constants_size);
++  if ((custom_dirty || upload_all) && !pixel_shader_manager.custom_constants.empty())
++  {
++    upload(3, pixel_shader_manager.custom_constants.data(),
++           pixel_shader_manager.custom_constants.size());
++  }
+ 
+-    glBindBufferRange(GL_UNIFORM_BUFFER, 1, s_buffer->m_buffer, buffer.second,
+-                      sizeof(PixelShaderConstants));
+-    size = Common::AlignUp(sizeof(PixelShaderConstants), s_ubo_align);
+-    glBindBufferRange(GL_UNIFORM_BUFFER, 2, s_buffer->m_buffer, buffer.second + size,
+-                      sizeof(VertexShaderConstants));
+-    size += Common::AlignUp(sizeof(VertexShaderConstants), s_ubo_align);
++  if (geometry_shader_manager.dirty || upload_all)
++    upload(4, &geometry_shader_manager.constants, sizeof(GeometryShaderConstants));
+ 
+-    if (!pixel_shader_manager.custom_constants.empty())
+-    {
+-      glBindBufferRange(GL_UNIFORM_BUFFER, 3, s_buffer->m_buffer, buffer.second + size,
+-                        pixel_shader_manager.custom_constants.size());
+-      size += Common::AlignUp(pixel_shader_manager.custom_constants.size(), s_ubo_align);
+-    }
+-    glBindBufferRange(GL_UNIFORM_BUFFER, 4, s_buffer->m_buffer, buffer.second + size,
+-                      sizeof(GeometryShaderConstants));
++  s_buffer->Unmap(size);
+ 
+-    pixel_shader_manager.dirty = false;
+-    vertex_shader_manager.dirty = false;
+-    geometry_shader_manager.dirty = false;
+-    pixel_shader_manager.custom_constants_dirty = false;
++  pixel_shader_manager.dirty = false;
++  vertex_shader_manager.dirty = false;
++  geometry_shader_manager.dirty = false;
++  pixel_shader_manager.custom_constants_dirty = false;
+ 
+-    ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, s_ubo_buffer_size + custom_constants_size);
+-  }
++  ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, size);
+ }
+ 
+ void ProgramShaderCache::UploadConstants(const void* data, u32 data_size)
+@@ -283,9 +287,14 @@ void ProgramShaderCache::UploadConstants(const void* data, u32 data_size)
+   // allocate and copy
+   const u32 alloc_size = Common::AlignUp(data_size, s_ubo_align);
+   auto buffer = s_buffer->Map(alloc_size, s_ubo_align);
++  s_last_constants_offset = buffer.second;
+   std::memcpy(buffer.first, data, data_size);
+   s_buffer->Unmap(alloc_size);
+ 
++  // The caller marks the constants of the emulated state dirty, except for these.
++  auto& pixel_shader_manager = Core::System::GetInstance().GetPixelShaderManager();
++  pixel_shader_manager.custom_constants_dirty = !pixel_shader_manager.custom_constants.empty();
++
+   // bind the same sub-buffer to all stages
+   for (u32 index = 1; index <= 4; index++)
+     glBindBufferRange(GL_UNIFORM_BUFFER, index, s_buffer->m_buffer, buffer.second, data_size);
+@@ -470,6 +479,7 @@ void ProgramShaderCache::Init()
+   // So multiply by four to get how many floats we have from vec4s
+   // Then once more to get bytes
+   s_buffer = StreamBuffer::Create(GL_UNIFORM_BUFFER, VertexManagerBase::UNIFORM_STREAM_BUFFER_SIZE);
++  s_last_constants_offset = 0;
+ 
+   CreateHeader();
+   CreateAttributelessVAO();
+diff --git a/Source/Core/VideoCommon/Present.cpp b/Source/Core/VideoCommon/Present.cpp
+index 9989001..3aae516 100644
+--- a/Source/Core/VideoCommon/Present.cpp
++++ b/Source/Core/VideoCommon/Present.cpp
+@@ -234,7 +234,18 @@ void Presenter::ViSwap(u32 xfb_addr, u32 fb_width, u32 fb_stride, u32 fb_height,
+   }();
+ 
+   if (is_duplicate && ignore_duplicate_flag)
+-    is_duplicate = false;
++  {
++    // The frontend wants to hear of every frame, but of one that is the same as the last it is told
++    // just that (see GLContextLR::Swap): it does not look at what would be drawn here. Half of all
++    // frames are such in a game that runs at 30 FPS.
++    m_present_count++;
++    if (!g_gfx->IsHeadless() && (m_onscreen_ui || m_xfb_entry))
++      g_gfx->PresentBackbuffer();
++    ProcessFrameDumping(ticks);
++
++    video_events.after_present_event.Trigger(present_info);
++    return;
++  }
+ #endif
+ 
+   if (!is_duplicate || !g_ActiveConfig.bSkipPresentingDuplicateXFBs)

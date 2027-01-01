@@ -20,6 +20,10 @@ gpu_mem=32
 [pi02]
 gpu_mem=32
 
+# A Pi 5 takes the same kernel as the others: its own has memory in pages of 16 KB, which the emulators of the PlayStation 2 and its like cannot do with (image/build.sh)
+[pi5]
+kernel=kernel8.img
+
 [cm4]
 dtoverlay=dwc2,dr_mode=host
 [cm5]

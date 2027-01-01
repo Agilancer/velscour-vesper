@@ -58,6 +58,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-update` | `system/bin` | root | Fetches a newer release |
 | `vesper-report` | `system/bin` | root | Writes `vesper-report.txt` |
 | `vesper-sticks` | `system/bin` | root | Lays out USB sticks under `/run/vesper-usb`, to be read only |
+| `vesper-files` | `src/files.c` | root | What the page *Files* asks for: copy, move, delete, make a folder, rename, let a drive go. Makes a stick writable for as long as it writes to it. Reads `<run>/files.job`, tells `<run>/files.status`, hears `<run>/files.answer` |
 | `vesper-lib` | `system/bin` | | Sourced by the others: paths, `note`, `say`, `setting`, `boot_in`, `card` |
 
 Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper`; the games' packs in `/usr/share/aces`, `/usr/share/jwj` and `/usr/share/vesperwrithe`.
@@ -65,8 +66,8 @@ Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper
 ## The start, step by step
 
 1. **Firmware** reads `config.txt` from the card's first part: 64-bit, no splash of its own, the `vc4-kms-v3d` graphics
-   overlay, sound on, 32 MB for the graphics firmware on a Pi 3. It loads `kernel8.img` (Pi 3 and 4) or
-   `kernel_2712.img` (Pi 5), and `splash.cpio`, which holds nothing but the first picture.
+   overlay, sound on, 32 MB for the graphics firmware on a Pi 3. It loads `kernel8.img` (every Pi, the 5
+   too: the emulators need its memory pages of 4 KB, `image/build.sh`) and `splash.cpio`, which holds nothing but the first picture.
 2. **The kernel** draws that picture over the whole screen (`fullscreen_logo`), then mounts the root, read-only. What `cmdline.txt` adds:
    - `cpufreq.default_governor=performance`: full speed from the first second;
    - `kpti=0`: a protection against Meltdown, which no Pi's processor has, switched off;
@@ -130,6 +131,7 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 | `up` | The screens have shown their first picture |
 | `menu`, `resume`, `quit` | The menu over a game; back to the game; end it |
 | `sticks` | Look for USB sticks (`vesper-sticks`); `job done <code>` follows |
+| `files`, `files stop` | Do what `<run>/files.job` says (`vesper-files`), or stop it; `filed <code>` follows. Never begun while a game is there, but it goes on if one is started |
 | `tell <keep, back or disc>` | A word to the game that is being played: keep this moment, go back to it, the next disc (signals `USR1`, `USR2`, `HUP`) |
 | `apply`, `report` | Run that script; `job done <code>` follows |
 | `update`, `update look`, `update stop` | The console's own newest version: fetch it, only ask whether there is one, stop fetching. An errand beside the others, for it takes minutes; `updated <code>` follows. How far it is stands in `<run>/update.status` (see *RELEASING*) |
@@ -206,8 +208,8 @@ One program, C and OpenGL ES 2.0, drawn in a measure of its own: 1080 units from
 | `pages.c` | Home, backgrounds, library, find, loading, menu, settings. Each is a `Page`: `open`, `draw`, `key`, `tick`, and how the background lies under it |
 | `widgets.c` | Rows, the on-screen keyboard, a game's sheet, questions, toasts, teaching a controller, the bar at the top and the hints at the foot |
 | `scene.c` | The living backgrounds: a table `S` of scenes, each a list of layers with their speed |
-| `skies.c`, `skies.h` | The backgrounds with no pictures: twelve programs for the graphics chip and what is drawn over them |
-| `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages |
+| `skies.c`, `skies.h` | The backgrounds with no pictures: forty-two of them, their programs for the graphics chip (each with a richer form for a Pi 5) and what is drawn over them |
+| `shine.c` | Light that runs round what is in hand, sparks, names that arrive letter by letter, the band of light between two pages, the dust on home, the light the game in hand throws. `calm()`: none of it; `rich()`: a Pi 5, which gets the costlier form of each |
 | `resident.c` | Who lives on Home: the reader of `share/resident/doings.txt`, the five and their things, the page where one is chosen |
 | `boot.c` | The start-up film |
 | `show.c` | The screensaver: the stage, its people, its specks, and the reader of `share/show/skits.txt` |
@@ -285,7 +287,7 @@ journal, is checked at each start, and to which whole files are written beside a
 | `screen` | `auto` `720` `1080` | `auto`: 720 on a Pi 3, 3 A+, CM3 and Zero 2, else 1080 |
 | `sound_out` | `auto` `hdmi` `headphones` | |
 | `ui_sounds`, `motion` | `on` `off` | The console's own sounds; moving backgrounds |
-| `effects` | `full` `calm` | Lights, sparks and leaning tiles on the screens (`shine.c`) |
+| `effects` | `full` `calm` | Lights, sparks, dust, reflections and leaning tiles on the screens (`shine.c`) |
 | `own_first` | `on` `off` | The owner's own games always stand on the left of Home: every `.game` with `own=1`, or whose `by` or whose repository's owner is the `github` of the settings. Among themselves, and all the others after them, the last played first |
 | `ports_folder` | `on` `off` | The ports (every `native` game that is not the owner's own) lie in one tile of home, right after the owner's games, and on a page of their own behind it (`ports.c`). `off`: each has its tile on home |
 | `background` | a scene's id from `scene.c` | `castle` unless chosen |

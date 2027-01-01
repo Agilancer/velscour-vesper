@@ -14,7 +14,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <unistd.h>
-enum { SIDE = 1024, LISTS = 4, OWN = 6, PAGES = 64, SOLOS = 160, TARGETS = 8, T_SOLO = PAGES, T_OWN = T_SOLO + SOLOS, T_TARGET = T_OWN + LISTS * OWN, TEXES = T_TARGET + TARGETS, BACK = 24, FEW = 5 };
+enum { SIDE = 1024, LISTS = 4, OWN = 6, PAGES = 64, SOLOS = 160, TARGETS = 12, T_SOLO = PAGES, T_OWN = T_SOLO + SOLOS, T_TARGET = T_OWN + LISTS * OWN, TEXES = T_TARGET + TARGETS, BACK = 24, FEW = 5 };
 typedef struct { float x, y; uint16_t u, v; uint32_t col; } Vx;
 typedef struct { int v, n, next; } Prim;                    // a convex shape: n corners from v on
 typedef struct { int tex, blend, target, first, last, corners; bool sharp, wipe; uint32_t col; uint64_t cells; } Run;      // what is drawn in one go; wipe: the whole target in `col` instead
@@ -133,6 +133,12 @@ static bool ready_scr(int w, int h) { if (scr.w >= w && scr.h >= h && scr.px) re
 static bool stays_(unsigned key) { static unsigned seen_[1024]; bool r = seen_[key & 1023] == key; seen_[key & 1023] = key; return r; }      // (only what is asked for a second time is kept)
 static void used(const Piece *f) { if (f->tex < PAGES) page[f->tex].used = now_; else if (f->tex < T_OWN) solo[f->tex - T_SOLO].used = now_; }
 static bool lift(unsigned key, int x, int y, int w, int h, Piece *o) { const uint32_t *from = scr.px + (size_t)y * (size_t)scr.w + x; bool st = key && stays_(key); Piece *f = place(key, key, 0, 0, 0, w, h, from, scr.w, st); if (!f) f = place(key, key, 0, 0, 0, w, h, from, scr.w, !st); if (f) *o = *f; return f != NULL; }
+// A ring of one chip's canvas laid onto another, larger or smaller than it was: a shockwave bends what is behind it. In a browser the picture is drawn under a clip of two ellipses; here the ring is cut into slices, each with its part of the picture on it. id; what of the picture (x y w h); where to (x y w h); the middle; outer and inner half axes
+static void ring_(Cv *c, Cv *im, const float *v) {
+  int t = im && im->chip && im != c ? target_of(im) : -1; if (t < 0 || v[2] <= 0 || v[3] <= 0 || v[6] <= 0 || v[7] <= 0) return; enum { N = 48 }; float kx = v[2] / v[6], ky = v[3] / v[7]; bool full = v[12] <= 0 || v[13] <= 0; float X[N + 1], Y[N + 1]; for (int i = 0; i <= N; i++) { X[i] = cosf(6.2831853f * (float)i / N); Y[i] = sinf(6.2831853f * (float)i / N); }
+  for (int i = 0; i < N; i++) { C4 q[96]; int n = 0; q[n++] = (C4){v[8] + X[i] * v[10], v[9] + Y[i] * v[11]}; q[n++] = (C4){v[8] + X[i + 1] * v[10], v[9] + Y[i + 1] * v[11]}; if (full) q[n++] = (C4){v[8], v[9]}; else { q[n++] = (C4){v[8] + X[i + 1] * v[12], v[9] + Y[i + 1] * v[13]}; q[n++] = (C4){v[8] + X[i] * v[12], v[9] + Y[i] * v[13]}; }
+    if (!(n = part_of(q, n, 1, 0, -v[4])) || !(n = part_of(q, n, -1, 0, v[4] + v[6])) || !(n = part_of(q, n, 0, 1, -v[5])) || !(n = part_of(q, n, 0, -1, v[5] + v[7]))) continue; for (int k = 0; k < n; k++) { q[k].u = v[0] + (q[k].x - v[4]) * kx; q[k].v = v[1] + (q[k].y - v[5]) * ky; if (q[k].u < 0) q[k].u = 0; } shape_(c, q, n, T_TARGET + t, BLEND(c, c->s.comp), false, tint(c, c->s.alpha, 0xffffff, c->s.comp)); }
+}
 static uint32_t hue_; static bool hued;      // what is painted in white is coloured as it is laid down
 static float tilt[6]; static bool tilted;      // what is painted upright is laid down under this
 static void slab(Cv *c, const Piece *q, int u0, int v0, int u1, int v1, float x0, float y0, float x1, float y1) { float a = (float)(q->px + u0), b = (float)(q->py + v0), e = (float)(q->px + u1), d = (float)(q->py + v1); if (x1 - x0 > (float)(u1 - u0) && u1 - u0 == 1) a = e = a + .5f; if (y1 - y0 > (float)(v1 - v0) && v1 - v0 == 1) b = d = b + .5f; C4 z[96] = {{x0, y0, a, b, 0}, {x1, y0, e, b, 0}, {x1, y1, e, d, 0}, {x0, y1, a, d, 0}}; if (tilted) for (int i = 0; i < 4; i++) at(tilt, z[i].x, z[i].y, &z[i].x, &z[i].y); shape_(c, z, 4, q->tex, BLEND(c, c->s.comp), false, hued ? tint(c, c->s.alpha * (float)(hue_ >> 24) / 255, hue_, c->s.comp) : tint(c, c->s.alpha, 0xffffff, c->s.comp)); }
@@ -244,7 +250,7 @@ static void begin_list(void) { pthread_mutex_lock(&mu); int k = -1; for (int i =
 // An order for a canvas of the chip's. false: canvas.c does it (all that only changes how things will be drawn)
 bool chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next) {
   #define f(i) (((const float *)(const void *)p)[i])
-  St *s = &c->s; const float *m = s->m; if (!L) begin_list(); if (!L) return op == O_CLEAR || op == O_SOLID || op == O_FILLRECT || op == O_FILL || op == O_STROKE || op == O_DRAW || op == O_TEXT || op == O_SHADE || op == O_PUT || op == O_FX || op == O_RECOLOR;      // (every list is still on its way to the chip: this picture is let go)
+  St *s = &c->s; const float *m = s->m; if (!L) begin_list(); if (!L) return op == O_CLEAR || op == O_SOLID || op == O_FILLRECT || op == O_FILL || op == O_STROKE || op == O_DRAW || op == O_TEXT || op == O_SHADE || op == O_PUT || op == O_FX || op == O_RECOLOR || op == O_GLOW || op == O_BEND;      // (every list is still on its way to the chip: this picture is let go)
  
   switch (op) {
     case O_BEGIN: disc_ = 0; return false; case O_TO: case O_LINE: case O_RECT: case O_QUAD: case O_CUBIC: case O_ROUND: disc_ = 2; return false;
@@ -258,9 +264,9 @@ bool chip_do(Cv *c, int op, const uint32_t *p, const uint32_t *next) {
       Poly *o = calloc(1, sizeof *o); if (!o) return true; o->uses = 1; o->n = n; float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f; for (int i = 0; i < n; i++) { C4 z = q[l.way > 0 ? i : n - 1 - i]; o->x[i] = z.x; o->y[i] = z.y; x0 = fminf(x0, z.x); x1 = fmaxf(x1, z.x); y0 = fminf(y0, z.y); y1 = fmaxf(y1, z.y); } if (s->poly && !--s->poly->uses) free(s->poly); s->poly = o; int a = (int)floorf(x0), b = (int)floorf(y0), e = (int)ceilf(x1), d = (int)ceilf(y1); if (a > s->x0) s->x0 = a; if (b > s->y0) s->y0 = b; if (e < s->x1) s->x1 = e; if (d < s->y1) s->y1 = d; if (s->x1 < s->x0) s->x1 = s->x0; if (s->y1 < s->y0) s->y1 = s->y0; return true; }
     case O_STROKE: { if (!npath) return true; if (!s->mask && lined(c, &f(0), p[5], (int)f(7))) return true; float x0, y0, x1, y1, w = f(0) * fmaxf(hypotf(m[0], m[1]), hypotf(m[2], m[3])); bounds(&x0, &y0, &x1, &y1); path_aside(c, op, p, next, x0 - w * 1.5f, y0 - w * 1.5f, x1 + w * 1.5f, y1 + w * 1.5f, s->mask || s->line ? 0 : bits_(bits_(bits_(mixh(5, p[5]), &f(0), 5), &f(8), (int)f(7)), m, 4)); return true; }
     case O_DRAW: { Cv *im = cv((int)f(0)); float v[8], sum = 0; for (int i = 0; i < 8; i++) sum += v[i] = f(i + 1); if (!im || !isfinite(sum)) return true; if (!s->mask) { pic(c, im, v); return true; } float X, Y, x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f; for (int i = 0; i < 4; i++) { at(m, v[4] + (i & 1 ? v[6] : 0), v[5] + (i & 2 ? v[7] : 0), &X, &Y); x0 = fminf(x0, X); x1 = fmaxf(x1, X); y0 = fminf(y0, Y); y1 = fmaxf(y1, Y); } masked(c, op, p, next, x0, y0, x1, y1); return true; }
-    case O_TEXT: word_(c, p); return true; case O_SHADE: shadow(c, p); return true; case O_DIRTY: return true;
+    case O_BEND: if (!s->mask) ring_(c, cv((int)f(0)), &f(1)); return true; case O_TEXT: word_(c, p); return true; case O_SHADE: shadow(c, p); return true; case O_DIRTY: return true;
     case O_PUT: { const uint32_t *px = p + 4; St was = *s; s->m[0] = s->m[3] = 1; s->m[1] = s->m[2] = s->m[4] = s->m[5] = 0; int w = (int)f(0), h = (int)f(1); float X = f(2), Y = f(3); if (w > 0 && h > 0) { Piece *q = place(0, 0, 0, 0, 0, w, h, px, w, false); if (q) { float u = (float)q->px, v = (float)q->py, W = (float)w, H = (float)h; C4 z[96] = {{X, Y, u, v}, {X + W, Y, u + W, v}, {X + W, Y + H, u + W, v + H}, {X, Y + H, u, v + H}}; s->x0 = s->y0 = 0; s->x1 = c->w; s->y1 = c->h; shape_(c, z, 4, q->tex, c->solid ? OVER : COPY, false, 0xffffffff); } } *s = was; return true; }
-    case O_FX: case O_RECOLOR: { static bool told; if (!told) vlog("a canvas of the chip's cannot be filtered"); told = true; return true; }
+    case O_FX: case O_RECOLOR: case O_GLOW: { static bool told; if (!told) vlog("a canvas of the chip's cannot be filtered"); told = true; return true; }
   }
   return false;
   #undef f

@@ -127,8 +127,10 @@ class Style {      // d: every property as text, the parent's own Style for what
   get(k) { return KEPT.includes(k) ? this.d_(k) : this.d[k]; }
 }
 const auto0 = (v, f) => (v === undefined ? 0 : v === 'auto' ? null : len(v, f) ?? 0);
-const styled = (rules, inline, up, special, extra) => {      // rules (weakest first) and the element's own -> Style
-  let V = up ? up.V : NOVARS; const imp = []; let own = null; const hear = (l) => { for (const q of l) if (q[0][0] === '-' && q[0][1] === '-') { if (!own) own = Object.create(V); own[q[0]] = q[1]; } }; for (const r of rules) hear(r.d); if (inline) hear(inline); if (own) V = own;
+// was: the style it had. An element that sets variables (--x) of its own got a new set of them with every new style, and who has another set is laid out anew with all in it: the news that runs over the town did so for every picture, for nothing but its place. Where they are the same the old set is kept
+const alike = (a, b) => { for (const k of Object.keys(a)) if (!Object.hasOwn(b, k) || a[k] !== b[k]) return false; return Object.keys(a).length === Object.keys(b).length && Object.getPrototypeOf(a) === Object.getPrototypeOf(b); };
+const styled = (rules, inline, up, special, extra, was) => {      // rules (weakest first) and the element's own -> Style
+  let V = up ? up.V : NOVARS; const imp = []; let own = null; const hear = (l) => { for (const q of l) if (q[0][0] === '-' && q[0][1] === '-') { if (!own) own = Object.create(V); own[q[0]] = q[1]; } }; for (const r of rules) hear(r.d); if (inline) hear(inline); if (own) V = was && was.V !== NOVARS && alike(own, was.V) ? was.V : own;
   const d = Object.create(null), put = (k, v) => { if (v === 'inherit') { const x = KEPT.includes(k) || !up ? undefined : up.d_(k); if (x === undefined) delete d[k]; else d[k] = x; } else if (v === 'initial' || v === 'unset' || v === 'revert') { delete d[k]; if (v === 'initial' && KEPT.includes(k)) d[k] = k === 'color' ? 'black' : 'normal'; } else d[k] = v; }, lay_ = (q) => { if (q[0][1] === '-' && q[0][0] === '-') return; if (q[3]) { const v = vars(q[1], V).trim(); if (v) for (const [a, b] of expand(q[0], v)) put(a, b); } else put(q[0], q[1]); };
   for (const r of rules) for (const q of r.d) if (q[2]) imp.push(q); else lay_(q); if (inline) for (const q of inline) if (q[2]) imp.push(q); else lay_(q); if (extra) for (const k in extra) d[k] = extra[k]; for (const q of imp) lay_(q); return new Style(d, up, V, special);
 };
