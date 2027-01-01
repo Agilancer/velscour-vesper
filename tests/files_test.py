@@ -125,7 +125,7 @@ def desk():
     def shot(n): seen and run('shot', f'{seen}/{n}.png')
     def names(d): return sorted(p.name for p in d.iterdir()) if d.is_dir() else None
     g1, g2 = os.urandom(300000), os.urandom(200000); n1, n2 = 'Amber Keep (USA).sfc', 'Zephyr Lance (USA).sfc'
-    for p, d in ((A / 'Super Nintendo' / n1, g1), (A / 'Super Nintendo' / n2, g2), (A / 'A big one.iso', os.urandom(14 << 20)), (A / 'read me.txt', b'mine\n')): p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(d)
+    for p, d in ((A / 'Super Nintendo' / n1, g1), (A / 'Super Nintendo' / n2, g2), (A / 'A big one.iso', os.urandom(1 << 20) * 48), (A / 'read me.txt', b'mine\n')): p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(d)
     (B / 'Box').mkdir(parents=True); box = B / 'Box'
     try:
         run('start', os.environ.get('SIZE', '1280x720')); ok('home is up', until(lambda: 'state home' in state() and 'ui=0' not in state(), 20)); time.sleep(3); ui = state().split('ui=')[1].split()[0]
@@ -141,7 +141,7 @@ def desk():
         press('y', 'down', 'down', 'down', 'down', 'down', 'down', 'a'); time.sleep(1.2); shot('delete'); press('a'); time.sleep(1); ok('Delete asks first, and Go back is what lies under the thumb', (box / 'Mine').is_dir(), names(box))
         press('y', 'down', 'down', 'down', 'down', 'down', 'down', 'a'); time.sleep(1.2); press('right', 'a'); ok('asked again and answered Delete, it is gone', until(lambda: not (box / 'Mine').exists()), names(box)); time.sleep(1)
         press('b', 'b', 'y', 'down', 'a'); ok('a stick that is let go is marked, and what was on it is whole', until(lambda: (D / 'run/usb.out/sdb1').exists()) and (box / n1).read_bytes() == g1, names(D / 'run')); time.sleep(.5)
-        C.mkdir(); time.sleep(3.2); shot('third'); press('a', 'y', 'a')      # a third stick is put in: it stands where the second stood. What was copied at the start is still in hand
+        C.mkdir(); time.sleep(3.2); shot('third'); press('up', 'a', 'y', 'a')      # a third stick is put in, above the place that is in hand, which stays in hand. What was copied at the start is still in hand
         ok('a stick that is put in appears by itself, and what was copied long ago can still be pasted there', until(lambda: names(C) == [n1, n2] and (C / n2).read_bytes() == g2), names(C)); time.sleep(1)
         press('b', 'up', 'a', 'down', 'x', 'y', 'a', 'b', 'down', 'a', 'y', 'down', 'down', 'a'); time.sleep(.5); shot('copying'); press('y'); time.sleep(.4); shot('stop'); press('a')      # the large file of the first stick, to the third; and Stop while it is on its way
         ok('stopped on its way, a large file leaves nothing behind', until(lambda: not working(D), 8) and names(C) == [n1, n2], names(C)); time.sleep(1); shot('stopped')
