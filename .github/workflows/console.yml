@@ -56,7 +56,7 @@ jobs:
     needs: cores
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 110
-    container: { image: "debian:trixie", options: --privileged }
+    container: { image: "debian:trixie", options: "--privileged --shm-size=2g" }      # (shared memory: a console has half of all it has, a container 64 MB, and the emulators of the PSP and the GameCube lay their machine's memory there)
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
@@ -110,7 +110,7 @@ jobs:
     needs: cores
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 110
-    container: { image: "debian:trixie", options: --privileged }
+    container: { image: "debian:trixie", options: "--privileged --shm-size=2g" }      # (shared memory: a console has half of all it has, a container 64 MB, and the emulators of the PSP and the GameCube lay their machine's memory there)
     steps:
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v4
