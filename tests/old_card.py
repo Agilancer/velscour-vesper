@@ -29,7 +29,8 @@ img = f'{W}/old.img'; u = f'https://github.com/Agilancer/velscour-vesper/release
 start = int(re.search(r'start= *(\d+)[^\n]*type=83', subprocess.run(['sfdisk', '-d', img], capture_output=True, text=True).stdout)[1]) * 512; subprocess.run(['debugfs', '-R', f'rdump / {R}', f'{img}?offset={start}'], capture_output=True); os.unlink(img)
 os_ = open(R + '/usr/share/vesper/os').read().strip(); ok(f'the card of {OLD} is unpacked', os.path.exists(R + '/usr/lib/vesper/vesper-update') and open(R + '/usr/share/vesper/version').read().strip() == OLD)
 for d in ('proc', 'dev', 'tmp', 'data/vesper', 'run'): os.makedirs(f'{R}/{d}', exist_ok=True)
-subprocess.run(['mount', '-t', 'proc', 'proc', R + '/proc'], check=True); subprocess.run(['mount', '--bind', '/dev', R + '/dev'], check=True); lib = '/data/system/current/lib'
+subprocess.run(['mount', '-t', 'proc', 'proc', R + '/proc'], check=True); subprocess.run(['mount', '--bind', '/dev', R + '/dev'], check=True); subprocess.run(['mount', '-t', 'tmpfs', '-o', 'size=1g', 'tmpfs', R + '/dev/shm'], check=True);      # (shared memory, as systemd gives a console: the GameCube's emulator lays the machine's memory there)
+lib = '/data/system/current/lib'
 def inside(cmd, stdin='', **env): return subprocess.run(['chroot', R, '/usr/bin/env', '-i', 'PATH=/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL=C.UTF-8', *[f'{k}={v}' for k, v in env.items()], 'sh', '-c', cmd], input=stdin, capture_output=True, text=True, timeout=600)
 try:
     if os.path.islink(R + '/etc/resolv.conf'): pass      # (nothing in there is asked by name)
@@ -55,6 +56,6 @@ try:
     t = time.time(); r = inside(f'exec {lib}/vesper-web renew vesperwrithe', **env); ok(f'it is fetched, put together and tried on the old card ({time.time() - t:.0f} s)', r.returncode == 0, (r.returncode, r.stderr))
     r = inside(f'exec {lib}/vesperwrithe', 'frames 200\ntime\nquit\n', VW_DRIVE=1, VW_QUERY='play=new&room=road', **env); ok('and it plays', r.returncode == 0 and ' 0 faults' in r.stdout, r.stdout + r.stderr); print('      ' + r.stdout.split('\n')[2])
     r = inside(f'exec {lib}/vesper-web renew vesperwrithe', **env); ok('asked again: it is the newest', r.returncode == 10, r.stderr); print('      ' + subprocess.run(['du', '-sh', R + '/data'], capture_output=True, text=True).stdout.split()[0] + ' in /data')
-finally: [subprocess.run(['umount', R + d]) for d in ('/dev', '/proc')]
+finally: [subprocess.run(['umount', R + d]) for d in ('/dev/shm', '/dev', '/proc')]
 if not os.path.ismount(R + '/dev') and not os.path.ismount(R + '/proc'): subprocess.run(['rm', '-rf', W])
 print(f'{bad} faults'); sys.exit(bad > 0)
