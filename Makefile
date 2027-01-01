@@ -52,7 +52,11 @@ $(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLA
 	$(PLAY)
 $(B)/orphaxon-game: games/orphaxon/orphaxon.c $(B)/orphaxon-own.js.c $(PLAYER) games/page/page.h      # (on the shelf: shelf/orphaxon)
 	$(PLAY)
-$(B)/shz-game: games/shz/shz.c $(B)/shz-own.js.c $(PLAYER) games/page/page.h      # (on the shelf: shelf/shz)
+# Secret Handshake Z (on the shelf: shelf/shz) has its own copy of the chip's part, with larger pages (games/shz/chip.patch), so that the other games' packs stay as they are
+$(B)/shz/chip.o: games/page/chip.c games/shz/chip.patch games/page/canvas.h games/page/page.h games/page/pace.h | $(B)
+	rm -rf $(@D) && mkdir -p $(@D) && cp $< $(@D)/ && patch -s -F0 -p3 -d $(@D) < games/shz/chip.patch || { rm -f $@; exit 1; }
+	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers -Igames/page $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $(@D)/chip.c -o $@
+$(B)/shz-game: games/shz/shz.c $(B)/shz-own.js.c $(B)/shz/chip.o $(filter-out $(B)/page-chip.o,$(PLAYER)) games/page/page.h
 	$(PLAY)
 # Velscour: the same player, and in its page a whole 2D context, a document with styles and layout, and pads (docs/VELSCOUR.md)
 VSJS = $(addprefix games/velscour/,ctx.js css.js dom.js motion.js layout.js paint.js frame.js)

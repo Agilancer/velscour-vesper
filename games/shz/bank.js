@@ -5,10 +5,10 @@ export const state = { played: {}, late: 0, music: [], packs: 1, of: 1 };
 const take = (f, long) => { let b = takes.get(f); if (b === undefined) takes.set(f, (b = globalThis.__sound(`assets/sound/${f}.ogg`, long))); return b; };
 export async function open(ctx, out, onReady) { C = ctx; bus = out; try { book = await (await fetch('assets/sound/index.json')).json(); } catch (e) { console.error('FAULT no recorded sound', e.message); } onReady?.(); }
 export const has = (id) => !!book?.cues[id];
-/** Play a cue. true: it is taken care of (or it was too soon for another). o: v loud, p pitch, pan, top (always heard), gap (seconds between two), wait (seconds until it sounds). */
+/** Play a cue. true: it is taken care of (or it was too soon for another). o: v loud, p pitch, pan, top (always heard), gap (seconds between two), wait (seconds until it sounds), as (counts as this cue when it comes to gaps). */
 export function play(id, o = {}) {
-  const Q = book?.cues[id]; if (!Q) return false; const t = C.currentTime, gap = o.gap ?? Q[0] / 1000; if (t - (last.get(id) ?? -99) < gap || voices.size >= (o.top ? 30 : 22)) return true;
-  const i = turn.get(id) ?? (Math.random() * Q[1]) | 0, b = take(`${id}-${i % Q[1]}`); if (!b) return false; last.set(id, t); turn.set(id, i + 1); state.played[id] = (state.played[id] || 0) + 1;
+  const Q = book?.cues[id]; if (!Q) return false; const t = C.currentTime, me = o.as || id, gap = o.gap ?? Q[0] / 1000; if (t - (last.get(me) ?? -99) < gap || voices.size >= (o.top ? 30 : 22)) return true;
+  const i = turn.get(id) ?? (Math.random() * Q[1]) | 0, b = take(`${id}-${i % Q[1]}`); if (!b) return false; last.set(me, t); turn.set(id, i + 1); state.played[id] = (state.played[id] || 0) + 1;
   const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = clamp((o.p || 1) * (o.same ? 1 : 0.97 + Math.random() * 0.06), 0.45, 1.85); g.gain.value = 0.84 * (o.v ?? 1); s.connect(g); let end = g;
   if (o.pan) { end = C.createStereoPanner(); end.pan.value = clamp(o.pan, -0.8, 0.8); g.connect(end); } end.connect(bus); voices.add(s); s.onended = () => { voices.delete(s); end.disconnect(); }; s.start(t + (o.wait || 0)); return true;
 }

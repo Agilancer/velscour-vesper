@@ -20,7 +20,8 @@ themselves some minutes after the restart, if there is a network: leave the cons
 - **Steadier and quicker to answer**: each picture comes at the screen's own even pace, and holds what you pressed last. Aces, Jamie, Vesperwrithe, Orphaxon
 - **Jump World Jamie**: a level is ready when its card goes, with no black wait
 - **Velscour** opens its places sooner and stumbles less in a fight, and a Pi 5 draws its shockwaves, black holes and heat. **Velscour Defense** has smoother pages and no stop before the first battle
-- Velscour, Velscour Defense and Orphaxon have this in a newer version of each: *More games* offers it (Velscour is a large download)
+- **Secret Handshake Z is up to date with the game**: three new classes (the witch, the chef and the headliner), 42 towers that grow, five cards of blocks a round. It starts and enters a map much sooner, is steadier in big fights and takes less memory; a Pi 5 draws it in all 1080 rows. Old saves go on
+- Secret Handshake Z, Velscour, Velscour Defense and Orphaxon have this in a newer version of each: *More games* offers it (Velscour is a large download)
 
 **Files**
 

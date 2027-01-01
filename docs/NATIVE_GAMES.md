@@ -151,21 +151,43 @@ then everything is fetched (`over=none`), and home says "Has yet to be fetched".
 
 ## Secret Handshake Z
 
-`Agilancer/shz`: heroes on one couch hold a stockpile against the dead, with blocks, towers and guns. On [the shelf](SHELF.md) (`shelf/shz/`, a pack of 34 MB, 30 of it sound), in the player above; `games/page/` was not touched for it. 960 x 540 dots, twice over a television.
+`Agilancer/shz`: heroes on one couch hold a stockpile against the dead, with blocks, towers and guns. On [the shelf](SHELF.md) (`shelf/shz/`, a pack of 34 MB, 30 of it sound), in the player above. 960 x 540 dots, twice over a television; on a Pi 5 (`strong()`) 1920 x 1080, as a browser has them, which shows where the camera draws back.
 
 | File | |
 | --- | --- |
-| `shelf/shz/build.sh` | Fetches the game at one commit, changes it in some forty small places (`swap`: each must be there exactly once), makes one file of its scripts. **A newer version of the game:** raise the commit there, run the two tests, look at the pictures, merge |
-| `shelf/shz/sounds.py` | Its recordings come as a few long MP3s: 758 short takes and 19 loops are cut out of them, as Ogg |
-| `games/shz/alone.js`, `bank.js` | Stand in for `src/net/lan.js` (there is no network here: the owner wants it played on one couch) and `src/audio/bank.js` |
-| `games/shz/own.js` | The page, one number for each pad, words kept as pictures from the second time on, ropes and rings as a few orders where they were hundreds of rectangles, clearing up after a place is built |
-| `games/shz/shz.c` | `below`: the city under the rooftops, 68 towers in perspective, dot for dot as the script has it. `h_seats`: how many may play. The view, the light and the page lie with the graphics chip (`.chip`, `job`) |
-| `shelf/shz/play.py`, `tests/shz_soak.py` | An evening of four with four pads, and of two; four rounds through every place |
+| `shelf/shz/build.sh` | Fetches the game at one commit, changes it in some ninety small places (`swap`: each must be there exactly once), makes one file of its scripts. **A newer version of the game:** raise the commit there, read its whole difference (a swap may still fit and mean nothing any more), run the tests below, look at the pictures, merge |
+| `shelf/shz/sounds.py` | Its recordings come as a few long MP3s: 758 short takes and 19 loops are cut out of them, as Ogg. The witch, the chef and the headliner have none of their own yet: the game puts theirs together out of others |
+| `games/shz/alone.js`, `bank.js` | Stand in for `src/net/lan.js` (there is no network here: the owner wants it played on one couch. So nobody is asked whether to host or to join, and nothing says where others get in) and `src/audio/bank.js` |
+| `games/shz/own.js` | The page, one number for each pad, words as pictures, and the script's side of what follows |
+| `games/shz/shz.c` | `below`: the city under the rooftops in perspective, and `wall`: its walls. The **wardrobe** (`kind`, `dress`, `compose`): the sheets of numbered dots, and every figure, hero and tower coloured and laid together out of them by the drawing's threads. `marks`: lines, rings, bands, pools, ropes, lamps, words and outlines, laid out dot by dot. `h_seats`: how many may play |
+| `games/shz/chip.patch` | Laid over a copy of `games/page/chip.c` when it is built (as Velscour Defense does it): pages of 2048 dots. If that file changes, the patch may not fit: the build then stops |
+| `shelf/shz/play.py` | Seven games at once: an evening of four; two seats; what C draws against what the script draws, dot for dot; the three new classes, each of their towers, one raised to level 60 by the button, the handshake, the book; the first three waves by two pads and two by four, by buttons alone; a save of the version before (`tests/shz_old_save.json`) |
+| `tests/shz_soak.py`, `tests/shz_parity.mjs`, `tests/shz_bench.py` | Four rounds through every place; eight places beside the same in Chromium; what a picture costs, build against build |
 
 - **Two may play on a Pi 3** (and a Zero 2, which is one), **four on every later one**: the owner's word. `h_seats` reads the machine's name; `SHZ_SEATS=2` says it for a test. Who presses A first is in; the title says how many may, and nobody is invited to a seat there is not.
-- **A controller each.** Two of one make are told apart by their place, not their name. One that is lost stops the game for all, says whose it is, and is taken back by its hero when it returns; any other may take the hero over. A menu obeys only who opened it.
-- **What a picture takes** on the machine this was written on: script 3.6 to 5.2 ms in a fight of four with thirty towers (13 to 14.5 before), town 1.1 to 1.4. Two heroes are less. **On a real Pi 3 it has not been seen**: by what Velscour does there, a large fight may well be under 30 pictures a second. Its `smooth:` line is the first thing to read.
-- **What it holds:** 260 to 350 MB, 485 for a moment while a place is built (1.1 GB before): the city's pictures have one byte a dot (158 colours), the sheets two, the script engine is told of a small machine (`exec` in `about`), and what a place was built from goes 0.3 s after it stands. The tests see some 160 more, Mesa's software in the chip's place: hence `MOST`.
+- **A controller each.** Two of one make are told apart by their place, not their name. One that is lost stops the game for all, says whose it is, and is taken back by its hero when it returns; any other may take the hero over. A menu obeys only who opened it. To the game a controller whose stick has never moved has none: its cross walks then.
+- **Beside Chromium** (`tests/shz_parity.mjs`, up to 420 steps of a fight, the same luck in both): 0.00 to 0.07 % of the dots differ. Over the rooftops 4 to 8 %: there a browser has its graphics card paint the city, and smooths what is far down; here the game's own other painter is followed.
+- **What a picture takes**, the same version of the game (6f533d2) before and after January 2027, on the machine this was written on (**not a Pi**; `tests/shz_bench.py`): the script, in ms, the middle, one in twenty, one in a hundred, the most; and how often the chip is asked:
+
+  | | before | after | asked | held |
+  | --- | --- | --- | --- | --- |
+  | two heroes, 34 towers, 44 of the dead | 1.3, 2.5, 3.5, 7.1 | 1.1, 1.7, 2.0, 2.2 | 422 to 149 | 509 to 326 MB |
+  | four, 56 towers, 69 | 2.0, 3.4, 4.4, 9.8 | 1.8, 2.7, 3.3, 3.9 | 558 to 347 | 468 to 405 MB |
+  | four, 77 towers, 119 (the second run on a busier machine) | 2.9, 4.4, 7.7, 9.9 | 2.9, 4.4, 6.1, 6.9 | 728 to 379 | 485 to 444 MB |
+
+  **On a real Pi it has not been seen.** Its `smooth:` line is the first thing to read.
+
+| It cost | Why | Now |
+| --- | --- | --- |
+| most late pictures of a late wave | the game keeps 420 dressed figures (here 280) and lets the 80 go that were used longest ago. With 120 of the dead in clothes of their own all are in use: a hundred were coloured anew in one picture, every few seconds | what nobody has looked at for two seconds goes (`tidy`) |
+| 5 to 10 ms now and then | figures coloured dot by dot by the script when first seen, and towers laid together when they grow | the wardrobe: the script only says what is wanted |
+| half of the drawing, 400 to 700 KB sent up a picture | the game fills a path of hundreds of little boxes for a ring or a line, which a browser likes; the chip cannot, so the processor painted each aside | `marks`: few boxes that cover the same dots |
+| half of the chip's orders | each figure on another page than the one behind it | larger pages; a tower's outlines first for its body, then for its head |
+| a pause of 5 to 10 ms every second or so | 90 MB of sheets in the script engine's keeping, and too little room for it | the sheets are C's; twice and a half the room (`exec` in `about`) |
+| a run over the rooftops: 2.7 s until it began | 272 walls painted window by window | `wall`, by all hands: 0.3 s. The other places take a half to two thirds of what they did |
+
+- **What it holds:** 250 to 365 MB, 430 for a moment (the tests see some 160 more, Mesa's software in the chip's place: hence `MOST`). What a place was built from goes 0.3 s after it stands.
+- `globalCompositeOperation = 'screen'`, which the game uses for its lamps, is no word of `page.js`: `own.js` adds it.
 - Settings begin with `SHZ`.
 
 ## Another native game
