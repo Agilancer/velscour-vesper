@@ -1,7 +1,7 @@
 # The consoles of old
 
 Seventeen machines, each a tile of its own on home. Since the first: Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System (and Game Gear, SG-1000), Genesis, PlayStation, Sega Saturn.
-Since 0.10.0 (the owner's wish of 31 December 2026, with the Raspberry Pi 5 in mind): Nintendo 64, GameCube, Dreamcast, WonderSwan (and Color), PSP, Neo Geo Pocket, Neo Geo Pocket Color, Nintendo DS.
+Since 0.10.0 (the owner's wish of 31 December 2026, with the Raspberry Pi 5 in mind): Nintendo 64, GameCube, Dreamcast, PlayStation 2, WonderSwan (and Color), PSP, Neo Geo Pocket, Neo Geo Pocket Color, Nintendo DS.
 The console brings **none of their makers' games and no maker's start-up files**, and must never: the owner puts in the ones they own. It does bring eight free ones, written by others for these machines and given away with their source (`games/homebrew/LIST`, [PORTS.md](PORTS.md)); the Master System, the PlayStation and the Saturn have none.
 
 ## The parts
@@ -15,7 +15,7 @@ The console brings **none of their makers' games and no maker's start-up files**
 | `system/bin/vesper-sticks` | USB sticks, laid out under `/run/vesper-usb` to be read and nothing else |
 | `src/drop.c`, `share/drop.html` | *From another computer*: a page any browser in the house can open, only while *Add games* is on the screen |
 | `share/library/<system>.game` | Its tile (`type=system`), with three pictures that `tools/make_systems.py` draws |
-| `tests/roms.py` | Sixteen small games made for the tests, byte by byte: red; yellow if a save was found; green while A is held; a hum |
+| `tests/roms.py` | Seventeen small games made for the tests, byte by byte: red; yellow if a save was found; green while A is held; a hum |
 
 ## Where games are looked for
 
@@ -58,6 +58,7 @@ A maker's own start-up file (`ask` in the table: `scph5501.bin`, `saturn_bios.bi
 | Flycast | Dreamcast | GPL-2.0 |
 | PPSSPP | PSP | GPL-2.0 or later |
 | Dolphin | GameCube | GPL-2.0 or later |
+| LRPS2 (from PCSX2) | PlayStation 2 | GPL-3.0 |
 | FCEUmm | NES | GPL-2.0 |
 | Snes9x; Snes9x 2010 on a Pi 3 and its like | Super Nintendo | **Their own: free to hand out, not to be sold** |
 | Genesis Plus GX | Master System, Genesis | **Their own: free to hand out, not to be sold** |
@@ -69,18 +70,19 @@ Each lies in `/usr/lib/vesper/cores` with its licence and with `<core>.source`: 
 
 ## The machines of three dimensions
 
-The Nintendo 64, the GameCube, the Dreamcast and the PSP are not painted dot by dot: their cores draw with the graphics chip. The player hands such a core a canvas of its own in the player's own OpenGL context (`E_HW`: `hw_ask`, `hw_room`), lets it draw, puts the chip
-back as the player needs it (`ours`), and shows the canvas like any other picture, the light at its sides taken from it by the chip as well (`around_chip`). For the tests, where there is no window, a context with no screen is made (`headless`) and the canvas read back.
+The Nintendo 64, the GameCube, the Dreamcast, the PlayStation 2 and the PSP are not painted dot by dot: their cores draw with the graphics chip. The player hands such a core a canvas (`E_HW`: `hw_ask`, `hw_room`) in an OpenGL context of its own that shares its pictures with the player's (`hw_make`, `theirs`, `ours`:
+the core remembers how it left the chip, and so does the player), lets it draw, and shows the canvas like any other picture, the light at its sides taken from it by the chip as well (`around_chip`). For the tests, where there is no window, a context with no screen is made (`headless`) and the canvas read back.
 
 | | Pi 3 | Pi 4 | Pi 5 |
 | --- | --- | --- | --- |
-| Nintendo 64, GameCube | **do not start**: their cores need OpenGL ES 3, which its chip has not. Their pages say so, and A is refused | slow | the N64 smooth for most games; **the GameCube asks much even here**: some games smooth, many not |
+| Nintendo 64, GameCube, PlayStation 2 | **do not start**: their cores need OpenGL ES 3, which its chip has not. Their pages say so, and A is refused | slow | the N64 smooth for most games; **the GameCube and the PlayStation 2 ask much even here**: some games smooth, many not |
 | Dreamcast, PSP, Nintendo DS | slow | most of it | smooth |
 | WonderSwan, Neo Geo Pocket | full speed | | |
 
 That table is **what is known of these cores elsewhere, not what was measured**: none has run on a real Pi from this card. On a Pi 5 (and on a desk) the player asks the cores for a larger picture inside (`SET5`: twice the machine's own for the N64, the Dreamcast and the PSP).
 PPSSPP's and Dolphin's own files (fonts, lists of games' quirks) lie in `<lib>/cores/<core>.sys` and are given a way into `<data>/roms/bios`, where the cores look (`lay`). The Dreamcast's own start-up files, if the owner has them, are `dc_boot.bin` and `dc_flash.bin`; the DS's `bios7.bin`, `bios9.bin`, `firmware.bin`. None is needed.
-The DS shows its two screens side by side; the right stick moves the pen and pressing it touches. The eight new machines' cores and tiles come in the update's second file (`docs/RELEASING.md`, "Two files"): a console that an old updater brought to 0.10.0 shows their tiles some minutes after its first start with a network.
+**The PlayStation 2's is** (`scph39001.bin` or the like, 4 MB, out of the player's own machine): no emulator of it that is any good does without. `sys_lacks` knows whether it is there, and the page says what is missing; `+` before the names in `ask` marks such a console. It was chosen over ARMSX2 (Vulkan only as a core) and Play! (needs no such file, but runs far fewer games).
+The DS shows its two screens side by side; the right stick moves the pen and pressing it touches. The nine new machines' cores and tiles come in the update's second file (`docs/RELEASING.md`, "Two files"): a console that an old updater brought to 0.10.0 shows their tiles some minutes after its first start with a network.
 
 ## How fast
 
@@ -105,5 +107,7 @@ only `/usr/lib/vesper` and `/usr/share/vesper`: a core may need no library that 
 **Yabause** (`games/retro/yabause.patch`): it draws with a dozen threads, and each looked for work and *then* went to sleep. A call that came between the two was lost, and the game stood still for good: about once in a hundred starts on a busy machine.
 Now a call is remembered until it is heard, and the flags are set in the order they are read. To see the fault, put a pause of 3 ms before the lock in `YabThreadSleep`: the old one stands still every time, the mended one never (24 of 24). While it
 waits, the main thread now lets others run.
+
+**melonDS** (`games/retro/melonds.patch`): a game's save was written two seconds after the game made it, and only while it ran: whoever saved and left at once lost it. Now what is waiting is written when it is left.
 
 Mr. Boom's patch: [PORTS.md](PORTS.md). `tools/cores.sh` builds a core again when its patch has changed.

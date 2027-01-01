@@ -17,7 +17,7 @@ themselves, if there is a network: leave the console on Home for a while.
 
 **Files**
 
-- **A file manager for the controller**: *Settings, Files*. Copy, move, rename and delete what is on the card and on USB drives
+- **A file manager for the controller**: *Settings, System, Files*. Copy, move, rename and delete what is on the card and on USB drives
 - What the console needs to start can be looked at, not changed. Before anything is deleted, it asks
 
 **Home, finer**

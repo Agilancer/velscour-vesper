@@ -24,7 +24,7 @@ the console is, where everything stands, what is proven and what is not, and wha
   - **web games** out of GitHub repositories, full screen in Chromium (the *Web Player*);
   - **Aces of the Hollow**, remade in C at 1920 x 1080;
   - **Jump World Jamie** and **Vesperwrithe**, the browser games' own scripts in a small player with no browser. Vesperwrithe fetches newer versions of itself when asked;
-  - **eight consoles of old**, Game Boy to Saturn, with games the owner puts in.
+  - **seventeen consoles of old**, Game Boy to PlayStation 2, with games the owner puts in.
 - The rule everything answers to: **a game gets the machine.** The screens leave memory while a game is played.
 - Everything is made on GitHub: each push builds the card, tests it, and starts it in an emulated Raspberry Pi 3. A merge to
   `main` that carries a new version number puts it out under Releases.
@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.8.0, 27 December 2026)
+## Where it stands (version 0.10.0, 31 December 2026)
 
 Everything the owner has asked for is built and on the card:
 
@@ -65,6 +65,10 @@ Everything the owner has asked for is built and on the card:
 | The owner's own games always on the left of Home, with a switch to turn that off | Done in 0.6.0 (`own=1`, `by_played`) |
 | "A special directory off the Home Screen for 'Ports'", with an option to turn it off | Done in 0.7.0 (`ports.c`, `ports_folder`) |
 | A fancier interface, and twelve new living backgrounds "like the black sun, but different and unique" | Done in 0.6.0 (`shine.c`, `skies.c`); what they cost was counted with the chip's own compiler, never seen on a real Pi 3 |
+| "Update the main game image to support Raspberry Pi 5 models, and make an optimized version of the OS for Raspberry Pi 5" | Done in 0.10.0: the card for all gives a Pi 5 a kernel its emulators can live with, and there is a second card made for it alone (`FLAVOUR=pi5`, [RELEASING.md](RELEASING.md)). **Never started on a real Pi 5** |
+| N64, GameCube, Dreamcast, WonderSwan and Color, PSP, Neo Geo Pocket and Color, Nintendo DS "on the main screen like the current consoles are"; then PlayStation 2 | Done in 0.10.0 ([OLD_CONSOLES.md](OLD_CONSOLES.md)), each tried with a game made for the test. No real game has been played on any |
+| "A very user friendly file manager you can use with a controller", for the card and USB drives | Done in 0.10.0: *Settings, System, Files* (`src/ui/files.c`, `src/files.c`) |
+| "Make the home screen and all the effects look even fancier", with the Pi 5 put to use | Done in 0.10.0, in two levels (`rich()`) |
 | "30 new active backgrounds, all of which utilize the Pi 5 hardware as well" | Done (`skies.c`: forty-two in all now). Each runs on a Pi 3 within the same count of steps as the first twelve; on a Pi 5 each has a richer program (`RICH`), more drawn over it, and the screen's own rows, and so have the first twelve and the Black Sun their rows. Seen only through Mesa's software driver: neither form has been on a real chip |
 | **Velscour** ported, graphics lowered where a Pi 3 needs it, full controller support | On the shelf from 0.7.0 on: the 63rd there, and the largest. [VELSCOUR.md](VELSCOUR.md) says how it is made, what is left out and what is still to be done; not tried on a real Pi 3 |
 | **Orphaxon** ported, "keep in mind I'm using a Raspberry Pi 3", and to be had online | On the shelf since 27 December 2026, the 64th there, for every console from 0.5.0 on ([NATIVE_GAMES.md](NATIVE_GAMES.md), "Orphaxon"). Not tried on a real Pi 3: its `smooth:` line is the first thing to read |
@@ -95,7 +99,10 @@ Everything the owner has asked for is built and on the card:
 | Start-up film's smoothness | **not confirmed** | no | cost worked out with Mesa's vc4 compiler |
 | Jump World Jamie's speed | **not confirmed** | runs | on GitHub's ARM machines, 61 places played |
 | Vesperwrithe's speed | "pretty close" to smooth (0.6.0); **0.7.0's gains not confirmed**: the log's `smooth:` line tells | runs | 63 rooms and 32 lords played |
-| The consoles of old | **not tried**; the Saturn will be slow | a stick is put in and two games are played from it | all eight, with games made for the tests, on x86 and on GitHub's ARM machines |
+| The nine consoles of 0.10.0 | **not tried**, and how fast they are is unknown | no | each with a game made for the tests (`tests/roms.py`), by itself and in its window |
+| The card for the Pi 5 alone | **not tried** | no: QEMU has no Pi 5 | built, read back; its programs run on GitHub's ARM machines |
+| Files | **not tried** | no | by its buttons on the desk, and on drives that are really mounted |
+| The consoles of old | the Saturn will be slow | a stick is put in and two games are played from it | all eight, with games made for the tests, on x86 and on GitHub's ARM machines |
 | The console's own updater | **not confirmed yet** | no | a card of 0.1.0 in a container; its screens on a desk |
 | Wi-Fi, Bluetooth controllers | **not confirmed** (the chips and their firmware load) | no | against made-up services (`tests/fake_radio.py`) |
 | Pi 4, 5, 400, 500, Zero 2 W | **never tried** | no | |

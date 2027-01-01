@@ -58,6 +58,7 @@ There is no login, no desktop, no sound server, no package manager on the card a
 | `vesper-update` | `system/bin` | root | Fetches a newer release |
 | `vesper-report` | `system/bin` | root | Writes `vesper-report.txt` |
 | `vesper-sticks` | `system/bin` | root | Lays out USB sticks under `/run/vesper-usb`, to be read only |
+| `vesper-files` | `src/files.c` | root | What the page *Files* asks for: copy, move, delete, make a folder, rename, let a drive go. Makes a stick writable for as long as it writes to it. Reads `<run>/files.job`, tells `<run>/files.status`, hears `<run>/files.answer` |
 | `vesper-lib` | `system/bin` | | Sourced by the others: paths, `note`, `say`, `setting`, `boot_in`, `card` |
 
 Installed in `/usr/lib/vesper`; what they show and play is in `/usr/share/vesper`; the games' packs in `/usr/share/aces`, `/usr/share/jwj` and `/usr/share/vesperwrithe`.
@@ -130,6 +131,7 @@ Try them by hand with `vesperd ctl <words>` (on the desk: `tools/desk.sh do <wor
 | `up` | The screens have shown their first picture |
 | `menu`, `resume`, `quit` | The menu over a game; back to the game; end it |
 | `sticks` | Look for USB sticks (`vesper-sticks`); `job done <code>` follows |
+| `files`, `files stop` | Do what `<run>/files.job` says (`vesper-files`), or stop it; `filed <code>` follows. Never begun while a game is there, but it goes on if one is started |
 | `tell <keep, back or disc>` | A word to the game that is being played: keep this moment, go back to it, the next disc (signals `USR1`, `USR2`, `HUP`) |
 | `apply`, `report` | Run that script; `job done <code>` follows |
 | `update`, `update look`, `update stop` | The console's own newest version: fetch it, only ask whether there is one, stop fetching. An errand beside the others, for it takes minutes; `updated <code>` follows. How far it is stands in `<run>/update.status` (see *RELEASING*) |
