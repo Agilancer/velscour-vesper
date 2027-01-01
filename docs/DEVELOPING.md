@@ -165,6 +165,8 @@ serial log are kept as `seen-on-the-pi`. One rule for its test: type nothing at 
 - **A service**: a unit in `image/rootfs/etc/systemd/system`, wanted by `vesper-later.target`, never by the start.
 - **Something new said while waiting**: `note "..."` in a script, `note()` in `vesperd`, `step()` in `web.c`, `stage` in `boot.c`.
 
+**One desk at a time as root.** Two of them share a process group for their games (`cg_setup` in `vesperd.c`), and the one that ends its game ends the other's as well: games that go back to home by themselves, `ended (137)` in the log. A console has only the one.
+
 ## How the code is written
 
 - C11, no libraries beyond those in the `Makefile`. Long, dense lines are the house style; keep to it rather than reformat.
