@@ -150,6 +150,25 @@ The fonts are the game's own (Cinzel, Alegreya Sans; OFL) and Alegreya for what 
 | the dark forest, playing itself | 3.5 ms | 4.6 ms | 250 |
 | the catacombs, depth 24, 250 monsters, playing itself | 6.3 ms | 4.3 ms | 300 |
 
+**What was found on 1 January 2027** (on the machine this was written on, shared with others; not on a Pi). The same fight, the same luck, each picture the least of three runs:
+
+| It cost | Why | Now |
+|---|---|---|
+| 50 to 150 ms in the middle of a fight, again and again | sheets that others are cut from were let go of after two to five seconds and read from their file again | one that had to be read again is kept, packed, twice as long each time (`keeps` in `canvas.c`); with more than 1.5 GB all are kept for minutes |
+| most of the way into a place | sixty sheets unpacked by one thread while three cores waited | ahead of need, by three threads (`load.c`): a castle 2.3 to 3.1 s before, 1.1 to 2.1 now |
+| a third of the painting | pictures turned or made larger, a colour at a time | four at once (`four`), the same number to the last |
+| a clip as large as the screen, blank from the system seventeen times a picture | | three are kept and only what was written on is wiped |
+| a third of the script in town | the news that runs over it has variables of its own, and got a new set with every step: it was laid out anew with all in it | the set is kept where nothing in it changed (`alike` in `css.js`) |
+
+| | script, before and now | painting, before and now | slowest of a hundred, painting |
+|---|---|---|---|
+| town | 1.75, 1.11 ms | 0.66, 0.55 | 15, 6 |
+| catacombs | 5.6, 3.6 | 4.5, 2.7 | 41, 15 |
+| castle | 3.8, 3.4 | 1.9, 1.3 | 50, 30 |
+| dark forest | 5.9, 6.2 | 5.6, 4.8 | 97, 69 |
+
+**What the places in three dimensions would take**: three.js asks for WebGL 2. The Pi 5's chip has OpenGL ES 3.1, and scripts and chip are on one thread here, so some 150 of its calls could be handed through; it would want a canvas of its own beside `chip.c`'s lists, models and pictures in the pack that are left out now, and a proof against a browser for every place. Not begun.
+
 ## Learnt on the way
 
 - `clip('evenodd')` was not heeded by `canvas.c` before: Vesperwrithe's lamps lit the inside of their pots. It is now, and that game's Clock Tower went from 0.164 % off the browser's to 0.000 %. A line after `closePath()` begins at that shape's first point, as in a browser.
@@ -194,7 +213,7 @@ python3 tests/velscour_places.py [id,id,...]       # 5 minutes: all 52 places, a
 node tests/velscour_sound.mjs build/shelf/velscour # the sound beside the browser's
 ```
 
-**What is lower than in a browser**: 720 lines, the largest sheets at half their size, no shockwaves that bend the picture (each would have a Pi's chip put the whole picture down and take it up again: `flushDistort`).
+**What is lower than in a browser**: 720 lines, the largest sheets at half their size, no shockwaves that bend the picture (each would have a Pi 3's chip put the whole picture down and take it up again: `flushDistort`). **On a Pi 5** the shockwaves, the black holes and the shimmer over a fire are back (`__bend` in `ctx.js`, `ring_` in `chip.c`), and with 2 GB or more it draws 1080 lines and whole sheets, as a Pi 4 does.
 
 **What is left out**, to be told to the owner: the places that are drawn in three dimensions from end to end (the Serpentine Tower, the Pirate Seas, the Depths' Edge, the Snowy Summit, the Mountainside, the Ghost Train), all other
 three-dimensional figures (the game itself has flat ones for them), saving in the cloud, the view through the hero's eyes. The pack is about 440 MB, more than any other game on the shelf.

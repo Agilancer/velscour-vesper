@@ -60,7 +60,7 @@ const filterOf = (s) => {      // 'brightness(1.4) blur(3px)' -> [{ m: 3 x 4, b:
     else if (fn === 'opacity') l.push({ o: v }); else if (fn === 'drop-shadow') { const c = /(#[\da-f]+|(?:rgb|hsl)a?\([^)]*\)|\b[a-z]+)\s*$/i.exec(arg.trim()), n = arg.replace(c ? c[0] : '', ' ').match(/-?[\d.]+/g) || []; l.push({ d: [+n[0] || 0, +n[1] || 0, +n[2] || 0, (c && ink(c[1])) ?? 0xff000000] }); } }
   if (!l.length) l = null; if (filters.size > 500) filters.clear(); filters.set(s, l); return l;
 };
-const softer = (i, m, b) => { to(i); F[p] = 39; for (let k = 0; k < 12; k++) F[p + 1 + k] = m ? m[k] : k === 0 || k === 5 || k === 10 ? 1 : 0; F[p + 13] = b || 0; p += 14; };
+const softer = (i, m, b) => { to(i); F[p] = 39; for (let k = 0; k < 12; k++) F[p + 1 + k] = m ? m[k] : k === 0 || k === 5 || k === 10 ? 1 : 0; F[p + 13] = b || 0; p += 14; }, hue1 = (c) => [0, 0, 0, (c & 255) / 255, 0, 0, 0, (c >>> 8 & 255) / 255, 0, 0, 0, (c >>> 16 & 255) / 255];      // (hue1: all of one colour, by how much there is of it: then only that has to be softened, and not three colours besides)
 let spareC = null; const aside = (w, h) => { if (!spareC) spareC = new Off(1, 1); spareC.width = w; spareC.height = h; return spareC; };      // a canvas for a moment
 
 class Full {
@@ -109,7 +109,7 @@ class Full {
   _aside(draw) { const s = this._s, fx = s.fx, sb = s.sb, sc = s.sc, w = this.canvas.width, h = this.canvas.height, T = aside(w, h), x = T.getContext('2d'); x._s.from(s); const q = x._s; q.alpha = 1; q.comp = 0; q.cn = 'source-over'; q.fx = null; q.sc = 0; draw(x);
     if (fx) for (const f of fx.l) { if (f.d) continue; if (f.o !== undefined) { x.save(); x.resetTransform(); x._s.comp = COMPS['destination-in']; x._s.cn = 'destination-in'; x._s.fc = by(f.o * 255) << 24 >>> 0; x._s.fo = null; x.fillRect(0, 0, w, h); x.restore(); continue; } softer(T._i, f.m, f.b); }
     this.save(); this.resetTransform(); const t = this._s; t.fx = null; t.sc = 0;
-    if (sc >>> 24 && (sb > 0 || s.sx || s.sy)) { const S = new Off(w, h), y = S.getContext('2d'); y.drawImage(T, 0, 0); y._s.comp = COMPS['source-in']; y._s.cn = 'source-in'; y._s.fc = sc; y.fillRect(0, 0, w, h); if (sb > 0) softer(S._i, null, sb / 2); this.drawImage(S, t.sx, t.sy); S.width = S.height = 0; }
+    if (sc >>> 24 && (sb > 0 || s.sx || s.sy)) { const S = new Off(w, h), y = S.getContext('2d'); y.drawImage(T, 0, 0); y._s.comp = COMPS['source-in']; y._s.cn = 'source-in'; y._s.fc = sc; y.fillRect(0, 0, w, h); if (sb > 0) softer(S._i, hue1(sc), sb / 2); this.drawImage(S, t.sx, t.sy); S.width = S.height = 0; }
     this.drawImage(T, 0, 0); this.restore(); }
   // ---- boxes ----
   fillRect(x, y, w, h) { if (this._by()) { this._aside((c) => c.fillRect(x, y, w, h)); return; } this._f(); F[p] = 3; F[p + 1] = x; F[p + 2] = y; F[p + 3] = w; F[p + 4] = h; p += 5; }
@@ -170,11 +170,12 @@ G.Path2D = Path2D; G.CanvasRenderingContext2D = Full;
 class Off {
   constructor(w, h) { const i = nid++; Object.defineProperties(this, { _i: { value: i, writable: true }, _w: { value: w | 0, writable: true }, _h: { value: h | 0, writable: true }, _c: { value: null, writable: true }, _b: { value: H.own(i), writable: true } }); }      // (not to be listed: the game copies all it finds on a canvas over to its bitmap)
   get width() { return this._w; } set width(v) { this._w = v | 0; this._size(); } get height() { return this._h; } set height(v) { this._h = v | 0; this._size(); }
-  _size() { if (this._c) { H.heavy(this._w * this._h * 4); this._c._fresh(); if (p > LIM) out(); F[p] = 2; F[p + 1] = on = this._i; F[p + 2] = this._w; F[p + 3] = this._h; p += 4; } }
+  _size() { if (this._c) { weigh(this._c, this._w * this._h * 4); this._c._fresh(); if (p > LIM) out(); F[p] = 2; F[p + 1] = on = this._i; F[p + 2] = this._w; F[p + 3] = this._h; p += 4; } }
   getContext(k, o) { if (k !== '2d') return null; if (!this._c) { this._c = new Full(this); this._size(); if (o && o.alpha === false) { to(this._i); F[p++] = 28; F[p++] = 1; } } return this._c; }
   transferToImageBitmap() { const b = new Off(this._w, this._h); b._c = this._c; b._i = this._i; b._b = this._b; b.close = () => { b.width = b.height = 0; }; this._i = nid++; this._b = H.own(this._i); this._c = null; return b; }
 }
 // the game's own `recolor`, done over there: its table of colours is worked out in C
 const recolour = (c, src, sx, sy, sw, sh, q) => { const x = c.getContext('2d'); x.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh); to(c._i); const t = q.tint || [0, 0, 0, 0], k = q.colorize || [0, 0], l = q.livery || [0, 0, 0]; F[p] = 40; const v = [q.hue || 0, q.sat ?? 1, q.light || 0, q.contrast ?? 1, t[0], t[1], t[2], t[3], (q.tint ? 1 : 0) + (q.colorize ? 2 : 0) + (q.livery ? 4 : 0), k[0], k[1], l[0], l[1], l[2] ? 1 : 0]; for (let i = 0; i < 14; i++) F[p + 1 + i] = v[i]; p += 15; return c; };
+G.__bend = H.strong && H.chip ? (x, pic, ...v) => { x._p(); F[p] = 43; F[p + 1] = pic._i; for (let i = 0; i < 14; i++) F[p + 2 + i] = v[i]; p += 16; } : null;      // a ring of a picture, drawn larger or smaller (chip.c, `ring_`): only where the machine is strong enough for what asks for it
 G.__recolor = recolour; G.__sweep = () => H.sweep();
 Canvas.prototype.getContext = Off.prototype.getContext;

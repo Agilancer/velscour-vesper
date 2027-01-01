@@ -15,6 +15,13 @@ themselves some minutes after the restart, if there is a network: leave the cons
 - **A card of its own**, `vesper-0.10.0-pi5.img.xz`: every program and emulator on it is made for the Pi 5's processor. The card for every Pi works in a Pi 5 as well
 - **The Nintendo 64, Dreamcast and PSP are drawn twice as fine** on a Pi 5, and games that paint by themselves get another of its cores
 
+**Your games run better, on every Raspberry Pi**
+
+- **Steadier and quicker to answer**: each picture comes at the screen's own even pace, and holds what you pressed last. Aces, Jamie, Vesperwrithe, Orphaxon
+- **Jump World Jamie**: a level is ready when its card goes, with no black wait
+- **Velscour** opens its places sooner and stumbles less in a fight, and a Pi 5 draws its shockwaves, black holes and heat. **Velscour Defense** has smoother pages and no stop before the first battle
+- Velscour, Velscour Defense and Orphaxon have this in a newer version of each: *More games* offers it (Velscour is a large download)
+
 **Files**
 
 - **A file manager for the controller**: *Settings, System, Files*. Copy, move, rename and delete what is on the card and on USB drives

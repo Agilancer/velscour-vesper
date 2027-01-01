@@ -51,12 +51,18 @@ One small program round JavaScriptCore, shared by Jamie and Vesperwrithe. Each g
 | `synth.c` | Web Audio's oscillators, filters, envelopes, echo and compressor, as Chromium works them out |
 | `music.c`, `load.c` | Music read as it plays (`stb_vorbis`); pictures unpacked by threads (`libdeflate`, linked in: an older card has not got it) |
 | `lists.c` | `[a, b]` taken apart by place before a game's scripts are run, around a fault in the script engine (its head tells which). Vesperwrithe only: `VW_LISTS=0` leaves it out |
+| `pace.c` | What time a picture is given, and when it is begun (below). Aces uses it too |
 | `page.c` | JavaScriptCore, the window, the loop, controllers, saves (written by a thread, so no picture waits for the card), and the tests' way in |
 
 - **Large pictures are drawn in strips, by three cores** (`later`, `late_go` in `canvas.c`). What goes onto a canvas of 100 000 dots or more (Vesperwrithe's 640 x 360 and 480 x 270) is not drawn at once but written down, and then carried out
   32 rows at a time by the drawing's thread and two helpers. Inside a strip the order is kept, and no strip has to do with another, so the picture is the same dot for dot. A strip fits into the 512 KB the Pi 3's cores share, a whole picture does not.
   Whatever cannot be written down (letters, paths, patterns), reads the canvas, or changes a picture that is still to be drawn from has the strips carried out first: `writes[]` in `run` says which orders those are. **A new order that touches a canvas's dots must be entered there.**
   `VS_HANDS=0` to `3`: how many helpers; `-1`: nothing is put off. After a change: `build/page-strips` (`tests/page_strips.c`), also under the thread and address sanitizers; its head tells how. Not used where the graphics chip draws (Velscour).
+- **Even pictures** (`pc_beat`). The word that the screen wants a picture comes now a little sooner, now a little later. Jamie and Orphaxon step sixty times a second with a millisecond to spare: by the clock one picture had no step in it and the next had two.
+  A picture is now given the time at which the screen asks for it, in whole steps of the screen's own pace. `tests/page_beat.c` tries it on screens that are made up; `VW_BEAT=0` leaves it out.
+- **Begun late** (`pc_late`). A picture need only be done when the screen comes for it. Where there is time to spare it is begun up to 8 ms later, so that what the player did meanwhile is in it; where one came late for that, not for a good while. Not where the chip draws the game, but on a Pi 5. `VW_LATE=0`. The `smooth:` line says how much.
+- **Ahead of need** (`Game.ahead` in `page.h`, `load.c`; Velscour and its Defense). What a game draws straight from its files was unpacked at the first drawing, by the drawing's thread, while the script waited. Now three threads do it as soon as it is asked for, and it lies there packed. After a change: `tests/page_early.c` under the sanitizers.
+- **`strong()`** (`page.c`; `H.strong` in the scripts) is the one place that says whether this is a Pi 5. What only that one can carry hangs on it and nothing else may: a Pi 3 keeps what it has.
 - `cv_share(n, f, u)` does n pieces of work with all hands, for a game's own job on the drawing's thread (`cv_game`).
 - **How smoothly it ran stands in the log**, and so in the owner's report: a line `smooth: ...` every five minutes and at the end (`smooth` in `page.c`): pictures that came late, the script's and the drawing's middle, one in twenty and most, the processor's speed
   and heat, whether the power supply was too weak, and in which place it was roughest (`Game.where`).
@@ -68,6 +74,9 @@ One small program round JavaScriptCore, shared by Jamie and Vesperwrithe. Each g
   `time`, `quit`.
 
 ## Jump World Jamie
+
+- **A level is painted while its card stands** (`remember` and `QUICK` in `games/jwj/own.js`). The game painted it in one go after the card, with the screen black: four fifths of the time it took to get in. Its `prerender` is taken apart as the script is loaded and done a few tiles a picture; the rooms behind its doors follow while he
+  plays. The same dots (all forty levels were laid beside the old way). It lives in the program, so an update brings it. `JWJ_QUICK=0`: as packed. Where a newer version of the game no longer fits, the log says `quick: src/tiles.js does not fit any more` and it is painted in one go again.
 
 - `tools/jwj_pack.py` puts the game's scripts together and hands its slowest inner loops to C (`FASTER`). Each replacement must match the source **exactly once**, or packing stops.
 - `tools/jwj_bake.py` paints the world map once (`JWJ_DUMP=<file>`). In the browser that is done at every start.

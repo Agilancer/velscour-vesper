@@ -30,19 +30,19 @@ $(B)/vesper-ui: $(UI:%=$(B)/ui-%.o) $(B)/xdg-shell.c $(B)/common.o $(B)/systems.
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libsystemd) -lm -lpthread
 # Aces of the Hollow, the console's own game (its pictures and sounds: tools/aces_pack.py, laid into /usr/share/aces)
 ACES = main road fight look fx pad snd rules
-$(B)/aces-%.o: games/aces/%.c games/aces/aces.h games/aces/rules.h games/aces/data.inc src/ui/gfx.h src/ui/window.h src/common.h | $(B)
+$(B)/aces-%.o: games/aces/%.c games/aces/aces.h games/page/pace.h games/aces/rules.h games/aces/data.inc src/ui/gfx.h src/ui/window.h src/common.h | $(B)
 	$(CC) $(CFLAGS) $(W) -c $< -o $@
-$(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
+$(B)/aces-game: $(ACES:%=$(B)/aces-%.o) $(B)/page-pace.o $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
 	$(CC) $(CFLAGS) $(W) $^ -o $@ $(LDFLAGS) $(call PC,wayland-client wayland-egl egl glesv2 alsa libmpg123) -lm -lpthread
 # Browser games as they are, in a player of the console's own (games/page/): Jump World Jamie (its scripts: tools/jwj_pack.py, laid into /usr/share/jwj)
 # and Vesperwrithe (system/bin/vesperwrithe-build, laid into /usr/share/vesperwrithe)
-PAGE = page canvas chip shape text load synth music lists
+PAGE = page pace canvas chip shape text load synth music lists
 TEXT = { echo 'const char $(1)[] = {'; od -An -v -tu1 $(2) | tr -s ' \n' ',' | sed 's/^,//'; echo '0};'; }
 $(B)/page.js.c: games/page/page.js | $(B)
 	$(call TEXT,page_js,$<) > $@
 $(B)/%-own.js.c: games/%/own.js | $(B)
 	$(call TEXT,game_js,$<) > $@
-$(B)/page-%.o: games/page/%.c games/page/page.h games/page/canvas.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
+$(B)/page-%.o: games/page/%.c games/page/page.h games/page/pace.h games/page/canvas.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
 	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $< -o $@
 PLAYER = $(PAGE:%=$(B)/page-%.o) $(B)/page.js.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
 PLAY = $(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa) -l:libdeflate.a -lm -lpthread      # (libdeflate inside: a card that was made before it was used has it not)

@@ -99,11 +99,13 @@ class Element {
   constructor(tag) { this.tagName = tag.toUpperCase(); this.style = style(); this.dataset = {}; this.children = []; this.offsetWidth = this.offsetHeight = 0; const s = new Set(); this.classList = { add: (...a) => a.forEach((c) => s.add(c)), remove: (...a) => a.forEach((c) => s.delete(c)), contains: (c) => s.has(c), toggle: (c, v) => { if (v === undefined) v = !s.has(c); if (v) s.add(c); else s.delete(c); return v; } }; }
   addEventListener() {} removeEventListener() {} appendChild(c) { return c; } append() {} prepend() {} after() {} before() {} replaceChildren() {} insertBefore(c) { return c; } remove() {} focus() {} blur() {} setPointerCapture() {} releasePointerCapture() {} setAttribute() {} getAttribute() { return null; } querySelector() { return null; } querySelectorAll() { return []; } getBoundingClientRect() { return nobox(); }
 }
+// The script engine is told how large its pictures are, or it would let those that nobody wants lie. But each time it is told it may stop to look for some: one that is given a size again and again (a page set aside for what glows, sixty times a second) is counted once, by its largest
+const weigh = (c, n) => { const had = c._hv || 0; if (n > had) { c._hv = n; H.heavy(n - had); } };
 class Canvas {
   constructor() { this._i = nid++; this._w = 300; this._h = 150; this._c = null; this._b = H.own(this._i); this.style = style(); }
   get width() { return this._w; } set width(v) { this._w = v | 0; this._size(); }
   get height() { return this._h; } set height(v) { this._h = v | 0; this._size(); }
-  _size() { if (this._c) { H.heavy(this._w * this._h * 4); this._c._fresh(); if (p > LIM) out(); F[p] = 2; F[p + 1] = on = this._i; F[p + 2] = this._w; F[p + 3] = this._h; p += 4; } }
+  _size() { if (this._c) { weigh(this._c, this._w * this._h * 4); this._c._fresh(); if (p > LIM) out(); F[p] = 2; F[p + 1] = on = this._i; F[p + 2] = this._w; F[p + 3] = this._h; p += 4; } }
   getContext(k, o) { if (k !== '2d') return null; if (!this._c) { this._c = new Context(this); this._size(); if (o && o.alpha === false) { to(this._i); F[p++] = 28; F[p++] = 1; } } return this._c; }
   toDataURL() { return ''; } addEventListener() {} removeEventListener() {} after() {} before() {} remove() {} setAttribute() {} getAttribute() { return null; } focus() {} getBoundingClientRect() { return nobox(); }
 }

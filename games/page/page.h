@@ -26,6 +26,8 @@ void cv_read(int id, int x, int y, int w, int h, uint8_t *rgba);      // getImag
 bool cv_make(int id, int w, int h, const uint8_t *rgba);              // a picture that came as a file
 void cv_gift(int id, int w, int h, uint32_t *px, const char *path, bool low);   // from any thread: dots, ready made, that become canvas `id` when the script's order says so; they are canvas.c's from now on. Without any: a file, unpacked when it is first drawn, and let go when it has not been for a while
 void cv_forget(int id);                                               // from any thread: the script has let go of it
+uint32_t *cv_pack(const uint32_t *px, size_t w, size_t h, size_t *words);      // dots as they lie here when they lie idle; NULL: it is not worth it
+unsigned cv_age(void);                                                // how many pictures have been shown
 size_t cv_bytes(void); void cv_toll(int pictures); void cv_tick(void);                             // (after cv_wait) one picture more has been shown
 // ---- chip.c: canvases drawn by the graphics chip (all of it on the thread that has the window) ----
 void chip_spare(void);                                                      // a place was left: what the chip has not drawn for half a second goes at once
@@ -37,6 +39,7 @@ extern uint32_t *(*ld_low)(const uint8_t *f, size_t n, int *w, int *h);      // 
 void ld_rough(const char *list); bool ld_coarse(const char *path);   // a list of pictures (a name a line, sorted, as they stand in the game's folder) that are read at half their size: for a machine with little memory
 void ld_half(uint32_t *o, const uint32_t *s, int w, int h);
 uint32_t *ld_file(const char *path, int *w, int *h, bool low);                  // one, here and now
+uint32_t *ld_take(int id, const char *path, int *w, int *h, bool low, uint32_t **zip, size_t *nzip); void ld_drop(int id);      // the same for canvas `id`, which may have been done ahead of need; nobody will come for it
 int ld_come(int32_t *out, int most);                                  // what has come since: [id, width (0: it cannot be read), height] each
 void ld_wait(void);                                                   // until nothing is on its way (the tests)
 uint8_t *ld_png(const uint8_t *file, size_t n, int *w, int *h, int channels);
@@ -54,7 +57,9 @@ void mu_drop(int song);
 int mu_sound(const char *path, double *seconds);                      // a short recording, to be heard as often and as many at once as one likes; 0: it is none
 void mu_want(int sound, double now);                                  // it is about to be heard: what is not unpacked is unpacked now
 const int16_t *mu_dots(int sound, int *have, int *n, int *ch, int *rate);      // (the sound's thread) as far as it is unpacked; NULL: not begun
+#include "pace.h"
 // ---- page.c, for a game of its own ----
+bool strong(void);                                                    // a Pi 5: the only place that says what is drawn in its costlier form
 extern JSGlobalContextRef js; extern char dir_[300], over_[300]; extern bool drive_; extern int faults;      // where its files are; an update to them, looked in first ("": none); played by the tests
 char *file_(const char *rel, char *p, size_t n);                      // one of them, by its name there
 char *lists_plain(const char *script, int *how_many);      // lists.c: the script with its `[a, b] =` patterns taken by place; free() it. NULL: use the one you have
@@ -65,6 +70,6 @@ void *bytes(JSContextRef c, JSValueRef v, size_t need);               // a typed
 #define UN (void)c, (void)f, (void)me, (void)n, (void)a, (void)ex
 #define ARG(i) JSValueToNumber(c, a[i], NULL)
 typedef struct { const char *n; JSObjectCallAsFunctionCallback f; } Hook;
-typedef struct { const char *id, *env, *title, *probe, *query, *script, *end, *where; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; int lines; } Game;      // lines: on a machine of 1 GB its pictures have no more of them, and the graphics chip makes them as large as the television
+typedef struct { const char *id, *env, *title, *probe, *query, *script, *end, *where; const Hook *hooks; void (*start)(JSObjectRef host); bool (*load)(JSObjectRef host); void (*shown)(void); bool chip; int lines, ahead; } Game;      // ahead: how many megabytes of its pictures may lie unpacked, and packed again, before they are drawn, on a machine of 1 GB (0: none, anywhere); lines: on a machine of 1 GB its pictures have no more of them, and the graphics chip makes them as large as the television
 extern const Game game;                                               // id: its folder; env: how its switches begin (JWJ_DRIVE=1); probe: a file by which its folder is known; query: what always stands behind the ? in its address; script: run after page.js; end: what it is told when it is stopped; where: how it is asked which place it is in (for the log); chip: it has canvases for the graphics chip
 #endif

@@ -66,6 +66,8 @@ All of them end with `0 faults`. "GitHub" says whether they run there on every p
 | `node tests/aces_parity.mjs build/aces-src 24` | Aces' rules in C against the browser's, event by event | 1 min | yes |
 | `tests/aces_play.sh 25` | Aces plays itself forty times as fast. `SANE=1` too | 1 min | yes |
 | `build/page-strips` (from `tests/page_strips.c`) | The page player's canvas: orders by luck, drawn at once and in strips by several threads, come out the same | seconds | yes |
+| `build/page-beat` (from `tests/page_beat.c`) | The time a picture is given, on screens that are made up: even, in step with the clock, never back | a second | yes |
+| `build/page-early` (from `tests/page_early.c`) | Pictures unpacked ahead of need, in far too little room; under the sanitizers | seconds | yes |
 | `build/jwj-rows` (from `tests/jwj_rows.c`) | The canvas's fast row loops against the plain ones | seconds | yes |
 | `python3 tests/jwj_play.py 12` | Jamie: 65 places under a mashed pad: no script fault, no still picture, no leak | 2 min | yes |
 | `node tests/jwj_parity.mjs build/jwj-src 1/16` to `16/16` | Jamie's pictures against Chromium's, dot for dot | 16 parts; run several at once | no |

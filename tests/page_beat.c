@@ -1,0 +1,16 @@
+// tests/page_beat.c: games/page/pace.c by itself. A screen of 24 to 144 pictures a second whose word comes now sooner, now later, and now and then a picture too late: how evenly a picture's time goes on, by the clock and by pc_beat; what Jamie's and
+// Orphaxon's loop (sixty steps a second, a millisecond to spare) makes of it; whether as many steps are gone as there should be, whether it stays with the clock, never goes back, and how late pc_late begins.      gcc -O2 -w tests/page_beat.c games/page/pace.c -lm
+// (62.5 is no television but the screen that is none, in the tests: there that loop itself takes one step a picture, as it would in a browser)
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+double pc_beat(double), pc_late(double, double); static unsigned rs = 7; static double luck(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs / 4294967296.; } static double bell(void) { double s = 0; for (int i = 0; i < 12; i++) s += luck(); return s - 6; }
+typedef struct { double acc, last; int odd, steps; } Loop; static void go(Loop *l, double t, int want) { double S = 1000. / 60; if (l->last) l->acc += fmin(100, t - l->last); l->last = t; int n = 0; while (l->acc >= S - 1 && n < 5) { l->acc -= S; n++; } if (n && l->acc < 0) l->acc = 0; l->odd += want && n != want; l->steps += n; }
+int main(void) {
+  static const double HZ[] = {60, 59.94, 50, 30, 120, 75, 60, 62.5}, J[] = {.4, 1, 2, 1, .6, 1, 2.5, 1}; int bad = 0; double base = 0;
+  for (int s = 0; s < 8; s++) { double P = 1000 / HZ[s], began = 0, due, was = 0, wb = 0, u0 = 0, u1 = 0, most = 0, far = 0; Loop a = {0}, b = {0}; int N = 18000, n = 0, back = 0; long k = 0; for (int i = 0; i < N; i++) { int miss = luck() < .004 ? 1 + (int)(luck() * 2) : 0; k += 1 + miss; double c = base + (double)k * P + fabs(bell()) * J[s], t = pc_beat(c);
+      int want = HZ[s] > 59 && HZ[s] < 61 ? 1 + miss : 0; if (i == 600) began = c; if (i > 600) { double d0 = fabs(c - was - (1 + miss) * P), d1 = fabs(t - wb - (1 + miss) * P); u0 += d0; u1 += d1; most = fmax(most, d1); far = fmax(far, fabs(c - t)); back += t < wb; n++; go(&a, c, want); go(&b, t, want); } was = c; wb = t; }
+    due = (base + (double)k * P - began) * .06; int late = (int)(HZ[s] == 59.94 ? N / 300 : 0) + 2, ok = u1 < u0 / 4 && !back && far < 14 && b.odd <= late && (HZ[s] == 62.5 || fabs(b.steps - due) < 4 + due / 500); bad += !ok; printf("%s %6.2f a second, its word up to %.1f ms late: a picture's time is off by %.2f ms by the clock, by %.3f here (%.2f at most, %.1f from the clock); pictures with a step too few or too many: %d, here %d, of %d\n", ok ? "ok   " : "FAULT", HZ[s], J[s] * 3, u0 / n, u1 / n, most, far, a.odd, b.odd, n); base += (double)k * P + 5000; }
+  double p = 0; for (int i = 0; i < 2000; i++) p = pc_late(3, 16.7); int ok = p > 7 && p <= 8; bad += !ok; printf("%s pictures of 3 ms are begun %.1f ms later\n", ok ? "ok   " : "FAULT", p); p = pc_late(3, 33); ok = p == 0; for (int i = 0; i < 200; i++) ok &= pc_late(3, 16.7) == 0; bad += !ok; printf("%s one that came late: at once again\n", ok ? "ok   " : "FAULT"); for (int i = 0; i < 2000; i++) p = pc_late(i % 90 ? 4 : 11, 16.7); ok = p == 0; bad += !ok; printf("%s with one of 11 ms now and then: %.1f ms\n", ok ? "ok   " : "FAULT", p);
+  printf("%d faults\n", bad); return bad != 0;
+}
