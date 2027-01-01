@@ -47,8 +47,8 @@ Game Boy (and Color), Game Boy Advance, NES, Super Nintendo, Master System, Gene
 ![The home screen with the consoles of old, a console's games, and adding some](docs/old-consoles.jpg)
 
 Games save as they always did, and the guide button has more: *Keep this moment* and *Back to that moment*. The right trigger runs a cartridge four times as fast. Discs want `.cue` with `.bin`, `.chd` or `.pbp`; several discs of one game are one
-game, and the menu changes them. The Saturn, the Dreamcast, the PSP and the Nintendo DS are too much for a Raspberry Pi 3: they run, slowly. The Nintendo 64, the GameCube and the PlayStation 2 need a Pi 4 at least and are meant for a Pi 5, where the last two
-still run only some of their games well. The PlayStation 2 wants the start-up file (BIOS) out of your own. More in [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md).
+game, and the menu changes them. The Saturn is too much for a Raspberry Pi 3: it runs, slowly. The last nine, from the Nintendo 64 on, are there on a Pi 4 and a Pi 5 and made for the latter, where the GameCube and the PlayStation 2
+still run only some of their games well; a Pi 3 does not show them. The PlayStation 2 wants the start-up file (BIOS) out of your own. More in [docs/OLD_CONSOLES.md](docs/OLD_CONSOLES.md).
 
 ## Backgrounds
 

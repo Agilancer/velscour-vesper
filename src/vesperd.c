@@ -129,7 +129,7 @@ static void later(void) {                                // what was put off for
   if (!V.later || !root) return; int64_t t = now_ms() - V.later;
   if (!V.radios) { if (t < 0) return; V.radios = true; char *a[] = {"systemctl", "start", "--no-block", "vesper-later.target", NULL}; spawn(a, false, NULL, NULL); }
   if (V.game || V.mode != M_NONE || V.off) { V.later = 0; if (V.ahead) kill(V.ahead, SIGKILL); }                    // a game is wanted now: the card is all its own
-  else if (t > 12000 && !V.rest) { V.rest = true; char p[400], q[400], u[400]; if (!access(fmts(p, sizeof p, "%s/rest.due", dir_share()), F_OK) && access(fmts(q, sizeof q, "%s/rest.here", dir_share()), F_OK)) { char *a[] = {fmts(u, sizeof u, "%s/vesper-update", dir_lib()), "rest", NULL}; spawn(a, false, NULL, NULL); } }      // (an older updater brought this version here, and only the half of it that it could carry: the later emulators come now)
+  else if (t > 12000 && !V.rest) { V.rest = true; char p[400], q[400], u[400]; if (machine()->gen != 3 && !access(fmts(p, sizeof p, "%s/rest.due", dir_share()), F_OK) && access(fmts(q, sizeof q, "%s/rest.here", dir_share()), F_OK)) { char *a[] = {fmts(u, sizeof u, "%s/vesper-update", dir_lib()), "rest", NULL}; spawn(a, false, NULL, NULL); } }      // (an older updater brought this version here, and only the half of it that it could carry: the later emulators come now)
   else if (t > 16000 && !V.ahead) { V.ahead = read_ahead("warm-2"); if (V.ahead <= 0) V.later = 0; }
 }
 static void lost_cause(void) {                           // the screens will not come up, or are far too long about it: say so, and leave a report on the card

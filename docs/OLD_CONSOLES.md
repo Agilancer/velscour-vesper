@@ -73,11 +73,14 @@ Each lies in `/usr/lib/vesper/cores` with its licence and with `<core>.source`: 
 The Nintendo 64, the GameCube, the Dreamcast, the PlayStation 2 and the PSP are not painted dot by dot: their cores draw with the graphics chip. The player hands such a core a canvas (`E_HW`: `hw_ask`, `hw_room`) in an OpenGL context of its own that shares its pictures with the player's (`hw_make`, `theirs`, `ours`:
 the core remembers how it left the chip, and so does the player), lets it draw, and shows the canvas like any other picture, the light at its sides taken from it by the chip as well (`around_chip`). For the tests, where there is no window, a context with no screen is made (`headless`) and the canvas read back.
 
-| | Pi 3 | Pi 4 | Pi 5 |
-| --- | --- | --- | --- |
-| Nintendo 64, GameCube, PlayStation 2 | **do not start**: their cores need OpenGL ES 3, which its chip has not. Their pages say so, and A is refused | slow | the N64 smooth for most games; **the GameCube and the PlayStation 2 ask much even here**: some games smooth, many not |
-| Dreamcast, PSP, Nintendo DS | slow | most of it | smooth |
-| WonderSwan, Neo Geo Pocket | full speed | | |
+| | Pi 4 | Pi 5 |
+| --- | --- | --- |
+| Nintendo 64, GameCube, PlayStation 2 | slow | the N64 smooth for most games; **the GameCube and the PlayStation 2 ask much even here**: some games smooth, many not |
+| Dreamcast, PSP, Nintendo DS | most of it | smooth |
+| WonderSwan, Neo Geo Pocket | full speed | full speed |
+
+**A Pi 3 has none of the nine** (`late` in the table; the owner's word of 1 January 2027: "don't worry about adding the new consoles to the Pi 3"). Most are too much for it, and three need OpenGL ES 3, which its chip has not. It shows no tile of them (`sys_there`) and is not made to fetch their file (`vesper-update`); a card that moves to a greater Pi
+shows them, or asks for them, there.
 
 That table is **what is known of these cores elsewhere, not what was measured**: none has run on a real Pi from this card. On a Pi 5 (and on a desk) the player asks the cores for a larger picture inside (`SET5`: twice the machine's own for the N64, the Dreamcast and the PSP).
 PPSSPP's and Dolphin's own files (fonts, lists of games' quirks) lie in `<lib>/cores/<core>.sys` and are given a way into `<data>/roms/bios`, where the cores look (`lay`). The Dreamcast's own start-up files, if the owner has them, are `dc_boot.bin` and `dc_flash.bin`; the DS's `bios7.bin`, `bios9.bin`, `firmware.bin`. None is needed.

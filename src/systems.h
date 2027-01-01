@@ -4,12 +4,12 @@
 #define VV_SYSTEMS_H
 #include "common.h"
 enum { TWO, FOUR, SEGA2, SEGA6, DISC, CUBE };       // which way round its buttons lie under a modern pad (games/retro/player.c, MAP). DISC and, with the GameCube's buttons where its own pad has them, CUBE: both sticks and every button, for the machines whose pads had them all
-typedef struct { const char *id, *name, *core, *small, *ext, *folders, *ask; int pad; bool disc; int heavy; bool chip; } Sys;
+typedef struct { const char *id, *name, *core, *small, *ext, *folders, *ask; int pad; bool disc; int heavy; bool late; } Sys;
 // ext: what its games' files end in; the first ones are its alone and say by themselves whose they are, those after the | must lie in its folder. folders: what such a folder may be called (letters and figures only, small).
-// small: the core for a Pi 3 and its like, where the other is too much for them; ask: a file of the maker's own it can do with or without (a name may hold * ? [0-9]; where a + stands before them, one of them must be there); heavy: 1 it is slow on anything less than a Pi 5, 2 it asks much even of that one; chip: its core draws with a graphics chip of a kind the Pi 3 has not (OpenGL ES 3)
+// small: the core for a Pi 3 and its like, where the other is too much for them; ask: a file of the maker's own it can do with or without (a name may hold * ? [0-9]; where a + stands before them, one of them must be there); heavy: 1 it is slow on anything less than a Pi 5, 2 it asks much even of that one; late: one of those that came with 0.10.0, which a Pi 3 is not given (the owner's word of 1 January 2027): most of them are too much for it, and three cannot be drawn by its chip at all
 enum { NSYS = 17 }; extern const Sys SYS[NSYS];      // the table itself: systems.c (one for all: some reckon with where in it one stands)
 const Sys *sys_get(const char *id);
-bool sys_there(const Sys *s);                                             // may its tile stand on home? Not while its core is still to come: a console that an older updater brought to this version fetches the later machines afterwards (system/bin/vesper-update, "rest")
+bool sys_there(const Sys *s);                                             // may its tile stand on home? Not on a Pi 3, if it is a late one; and not while its core is still to come: a console that an older updater brought to this version fetches the later machines afterwards (system/bin/vesper-update, "rest")
 bool sys_takes(const Sys *s, const char *file, bool in_its_folder);       // is this one of its games? (`.zip` counts when it lies in its folder)
 const Sys *sys_of_file(const char *file);                                 // whose it is by its ending alone; NULL if that does not say
 const Sys *sys_of_folder(const char *folder);                             // whose games a folder of that name holds

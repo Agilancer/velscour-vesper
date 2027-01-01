@@ -1,12 +1,12 @@
 **Nine more consoles, a card made for the Raspberry Pi 5, a file manager, thirty new backgrounds, and a finer Home.**
 
-**If you have an older version:** when the notice stands at the upper right of Home, press X. Or *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 47 MB. Some minutes after the restart the new consoles arrive by
-themselves, if there is a network: leave the console on Home for a while.
+**If you have an older version:** when the notice stands at the upper right of Home, press X. Or *Settings, System, Look for an update*, then restart (*Power, Restart*). Nothing to flash, and nothing is lost. The download is about 47 MB. On a Raspberry Pi 4 or 5 the new consoles arrive by
+themselves some minutes after the restart, if there is a network: leave the console on Home for a while.
 
-**Nine more consoles**
+**Nine more consoles, for the Raspberry Pi 4 and 5**
 
 - **Nintendo 64, GameCube, Dreamcast, PlayStation 2, PSP, Nintendo DS, WonderSwan, Neo Geo Pocket and Neo Geo Pocket Color**, each with a tile of its own beside the others. You bring the games you own, on a stick or from a computer, as before
-- **WonderSwan and both Neo Geo Pockets** are for every Raspberry Pi. **The others are made for a Raspberry Pi 5**: slow on anything less, and the Nintendo 64, the GameCube and the PlayStation 2 do not start on a Pi 3 at all
+- **They are made for a Raspberry Pi 5**, and the larger ones are slow on a Pi 4. A Raspberry Pi 3 does not show them: it keeps the eight it has, and everything else here
 - **The GameCube and the PlayStation 2 ask much even of a Pi 5**: some games will run well, many will not
 - **The PlayStation 2 needs the start-up file (BIOS) out of your own one.** Nobody may give you that. None of the others needs such a file
 

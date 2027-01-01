@@ -23,8 +23,7 @@ Put the games you own into the folder of the console they are for:
 A game in a .zip works for the cartridges, not for the discs (PlayStation, PlayStation 2, Saturn, GameCube,
 Dreamcast, PSP).
 
-The Nintendo 64, GameCube, Dreamcast, PlayStation 2, PSP and Nintendo DS are made for a Raspberry Pi 5. The Nintendo 64, the
-GameCube and the PlayStation 2 do not start on a Pi 3 at all; the others are slow on anything less than a Pi 5; and the
+Those from the Nintendo 64 on are for a Raspberry Pi 4 or 5 and made for the latter: a Pi 3 does not show them. The
 GameCube and the PlayStation 2 ask so much that even a Pi 5 plays only some of their games smoothly.
 
 This drive is small: it takes cartridges, hardly a disc. Two better ways, both on the console: open one of these

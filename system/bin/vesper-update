@@ -20,6 +20,7 @@ trap 'kill "$p" 2>/dev/null; tell new "$(have)" "$of"; exit 143' TERM INT      #
 command -v ionice >/dev/null && ionice -c3 -p $$; renice -n 10 -p $$ >/dev/null 2>&1      # (a game that is played meanwhile comes first)
 
 fl=$(cat "$SHARE/flavour" 2>/dev/null || echo arm64); f=vesper-system-$fl.tar.xz g=vesper-rest-$fl.tar.xz t=$S/coming of=0 rof=0; case $repo in */*) ;; *) tell newest; exit 10 ;; esac      # (flavour: which of the two cards this console was written from, the one for every Pi or the one for the Pi 5 alone)
+case $(cat "${VV_MODEL:-/proc/device-tree/model}" 2>/dev/null | tr -d '\0') in *"Pi 3"* | *"Zero 2"* | *"Module 3"*) g=none ;; esac      # (the later consoles are not for a Pi 3: it is not made to fetch them. A card that moves to a greater Pi asks for them there)
 sized() { printf %s "$j" | tr ',{' '\n\n' | sed -n '/"name": *"'"$1"'"/,/"size"/s/.*"size": *\([0-9]*\).*/\1/p' | head -1; }      # how large GitHub says a file of the release is
 have() { echo $(($(size "$t/$f") + $(size "$t/$g"))); }      # what has come of both
 fetch() {      # $1: the file, $2: how large it is to be. A line that breaks is taken up where it broke
@@ -34,7 +35,7 @@ fetch() {      # $1: the file, $2: how large it is to be. A line that breaks is 
 whole() { get --max-time 60 --retry 3 -o "$t/$1.sha256" "$dl/$repo/releases/download/$tag/$1.sha256" || fail 3 "The line broke off. What has come is kept"; (cd "$t" && sha256sum -c --quiet "$1.sha256" >&2) || { rm -rf "$t"; fail 5 "What came was not whole, and was thrown away. Try again"; }; }
 
 if [ "${1:-}" = rest ]; then      # ---- the rest of the version that is running: into its own folder, file by file, its tiles last ----
-  quiet=1; [ -e "$SHARE/rest.due" ] && [ ! -e "$SHARE/rest.here" ] || exit 10; at=$(readlink -f "$SHARE/.."); [ -w "$at/share" ] || exit 10; tag=v$has t=$S/rest f=$g; g=none
+  quiet=1; [ -e "$SHARE/rest.due" ] && [ ! -e "$SHARE/rest.here" ] && [ $g != none ] || exit 10; at=$(readlink -f "$SHARE/.."); [ -w "$at/share" ] || exit 10; tag=v$has t=$S/rest f=$g; g=none
   j=''; for _ in 1 2 3 4 5 6; do j=$(get --max-time 40 "$api/repos/$repo/releases/tags/$tag") && break; sleep 10; done; of=$(sized "$f"); [ "${of:-0}" -gt 0 ] || { say "no rest of $has to be had"; exit 3; }      # (the network may only just be coming up)
   mkdir -p "$t" || exit 4; room=$(stat -f -c '%a %S' "$S"); room=$((${room% *} * ${room#* } / 1048576)); [ "$room" -ge $((of * 5 / 1048576 + 60)) ] || { say "no room for the rest of $has"; exit 4; }
   fetch "$f" "$of"; whole "$f"; rm -rf "$t/x"; mkdir "$t/x" && tar -xJf "$t/$f" -C "$t/x" --no-same-owner || { rm -rf "$t"; fail 5 "the rest could not be unpacked"; }
