@@ -108,6 +108,13 @@ only `/usr/lib/vesper` and `/usr/share/vesper`: a core may need no library that 
 Now a call is remembered until it is heard, and the flags are set in the order they are read. To see the fault, put a pause of 3 ms before the lock in `YabThreadSleep`: the old one stands still every time, the mended one never (24 of 24). While it
 waits, the main thread now lets others run.
 
+**LRPS2**, the PlayStation 2's (`games/retro/ps2.patch`): a see-through picture on this machine is laid over what is there by a strength the chip must be told beside the colour. The Pis' chips have no way for that second number, so the core blended in the shader, and for that had the chip put down and take up the whole picture between every two
+pieces that overlap. Now the strength goes out in the colour's own fourth part, and where that part is wanted for itself a second draw in the same pass writes it. Counted with Mesa's own driver for the Pi 5 (on its `drm-shim`): a mesh of 120 see-through triangles took 123 passes over the picture and takes 3; layers of sprites 47, now 3. The pictures are the same to within
+a rounding; where the strength is above one (more than 128) they are what every desktop card draws at this setting and not the finer thing the shader did. 130 other scenes are unchanged, and the core's own test of 300,000 drawn lots says that with the way off nothing differs. **What it gains in a real game on a real Pi is not measured.**
+
+**Dolphin**, the GameCube's (`games/retro/dolphin.patch`): it marked its place in its buffers in the middle of a picture, and to the Pis' driver each such mark means "finish all that is drawn so far"; now the marks are set at the picture's end. Of the numbers a draw needs only those that changed are sent (4 KB less most times). A picture that is the same as the last one is not
+drawn again. And its makefile took a Cortex-A76's own words away again. Counted the same way, in a home-made scene of 236 draws: 4.0 passes for 5.2, and 9.2 MB moved for 13.7 each sixtieth of a second. Pictures the same.
+
 **melonDS** (`games/retro/melonds.patch`): a game's save was written two seconds after the game made it, and only while it ran: whoever saved and left at once lost it. Now what is waiting is written when it is left.
 
 Mr. Boom's patch: [PORTS.md](PORTS.md). `tools/cores.sh` builds a core again when its patch has changed.

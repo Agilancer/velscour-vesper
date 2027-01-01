@@ -1,0 +1,389 @@
+diff --git a/pcsx2/GS/Renderers/Common/GSDeviceBase.h b/pcsx2/GS/Renderers/Common/GSDeviceBase.h
+index 2e3e85c..317585e 100644
+--- a/pcsx2/GS/Renderers/Common/GSDeviceBase.h
++++ b/pcsx2/GS/Renderers/Common/GSDeviceBase.h
+@@ -77,6 +77,7 @@ typedef struct gs_device_features
+ 	unsigned colclip_hw : 1;             /* A format with 16-bit integer channels for the colour clip */
+ 	unsigned indexed4_conversion : 1;    /* ConvertToIndexedTexture builds a PSMT4 view of a PSMCT32 target too */
+ 	unsigned texture_feedback : 1;       /* A draw samples its own target anywhere, behind a barrier */
++	unsigned alpha_blend_factor : 1;     /* No second output: the blend factor may go out as the colour's alpha instead */
+ } gs_device_features;
+ 
+ /* Every device has dual source blending and the colour clip format but
+diff --git a/pcsx2/GS/Renderers/Common/GSHWDrawConfig.h b/pcsx2/GS/Renderers/Common/GSHWDrawConfig.h
+index 150d89d..32b84f4 100644
+--- a/pcsx2/GS/Renderers/Common/GSHWDrawConfig.h
++++ b/pcsx2/GS/Renderers/Common/GSHWDrawConfig.h
+@@ -450,6 +450,12 @@ typedef struct gs_hw_blend_state
+ #define GS_HW_DATE_PRIMID 3         /* the primitive ID of the last pixel let through */
+ #define GS_HW_DATE_FULL 4           /* barriers, or ROV */
+ 
++/* Where a blend that asks for the second output takes its factor from, on
++ * a device without one (gs_device_features::alpha_blend_factor) */
++#define GS_HW_FACTOR_ALPHA_OFF 0
++#define GS_HW_FACTOR_ALPHA_FITS 1  /* the colour's alpha; As is at most 128, so the blend unit scales the factor back to it */
++#define GS_HW_FACTOR_ALPHA_PASS 2  /* the colour's alpha; the target's is written by a second draw in the same pass */
++
+ /* What is done with colclip's float target (GSHWDrawConfig::ColClipMode) */
+ #define GS_HW_COLCLIP_NO_MODIFY 0
+ #define GS_HW_COLCLIP_CONVERT_ONLY 1
+@@ -540,6 +546,9 @@ typedef struct PCSX2_ALIGN(16) gs_hw_draw_config
+ 	GS_HW_ENUM(gs_hw_dest_alpha_mode, u8) destination_alpha;
+ 	GS_HW_ENUM(SetDATM, u8) datm : 2;
+ 	bool line_expand : 1;
++	/* Without a second output (GS_HW_FACTOR_ALPHA_*): the blend's factor
++	 * in the colour's alpha, and how the target's alpha is then written */
++	u8 factor_alpha : 2;
+ 
+ 	gs_hw_alpha_pass alpha_second_pass;
+ 	gs_hw_blend_multi_pass blend_multi_pass;
+diff --git a/pcsx2/GS/Renderers/HW/GSRendererHWBlend.c b/pcsx2/GS/Renderers/HW/GSRendererHWBlend.c
+index 5008989..31a4624 100644
+--- a/pcsx2/GS/Renderers/HW/GSRendererHWBlend.c
++++ b/pcsx2/GS/Renderers/HW/GSRendererHWBlend.c
+@@ -387,10 +387,46 @@ void gs_hw_emulate_blending(gs_renderer_hw* r, int rt_alpha_min, int rt_alpha_ma
+ 		blend_mix          = false;
+ 	}
+ 
+-	/* Without a second output (OpenGL ES lacking blend_func_extended) an
+-	 * equation needing SRC1 is blended in the shader; without barriers
+-	 * too, from a copy of the target, exact where nothing overlaps */
+-	if (!features->dual_source_blend && !color_dest_blend
++	/* Without a second output (OpenGL ES lacking blend_func_extended) the
++	 * hardware blend can still take its factor from the colour's alpha
++	 * (gs_device_features::alpha_blend_factor). That reads nothing of the
++	 * target. Done in the shader the blend takes a barrier between every
++	 * two primitives that overlap, each of which has a tile based GPU
++	 * store and load the whole target: a mesh of 120 blended triangles
++	 * was 123 render passes on a VideoCore, and is 3.
++	 *
++	 * Left to the shader: what it blends without reading the target; what
++	 * it was to blend anyway, for accuracy, at one barrier; a draw that
++	 * reads the target in primitive order for something else; a factor not
++	 * one for all three colours (PABE, the mixes that make up for an
++	 * overflow); and a colour that wraps (COLCLAMP 0), unless it cannot. */
++	conf->factor_alpha = GS_HW_FACTOR_ALPHA_OFF;
++	if (!features->dual_source_blend && features->alpha_blend_factor && !color_dest_blend && !accumulation_blend
++		&& !blend_non_recursive && !(sw_blending && !blend_mix) && !PABE && !conf->require_full_barrier && !ps->shuffle
++		&& !ps->fbmask && (COLCLAMP->CLAMP || color_dest_blend2 || blend_zero_to_one_range)
++		&& !(blend_mix && (blend_mix2 || (blend_mix1 && ps->blend_b == ps->blend_d && alpha_c1_high_min_one))))
++	{
++		if (!GS_HW_BLEND_IS_DUAL_SOURCE(blend.dst) && (blend_mix || !GS_HW_BLEND_IS_DUAL_SOURCE(blend.src)))
++			/* (a fixed factor: the blend unit's constant, and the alpha as
++			 * ever) */
++			conf->factor_alpha = GS_HW_FACTOR_ALPHA_FITS;
++		else if (!conf->colormask.wa)
++			conf->factor_alpha = GS_HW_FACTOR_ALPHA_FITS;
++		else if (ps->dst_fmt == GS_PSM_FMT_32 && !s->m_context->FBA.FBA && gs_hw_alpha_min_max(r)->max <= 128)
++			/* the alpha is As as it is, 0 to 128: the factor scaled back */
++			conf->factor_alpha = GS_HW_FACTOR_ALPHA_FITS;
++		else if (!DATE && !(conf->depth.zwe && conf->depth.ztst == ZTST_GREATER))
++			/* A second draw writes the alpha, in the same order, where the
++			 * first passed: the depth is the last pixel's by then, which
++			 * GEQUAL passes again and GREATER does not. The destination
++			 * alpha test would see what the first left. */
++			conf->factor_alpha = GS_HW_FACTOR_ALPHA_PASS;
++	}
++
++	/* Else an equation needing SRC1 is blended in the shader; without
++	 * barriers too, from a copy of the target, exact where nothing
++	 * overlaps */
++	if (!features->dual_source_blend && !color_dest_blend && conf->factor_alpha == GS_HW_FACTOR_ALPHA_OFF
+ 		&& (GS_HW_BLEND_IS_DUAL_SOURCE(blend.src) || GS_HW_BLEND_IS_DUAL_SOURCE(blend.dst) || blend_mix || PABE))
+ 	{
+ 		sw_blending = true;
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLPipeline.c b/pcsx2/GS/Renderers/OpenGL/GLPipeline.c
+index af0756d..e57528e 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLPipeline.c
++++ b/pcsx2/GS/Renderers/OpenGL/GLPipeline.c
+@@ -122,6 +122,21 @@ GLuint gs_gl_sampler_create(gs_hw_sampler_selector sel, int max_anisotropy)
+ 	return sampler;
+ }
+ 
++float gs_gl_blend_constant(u16 bf)
++{
++	return bf == GS_GL_BF_ALPHA_SCALE ? 128.0f / 255.0f : (float)bf / 128.0f;
++}
++
++static void gl_set_blend_constant(u16 constant)
++{
++	if (g_gl_state.bf != constant)
++	{
++		const float bf = gs_gl_blend_constant(constant);
++		g_gl_state.bf = constant;
++		glBlendColor(bf, bf, bf, bf);
++	}
++}
++
+ void gs_gl_set_blend(bool enable, GLenum src_factor, GLenum dst_factor, GLenum op, GLenum src_factor_alpha,
+ 	GLenum dst_factor_alpha, bool is_constant, u8 constant)
+ {
+@@ -141,12 +156,8 @@ void gs_gl_set_blend(bool enable, GLenum src_factor, GLenum dst_factor, GLenum o
+ 		glEnable(GL_BLEND);
+ 	}
+ 
+-	if (is_constant && g_gl_state.bf != constant)
+-	{
+-		const float bf = (float)constant / 128.0f;
+-		g_gl_state.bf = constant;
+-		glBlendColor(bf, bf, bf, bf);
+-	}
++	if (is_constant)
++		gl_set_blend_constant(constant);
+ 
+ 	if (g_gl_state.eq_RGB != op)
+ 	{
+@@ -224,3 +235,22 @@ GLenum gs_gl_blend_op(u8 op)
+ 	static const GLenum ops[3] = {GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT};
+ 	return ops[op];
+ }
++
++void gs_gl_set_hw_blend_alpha_factor(const gs_hw_blend_state* b, bool scale)
++{
++	u8 f[2];
++	int i;
++	f[0] = b->src_factor;
++	f[1] = b->dst_factor;
++	for (i = 0; i < 2; i++)
++	{
++		if (f[i] == GS_GL_BF_SRC1_COLOR || f[i] == GS_GL_BF_SRC1_ALPHA)
++			f[i] = GS_GL_BF_SRC_ALPHA;
++		else if (f[i] == GS_GL_BF_INV_SRC1_COLOR || f[i] == GS_GL_BF_INV_SRC1_ALPHA)
++			f[i] = GS_GL_BF_INV_SRC_ALPHA;
++	}
++	if (scale)
++		gl_set_blend_constant(GS_GL_BF_ALPHA_SCALE);
++	gs_gl_set_blend(true, gs_gl_blend_factor(f[0], true), gs_gl_blend_factor(f[1], true), gs_gl_blend_op(b->op),
++		scale ? GL_CONSTANT_ALPHA : GL_ONE, GL_ZERO, false, 0);
++}
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLPipeline.h b/pcsx2/GS/Renderers/OpenGL/GLPipeline.h
+index 438f7f6..a00a431 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLPipeline.h
++++ b/pcsx2/GS/Renderers/OpenGL/GLPipeline.h
+@@ -44,6 +44,13 @@ void gs_gl_set_blend(bool enable, GLenum src_factor, GLenum dst_factor, GLenum o
+ 	GLenum dst_factor_alpha, bool is_constant, u8 constant);
+ /* A draw's blend, its factors (GSDevice's) and op made GL's */
+ void gs_gl_set_hw_blend(const gs_hw_blend_state* b, bool dual_source_blend);
++/* b's blend with the second output's factors taken from the colour's alpha,
++ * the factor itself (As / 128). The alpha written is that, or with scale
++ * 128/255 of it, which is As / 255 as the target holds it. */
++void gs_gl_set_hw_blend_alpha_factor(const gs_hw_blend_state* b, bool scale);
++/* (the blend constant that scales it, g_gl_state.bf; past any alpha) */
++#define GS_GL_BF_ALPHA_SCALE 0x100
++float gs_gl_blend_constant(u16 bf);
+ void gs_gl_set_color_mask(gs_hw_color_mask m);
+ 
+ /* A blend factor (GSDevice's) as GL's: without dual source blending a SRC1
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLShaderSource.c b/pcsx2/GS/Renderers/OpenGL/GLShaderSource.c
+index 9edb7b2..7104c5a 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLShaderSource.c
++++ b/pcsx2/GS/Renderers/OpenGL/GLShaderSource.c
+@@ -64,6 +64,8 @@ static bool gl_header(gs_str_t* out, const gs_gl_shader_caps* caps, const char*
+ 	}
+ 
+ 	ok &= GL_CAT(out, caps->dual_source_blend ? "#define HAS_DUAL_SOURCE 1\n" : "#define HAS_DUAL_SOURCE 0\n");
++	if (caps->alpha_blend_factor && type == GL_FRAGMENT_SHADER)
++		ok &= GL_CAT(out, "#define HAS_ALPHA_FACTOR 1\n");
+ 	ok &= GL_CAT(out, caps->framebuffer_fetch ? "#define HAS_FRAMEBUFFER_FETCH 1\n" : "#define HAS_FRAMEBUFFER_FETCH 0\n");
+ 	ok &= GL_CAT(out, caps->clip_control ? "#define HAS_CLIP_CONTROL 1\n" : "#define HAS_CLIP_CONTROL 0\n");
+ 
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLShaderSource.h b/pcsx2/GS/Renderers/OpenGL/GLShaderSource.h
+index 0e13afe..209b22d 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLShaderSource.h
++++ b/pcsx2/GS/Renderers/OpenGL/GLShaderSource.h
+@@ -24,6 +24,7 @@ typedef struct gs_gl_shader_caps
+ 	bool vs_expand;
+ 	bool primitive_id;
+ 	bool dual_source_blend;
++	bool alpha_blend_factor;
+ 	bool framebuffer_fetch;
+ 	bool clip_control;
+ } gs_gl_shader_caps;
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLState.h b/pcsx2/GS/Renderers/OpenGL/GLState.h
+index 478d83c..953a0c9 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLState.h
++++ b/pcsx2/GS/Renderers/OpenGL/GLState.h
+@@ -48,7 +48,7 @@ typedef struct gs_gl_state
+ 	u16 f_dRGB;
+ 	u16 f_sA;
+ 	u16 f_dA;
+-	u8 bf;
++	u16 bf; /* the blend constant: the GS's alpha, or GS_GL_BF_ALPHA_SCALE */
+ 	u8 wrgba;
+ 
+ 	u8 depth;
+diff --git a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.c b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.c
+index 38da672..74b0107 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.c
++++ b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.c
+@@ -521,6 +521,7 @@ static gs_gl_shader_caps gl_shader_caps(const gs_device_gl* dev)
+ 	caps.vs_expand         = dev->base.m_features.vs_expand;
+ 	caps.primitive_id      = dev->base.m_features.primitive_id;
+ 	caps.dual_source_blend = dev->base.m_features.dual_source_blend;
++	caps.alpha_blend_factor = dev->base.m_features.alpha_blend_factor;
+ 	caps.framebuffer_fetch = dev->base.m_features.framebuffer_fetch;
+ 	caps.clip_control      = dev->base.m_features.clip_control;
+ 	return caps;
+@@ -778,7 +779,7 @@ static bool gl_check_features(gs_device_gl* dev, bool* buggy_pbo)
+ 	/* Desktop GL 3.3 has it in core; ES only through EXT_blend_func_extended. */
+ 	f->dual_source_blend = !dev->is_gles || GLAD_GL_EXT_blend_func_extended;
+ 	if (!f->dual_source_blend)
+-		log_cb(RETRO_LOG_WARN, "GL_EXT_blend_func_extended is not supported, blends that need it are done in the shader.\n");
++		log_cb(RETRO_LOG_WARN, "GL_EXT_blend_func_extended is not supported, blends take their factor from the alpha, or are done in the shader.\n");
+ 
+ 	f->framebuffer_fetch = GLAD_GL_EXT_shader_framebuffer_fetch != 0;
+ 	if (f->framebuffer_fetch && GSConfig.DisableFramebufferFetch)
+@@ -787,6 +788,11 @@ static bool gl_check_features(gs_device_gl* dev, bool* buggy_pbo)
+ 		f->framebuffer_fetch = false;
+ 	}
+ 
++	/* Without a second output a blend that wants one takes its factor from
++	 * the colour's alpha: every chip blends by that. With framebuffer fetch
++	 * the shader blends, which costs such a chip nothing. */
++	f->alpha_blend_factor = !f->dual_source_blend && !f->framebuffer_fetch;
++
+ 	if (GSConfig.OverrideTextureBarriers == 0)
+ 		f->texture_barrier = f->framebuffer_fetch; /* Force Disabled */
+ 	else if (GSConfig.OverrideTextureBarriers == 1)
+@@ -1416,7 +1422,7 @@ static void gl_dev_reset_api_state(gs_device* d)
+ static void gl_dev_restore_api_state(gs_device* d)
+ {
+ 	gs_device_gl* dev = GL_DEV(d);
+-	const float bf    = (float)g_gl_state.bf / 128.0f;
++	const float bf    = gs_gl_blend_constant(g_gl_state.bf);
+ 	GLuint i;
+ 
+ 	glBindVertexArray(dev->vi.vao);
+@@ -2155,6 +2161,65 @@ static void gl_send_hw_draw(gs_device_gl* dev, const gs_hw_draw_config* config,
+ 	gl_draw_indexed(dev, 0, dev->base.m_index.count);
+ }
+ 
++/* One pass of a draw: its program, blend, mask and depth, and the draw.
++ * Where the blend's factor goes out as the colour's alpha (factor_alpha),
++ * the blend unit scales it back to the alpha to be stored, or a second draw
++ * in the same render pass writes that: the alpha alone, with neither blend
++ * nor anything the colour needs in its program. */
++static void gl_draw_pass(gs_device_gl* dev, const gs_hw_draw_config* config, gs_gl_program_selector* psel,
++	gs_hw_color_mask colormask, gs_hw_depth_selector depth)
++{
++	const gs_hw_blend_state* b = &config->blend;
++	const bool feedback        = gl_ps_is_feedback_loop(&psel->ps);
++	gs_gl_program_selector alpha;
++	gs_hw_color_mask mask;
++
++	if (config->factor_alpha == GS_HW_FACTOR_ALPHA_OFF || !gl_blend_is_effective(b, colormask)
++		|| !(GS_HW_BLEND_IS_DUAL_SOURCE(b->src_factor) || GS_HW_BLEND_IS_DUAL_SOURCE(b->dst_factor)))
++	{
++		if (config->factor_alpha != GS_HW_FACTOR_ALPHA_OFF)
++			psel->ps.no_color1 = 1; /* (the alpha goes out as itself) */
++		gl_setup_pipeline(dev, psel);
++		gl_set_hw_blend_or_off(dev, b, colormask, b);
++		gs_gl_set_color_mask(colormask);
++		gl_setup_om(dev, depth);
++		gl_send_hw_draw(dev, config, feedback);
++		return;
++	}
++
++	mask = colormask;
++	if (config->factor_alpha == GS_HW_FACTOR_ALPHA_PASS)
++		mask.wa = 0;
++	psel->ps.no_color1 = 0;
++	gl_setup_pipeline(dev, psel);
++	/* (a target whose alpha is held as As / 128 takes the factor as it is) */
++	gs_gl_set_hw_blend_alpha_factor(b, mask.wa && !psel->ps.rta_correction);
++	gs_gl_set_color_mask(mask);
++	gl_setup_om(dev, depth);
++	gl_send_hw_draw(dev, config, feedback);
++
++	if (mask.wa == colormask.wa)
++		return;
++
++	alpha                  = *psel;
++	alpha.ps.no_color1     = 1;
++	alpha.ps.blend_a       = alpha.ps.blend_b = alpha.ps.blend_c = alpha.ps.blend_d = 0;
++	alpha.ps.blend_hw      = alpha.ps.blend_mix = 0;
++	alpha.ps.round_inv     = 0;
++	alpha.ps.dither        = 0;
++	alpha.ps.dither_adjust = 0;
++	alpha.ps.fog           = 0;
++	alpha.ps.a_masked      = 0;
++	mask.key               = 0;
++	mask.wa                = 1;
++	depth.zwe              = 0; /* (written by the first) */
++	gl_setup_pipeline(dev, &alpha);
++	gl_set_blend_off();
++	gs_gl_set_color_mask(mask);
++	gl_setup_om(dev, depth);
++	gl_draw_indexed(dev, 0, dev->base.m_index.count);
++}
++
+ static void gl_dev_render_hw(gs_device* d, struct GSHWDrawConfig* cfg)
+ {
+ 	gs_device_gl* dev          = GL_DEV(d);
+@@ -2371,18 +2436,16 @@ static void gl_dev_render_hw(gs_device* d, struct GSHWDrawConfig* cfg)
+ 		gs_gl_set_blend(true, GL_ONE, GL_ONE, GL_MIN, GL_ONE, GL_ZERO, false, 0);
+ 		dss.zwe = 0; /* Don't write depth */
+ 		gl_setup_om(dev, dss);
++		gl_setup_pipeline(dev, &psel);
+ 
+ 		/* Compute primitiveID max that pass the date test (Draw without barrier) */
+ 		gl_draw_indexed(dev, 0, dev->base.m_index.count);
+ 
+ 		psel.ps.date                     = 3;
+ 		config->alpha_second_pass.ps.date = 3;
+-		gl_setup_pipeline(dev, &psel);
+ 		gl_set_shader_resource(3, primid_texture);
+ 	}
+ 
+-	gl_set_hw_blend_or_off(dev, &config->blend, config->colormask, &config->blend);
+-
+ 	/* avoid changing framebuffer just to switch from rt+depth to rt and vice versa */
+ 	draw_rt = hdr_rt ? hdr_rt : config->rt;
+ 	draw_ds = config->ds;
+@@ -2394,8 +2457,6 @@ static void gl_dev_render_hw(gs_device* d, struct GSHWDrawConfig* cfg)
+ 		draw_ds = (gs_texture*)g_gl_state.ds;
+ 
+ 	gl_set_render_targets(dev, draw_rt, draw_ds, &config->scissor);
+-	gs_gl_set_color_mask(config->colormask);
+-	gl_setup_om(dev, config->depth);
+ 
+ 	/* Clear stencil as close as possible to the RT bind, to avoid framebuffer swaps. */
+ 	if (config->destination_alpha == GS_HW_DATE_STENCIL_ONE && dev->base.m_features.texture_barrier)
+@@ -2404,7 +2465,7 @@ static void gl_dev_render_hw(gs_device* d, struct GSHWDrawConfig* cfg)
+ 		glClearBufferiv(GL_STENCIL, 0, &clear_color);
+ 	}
+ 
+-	gl_send_hw_draw(dev, config, gl_ps_is_feedback_loop(&psel.ps));
++	gl_draw_pass(dev, config, &psel, config->colormask, config->depth);
+ 
+ 	if (config->blend_multi_pass.enable)
+ 	{
+@@ -2426,11 +2487,7 @@ static void gl_dev_render_hw(gs_device* d, struct GSHWDrawConfig* cfg)
+ 		}
+ 
+ 		psel.ps = config->alpha_second_pass.ps;
+-		gl_setup_pipeline(dev, &psel);
+-		gs_gl_set_color_mask(config->alpha_second_pass.colormask);
+-		gl_set_hw_blend_or_off(dev, &config->blend, config->alpha_second_pass.colormask, &config->blend);
+-		gl_setup_om(dev, config->alpha_second_pass.depth);
+-		gl_send_hw_draw(dev, config, gl_ps_is_feedback_loop(&psel.ps));
++		gl_draw_pass(dev, config, &psel, config->alpha_second_pass.colormask, config->alpha_second_pass.depth);
+ 	}
+ 
+ 	if (primid_texture)
+diff --git a/pcsx2/GS/Renderers/OpenGL/tfx_fs.glsl b/pcsx2/GS/Renderers/OpenGL/tfx_fs.glsl
+index 2178ad8..13b249a 100644
+--- a/pcsx2/GS/Renderers/OpenGL/tfx_fs.glsl
++++ b/pcsx2/GS/Renderers/OpenGL/tfx_fs.glsl
+@@ -1226,6 +1226,11 @@ static const char tfx_fs_glsl_shader_raw[] =
+ "	}\n"
+ "	#if !IF_NO_COLOR1 && HAS_DUAL_SOURCE\n"
+ "		SV_Target1 = alpha_blend;\n"
++"	#elif !IF_NO_COLOR1 && defined(HAS_ALPHA_FACTOR)\n"
++"	// One output: the blend's factor takes the place of the alpha, which the\n"
++"	// blend unit scales back or a second draw writes (GSDeviceOGL.c).\n"
++"	if (PS_NO_COLOR1 == 0)\n"
++"		SV_Target0.a = alpha_blend.a;\n"
+ "	#endif\n"
+ "}\n"
+ "#endif\n"
