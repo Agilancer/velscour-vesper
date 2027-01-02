@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "../page/canvas.h"
 #include <math.h>
+#include <mpg123.h>
 #include <stdlib.h>
 #include <string.h>
 // A door on its hinge. The script says what is to be drawn (h_slab) and gets a number; the drawing's thread draws it when the order with that number comes to its turn (slab), by when the pictures on it are done.
@@ -51,8 +52,14 @@ static void dye(int id, int job) {
   __atomic_store_n(&dyes[job], NULL, __ATOMIC_RELEASE); free(d);
 }
 static void own_job(int id, int job) { if (job < 64) slab(id, job); else dye(id, job - 64); }
-static void start(JSObjectRef on) { (void)on; cv_game = own_job; }
-static const Hook hooks[] = {{"slab", h_slab}, {"dye", h_dye}, {NULL, NULL}};
+// Its sounds are MP3s, many to a file (src/sampler.js). What unpacks them is on every card: Aces has its music from it. What the packer put before and after a sound goes (so a room's eight seconds go round without a seam)
+static bool mp3(const uint8_t *b, size_t n, int16_t *to, int frames, int ch, int rate) {
+  static bool there; if (!there) { mpg123_init(); there = true; } mpg123_handle *m = mpg123_new(NULL, NULL); if (!m) return false; size_t want = (size_t)frames * (size_t)ch * sizeof *to, at = 0; mpg123_param(m, MPG123_ADD_FLAGS, MPG123_QUIET | MPG123_GAPLESS, 0); mpg123_format_none(m); mpg123_format(m, rate, ch == 1 ? MPG123_MONO : MPG123_STEREO, MPG123_ENC_SIGNED_16);
+  if (mpg123_open_feed(m) == MPG123_OK && mpg123_feed(m, b, n) == MPG123_OK) while (at < want) { size_t got = 0; int r = mpg123_read(m, (unsigned char *)to + at, want - at, &got); at += got; if (r != MPG123_OK && r != MPG123_NEW_FORMAT) break; } mpg123_delete(m); return at > 0;
+}
+static void start(JSObjectRef on) { (void)on; cv_game = own_job; mu_mp3 = mp3; }
+static FN(h_room) { UN; (void)n; (void)a; int mb = strong() ? machine()->ram_mb / 12 : 0; return num(mb > 256 ? 256 : mb); }
+static const Hook hooks[] = {{"room", h_room}, {"slab", h_slab}, {"dye", h_dye}, {NULL, NULL}};
 static bool opt_off(const char *k) { char b[40]; const char *v = getenv(fmts(b, sizeof b, "VW_%s", k)); return v && *v == '0'; }
 static bool load(JSObjectRef on) { (void)on; char p[700], *t = read_all(file_("game.js", p, sizeof p), NULL); if (!t) { vlog("the game is not in %s", dir_); return false; } int n; char *l = opt_off("LISTS") ? NULL : lists_plain(t, &n); JSObjectRef q = opt_off("QUICK") ? NULL : (JSObjectRef)(uintptr_t)get(JSContextGetGlobalObject(js), "__quick"); JSStringRef s = JSStringCreateWithUTF8CString(l ? l : t); free(l); free(t);
   if (q) { JSValueRef v = JSValueMakeString(js, s), r = call(q, 1, &v); if (r && JSValueIsString(js, r)) { JSStringRelease(s); s = JSValueToStringCopy(js, r, NULL); } } evals(s, "game.js"); return true; }

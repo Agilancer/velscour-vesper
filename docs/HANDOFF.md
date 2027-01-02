@@ -43,7 +43,7 @@ python3 tests/web_test.py; sudo tests/system_test.sh; tests/home_test.sh
 Then change something, look at it on the desk, run the tests, push a branch, and read the result with `tools/ci.sh` (about
 twenty minutes; run it in the background). [DEVELOPING.md](DEVELOPING.md) has the rest.
 
-## Where it stands (version 0.10.0, 31 December 2026)
+## Where it stands (version 0.10.1, 1 January 2027)
 
 Everything the owner has asked for is built and on the card:
 
@@ -68,6 +68,7 @@ Everything the owner has asked for is built and on the card:
 | "Update the main game image to support Raspberry Pi 5 models, and make an optimized version of the OS for Raspberry Pi 5" | Done in 0.10.0: the card for all gives a Pi 5 a kernel its emulators can live with, and there is a second card made for it alone (`FLAVOUR=pi5`, [RELEASING.md](RELEASING.md)). **Never started on a real Pi 5** |
 | N64, GameCube, Dreamcast, WonderSwan and Color, PSP, Neo Geo Pocket and Color, Nintendo DS "on the main screen like the current consoles are"; then PlayStation 2 | Done in 0.10.0 ([OLD_CONSOLES.md](OLD_CONSOLES.md)), each tried with a game made for the test. No real game has been played on any |
 | "Improved gameplay on the ports of MY games, as in performance and what not, especially on SHZ which needs an update" | Done for 0.10.0: even pictures and a later start of each for the pad's sake (`games/page/pace.c`), Jamie's levels painted while their card stands, Velscour's sheets unpacked ahead of need and its bent pictures given back to a Pi 5, Defense's pages, and Secret Handshake Z at the game's `main` of 30 December 2026 (6f533d2), its figures and lines laid out in C. Measured on a desk computer, **not on a Pi**: a report's `smooth:` lines are the first thing to read. Secret Handshake Z's second soak has little memory to spare (556 of 560 MB). Vesperwrithe on the card is 81 commits behind its `main`; a console renews it when asked |
+| "Update Vesperwrithe so it matches the current version on the repo", with full Pi 5 support (1 January 2027) | Done in 0.10.1: the game at `c770c03`; its new recorded sounds, which the player could not have before ([NATIVE_GAMES.md](NATIVE_GAMES.md#vesperwrithe)); the kitchen's hams, which were not to be seen (a canvas had no name); more kept in memory on a Pi 5. Not tried on a real one |
 | Nothing of the nine new consoles on a Pi 3 (1 January 2027) | Done (`late`, `sys_there`) |
 | "A very user friendly file manager you can use with a controller", for the card and USB drives | Done in 0.10.0: *Settings, System, Files* (`src/ui/files.c`, `src/files.c`) |
 | "Make the home screen and all the effects look even fancier", with the Pi 5 put to use | Done in 0.10.0, in two levels (`rich()`) |

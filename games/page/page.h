@@ -55,6 +55,8 @@ int mu_load(const char *path, bool loop, double from, double *seconds);      // 
 int mu_take(int song, float *l, float *r, int n);                     // the next n (the sound's thread): how many there were; -1: it is over
 void mu_drop(int song);
 int mu_sound(const char *path, double *seconds);                      // a short recording, to be heard as often and as many at once as one likes; 0: it is none
+int mu_cut(const char *path, long from, int len, double *seconds);    // the same: an MP3 that lies in a larger file
+extern bool (*mu_mp3)(const uint8_t *b, size_t n, int16_t *to, int frames, int ch, int rate);      // what unpacks one (a game that has such brings it along; NULL: there are none)
 void mu_want(int sound, double now);                                  // it is about to be heard: what is not unpacked is unpacked now
 const int16_t *mu_dots(int sound, int *have, int *n, int *ch, int *rate);      // (the sound's thread) as far as it is unpacked; NULL: not begun
 #include "pace.h"

@@ -9,7 +9,7 @@ Three of the owner's browser games run on the console with no browser, each done
 | Why | A turn-based card game: small rules, and the browser version is laid out for a phone | A big game of levels and bosses, 384 x 216: writing it again would have made another game | Bigger still, 480 x 270, and still being made: it has to take over new versions by itself |
 | Code | `games/aces/` | `games/page/`, `games/jwj/` | `games/page/`, `games/vesperwrithe/` |
 | Program | `/usr/lib/vesper/aces` | `/usr/lib/vesper/jwj` | `/usr/lib/vesper/vesperwrithe` |
-| Pack | `/usr/share/aces` (76 MB) | `/usr/share/jwj` (4.5 MB) | `/usr/share/vesperwrithe` (385 MB) |
+| Pack | `/usr/share/aces` (76 MB) | `/usr/share/jwj` (4.5 MB) | `/usr/share/vesperwrithe` (461 MB) |
 | Saves | `home/.local/share/aces/` | `home/.local/share/jwj/save.json` | `home/.local/share/vesperwrithe/save.json` (all under `/data/vesper`) |
 
 **No art or script of either game is in this repository.** `games/<it>/SOURCE` names a repository and a commit; `tools/game_fetch.sh` gets
@@ -101,7 +101,11 @@ whose `share/library/jwj.game` says `exec=exec env JWJ_STATS=1 "$VV_LIB/jwj"`, h
 - **A few dear lines are done otherwise as the scripts are loaded** (`QUICK` in `own.js`: what is looked for, what stands in its place; `VW_QUICK=0` leaves them all out). They are in the player and not in the pack, so a console's own update brings them, and they work on
   versions of the game it fetches later. What does not fit a newer version any more is left as the game has it, slower and right; the log then says `quick: <name> does not fit any more` and `tests/vw_play.py` fails. Mend the pattern then.
 
-What was measured: 56 rooms against Chromium, 330 pictures, at worst 0.11 % of the dots apart; 63 rooms and 32 lords under a mashed pad, no fault. A picture costs 0.8 to 2 ms on the machine this was written on; memory 270 to 400 MB.
+- **Its recorded sounds** (since 29 December 2026 in the game): 571 MP3s in 98 files (`src/sfxData.js`, `sampler.js`). The script takes a piece out of a file, `music.c` knows that piece by where it lies (`mu_cut`) and unpacks it beside the script; what reads an MP3 is the card's own libmpg123, which every card has because of Aces
+  (`mp3` in `vw.c`; the other games' players do not ask for it). Before, the game could not have them and **said nothing of it**: `python3 tests/vw_sound.py` looks for every one, lays the waves beside ffmpeg's and lets a room's sound go round for a minute and a half.
+- **On a Pi 5** it keeps the sheets of up to 96 foes, a twelfth of the memory (256 MB at most), where the game has 12 and 64 MB for a phone's sake: who is met again is there at once (`sheets` in `own.js`, `h_room` in `vw.c`). Its play test as a Pi 5: `VV_MODEL=<a file saying Raspberry Pi 5 Model B> MOST=520 python3 tests/vw_play.py 3`.
+
+What was measured (1 January 2027, the game at `c770c03`): 168 rooms against Chromium, 1008 pictures, at worst 0.11 % of the dots apart, and one foe (the jester of `carnival_7`) whose sheet comes at another moment in the browser each time; 834 rooms and 33 lords under a mashed pad, no fault. A picture costs 0.8 to 2 ms on the machine this was written on; memory 270 to 400 MB.
 **On a real Pi 3** it runs, "pretty close" to smooth says the owner (0.6.0, 26 December 2026); how close in figures the log's `smooth:` lines will tell from 0.7.0 on. Entering a room took the longest.
 **What it costs, room by room:** `python3 tests/vw_bench.py 20` (every twentieth room, 17 s; `only=<room>,...`, `bin=<another build>` to compare). A Pi 3 takes eight to twelve times what it says and has 16.7 ms for the longer of the two columns.
 **A door that swings** was the dearest thing in a picture: the script waited for the drawing to be done and then drew 2600 triangles itself. Now it says what is to be drawn and goes on (`h_slab`), and the drawing's thread does it in its turn (`slab`, order 41): 3.0 ms of script became 0.8, the same dots.

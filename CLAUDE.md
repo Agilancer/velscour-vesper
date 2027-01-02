@@ -84,7 +84,7 @@ Keep them true: a change that makes a line of them wrong changes that line in th
 - Jamie: `tools/game_fetch.sh jwj build/jwj-src && make && python3 tools/jwj_pack.py build/jwj-src build/jwj && python3 tools/jwj_bake.py build/jwj`, then
   `node tests/jwj_parity.mjs build/jwj-src 1/16` (to 16/16: its pictures against Chromium's), `node tests/jwj_sound.mjs build/jwj-src`, `tests/jwj_rows.c` and
   `tests/jwj_play.py 12` (every level, lord and side game under a mashed pad) must report 0 faults. `make clean` throws the packed games away.
-- Vesperwrithe: `tools/esbuild.sh build/esbuild && tools/game_fetch.sh vesperwrithe build/vesperwrithe-src && tools/vw_pack.sh build/vesperwrithe-src build/vesperwrithe`, then `tests/vw_play.py 12`, `tests/renew_test.py game`,
+- Vesperwrithe: `tools/esbuild.sh build/esbuild && tools/game_fetch.sh vesperwrithe build/vesperwrithe-src && tools/vw_pack.sh build/vesperwrithe-src build/vesperwrithe`, then `tests/vw_play.py 12`, `tests/vw_sound.py` (its recordings: no other test hears them), `tests/renew_test.py game`,
   `node tests/vw_parity.mjs build/vesperwrithe-src only=road,hall` must report 0 faults.
 - Nothing may be typed at the emulated Pi's serial port before its shell listens: the port goes deaf for good, and the Pi looks frozen though it runs.
 - `tools/desk.sh start 1280x720`, `tools/press.sh right a =1 +/tmp/x.png`, `tools/film.sh out.png 16 .5`, `tools/desk.sh stop`: the whole console on a virtual

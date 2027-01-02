@@ -73,8 +73,8 @@ jobs:
         run: apt-get install -y -qq --no-install-recommends cage wlr-randr libgl1-mesa-dri libgles2 libegl1 procps >/dev/null; tests/aces_play.sh 40
       - name: and so does the other, from its first level to its last
         run: gcc -O2 -w tests/page_strips.c games/page/shape.c $(pkg-config --cflags javascriptcoregtk-4.1) -o build/page-strips -lm -lpthread && build/page-strips 1 301 && gcc -O2 -w tests/jwj_rows.c games/page/shape.c games/page/text.c build/common.o $(pkg-config --cflags javascriptcoregtk-4.1) -o build/jwj-rows -lm -lpthread && build/jwj-rows && python3 tests/jwj_play.py 12
-      - name: the third, a room in ten of it and every lord; and a newer version of it, fetched, put together and tried
-        run: python3 tests/vw_play.py 10 && python3 tests/renew_test.py game
+      - name: the third, a room in ten of it and every lord; its recorded sounds, each listened to; and a newer version of it, fetched, put together and tried
+        run: python3 tests/vw_play.py 10 && apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null && python3 tests/vw_sound.py && python3 tests/renew_test.py game
       - name: C-Dogs, every mission of every campaign and every arena, by one to four players of the test's own
         run: python3 tests/cdogs_play.py
       - name: Mr. Boom, four pads, round after round
