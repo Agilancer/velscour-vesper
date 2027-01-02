@@ -133,11 +133,13 @@ const CAME = new Int32Array(H.came), arrive = () => { for (let n; (n = H.come())
 
 // ---- files: they lie in the game's folder. A piece of music is never handed over as bytes, only as its name (music.c reads it as it is played) ----
 const SOUND = /\.(ogg|mp3|wav|m4a)([?#].*)?$/i;
-class Bytes { constructor(u) { this._u = u; this.byteLength = 1; } slice() { return this; } }
+const CUTS = /\.bin([?#].*)?$/i;      // (many sounds in one file: the script takes its own out of it, and it is that piece of the file which is unpacked)
+class Bytes { constructor(u, from = -1, n = 1) { this._u = u; this._from = from; this.byteLength = n; } slice(a = 0, b = this.byteLength) { return this._from < 0 ? this : new Bytes(this._u, this._from + a, Math.max(0, Math.min(b, this.byteLength) - a)); } }
+G.AbortController = class { constructor() { this.signal = { aborted: false, addEventListener() {}, removeEventListener() {} }; } abort() { this.signal.aborted = true; } };
 G.Blob = class { constructor(l = [], o = {}) { this._l = l; this.type = o.type || ''; this.size = l.length; } };
 G.fetch = (u) => { u = String(u && u.url || u); const ok = H.there(u); if (!ok) H.log('asked for what is not there: ' + u);
-  return Promise.resolve({ ok, status: ok ? 200 : 404, url: u, headers: { get: () => null }, json: () => { const v = H.json(u); return v === undefined ? Promise.reject(new SyntaxError('not JSON: ' + u)) : Promise.resolve(v); }, text: () => Promise.resolve(H.text(u)), arrayBuffer: () => (SOUND.test(u) ? Promise.resolve(new Bytes(u)) : Promise.reject(new Error('only as text: ' + u))), blob: () => Promise.resolve(new G.Blob([new Bytes(u)])) }); };
-G.URL = class { constructor(u) { this.href = String(u); this.searchParams = new G.URLSearchParams(this.href.split('?')[1] || ''); } toString() { return this.href; } static createObjectURL(b) { const x = b && b._l && b._l[0]; return x instanceof Bytes ? x._u : ''; } static revokeObjectURL() {} };
+  return Promise.resolve({ ok, status: ok ? 200 : 404, url: u, headers: { get: () => null }, json: () => { const v = H.json(u); return v === undefined ? Promise.reject(new SyntaxError('not JSON: ' + u)) : Promise.resolve(v); }, text: () => Promise.resolve(H.text(u)), arrayBuffer: () => (SOUND.test(u) ? Promise.resolve(new Bytes(u)) : ok && CUTS.test(u) ? Promise.resolve(new Bytes(u, 0, H.size(u))) : Promise.reject(new Error('only as text: ' + u))), blob: () => Promise.resolve(new G.Blob([new Bytes(u)])) }); };
+G.URL = class { constructor(u) { this.href = String(u).replace(/^(\.\.\/)+/, ''); this.searchParams = new G.URLSearchParams(this.href.split('?')[1] || ''); } toString() { return this.href; } static createObjectURL(b) { const x = b && b._l && b._l[0]; return x instanceof Bytes ? x._u : ''; } static revokeObjectURL() {} };
 
 // ---- time ----
 let now = 0, tid = 1, raf = []; const timers = new Map();
@@ -238,7 +240,8 @@ class Audio_ extends Element {      // where it stands: _at when it was last set
   pause() { this._at = this._where(); this._p = true; if (this._h && this._n) this._n._play(this._h, false); }
 }
 G.Audio = Audio_;
-const unpack = (b, ok, no) => { const u = b && b._u; if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } let [h, sec] = H.sound(u); const s = sec > 0 && sec <= 16 ? h : 0; if (!s) { [h, sec] = H.song(u, false, 0); H.unsong(h); } const r = { _song: s ? '' : u, _snd: s, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
+const unpack = (b, ok, no) => { const u = b && b._u; if (u && b._from >= 0) { const [h, sec] = H.sound(u, b._from, b.byteLength); if (h) { H.want(h); const r = { _song: '', _snd: h, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); } }
+  if (!u || !/\.ogg/i.test(u) || !H.there(u)) { const e = new Error('cannot be unpacked'); e.name = 'EncodingError'; if (no) no(e); return Promise.reject(e); } let [h, sec] = H.sound(u); const s = sec > 0 && sec <= 16 ? h : 0; if (!s) { [h, sec] = H.song(u, false, 0); H.unsong(h); } const r = { _song: s ? '' : u, _snd: s, _d: [], duration: sec, length: Math.round(sec * H.rate), sampleRate: H.rate, numberOfChannels: 2, getChannelData: () => new Float32Array(0) }; if (ok) ok(r); return Promise.resolve(r); };
 class Panner extends Node { constructor(c) { super(c, 6); this.pan = new Param(this._n, 0, 0); } }
 G.AudioContext = class {
   constructor() { this.sampleRate = H.rate; this.state = 'running'; this.onstatechange = null; this.destination = new Node(this, 7); clock = H.clock(); }

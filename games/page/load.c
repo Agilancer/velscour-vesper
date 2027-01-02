@@ -70,7 +70,7 @@ static void *work(void *u) {
     pthread_mutex_lock(&mu); j->next = NULL; if (done_last) done_last->next = j; else done = j; done_last = j; going--; if (ok && j->look && game.ahead) { soon(j); pthread_cond_signal(&more); } pthread_cond_broadcast(&less); }
   pthread_mutex_unlock(&mu); return NULL;
 }
-bool ld_open(void) { open_ = true; if (game.ahead) early_most = (size_t)(cv_small() ? game.ahead : machine()->ram_mb / 24) << 20; nth = game.ahead ? 3 : 2; for (int i = 0; i < nth; i++) if (pthread_create(&th[i], NULL, work, NULL)) { nth = i; return false; } return true; }
+bool ld_open(void) { open_ = true; if (game.ahead) early_most = (size_t)(cv_small() ? game.ahead : machine()->ram_mb / 24) << 20; nth = game.ahead && !cv_small() ? 3 : 2; for (int i = 0; i < nth; i++) if (pthread_create(&th[i], NULL, work, NULL)) { nth = i; return false; } return true; }      // (two where there is 1 GB for everything: with three, a castle of Velscour's held 590 to 609 MB in four runs, with two 575 to 591)
 void ld_close(void) { pthread_mutex_lock(&mu); open_ = false; pthread_cond_broadcast(&more); pthread_mutex_unlock(&mu); for (int i = 0; i < nth; i++) pthread_join(th[i], NULL); }
 void ld_ask(int id, const char *path, bool look) { size_t n = strlen(path) + 1; Job *j = calloc(1, sizeof *j + n); if (!j) return; j->id = id; j->look = look; memcpy(j->path, path, n); pthread_mutex_lock(&mu); if (last) last->next = j; else todo = j; last = j; going++; pthread_cond_signal(&more); pthread_mutex_unlock(&mu); }
 int ld_come(int32_t *o, int most) { int n = 0; pthread_mutex_lock(&mu); while (done && n < most) { Job *j = done; done = j->next; if (!done) done_last = NULL; *o++ = j->id; *o++ = j->w; *o++ = j->h; n++; free(j); } pthread_mutex_unlock(&mu); return n; }

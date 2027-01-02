@@ -45,9 +45,10 @@ $(B)/%-own.js.c: games/%/own.js | $(B)
 $(B)/page-%.o: games/page/%.c games/page/page.h games/page/pace.h games/page/canvas.h src/ui/window.h src/common.h $(B)/xdg-shell.h | $(B)
 	$(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(shell pkg-config --cflags javascriptcoregtk-4.1) -c $< -o $@
 PLAYER = $(PAGE:%=$(B)/page-%.o) $(B)/page.js.c $(B)/ui-gfx.o $(B)/ui-window.o $(B)/xdg-shell.c $(B)/common.o
-PLAY = $(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa) -l:libdeflate.a -lm -lpthread      # (libdeflate inside: a card that was made before it was used has it not)
+PLAY = $(CC) $(CFLAGS) -O3 $(W) -Wno-missing-field-initializers $(filter-out %.h,$^) -o $@ $(LDFLAGS) $(call PC,javascriptcoregtk-4.1 wayland-client wayland-egl egl glesv2 alsa $(MORE)) -l:libdeflate.a -lm -lpthread      # (libdeflate inside: a card that was made before it was used has it not)
 $(B)/jwj-game: games/jwj/jwj.c $(B)/jwj-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
+$(B)/vesperwrithe-game: MORE = libmpg123
 $(B)/vesperwrithe-game: games/vesperwrithe/vw.c $(B)/vesperwrithe-own.js.c $(PLAYER) games/page/page.h
 	$(PLAY)
 $(B)/orphaxon-game: games/orphaxon/orphaxon.c $(B)/orphaxon-own.js.c $(PLAYER) games/page/page.h      # (on the shelf: shelf/orphaxon)
